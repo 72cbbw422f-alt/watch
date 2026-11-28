@@ -13,8 +13,8 @@ struct MediaDetailView: View {
     @Query(sort: \CustomList.name) private var customLists: [CustomList]
     @Query private var customListItems: [CustomListItem]
     @State private var persistenceError: String?
-    @State private var televisionSeasons: [eVSeason] = []
-    @State private var nextEpisodeeoAir: TVNextEpisode?
+    @State private var televisionSeasons: [TVSeason] = []
+    @State private var nextEpisodeToAir: TVNextEpisode?
     @State private var lastEpisodeToAir: TVNextEpisode?
     @State private var episodesBySeason: [Int: [TVEpisode]] = [:]
     @State private var expandedSeason: Int?
@@ -727,7 +727,6 @@ struct MediaDetailView: View {
     }
 
     @ViewBuilder
-    @ViewBuilder
     private var castSection: some View {
         if isLoadingCredits || !castMembers.isEmpty || creditsError != nil {
             VStack(alignment: .leading, spacing: 13) {
@@ -735,7 +734,7 @@ struct MediaDetailView: View {
                     sectionLabel("ROLLISTA")
                     Spacer()
                     if !castMembers.isEmpty {
-                        Text("\\(castMembers.count) personer")
+                        Text("\(castMembers.count) personer")
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(WatchlistColor.mutedText)
                     }
