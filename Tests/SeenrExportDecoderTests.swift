@@ -303,4 +303,45 @@ final class SeenrExportDecoderTests: XCTestCase {
     }
 
 
+    @MainActor
+    func testEpisodeProgressUsesLatestViewingDateWhenEpisodeRecordHasNoDates() throws {
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [{"tmdb_id":125988,"title":"Silo","year":2023,"status":"watching"}],
+          "movies": [],
+          "episode_watches": [{
+            "show_tmdb_id":125988,"show_title":"Silo","season":1,"episode":1,
+            "episode_title":"Freedom Day","episode_tmdb_id":2964686,
+            "watch_count":2,"dates":[]
+          }],
+          "viewings": [{
+            "type":"episode",
+            "work":{"type":"episode","tmdb_id":2964686,"show_tmdb_id":125988,"season":1,"episode":1,"title":"Freedom Day"},
+            "watched_at":"2023-05-05T00:00:00Z"
+          },{
+            "type":"episode",
+            "work":{"type":"episode","tmdb_id":2964686,"show_tmdb_id":125988,"season":1,"episode":1,"title":"Freedom Day"},
+            "watched_at":"2023-05-06T00:00:00Z"
+          }],
+          "ratings": []
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self,
+            MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self,
+            CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+
+        _ = try SeenrImportService.merge(payload, into: context)
+
+        let progress = try XCTUnwrap(context.fetch(FetchDescriptor<EpisodeProgress>()).first)
+        XCTAssertEqual(progress.watchedAt, ISO8601DateFormatter().date(from: "2023-05-06T00:00:00Z"))
+        XCTAssertEqual(try context.fetch(FetchDescriptor<EpisodeWatchEvent>()).count, 2)
+    }
+
 }
