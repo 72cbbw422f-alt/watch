@@ -300,3 +300,12 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Bekräftelsetexten förtydligar att visningshistoriken inte raderas när biblioteksposten tas bort.
 - Kodcommit: `015e6797`.
 - CI-verifiering väntar; SwiftData-beteendet är inte markerat som färdigtestat på enhet.
+
+
+## Bibliotek – synlig serieprogress 2026-11-29
+
+- Biblioteket läser nu sparad EpisodeProgress och visar antal markerade sedda avsnitt på seriekort i både rutnäts- och listvy.
+- Räknaren använder endast poster för aktuell TMDB-serie och räknar endast avsnitt med isWatched == true.
+- Filmkort påverkas inte. Historikhändelser/omtittningar räknas inte som ytterligare unika sedda avsnitt.
+- Kodcommit: c37d12d7.
+- CI-verifiering inväntas. Ingen IPA-testning har genomförts.
