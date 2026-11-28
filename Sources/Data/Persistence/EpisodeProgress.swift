@@ -36,6 +36,8 @@ final class EpisodeProgress {
     }
 
     func setWatched(_ watched: Bool) {
+        // Re-applying the same state must not rewrite the original viewing timestamp.
+        guard isWatched != watched else { return }
         isWatched = watched
         watchedAt = watched ? .now : nil
         dateUpdated = .now
