@@ -312,3 +312,12 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 
 
 - Uppföljning: seriekorten visar nu antal sedda avsnitt i förhållande till totalt antal avsnitt när totalen finns sparad (exempelvis 8/22). Om totalantal saknas visas endast antal sedda. Progressräkningen använder en samlad per-serie-uppslagning för att undvika upprepad filtrering per kort. Senaste kodcommit: 9c5d8507; CI inväntas.
+
+
+## Detaljsida – bekräftad borttagning från biblioteket 2026-11-29
+
+- Borttagning från biblioteket via detaljsidans meny kräver nu en separat bekräftelsedialog.
+- Dialogen förklarar uttryckligen att visningshistorik och avsnittsprogress inte påverkas.
+- Borttagningen behåller sparfelshantering och försök till återställning.
+- Kodcommit: 67a6a4f0.
+- CI-verifiering inväntas; ändringen är inte användartestad.
