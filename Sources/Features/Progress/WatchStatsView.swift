@@ -55,7 +55,7 @@ struct WatchStatsView: View {
     }
 
     private var topSeries: [WatchSeriesStat] {
-        let names = Dictionary(entries.map { ($0.tmdbID, $0.title) }, uniquingKeysWith: { first, _ in first })
+        let names = Dictionary(entries.filter { $0.mediaKind == "tv" || $0.mediaKind == "television" }.map { ($0.tmdbID, $0.title) }, uniquingKeysWith: { first, _ in first })
         let grouped = Dictionary(grouping: yearEvents, by: \.seriesID)
         return grouped.map { id, values in
             WatchSeriesStat(id: id, title: names[id] ?? "Serie", count: values.count)
@@ -247,7 +247,7 @@ struct WatchStatsView: View {
 
     private var topSeriesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("MEST SEDDA SERIER")
+            Text("MEST SERIEVISNINGAR")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.4)
                 .foregroundStyle(WatchlistColor.secondaryText)
@@ -267,7 +267,7 @@ struct WatchStatsView: View {
                                 .foregroundStyle(WatchlistColor.primaryText)
                                 .lineLimit(1)
                             Spacer()
-                            Text("\(series.count) avsnitt")
+                            Text("\(series.count) visningar")
                                 .font(.system(size: 10))
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         }
