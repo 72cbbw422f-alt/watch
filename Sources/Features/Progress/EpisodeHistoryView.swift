@@ -203,21 +203,24 @@ struct EpisodeHistoryView: View {
         guard let row = pendingRewatchCleanup else { return }
         pendingRewatchCleanup = nil
 
-        let eventsToDelete: [any PersistentModel]
+        var deletedCount = 0
         if let event = row.movieEvent {
             let matching = movieEvents.filter { $0.tmdbID == event.tmdbID }.sorted { $0.watchedAt < $1.watchedAt }
-            eventsToDelete = Array(matching.dropFirst())
+            for extraViewing in matching.dropFirst() {
+                modelContext.delete(extraViewing)
+                deletedCount += 1
+            }
         } else if let event = row.episodeEvent {
             let matching = events.filter { $0.episodeStableID == event.episodeStableID }.sorted { $0.watchedAt < $1.watchedAt }
-            eventsToDelete = Array(matching.dropFirst())
+            for extraViewing in matching.dropFirst() {
+                modelContext.delete(extraViewing)
+                deletedCount += 1
+            }
         } else {
             return
         }
 
-        guard !eventsToDelete.isEmpty else { return }
-        for event in eventsToDelete {
-            modelContext.delete(event)
-        }
+        guard deletedCount > 0 else { return }
         do {
             try modelContext.save()
         } catch {
