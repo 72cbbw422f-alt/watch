@@ -24,6 +24,7 @@ struct MediaDetailView: View {
     @State private var seasonEpisodeErrors: [Int: String] = [:]
     @State private var similarItems: [MediaItem] = []
     @State private var castMembers: [TMDBCastMember] = []
+    @State private var productionCrew: [TMDBCrewMember] = []
     @State private var selectedCastMember: TMDBCastMember?
     @State private var isLoadingCredits = false
     @State private var creditsError: String?
@@ -103,6 +104,8 @@ struct MediaDetailView: View {
                         .id("detail-reviews")
                     castSection
                         .id("detail-cast")
+                    productionCreditsSection
+                        .id("detail-crew")
                     upNextSection
                     televisionSeasonsSection
                         .id("detail-episodes")
@@ -152,7 +155,8 @@ struct MediaDetailView: View {
             ("ÖVERSIKT", "detail-overview", "info.circle"),
             ("TRAILER", "detail-trailers", "play.rectangle"),
             ("RECENSIONER", "detail-reviews", "text.quote"),
-            ("ROLLISTA", "detail-cast", "person.2")
+            ("ROLLISTA", "detail-cast", "person.2"),
+            ("PRODUKTION", "detail-crew", "clapperboard")
         ] + (item.kind == .television ? [("AVSNITT", "detail-episodes", "list.bullet")] : [])
           + [("LIKNANDE", "detail-similar", "sparkles")]
 
@@ -775,6 +779,29 @@ struct MediaDetailView: View {
         }
     }
 
+    @ViewBuilder
+    private var productionCreditsSection: some View {
+        if !productionCrew.isEmpty {
+            VStack(alignment: .leading, spacing: 13) {
+                HStack {
+                    sectionLabel("BAKOM KAMERAN")
+                    Spacer()
+                    Text("\(productionCrew.count) personer")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(WatchlistColor.mutedText)
+                }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 13) {
+                        ForEach(productionCrew) { member in
+                            castMemberCard(member.asCastMember)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+    }
+
     private func castMemberCard(_ member: TMDBCastMember) -> some View {
         Button {
             selectedCastMember = member
@@ -832,6 +859,19 @@ struct MediaDetailView: View {
         do {
             let result = try await TMDBConfiguration.makeClient().credits(for: item)
             castMembers = result.cast.sorted { $0.order < $1.order }.prefix(20).map { $0 }
+            let preferredJobs = ["Director", "Writer", "Screenplay", "Story", "Creator", "Executive Producer"]
+            productionCrew = result.crew
+                .filter { preferredJobs.contains($0.job) }
+                .sorted { lhs, rhs in
+                    let leftRank = preferredJobs.firstIndex(of: lhs.job) ?? preferredJobs.count
+                    let rightRank = preferredJobs.firstIndex(of: rhs.job) ?? preferredJobs.count
+                    if leftRank != rightRank { return leftRank < rightRank }
+                    return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+                }
+                .reduce(into: [TMDBCrewMember]()) { result, member in
+                    if !result.contains(where: { $0.identity == member.identity }) { result.append(member) }
+                }
+                .prefix(16).map { $0 }
         } catch {
             creditsError = "Rollistan kunde inte hämtas just nu."
         }
