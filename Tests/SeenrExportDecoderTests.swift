@@ -100,14 +100,20 @@ final class SeenrExportDecoderTests: XCTestCase {
             {"show_tmdb_id": 125988, "season": true, "episode": 2, "episode_title": "Invalid"}
           ],
           "viewings": [],
-          "ratings": []
+          "ratings": [{
+            "type": "episode",
+            "work": {"tmdb_id": 2964686, "show_tmdb_id": 125988, "season": 1, "episode": 1},
+            "score": true
+          }]
         }
         """
         let result = try SeenrExportDecoder.decode(Data(json.utf8))
         XCTAssertTrue(result.shows.isEmpty)
         XCTAssertTrue(result.episodes.isEmpty)
+        XCTAssertTrue(result.ratings.isEmpty)
         XCTAssertTrue(result.warnings.contains { $0.contains("film- eller serieposter") })
         XCTAssertTrue(result.warnings.contains { $0.contains("avsnittsposter") })
+        XCTAssertTrue(result.warnings.contains { $0.contains("betygsposter") })
     }
 
     @MainActor
