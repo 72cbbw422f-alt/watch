@@ -55,9 +55,16 @@ struct LibraryView: View {
         }
     }
 
+    private var watchedEpisodeCountsBySeries: [Int: Int] {
+        episodeProgress.reduce(into: [:]) { counts, progress in
+            guard progress.isWatched else { return }
+            counts[progress.seriesID, default: 0] += 1
+        }
+    }
+
     private func watchedEpisodeCount(for entry: LibraryEntry) -> Int {
         guard entry.mediaKind == "tv" || entry.mediaKind == "television" else { return 0 }
-        return episodeProgress.filter { $0.seriesID == entry.tmdbID && $0.isWatched }.count
+        return watchedEpisodeCountsBySeries[entry.tmdbID, default: 0]
     }
 
     private var watchedCount: Int {
