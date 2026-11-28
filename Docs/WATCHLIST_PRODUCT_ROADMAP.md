@@ -24,7 +24,7 @@ WATCHLIST ska vara en komplett, personlig film- och serietjänst: upptäckt, bib
 - Balansera filmer och serier i alla rekommendationsytor.
 - Sektioner: Fortsätt titta, Pågående serier, Up Next, Ikväll kanske?, Trendande, Populärt, För dig, Dolda pärlor, Nya på streaming, Kommande premiärer och Din lista.
 - Varje hylla ska kunna öppnas via Visa alla till en egen fullständig lista med relevant sortering och filter.
-- Fortsätt titta visar titlar med statusen Tittar på och för serier visas nästa osedda avsnitt utifrån sparad avsnittsprogress.\n- Up Next visar osedda filmer och serier som sparats i biblioteket (Vill se och Bevakar), men inte titlar som redan är Tittar på eller Sedd.
+- Fortsätt titta visar titlar med statusen Tittar på och för serier visas nästa osedda avsnitt utifrån sparad avsnittsprogress.\n- Up Next visar nästa osedda avsnitt i serier med statusen Tittar på eller Bevakar. Det är en egen vågrät avsnittshylla och ska inte blandas ihop med Din lista.
 - Visa nästa avsnitt, avsnittsdatum och progress där uppgifterna finns.
 - Fortsätt titta ska kunna återuppta rätt serie/avsnitt.
 - Hero och rekommendationshyllor ska länka till detaljsidan.
@@ -132,7 +132,7 @@ Bygg en rik men tydligt strukturerad detaljsida. Undvik en enda oändlig vy; anv
 - Varje hero-kort öppnar titelns detaljsida och använder bakgrundsbild med gradient, metadata och tydlig CTA.
 - Simulatorbygge och enhetstester ska verifieras i CI innan ändringen betraktas som tekniskt godkänd. Ingen IPA-testning planeras för denna ändring.
 
-## Startsida – förtydligande 2026-11-28\n\n- `Fortsätt titta` är användarens aktiva pågående titlar (`Tittar på`). För serier visas första avsnittet som ännu inte markerats som sett.\n- `Up Next` är en horisontell posterhylla med osedda filmer och serier sparade som `Vill se` eller `Bevakar`. Den ska inte vara en lista över kommande TV-sändningar.\n
+## Startsida – förtydligande 2026-11-28\n\n- `Fortsätt titta` är användarens aktiva pågående titlar (`Tittar på`). För serier visas första avsnittet som ännu inte markerats som sett.\n- `Up Next` är en horisontell avsnittshylla för nästa osedda avsnitt i serier med statusen `Tittar på` eller `Bevakar`. Den ska inte vara en lista över kommande TV-sändningar eller sparade filmer.\n
 
 ## Import från Seenr – krav och verifierat källformat 2026-11-28
 
@@ -207,3 +207,10 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Förhandsgranskningen visar importvarningar innan användaren bekräftar sammanslagningen.
 - Importen räknar felaktiga titel- och betygsposter och redovisar att de har hoppats över.
 - Om Seenrs antal visningar överstiger antalet faktiska sparade datum visas en varning. Importören skapar inte påhittade historikhändelser för visningar utan datum.
+
+
+## CI-verifiering – 2026-11-28
+
+- Commit `4e2582997c5cc2debbb77043a3ac83d1949b5fca` passerade iOS Simulator-build och samtliga enhetstester i GitHub Actions (run `46161485684`).
+- Samma commit passerade fysisk iOS-build, IPA-paketering och strukturell verifiering (run `46162372857`). Detta är en teknisk byggverifiering, inte ett godkännande för användartest eller release.
+- Ingen IPA-testning med användaren har genomförts eller ska påbörjas innan appen bedöms redo och användaren uttryckligen godkänner teststart.
