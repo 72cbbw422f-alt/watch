@@ -792,7 +792,7 @@ struct MediaDetailView: View {
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 13) {
-                        ForEach(productionCrew) { member in
+                        ForEach(productionCrew, id: \.identity) { member in
                             castMemberCard(member.asCastMember)
                         }
                     }
