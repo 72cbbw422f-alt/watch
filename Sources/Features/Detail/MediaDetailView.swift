@@ -45,10 +45,17 @@ struct MediaDetailView: View {
             WatchlistColor.background.ignoresSafeArea()
 
             GeometryReader { geometry in
-                ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 25) {
+                ScrollViewReader { scrollProxy in
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(alignment: .leading, spacing: 25) {
                     artworkHeader
+                    detailSectionNavigation { section in
+                        withAnimation(.easeInOut(duration: 0.35)) {
+                            scrollProxy.scrollTo(section, anchor: .top)
+                        }
+                    }
                     libraryActions
+                        .id("detail-overview")
                     watchProvidersSection
                     movieHistorySection
                     PersonalReviewSection(
@@ -87,18 +94,23 @@ struct MediaDetailView: View {
                         .padding(.horizontal, 20)
                     }
                     trailersSection
+                        .id("detail-trailers")
                     tmdbReviewsSection
+                        .id("detail-reviews")
                     upNextSection
                     televisionSeasonsSection
+                        .id("detail-episodes")
                     importedWorkRatingsSection
                     similarTitlesSection
+                        .id("detail-similar")
                     sourceNote
+                        }
+                        .frame(width: geometry.size.width, alignment: .leading)
+                        .padding(.bottom, 120)
+                    }
+                    .frame(width: geometry.size.width, height: geometry.size.height)
+                    .clipped()
                 }
-                    .frame(width: geometry.size.width, alignment: .leading)
-                    .padding(.bottom, 120)
-                }
-                .frame(width: geometry.size.width, height: geometry.size.height)
-                .clipped()
             }
         }
         .toolbar(.visible, for: .navigationBar)
@@ -123,6 +135,38 @@ struct MediaDetailView: View {
         } message: {
             Text(persistenceError ?? "Ett oväntat fel uppstod.")
         }
+    }
+
+    private func detailSectionNavigation(action: @escaping (String) -> Void) -> some View {
+        let sections: [(String, String, String)] = [
+            ("ÖVERSIKT", "detail-overview", "info.circle"),
+            ("TRAILER", "detail-trailers", "play.rectangle"),
+            ("RECENSIONER", "detail-reviews", "text.quote")
+        ] + (item.kind == .television ? [("AVSNITT", "detail-episodes", "list.bullet")] : [])
+          + [("LIKNANDE", "detail-similar", "sparkles")]
+
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 9) {
+                ForEach(sections, id: \.1) { section in
+                    Button {
+                        action(section.1)
+                    } label: {
+                        Label(section.0, systemImage: section.2)
+                            .font(.system(size: 9, weight: .bold))
+                            .tracking(0.7)
+                            .foregroundStyle(WatchlistColor.primaryText)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 10)
+                            .background(WatchlistColor.surfaceElevated, in: Capsule())
+                            .overlay(Capsule().stroke(WatchlistColor.hairline, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+        .padding(.top, -12)
+        .accessibilityLabel("Navigera på detaljsidan")
     }
 
     private var artworkHeader: some View {
