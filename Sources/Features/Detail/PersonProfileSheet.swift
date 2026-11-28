@@ -10,8 +10,12 @@ struct PersonProfileSheet: View {
     @State private var loadError: String?
 
     private var sortedCredits: [TMDBPersonCredit] {
-        credits
-            .filter { $0.mediaType == "movie" || $0.mediaType == "tv" }
+        var seen = Set<String>()
+        return credits
+            .filter {
+                ($0.mediaType == "movie" || $0.mediaType == "tv") &&
+                seen.insert($0.identity).inserted
+            }
             .sorted {
                 let lhs = $0.displayYear ?? ""
                 let rhs = $1.displayYear ?? ""
