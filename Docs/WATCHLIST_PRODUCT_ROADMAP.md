@@ -270,3 +270,13 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Bekräftelsedialogen förklarar att första visningen och titelns sedda-status bevaras.
 - Separat åtgärd för att ta bort ett enskilt visningstillfälle finns kvar.
 - Ändringen är implementerad men inväntar CI-build och tester. Ingen användartestning eller IPA-testning har genomförts.
+
+
+### Historikskydd – deterministisk rensning av omtittningar 2026-11-29
+
+- Urvalet av extra visningstillfällen har flyttats till den gemensamma funktionen `WatchHistoryCleanup.additionalEventsToDelete`.
+- Funktionen behåller den tidigaste registrerade händelsen och väljer bort övriga. Vid identiska tidsstämplar används händelsens stabila UUID som utslagsregel, så samma händelse behålls deterministiskt.
+- Film- och avsnittshistoriken använder samma urvalslogik.
+- Nya tester täcker ordningsoberoende, lika tidsstämplar, en ensam händelse och tom historik.
+- Ett separat SwiftData-test verifierar att återställning av avsnittsprogress inte raderar historikhändelsen.
+- Kod och tester är incheckade; CI-verifiering för den senaste samlade ändringen inväntas. Ingen fysisk IPA-testning har genomförts.
