@@ -132,7 +132,7 @@ actor TMDBClient: MediaSearching {
 
     func credits(for item: MediaItem) async throws -> TMDBCredits {
         try await fetch(
-            path: "/\\(item.kind.tmdbPath)/\\(item.id)/credits",
+            path: "/\(item.kind.tmdbPath)/\(item.id)/credits",
             as: TMDBCredits.self,
             queryItems: [URLQueryItem(name: "language", value: "sv-SE")]
         )
@@ -463,7 +463,7 @@ struct TMDBCastMember: Decodable, Identifiable, Sendable {
 
     var profileURL: URL? {
         guard let profilePath, !profilePath.isEmpty else { return nil }
-        return URL(string: "https://image.tmdb.org/t/p/w185\\(profilePath)")
+        return URL(string: "https://image.tmdb.org/t/p/w185\(profilePath)")
     }
 }
 
