@@ -329,3 +329,12 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Föregående värden återställs i minnet innan ett separat återställningsförsök görs. Därmed ligger inte osparade TMDB-värden kvar och riskerar att följa med vid en senare orelaterad sparning.
 - Kodcommit: 7811d78a.
 - CI-verifiering inväntas; ändringen är inte användartestad.
+
+
+## Seenr-import – strikt validering av heltalsfält 2026-11-29
+
+- JSON-booleaner kunde tidigare bryggas till NSNumber och feltolkas som heltals-ID (true som 1). Decimaltal kunde också trunkeras till heltal.
+- Avkodaren avvisar nu booleaner, icke-finita tal och decimaltal i heltalsfält i stället för att gissa eller ändra identifierare.
+- Nya tester täcker booleska och fraktionella TMDB-ID:n samt ogiltiga säsongs-/avsnittsnummer.
+- Kodcommit: 01a9edea. Testcommit: fe6f73db.
+- CI-verifiering inväntas; Seenr-importen är fortsatt i valideringsfas och inte redo för användartest.
