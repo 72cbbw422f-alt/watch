@@ -557,6 +557,7 @@ struct TMDBPersonCredit: Decodable, Identifiable, Sendable {
         case firstAirDate = "first_air_date"
     }
 
+    var identity: String { "\(mediaType)-\(id)" }
     var displayTitle: String { title ?? name ?? "Okänd titel" }
     var displayYear: String? {
         let raw = mediaType == "movie" ? releaseDate : firstAirDate
