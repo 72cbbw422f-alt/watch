@@ -147,7 +147,8 @@ struct MediaDetailView: View {
 
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 9) {
-                ForEach(sections, id: \.1) { section in
+                ForEach(sections.indices, id: \.self) { index in
+                    let section = sections[index]
                     Button {
                         action(section.1)
                     } label: {
