@@ -477,6 +477,8 @@ private struct LibraryPosterTile: View {
     let entry: LibraryEntry
 
     @Environment(\.modelContext) private var modelContext
+    @State private var pendingRemoval = false
+    @State private var actionError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
@@ -516,7 +518,7 @@ private struct LibraryPosterTile: View {
 
             HStack(spacing: 4) {
                 Circle()
-                    .fill(entry.status == .watched ? WatchlistColor.accent : entry.status == .watching ? Color.green : WatchlistColor.mutedText)
+                    .fill(entry.status == .watched || entry.status == .watching ? WatchlistColor.accent : WatchlistColor.mutedText)
                     .frame(width: 5, height: 5)
                 Text(entry.status.title)
                     .font(.system(size: 9, weight: .medium))
@@ -535,7 +537,7 @@ private struct LibraryPosterTile: View {
             Button {
                 entry.isFavorite.toggle()
                 entry.dateUpdated = .now
-                try? modelContext.save()
+                saveChanges()
             } label: {
                 Label(entry.isFavorite ? "Ta bort favorit" : "Lägg till i favoriter",
                       systemImage: entry.isFavorite ? "heart.slash" : "heart")
@@ -545,7 +547,7 @@ private struct LibraryPosterTile: View {
                 ForEach(LibraryStatus.allCases) { status in
                     Button {
                         entry.status = status
-                        try? modelContext.save()
+                        saveChanges()
                     } label: {
                         Label(status.title, systemImage: status.symbol)
                     }
@@ -553,11 +555,40 @@ private struct LibraryPosterTile: View {
             }
 
             Button(role: .destructive) {
-                modelContext.delete(entry)
-                try? modelContext.save()
+                pendingRemoval = true
             } label: {
                 Label("Ta bort från biblioteket", systemImage: "trash")
             }
+        }
+        .confirmationDialog(
+            "Ta bort titel från biblioteket?",
+            isPresented: $pendingRemoval,
+            titleVisibility: .visible
+        ) {
+            Button("Ta bort", role: .destructive) {
+                modelContext.delete(entry)
+                saveChanges()
+            }
+            Button("Avbryt", role: .cancel) {}
+        } message: {
+            Text("Titeln tas bort från ditt bibliotek. Registrerad visningshistorik påverkas inte.")
+        }
+        .alert("Kunde inte spara ändringen", isPresented: Binding(
+            get: { actionError != nil },
+            set: { if !$0 { actionError = nil } }
+        )) {
+            Button("OK", role: .cancel) { actionError = nil }
+        } message: {
+            Text(actionError ?? "Ett oväntat fel uppstod.")
+        }
+    }
+
+    private func saveChanges() {
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            actionError = error.localizedDescription
         }
     }
 
