@@ -280,3 +280,13 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Nya tester täcker ordningsoberoende, lika tidsstämplar, en ensam händelse och tom historik.
 - Ett separat SwiftData-test verifierar att återställning av avsnittsprogress inte raderar historikhändelsen.
 - Kod och tester är incheckade; CI-verifiering för den senaste samlade ändringen inväntas. Ingen fysisk IPA-testning har genomförts.
+
+
+## Biblioteksstatus – idempotenta statusändringar 2026-11-29
+
+- `LibraryEntry.status` uppdaterar nu `dateUpdated` endast när statusvärdet faktiskt ändras.
+- Att välja samma status igen ska inte ge sken av att posten nyligen ändrats.
+- Ett enhetstest verifierar att status och ursprunglig tidsstämpel bevaras vid en identisk statusändring.
+- Kodcommit: `b8a3041d`.
+- Testcommit: `73a97f45`.
+- CI-verifiering väntar; funktionen är inte markerad som färdig för användartest.
