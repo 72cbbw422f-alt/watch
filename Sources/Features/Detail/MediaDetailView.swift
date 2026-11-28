@@ -1838,17 +1838,32 @@ struct MediaDetailView: View {
             nextEpisodeToAir = details.nextEpisodeToAir
             lastEpisodeToAir = details.lastEpisodeToAir
             if let entry = libraryEntry {
+                let previousEpisodeTotalCount = entry.episodeTotalCount
+                let previousNextEpisodeTitle = entry.nextEpisodeTitle
+                let previousNextEpisodeCode = entry.nextEpisodeCode
+                let previousNextEpisodeAirDate = entry.nextEpisodeAirDate
+
                 entry.episodeTotalCount = details.regularSeasons.reduce(0) { $0 + $1.episodeCount }
-                if let next = details.nextEpisodeToAir {
-                    entry.nextEpisodeTitle = next.name
-                    entry.nextEpisodeCode = next.displayCode
-                    entry.nextEpisodeAirDate = next.airDate
-                } else {
-                    entry.nextEpisodeTitle = nil
-                    entry.nextEpisodeCode = nil
-                    entry.nextEpisodeAirDate = nil
+                entry.nextEpisodeTitle = details.nextEpisodeToAir?.name
+                entry.nextEpisodeCode = details.nextEpisodeToAir?.displayCode
+                entry.nextEpisodeAirDate = details.nextEpisodeToAir?.airDate
+
+                do {
+                    try modelContext.save()
+                    persistenceError = nil
+                } catch {
+                    let saveError = error.localizedDescription
+                    entry.episodeTotalCount = previousEpisodeTotalCount
+                    entry.nextEpisodeTitle = previousNextEpisodeTitle
+                    entry.nextEpisodeCode = previousNextEpisodeCode
+                    entry.nextEpisodeAirDate = previousNextEpisodeAirDate
+                    do {
+                        try modelContext.save()
+                        persistenceError = saveError
+                    } catch {
+                        persistenceError = "Seriens avsnittsmetadata kunde inte återställas efter ett sparfel: \\(error.localizedDescription)"
+                    }
                 }
-                saveChanges()
             }
         } catch {
             seasonError = error.localizedDescription
