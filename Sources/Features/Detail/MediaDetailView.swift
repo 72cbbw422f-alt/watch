@@ -827,6 +827,7 @@ struct MediaDetailView: View {
         }
     }
 
+    @ViewBuilder
     private var similarTitlesSection: some View {
         if isLoadingSimilar || !similarItems.isEmpty {
             VStack(alignment: .leading, spacing: 13) {
