@@ -9,6 +9,7 @@ private enum LibrarySortOrder {
 
 struct LibraryView: View {
     @Query(sort: \LibraryEntry.dateAdded, order: .reverse) private var entries: [LibraryEntry]
+    @Query private var episodeProgress: [EpisodeProgress]
     @State private var selectedStatus: LibraryStatus?
     @State private var favoritesOnly = false
     @State private var searchText = ""
@@ -52,6 +53,11 @@ struct LibraryView: View {
                 }
             }
         }
+    }
+
+    private func watchedEpisodeCount(for entry: LibraryEntry) -> Int {
+        guard entry.mediaKind == "tv" || entry.mediaKind == "television" else { return 0 }
+        return episodeProgress.filter { $0.seriesID == entry.tmdbID && $0.isWatched }.count
     }
 
     private var watchedCount: Int {
@@ -111,7 +117,7 @@ struct LibraryView: View {
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], alignment: .leading, spacing: 18) {
                             ForEach(filteredEntries) { entry in
                                 NavigationLink(value: entry.mediaItem) {
-                                    LibraryPosterTile(entry: entry)
+                                    LibraryPosterTile(entry: entry, watchedEpisodeCount: watchedEpisodeCount(for: entry))
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -121,7 +127,7 @@ struct LibraryView: View {
                         LazyVStack(spacing: 11) {
                             ForEach(filteredEntries) { entry in
                                 NavigationLink(value: entry.mediaItem) {
-                                    LibraryRow(entry: entry)
+                                    LibraryRow(entry: entry, watchedEpisodeCount: watchedEpisodeCount(for: entry))
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -403,6 +409,7 @@ struct LibraryView: View {
 
 private struct LibraryRow: View {
     let entry: LibraryEntry
+    let watchedEpisodeCount: Int
 
     var body: some View {
         HStack(spacing: 13) {
@@ -425,6 +432,11 @@ private struct LibraryRow: View {
                 Label(entry.status.title, systemImage: entry.status.symbol)
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(WatchlistColor.accent)
+                if watchedEpisodeCount > 0 {
+                    Label("\(watchedEpisodeCount) avsnitt sedda", systemImage: "checkmark.circle")
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundStyle(WatchlistColor.secondaryText)
+                }
                 HStack(spacing: 9) {
                     if let rating = entry.personalRating {
                         Label("\(rating)/10", systemImage: "star.fill")
@@ -475,6 +487,7 @@ private struct LibraryRow: View {
 
 private struct LibraryPosterTile: View {
     let entry: LibraryEntry
+    let watchedEpisodeCount: Int
 
     @Environment(\.modelContext) private var modelContext
     @State private var pendingRemoval = false
@@ -523,6 +536,11 @@ private struct LibraryPosterTile: View {
                 Text(entry.status.title)
                     .font(.system(size: 9, weight: .medium))
                     .foregroundStyle(WatchlistColor.secondaryText)
+                if watchedEpisodeCount > 0 {
+                    Text("\(watchedEpisodeCount) sedda")
+                        .font(.system(size: 8, weight: .medium))
+                        .foregroundStyle(WatchlistColor.mutedText)
+                }
                 Spacer(minLength: 0)
                 if let rating = entry.personalRating {
                     Label("\(rating)", systemImage: "star.fill")
