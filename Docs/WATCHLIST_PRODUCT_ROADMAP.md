@@ -231,3 +231,12 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Persondata hämtas först när profilen öppnas; detaljsidans rollista laddar inte en separat filmografi för varje person.
 - Profilfunktionens implementation passerade iOS Build och enhetstester för commit `fede7a7ad9b4b2e70c77c0276ec49ef9ee989017` (run `46186130419`). Release-build och IPA-paketering passerade också (run `46186830575`). Detta är byggverifiering, inte användartest.
 - Nya avkodningstester för persondetaljer, blandad film-/serie-filmografi, valfria fält och unika identiteter har lagts till i `Tests/TMDBPersonProfileTests.swift`. Dessa tester väntar på CI-verifiering.
+
+
+## Produktionsroller och kreatörsprofiler – 2026-11-28
+
+- Credits-modellen utökas med TMDB:s crew-data, utan att ändra befintlig rollisteladdning.
+- Detaljsidan visar relevanta produktionsroller (regissör, manusförfattare, manus, berättelse, skapare och exekutiv producent) i en separat vågrät sektion.
+- Personkort öppnar samma profilvy som skådespelarna, med biografi och samlad filmografi.
+- Crew filtreras till prioriterade roller och dubbletter av samma person/roll tas bort.
+- CI-verifiering inväntas; detta är inte användartestat.
