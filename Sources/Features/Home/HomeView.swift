@@ -8,6 +8,7 @@ struct HomeView: View {
     @State private var selectedFilter = "Alla"
     @State private var selectedCollection: HomeCollection?
     @State private var trendingItems: [MediaItem] = []
+    @State private var popularItems: [MediaItem] = []
     @State private var hiddenGemItems: [MediaItem] = []
     @State private var isLoadingTrending = false
     @State private var trendingError: String?
@@ -124,6 +125,7 @@ struct HomeView: View {
                         hiddenGemsSection
                         quickFilters
                         trending
+                        popularSection
                         premieres
                         comingSoon
                     }
@@ -639,7 +641,7 @@ struct HomeView: View {
     private var trending: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .bottom) {
-                sectionHeading("Populärt just nu", eyebrow: "TRENDAR GLOBALT", trailing: "Upptäck")
+                sectionHeading("Trendande", eyebrow: "TRENDAR GLOBALT", trailing: "Den här veckan")
                 Button("Visa alla") { selectedCollection = .trending }
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(WatchlistColor.accent)
@@ -679,6 +681,16 @@ struct HomeView: View {
         }
     }
 
+    private var popularSection: some View {
+        posterCarousel(
+            title: "Populärt",
+            eyebrow: "POPULÄRA FILMER OCH SERIER",
+            trailing: "Mest populärt",
+            items: popularItems,
+            collection: .popular
+        )
+    }
+
     @MainActor
     private func loadTrending() async {
         guard TMDBConfiguration.isConfigured else { return }
@@ -696,6 +708,7 @@ struct HomeView: View {
         let client = TMDBConfiguration.makeClient()
         async let trending = client.trendingThisWeek()
         async let gems = client.hiddenGems()
+        async let popular = client.popularTitles()
 
         do {
             let results = try await trending
@@ -713,6 +726,15 @@ struct HomeView: View {
         } catch {
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             hiddenGemItems = []
+        }
+
+        do {
+            let results = try await popular
+            guard !Task.isCancelled, trendingRequestID == requestID else { return }
+            popularItems = results
+        } catch {
+            guard !Task.isCancelled, trendingRequestID == requestID else { return }
+            popularItems = []
         }
     }
 
