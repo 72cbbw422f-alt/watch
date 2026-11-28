@@ -130,6 +130,14 @@ actor TMDBClient: MediaSearching {
         return allowed(moviePage.results + seriesPage.results).sorted { $0.voteAverage > $1.voteAverage }
     }
 
+    func credits(for item: MediaItem) async throws -> TMDBCredits {
+        try await fetch(
+            path: "/\\(item.kind.tmdbPath)/\\(item.id)/credits",
+            as: TMDBCredits.self,
+            queryItems: [URLQueryItem(name: "language", value: "sv-SE")]
+        )
+    }
+
     func similarTitles(to item: MediaItem) async throws -> [MediaItem] {
         let response = try await fetch(
             path: "/\(item.kind.tmdbPath)/\(item.id)/similar",
@@ -436,6 +444,28 @@ struct TMDBVideo: Decodable, Identifiable, Sendable {
     }
 }
 
+
+struct TMDBCredits: Decodable, Sendable {
+    let cast: [TMDBCastMember]
+}
+
+struct TMDBCastMember: Decodable, Identifiable, Sendable {
+    let id: Int
+    let name: String
+    let character: String
+    let profilePath: String?
+    let order: Int
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, character, order
+        case profilePath = "profile_path"
+    }
+
+    var profileURL: URL? {
+        guard let profilePath, !profilePath.isEmpty else { return nil }
+        return URL(string: "https://image.tmdb.org/t/p/w185\\(profilePath)")
+    }
+}
 
 struct TMDBWatchProviderResponse: Decodable, Sendable {
     let results: [String: TMDBWatchProviderResult]
