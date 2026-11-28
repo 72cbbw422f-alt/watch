@@ -321,3 +321,11 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Borttagningen behåller sparfelshantering och försök till återställning.
 - Kodcommit: 67a6a4f0.
 - CI-verifiering inväntas; ändringen är inte användartestad.
+
+
+## Detaljsida – rollback av serieinformation 2026-11-29
+
+- Uppdatering av sparat avsnittsantal och information om nästa avsnitt på en befintlig biblioteksserie har fått explicit rollback vid SwiftData-sparfel.
+- Föregående värden återställs i minnet innan ett separat återställningsförsök görs. Därmed ligger inte osparade TMDB-värden kvar och riskerar att följa med vid en senare orelaterad sparning.
+- Kodcommit: 7811d78a.
+- CI-verifiering inväntas; ändringen är inte användartestad.
