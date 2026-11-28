@@ -40,6 +40,17 @@ final class EpisodeProgressTests: XCTestCase {
         XCTAssertNil(progress.watchedAt)
     }
 
+    func testSettingAlreadyWatchedEpisodePreservesOriginalViewingTimestamp() throws {
+        let progress = EpisodeProgress(seriesID: 1396, episode: try makeEpisode(), isWatched: true)
+        let originalWatchedAt = try XCTUnwrap(progress.watchedAt)
+        let originalUpdatedAt = progress.dateUpdated
+
+        progress.setWatched(true)
+
+        XCTAssertEqual(progress.watchedAt, originalWatchedAt)
+        XCTAssertEqual(progress.dateUpdated, originalUpdatedAt)
+    }
+
     func testEpisodeProgressPersistsInMemory() throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(
