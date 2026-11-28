@@ -24,7 +24,7 @@ final class TMDBPersonProfileTests: XCTestCase {
     }
 
     func testCreditsHandleMissingCrewArray() throws {
-        let data = """{ "cast": [] }""".data(using: .utf8)!
+        let data = Data(#"{ "cast": [] }"#.utf8)
         let credits = try JSONDecoder().decode(TMDBCredits.self, from: data)
         XCTAssertTrue(credits.crew.isEmpty)
     }
