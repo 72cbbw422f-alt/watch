@@ -214,3 +214,10 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Commit `4e2582997c5cc2debbb77043a3ac83d1949b5fca` passerade iOS Simulator-build och samtliga enhetstester i GitHub Actions (run `46161485684`).
 - Samma commit passerade fysisk iOS-build, IPA-paketering och strukturell verifiering (run `46162372857`). Detta är en teknisk byggverifiering, inte ett godkännande för användartest eller release.
 - Ingen IPA-testning med användaren har genomförts eller ska påbörjas innan appen bedöms redo och användaren uttryckligen godkänner teststart.
+
+## CI-verifiering – episodprogress 2026-11-28
+
+- Commit `82347505b14f29cef3032c65ce9cb1aa8a939884` passerade iOS Simulator-build och samtliga enhetstester i GitHub Actions (run `46166032080`).
+- Testet verifierar att en redan sedd episod behåller sitt ursprungliga `watchedAt`-datum när samma sedd-status sätts igen. Detta skyddar historiken vid bulkmarkering av säsong.
+- Fysisk Release-build utan signering och IPA-paketering passerade för samma commit (run `46167082329`). Ingen användartestning har genomförts eller påbörjats.
+- Granskning av säsongsåtgärderna bekräftar att bulkmarkering skapar historikhändelser endast vid övergång från osedd till sedd, att återställning av säsong inte raderar historiska visningstillfällen och att sparfel har rollback-försök.
