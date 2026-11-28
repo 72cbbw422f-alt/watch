@@ -8,6 +8,8 @@ private struct ViewingHistoryRow: Identifiable {
     let detail: String
     let symbol: String
     let source: String
+    let episodeEvent: EpisodeWatchEvent?
+    let movieEvent: MovieWatchEvent?
 }
 
 private struct ViewingHistorySection: Identifiable {
@@ -22,6 +24,9 @@ struct EpisodeHistoryView: View {
     @Query(sort: \MovieWatchEvent.watchedAt, order: .reverse)
     private var movieEvents: [MovieWatchEvent]
     @Query private var entries: [LibraryEntry]
+    @Environment(\.modelContext) private var modelContext
+    @State private var pendingDeletion: ViewingHistoryRow?
+    @State private var historyError: String?
 
     private var seriesNames: [Int: String] {
         Dictionary(entries.filter { $0.mediaKind == "tv" || $0.mediaKind == "television" }.map {
@@ -37,7 +42,9 @@ struct EpisodeHistoryView: View {
                 title: seriesNames[event.seriesID] ?? "Serie",
                 detail: "S\(String(format: "%02d", event.seasonNumber))E\(String(format: "%02d", event.episodeNumber)) · \(event.episodeTitle)",
                 symbol: "tv",
-                source: event.sourceRawValue
+                source: event.sourceRawValue,
+                episodeEvent: event,
+                movieEvent: nil
             )
         }
         let filmRows = movieEvents.map { event in
@@ -47,7 +54,9 @@ struct EpisodeHistoryView: View {
                 title: event.title,
                 detail: "Film",
                 symbol: "film",
-                source: event.sourceRawValue
+                source: event.sourceRawValue,
+                episodeEvent: nil,
+                movieEvent: event
             )
         }
         return (episodeRows + filmRows).sorted { $0.date > $1.date }
@@ -104,6 +113,20 @@ struct EpisodeHistoryView: View {
                                 }
                                 .padding(.vertical, 6)
                                 .listRowBackground(WatchlistColor.surface)
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button(role: .destructive) {
+                                        pendingDeletion = row
+                                    } label: {
+                                        Label("Ta bort", systemImage: "trash")
+                                    }
+                                }
+                                .contextMenu {
+                                    Button(role: .destructive) {
+                                        pendingDeletion = row
+                                    } label: {
+                                        Label("Ta bort visning", systemImage: "trash")
+                                    }
+                                }
                             }
                         }
                     }
@@ -114,6 +137,49 @@ struct EpisodeHistoryView: View {
         }
         .navigationTitle("Visningshistorik")
         .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog(
+            "Ta bort visningstillfället?",
+            isPresented: Binding(
+                get: { pendingDeletion != nil },
+                set: { if !$0 { pendingDeletion = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Ta bort visning", role: .destructive) {
+                deletePendingViewing()
+            }
+            Button("Avbryt", role: .cancel) {
+                pendingDeletion = nil
+            }
+        } message: {
+            Text("Endast det valda visningstillfället tas bort. Övrig historik och titelns sedda-status påverkas inte.")
+        }
+        .alert("Kunde inte uppdatera historiken", isPresented: Binding(
+            get: { historyError != nil },
+            set: { if !$0 { historyError = nil } }
+        )) {
+            Button("OK", role: .cancel) { historyError = nil }
+        } message: {
+            Text(historyError ?? "Ett oväntat fel uppstod.")
+        }
+    }
+
+    private func deletePendingViewing() {
+        guard let row = pendingDeletion else { return }
+        pendingDeletion = nil
+        if let event = row.episodeEvent {
+            modelContext.delete(event)
+        } else if let event = row.movieEvent {
+            modelContext.delete(event)
+        } else {
+            return
+        }
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            historyError = error.localizedDescription
+        }
     }
 
     private var emptyState: some View {
