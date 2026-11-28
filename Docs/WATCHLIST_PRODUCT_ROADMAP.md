@@ -338,3 +338,5 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Nya tester täcker booleska och fraktionella TMDB-ID:n samt ogiltiga säsongs-/avsnittsnummer.
 - Kodcommit: 01a9edea. Testcommit: fe6f73db.
 - CI-verifiering inväntas; Seenr-importen är fortsatt i valideringsfas och inte redo för användartest.
+
+- Komplettering: betygsvärden avvisar nu även JSON-booleaner i stället för att tolka true som betyget 1. Testet för strikt importvalidering täcker detta. Kodcommit: d02055d3; testcommit: 896f0926.
