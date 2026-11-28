@@ -44,6 +44,7 @@ final class LibraryEntry {
     var status: LibraryStatus {
         get { LibraryStatus(rawValue: statusRawValue) ?? .wantToWatch }
         set {
+            guard statusRawValue != newValue.rawValue else { return }
             statusRawValue = newValue.rawValue
             dateUpdated = .now
         }
