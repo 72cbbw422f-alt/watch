@@ -21,6 +21,13 @@ struct HomeView: View {
 
     private var inProgressEntries: [LibraryEntry] { libraryEntries.filter { $0.status == .watching } }
 
+    private var followedSeriesEntries: [LibraryEntry] {
+        libraryEntries.filter {
+            $0.mediaKind == MediaKind.television.rawValue &&
+            ($0.status == .watching || $0.status == .monitoring)
+        }
+    }
+
     private var savedForLaterEntries: [LibraryEntry] {
         libraryEntries
             .filter { $0.status == .wantToWatch || $0.status == .monitoring }
@@ -28,8 +35,7 @@ struct HomeView: View {
     }
 
     private var continueWatchingSeedKey: String {
-        let activeSeries = inProgressEntries
-            .filter { $0.mediaKind == MediaKind.television.rawValue }
+        let activeSeries = followedSeriesEntries
             .map(\.stableID)
             .sorted()
             .joined(separator: "|")
@@ -331,8 +337,7 @@ struct HomeView: View {
     }
 
     private var homeUpNext: some View {
-        let entries = inProgressEntries.filter {
-            $0.mediaKind == MediaKind.television.rawValue &&
+        let entries = followedSeriesEntries.filter {
             continueWatchingNextEpisodes[$0.stableID] != nil
         }
 
@@ -365,7 +370,7 @@ struct HomeView: View {
 
     @MainActor
     private func loadContinueWatchingEpisodes() async {
-        let series = inProgressEntries.filter { $0.mediaKind == MediaKind.television.rawValue }
+        let series = followedSeriesEntries
         let requestID = UUID()
         continueWatchingRequestID = requestID
         guard TMDBConfiguration.isConfigured, !series.isEmpty else {
