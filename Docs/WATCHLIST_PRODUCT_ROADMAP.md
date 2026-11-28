@@ -249,3 +249,14 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Populärt hämtar både `/movie/popular` och `/tv/popular` och blandar resultaten i en gemensam lista.
 - Startsidan har fått Visa alla-ingångar för Trendande och Dolda pärlor. Populärt-flödet exponeras som en egen samlingssida och ska kopplas till sin startsideshylla när den hyllan införs.
 - Ny kod är ännu inte CI-verifierad. Ingen IPA-testning är genomförd eller planerad i detta steg.
+
+
+## Historik och årsöversikt – status 2026-11-28
+
+- Visningshistoriken har säker borttagning av ett enskilt film- eller avsnittsvisningstillfälle via svepåtgärd eller snabbmeny. Åtgärden kräver bekräftelse och ska inte ändra titelns sedda-status eller andra historikhändelser.
+- Om SwiftData-sparningen misslyckas görs rollback och ett felmeddelande visas.
+- Årsöversikten fanns redan med totalantal visningstillfällen, unika filmer, unika avsnitt, ytterligare visningstillfällen/omtittningar, månadsfördelning och topplistor.
+- Förtydligat topplistan för serier: den visar antal registrerade visningar, inte antal unika avsnitt. Serietitlar hämtas enbart från TV-poster för att undvika eventuell ID-kollision med filmer.
+- Säker borttagning av enskilt visningstillfälle passerade iOS Build/test för commit `4938787613cdba57622f29f01911875b1738d374` (run `46197217283`) och IPA-paketering (run `46197564097`). Detta är teknisk verifiering, inte användartest.
+- Förtydligandet i årsöversikten är implementerat i commit `8cbede8ac2ddb688df343c964a00ce1a2c0daec2`; CI-verifiering inväntas.
+- Ingen IPA-testning med användaren har genomförts eller påbörjats.
