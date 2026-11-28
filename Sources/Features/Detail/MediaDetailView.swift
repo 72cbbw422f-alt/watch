@@ -13,6 +13,7 @@ struct MediaDetailView: View {
     @Query(sort: \CustomList.name) private var customLists: [CustomList]
     @Query private var customListItems: [CustomListItem]
     @State private var persistenceError: String?
+    @State private var pendingLibraryRemoval: LibraryEntry?
     @State private var televisionSeasons: [TVSeason] = []
     @State private var nextEpisodeToAir: TVNextEpisode?
     @State private var lastEpisodeToAir: TVNextEpisode?
@@ -962,20 +963,7 @@ struct MediaDetailView: View {
                             }
                         }
                         Button(role: .destructive) {
-                            modelContext.delete(entry)
-                            do {
-                                try modelContext.save()
-                                persistenceError = nil
-                            } catch {
-                                let saveError = error.localizedDescription
-                                modelContext.insert(entry)
-                                do {
-                                    try modelContext.save()
-                                    persistenceError = saveError
-                                } catch {
-                                    persistenceError = "Biblioteksposten kunde inte återställas: \\(error.localizedDescription)"
-                                }
-                            }
+                            pendingLibraryRemoval = entry
                         } label: {
                             Label("Ta bort från bibliotek", systemImage: "trash")
                         }
@@ -1034,6 +1022,25 @@ struct MediaDetailView: View {
             }
         }
         .padding(.horizontal, 20)
+        .confirmationDialog(
+            "Ta bort från biblioteket?",
+            isPresented: Binding(
+                get: { pendingLibraryRemoval != nil },
+                set: { if !$0 { pendingLibraryRemoval = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Ta bort titel", role: .destructive) {
+                guard let entry = pendingLibraryRemoval else { return }
+                pendingLibraryRemoval = nil
+                removeFromLibrary(entry)
+            }
+            Button("Avbryt", role: .cancel) {
+                pendingLibraryRemoval = nil
+            }
+        } message: {
+            Text("Titeln tas bort från ditt bibliotek. Registrerade visningstillfällen och avsnittsprogress påverkas inte.")
+        }
     }
 
     private func addToLibrary(status: LibraryStatus) {
@@ -1056,6 +1063,23 @@ struct MediaDetailView: View {
                 persistenceError = saveError
             } catch {
                 persistenceError = "Biblioteksposten kunde inte återställas: \\(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func removeFromLibrary(_ entry: LibraryEntry) {
+        modelContext.delete(entry)
+        do {
+            try modelContext.save()
+            persistenceError = nil
+        } catch {
+            let saveError = error.localizedDescription
+            modelContext.insert(entry)
+            do {
+                try modelContext.save()
+                persistenceError = saveError
+            } catch {
+                persistenceError = "Biblioteksposten kunde inte återställas efter sparfelet: \\(error.localizedDescription)"
             }
         }
     }
