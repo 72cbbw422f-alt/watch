@@ -24,6 +24,7 @@ struct MediaDetailView: View {
     @State private var seasonEpisodeErrors: [Int: String] = [:]
     @State private var similarItems: [MediaItem] = []
     @State private var castMembers: [TMDBCastMember] = []
+    @State private var selectedCastMember: TMDBCastMember?
     @State private var isLoadingCredits = false
     @State private var creditsError: String?
     @State private var isLoadingSimilar = false
@@ -117,6 +118,9 @@ struct MediaDetailView: View {
                     .clipped()
                 }
             }
+        }
+        .sheet(item: $selectedCastMember) { member in
+            PersonProfileSheet(member: member)
         }
         .toolbar(.visible, for: .navigationBar)
         .navigationTitle("")
@@ -772,6 +776,9 @@ struct MediaDetailView: View {
     }
 
     private func castMemberCard(_ member: TMDBCastMember) -> some View {
+        Button {
+            selectedCastMember = member
+        } label: {
         VStack(alignment: .leading, spacing: 6) {
             Group {
                 if let url = member.profileURL {
@@ -801,6 +808,9 @@ struct MediaDetailView: View {
         }
         .frame(width: 92, alignment: .leading)
         .accessibilityElement(children: .combine)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Visa personens profil och filmografi")
     }
 
     private var castPortraitPlaceholder: some View {
