@@ -26,6 +26,7 @@ struct EpisodeHistoryView: View {
     @Query private var entries: [LibraryEntry]
     @Environment(\.modelContext) private var modelContext
     @State private var pendingDeletion: ViewingHistoryRow?
+    @State private var pendingRewatchCleanup: ViewingHistoryRow?
     @State private var historyError: String?
 
     private var seriesNames: [Int: String] {
@@ -126,6 +127,13 @@ struct EpisodeHistoryView: View {
                                     } label: {
                                         Label("Ta bort visning", systemImage: "trash")
                                     }
+                                    if additionalViewingCount(for: row) > 0 {
+                                        Button(role: .destructive) {
+                                            pendingRewatchCleanup = row
+                                        } label: {
+                                            Label("Rensa omtittningar (\(additionalViewingCount(for: row)))", systemImage: "arrow.uturn.backward")
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -154,6 +162,23 @@ struct EpisodeHistoryView: View {
         } message: {
             Text("Endast det valda visningstillfället tas bort. Övrig historik och titelns sedda-status påverkas inte.")
         }
+        .confirmationDialog(
+            "Rensa omtittningar?",
+            isPresented: Binding(
+                get: { pendingRewatchCleanup != nil },
+                set: { if !$0 { pendingRewatchCleanup = nil } }
+            ),
+            titleVisibility: .visible
+        ) {
+            Button("Rensa omtittningar", role: .destructive) {
+                clearAdditionalViewings()
+            }
+            Button("Avbryt", role: .cancel) {
+                pendingRewatchCleanup = nil
+            }
+        } message: {
+            Text("Alla extra visningstillfällen för den här filmen eller det här avsnittet tas bort. Den första registrerade visningen och titelns sedda-status behålls.")
+        }
         .alert("Kunde inte uppdatera historiken", isPresented: Binding(
             get: { historyError != nil },
             set: { if !$0 { historyError = nil } }
@@ -161,6 +186,43 @@ struct EpisodeHistoryView: View {
             Button("OK", role: .cancel) { historyError = nil }
         } message: {
             Text(historyError ?? "Ett oväntat fel uppstod.")
+        }
+    }
+
+    private func additionalViewingCount(for row: ViewingHistoryRow) -> Int {
+        if let event = row.movieEvent {
+            return max(movieEvents.filter { $0.tmdbID == event.tmdbID }.count - 1, 0)
+        }
+        if let event = row.episodeEvent {
+            return max(events.filter { $0.episodeStableID == event.episodeStableID }.count - 1, 0)
+        }
+        return 0
+    }
+
+    private func clearAdditionalViewings() {
+        guard let row = pendingRewatchCleanup else { return }
+        pendingRewatchCleanup = nil
+
+        let eventsToDelete: [any PersistentModel]
+        if let event = row.movieEvent {
+            let matching = movieEvents.filter { $0.tmdbID == event.tmdbID }.sorted { $0.watchedAt < $1.watchedAt }
+            eventsToDelete = Array(matching.dropFirst())
+        } else if let event = row.episodeEvent {
+            let matching = events.filter { $0.episodeStableID == event.episodeStableID }.sorted { $0.watchedAt < $1.watchedAt }
+            eventsToDelete = Array(matching.dropFirst())
+        } else {
+            return
+        }
+
+        guard !eventsToDelete.isEmpty else { return }
+        for event in eventsToDelete {
+            modelContext.delete(event)
+        }
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            historyError = error.localizedDescription
         }
     }
 
