@@ -69,7 +69,7 @@ struct PersonProfileSheet: View {
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             } else {
                                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 105), spacing: 12)], alignment: .leading, spacing: 15) {
-                                    ForEach(sortedCredits) { credit in
+                                    ForEach(sortedCredits, id: \.identity) { credit in
                                         creditTile(credit)
                                     }
                                 }
@@ -119,10 +119,7 @@ struct PersonProfileSheet: View {
                 Text(member.character.isEmpty ? "Medverkande" : member.character)
                     .font(.system(size: 12))
                     .foregroundStyle(WatchlistColor.accent)
-                Text("I \(member.character.isEmpty ? "rollistan" : "rollen") i \(member.name == "" ? "den här titeln" : "den aktuella titeln").")
-                    .font(.system(size: 10))
-                    .foregroundStyle(WatchlistColor.mutedText)
-            }
+                            }
             Spacer(minLength: 0)
         }
     }
