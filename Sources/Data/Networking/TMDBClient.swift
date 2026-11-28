@@ -249,6 +249,23 @@ actor TMDBClient: MediaSearching {
         }
     }
 
+    func popularTitles() async throws -> [MediaItem] {
+        async let movies: TMDBPagedMediaResponse = fetch(
+            path: "/movie/popular", as: TMDBPagedMediaResponse.self,
+            queryItems: [URLQueryItem(name: "language", value: "sv-SE"),
+                         URLQueryItem(name: "page", value: "1")]
+        )
+        async let series: TMDBPagedMediaResponse = fetch(
+            path: "/tv/popular", as: TMDBPagedMediaResponse.self,
+            queryItems: [URLQueryItem(name: "language", value: "sv-SE"),
+                         URLQueryItem(name: "page", value: "1")]
+        )
+        let moviePage = try await movies
+        let seriesPage = try await series
+        return allowed(moviePage.results + seriesPage.results)
+            .sorted { $0.voteAverage > $1.voteAverage }
+    }
+
     func trendingThisWeek() async throws -> [MediaItem] {
         guard !accessToken.isEmpty else { throw TMDBError.missingAccessToken }
 
