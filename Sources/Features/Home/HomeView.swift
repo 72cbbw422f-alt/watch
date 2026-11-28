@@ -6,6 +6,7 @@ struct HomeView: View {
     let onCalendar: () -> Void
 
     @State private var selectedFilter = "Alla"
+    @State private var selectedCollection: HomeCollection?
     @State private var trendingItems: [MediaItem] = []
     @State private var hiddenGemItems: [MediaItem] = []
     @State private var isLoadingTrending = false
@@ -139,6 +140,10 @@ struct HomeView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .sheet(item: $selectedCollection) { collection in
+            NavigationStack { HomeCollectionView(collection: collection) }
+                .preferredColorScheme(.dark)
+        }
         .navigationDestination(for: MediaItem.self) { item in
             MediaDetailView(item: item)
         }
@@ -490,15 +495,24 @@ struct HomeView: View {
             title: "Dolda pärlor",
             eyebrow: "HÖGA BETYG · VÄRDA ATT UPPTÄCKA",
             trailing: "Upptäck",
-            items: hiddenGems
+            items: hiddenGems,
+            collection: .hiddenGems
         )
     }
 
     @ViewBuilder
-    private func posterCarousel(title: String, eyebrow: String, trailing: String, items: [MediaItem]) -> some View {
+    private func posterCarousel(title: String, eyebrow: String, trailing: String, items: [MediaItem], collection: HomeCollection? = nil) -> some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 14) {
-                sectionHeading(title, eyebrow: eyebrow, trailing: trailing)
+                HStack(alignment: .bottom, spacing: 8) {
+                    sectionHeading(title, eyebrow: eyebrow, trailing: trailing)
+                    if let collection {
+                        Button("Visa alla") { selectedCollection = collection }
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(WatchlistColor.accent)
+                            .padding(.trailing, 20)
+                    }
+                }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 13) {
                         ForEach(items, id: \.stableID) { item in
@@ -624,7 +638,13 @@ struct HomeView: View {
 
     private var trending: some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionHeading("Populärt just nu", eyebrow: "TRENDAR GLOBALT", trailing: "Upptäck")
+            HStack(alignment: .bottom) {
+                sectionHeading("Populärt just nu", eyebrow: "TRENDAR GLOBALT", trailing: "Upptäck")
+                Button("Visa alla") { selectedCollection = .trending }
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(WatchlistColor.accent)
+                    .padding(.trailing, 20)
+            }
             if isLoadingTrending && trendingItems.isEmpty {
                 ProgressView()
                     .tint(WatchlistColor.accent)
