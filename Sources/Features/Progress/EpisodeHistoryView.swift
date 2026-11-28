@@ -205,14 +205,24 @@ struct EpisodeHistoryView: View {
 
         var deletedCount = 0
         if let event = row.movieEvent {
-            let matching = movieEvents.filter { $0.tmdbID == event.tmdbID }.sorted { $0.watchedAt < $1.watchedAt }
-            for extraViewing in matching.dropFirst() {
+            let matching = movieEvents.filter { $0.tmdbID == event.tmdbID }
+            let extras = WatchHistoryCleanup.additionalEventsToDelete(
+                from: matching,
+                watchedAt: { $0.watchedAt },
+                identity: { $0.id.uuidString }
+            )
+            for extraViewing in extras {
                 modelContext.delete(extraViewing)
                 deletedCount += 1
             }
         } else if let event = row.episodeEvent {
-            let matching = events.filter { $0.episodeStableID == event.episodeStableID }.sorted { $0.watchedAt < $1.watchedAt }
-            for extraViewing in matching.dropFirst() {
+            let matching = events.filter { $0.episodeStableID == event.episodeStableID }
+            let extras = WatchHistoryCleanup.additionalEventsToDelete(
+                from: matching,
+                watchedAt: { $0.watchedAt },
+                identity: { $0.id.uuidString }
+            )
+            for extraViewing in extras {
                 modelContext.delete(extraViewing)
                 deletedCount += 1
             }
