@@ -86,6 +86,30 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertEqual(result.warnings.count, 4)
     }
 
+    func testRejectsBooleanAndFractionalIdentifiersAndEpisodeNumbers() throws {
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [
+            {"tmdb_id": true, "title": "Boolean ID", "status": "watching"},
+            {"tmdb_id": 12.5, "title": "Fractional ID", "status": "watching"}
+          ],
+          "movies": [],
+          "episode_watches": [
+            {"show_tmdb_id": 125988, "season": 1, "episode": 1.5, "episode_title": "Invalid"},
+            {"show_tmdb_id": 125988, "season": true, "episode": 2, "episode_title": "Invalid"}
+          ],
+          "viewings": [],
+          "ratings": []
+        }
+        """
+        let result = try SeenrExportDecoder.decode(Data(json.utf8))
+        XCTAssertTrue(result.shows.isEmpty)
+        XCTAssertTrue(result.episodes.isEmpty)
+        XCTAssertTrue(result.warnings.contains { $0.contains("film- eller serieposter") })
+        XCTAssertTrue(result.warnings.contains { $0.contains("avsnittsposter") })
+    }
+
     @MainActor
     func testSeenrMergeIsAdditiveAndIdempotentAcrossBothHistorySources() throws {
         let json = """
