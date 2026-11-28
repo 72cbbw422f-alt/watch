@@ -138,6 +138,16 @@ actor TMDBClient: MediaSearching {
         )
     }
 
+    func personDetails(id: Int) async throws -> TMDBPersonDetails {
+        try await fetch(path: "/person/\(id)", as: TMDBPersonDetails.self,
+                        queryItems: [URLQueryItem(name: "language", value: "sv-SE")])
+    }
+
+    func personCombinedCredits(id: Int) async throws -> TMDBPersonCombinedCredits {
+        try await fetch(path: "/person/\(id)/combined_credits", as: TMDBPersonCombinedCredits.self,
+                        queryItems: [URLQueryItem(name: "language", value: "sv-SE")])
+    }
+
     func similarTitles(to item: MediaItem) async throws -> [MediaItem] {
         let response = try await fetch(
             path: "/\(item.kind.tmdbPath)/\(item.id)/similar",
@@ -501,5 +511,59 @@ struct TMDBWatchProvider: Decodable, Identifiable, Sendable {
     var id: Int { providerID }
     var logoURL: URL? {
         URL(string: "https://image.tmdb.org/t/p/w92\(logoPath)")
+    }
+}
+
+
+struct TMDBPersonDetails: Decodable, Sendable {
+    let id: Int
+    let name: String
+    let biography: String?
+    let birthday: String?
+    let placeOfBirth: String?
+    let profilePath: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, biography, birthday
+        case placeOfBirth = "place_of_birth"
+        case profilePath = "profile_path"
+    }
+
+    var profileURL: URL? {
+        guard let profilePath, !profilePath.isEmpty else { return nil }
+        return URL(string: "https://image.tmdb.org/t/p/w500\(profilePath)")
+    }
+}
+
+struct TMDBPersonCombinedCredits: Decodable, Sendable {
+    let cast: [TMDBPersonCredit]
+}
+
+struct TMDBPersonCredit: Decodable, Identifiable, Sendable {
+    let id: Int
+    let mediaType: String
+    let title: String?
+    let name: String?
+    let character: String?
+    let posterPath: String?
+    let releaseDate: String?
+    let firstAirDate: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, name, character
+        case mediaType = "media_type"
+        case posterPath = "poster_path"
+        case releaseDate = "release_date"
+        case firstAirDate = "first_air_date"
+    }
+
+    var displayTitle: String { title ?? name ?? "Okänd titel" }
+    var displayYear: String? {
+        let raw = mediaType == "movie" ? releaseDate : firstAirDate
+        return raw?.prefix(4).description
+    }
+    var posterURL: URL? {
+        guard let posterPath, !posterPath.isEmpty else { return nil }
+        return URL(string: "https://image.tmdb.org/t/p/w185\(posterPath)")
     }
 }
