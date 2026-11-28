@@ -3,6 +3,31 @@ import XCTest
 @testable import WATCHLIST
 
 final class TMDBPersonProfileTests: XCTestCase {
+    func testCreditsDecodeCastAndProductionCrew() throws {
+        let data = """
+        {
+          "cast": [{ "id": 10, "name": "Actor", "character": "Lead", "order": 0 }],
+          "crew": [
+            { "id": 20, "name": "Director", "department": "Directing", "job": "Director", "profile_path": "/director.jpg" },
+            { "id": 21, "name": "Writer", "department": "Writing", "job": "Screenplay" }
+          ]
+        }
+        """.data(using: .utf8)!
+        let credits = try JSONDecoder().decode(TMDBCredits.self, from: data)
+        XCTAssertEqual(credits.cast.count, 1)
+        XCTAssertEqual(credits.crew.count, 2)
+        XCTAssertEqual(credits.crew[0].job, "Director")
+        XCTAssertEqual(credits.crew[0].asCastMember.character, "Director")
+        XCTAssertEqual(credits.crew[0].profileURL?.absoluteString, "https://image.tmdb.org/t/p/w185/director.jpg")
+        XCTAssertEqual(credits.crew[1].department, "Writing")
+    }
+
+    func testCreditsHandleMissingCrewArray() throws {
+        let data = """{ "cast": [] }""".data(using: .utf8)!
+        let credits = try JSONDecoder().decode(TMDBCredits.self, from: data)
+        XCTAssertTrue(credits.crew.isEmpty)
+    }
+
     func testPersonDetailsDecodesBiographyAndProfile() throws {
         let data = """
         {
