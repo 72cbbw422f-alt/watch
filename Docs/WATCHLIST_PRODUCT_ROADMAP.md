@@ -309,3 +309,6 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Filmkort påverkas inte. Historikhändelser/omtittningar räknas inte som ytterligare unika sedda avsnitt.
 - Kodcommit: c37d12d7.
 - CI-verifiering inväntas. Ingen IPA-testning har genomförts.
+
+
+- Uppföljning: seriekorten visar nu antal sedda avsnitt i förhållande till totalt antal avsnitt när totalen finns sparad (exempelvis 8/22). Om totalantal saknas visas endast antal sedda. Progressräkningen använder en samlad per-serie-uppslagning för att undvika upprepad filtrering per kort. Senaste kodcommit: 9c5d8507; CI inväntas.
