@@ -221,3 +221,13 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Testet verifierar att en redan sedd episod behåller sitt ursprungliga `watchedAt`-datum när samma sedd-status sätts igen. Detta skyddar historiken vid bulkmarkering av säsong.
 - Fysisk Release-build utan signering och IPA-paketering passerade för samma commit (run `46167082329`). Ingen användartestning har genomförts eller påbörjats.
 - Granskning av säsongsåtgärderna bekräftar att bulkmarkering skapar historikhändelser endast vid övergång från osedd till sedd, att återställning av säsong inte raderar historiska visningstillfällen och att sparfel har rollback-försök.
+
+
+## Rollista och personprofiler – 2026-11-28
+
+- Rollistan hämtas från TMDB:s credits-endpoint och visas som en vågrät karusell på detaljsidan.
+- Tryck på en skådespelare öppnar en separat profilvy med porträtt, biografi, födelsedatum och födelseort när uppgifterna finns.
+- Filmografin hämtas vid behov från TMDB:s combined credits-endpoint och blandar filmer och TV-serier. Varje post visar titel, typ, år, affisch och roll när uppgifterna finns.
+- Persondata hämtas först när profilen öppnas; detaljsidans rollista laddar inte en separat filmografi för varje person.
+- Profilfunktionens implementation passerade iOS Build och enhetstester för commit `fede7a7ad9b4b2e70c77c0276ec49ef9ee989017` (run `46186130419`). Release-build och IPA-paketering passerade också (run `46186830575`). Detta är byggverifiering, inte användartest.
+- Nya avkodningstester för persondetaljer, blandad film-/serie-filmografi, valfria fält och unika identiteter har lagts till i `Tests/TMDBPersonProfileTests.swift`. Dessa tester väntar på CI-verifiering.
