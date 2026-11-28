@@ -457,6 +457,15 @@ struct TMDBVideo: Decodable, Identifiable, Sendable {
 
 struct TMDBCredits: Decodable, Sendable {
     let cast: [TMDBCastMember]
+    let crew: [TMDBCrewMember]
+
+    private enum CodingKeys: String, CodingKey { case cast, crew }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        cast = try container.decodeIfPresent([TMDBCastMember].self, forKey: .cast) ?? []
+        crew = try container.decodeIfPresent([TMDBCrewMember].self, forKey: .crew) ?? []
+    }
 }
 
 struct TMDBCastMember: Decodable, Identifiable, Sendable {
@@ -474,6 +483,29 @@ struct TMDBCastMember: Decodable, Identifiable, Sendable {
     var profileURL: URL? {
         guard let profilePath, !profilePath.isEmpty else { return nil }
         return URL(string: "https://image.tmdb.org/t/p/w185\(profilePath)")
+    }
+}
+
+struct TMDBCrewMember: Decodable, Identifiable, Sendable {
+    let id: Int
+    let name: String
+    let department: String
+    let job: String
+    let profilePath: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, department, job
+        case profilePath = "profile_path"
+    }
+
+    var identity: String { "\(id)-\(job)" }
+    var profileURL: URL? {
+        guard let profilePath, !profilePath.isEmpty else { return nil }
+        return URL(string: "https://image.tmdb.org/t/p/w185\(profilePath)")
+    }
+
+    var asCastMember: TMDBCastMember {
+        TMDBCastMember(id: id, name: name, character: job, profilePath: profilePath, order: 0)
     }
 }
 
