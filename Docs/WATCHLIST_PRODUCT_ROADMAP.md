@@ -290,3 +290,13 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Kodcommit: `b8a3041d`.
 - Testcommit: `73a97f45`.
 - CI-verifiering väntar; funktionen är inte markerad som färdig för användartest.
+
+
+## Bibliotek – säkrare snabbåtgärder 2026-11-29
+
+- Affischkortens statusindikator använder nu WATCHLISTs orange accent i stället för grön färg.
+- Favorit- och statusändringar sparas med felhantering. Vid sparfel görs rollback och användaren får ett begripligt felmeddelande i stället för att felet sväljs.
+- Borttagning från biblioteket kräver nu separat bekräftelse.
+- Bekräftelsetexten förtydligar att visningshistoriken inte raderas när biblioteksposten tas bort.
+- Kodcommit: `015e6797`.
+- CI-verifiering väntar; SwiftData-beteendet är inte markerat som färdigtestat på enhet.
