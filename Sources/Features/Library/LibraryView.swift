@@ -440,7 +440,7 @@ private struct LibraryRow: View {
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(WatchlistColor.accent)
                 if watchedEpisodeCount > 0 {
-                    Label("\(watchedEpisodeCount) avsnitt sedda", systemImage: "checkmark.circle")
+                    Label(entry.episodeTotalCount.map { "\(watchedEpisodeCount)/\($0) avsnitt" } ?? "\(watchedEpisodeCount) sedda", systemImage: "checkmark.circle")
                         .font(.system(size: 9, weight: .medium))
                         .foregroundStyle(WatchlistColor.secondaryText)
                 }
@@ -544,7 +544,7 @@ private struct LibraryPosterTile: View {
                     .font(.system(size: 9, weight: .medium))
                     .foregroundStyle(WatchlistColor.secondaryText)
                 if watchedEpisodeCount > 0 {
-                    Text("\(watchedEpisodeCount) sedda")
+                    Text(entry.episodeTotalCount.map { "\(watchedEpisodeCount)/\($0) avsnitt" } ?? "\(watchedEpisodeCount) sedda")
                         .font(.system(size: 8, weight: .medium))
                         .foregroundStyle(WatchlistColor.mutedText)
                 }
