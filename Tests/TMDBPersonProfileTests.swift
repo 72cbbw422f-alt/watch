@@ -17,7 +17,8 @@ final class TMDBPersonProfileTests: XCTestCase {
         XCTAssertEqual(credits.cast.count, 1)
         XCTAssertEqual(credits.crew.count, 2)
         XCTAssertEqual(credits.crew[0].job, "Director")
-        XCTAssertEqual(credits.crew[0].asCastMember.character, "Director")
+        XCTAssertEqual(credits.crew[0].localizedJob, "Regi")
+        XCTAssertEqual(credits.crew[0].asCastMember.character, "Regi")
         XCTAssertEqual(credits.crew[0].profileURL?.absoluteString, "https://image.tmdb.org/t/p/w185/director.jpg")
         XCTAssertEqual(credits.crew[1].department, "Writing")
     }
