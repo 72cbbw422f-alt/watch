@@ -56,6 +56,17 @@ final class LibraryEntryTests: XCTestCase {
         XCTAssertGreaterThan(entry.dateUpdated, oldDate)
     }
 
+    func testSettingSameStatusPreservesUpdatedTimestamp() {
+        let entry = LibraryEntry(item: makeItem(), status: .watching)
+        let originalDate = Date(timeIntervalSince1970: 1_700_000_000)
+        entry.dateUpdated = originalDate
+
+        entry.status = .watching
+
+        XCTAssertEqual(entry.status, .watching)
+        XCTAssertEqual(entry.dateUpdated, originalDate)
+    }
+
     func testUnknownStoredStatusFallsBackToWantToWatch() {
         let entry = LibraryEntry(item: makeItem())
         entry.statusRawValue = "unknown-status"
