@@ -1,4 +1,5 @@
 import Foundation
+import CoreFoundation
 
 /// Decoder for Seenr's public `seenr-export/2` JSON format.
 /// This layer is intentionally independent from SwiftData so files can be validated
@@ -185,7 +186,15 @@ enum SeenrExportDecoder {
     }
 
     private static func integer(_ value: Any?) -> Int? {
-        if let number = value as? NSNumber { return number.intValue }
+        if let number = value as? NSNumber {
+            // JSON booleans bridge to NSNumber too; never interpret true as ID 1.
+            guard CFGetTypeID(number) != CFBooleanGetTypeID() else { return nil }
+            let rawValue = number.doubleValue
+            guard rawValue.isFinite,
+                  rawValue.rounded(.towardZero) == rawValue,
+                  let exactValue = Int(exactly: rawValue) else { return nil }
+            return exactValue
+        }
         if let string = value as? String { return Int(string) }
         return nil
     }
