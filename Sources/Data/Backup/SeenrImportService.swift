@@ -168,22 +168,42 @@ enum SeenrImportService {
 
     private static func episodeProgressCandidates(_ payload: SeenrImportPayload) -> [EpisodeProgressCandidate] {
         var candidates: [String: EpisodeProgressCandidate] = [:]
+
         for episode in payload.episodes where episode.seriesID > 0 && episode.season >= 0 && episode.number > 0 {
             let key = EpisodeProgress.makeStableID(seriesID: episode.seriesID, seasonNumber: episode.season, episodeNumber: episode.number)
-            candidates[key] = EpisodeProgressCandidate(
-                seriesID: episode.seriesID, season: episode.season, number: episode.number,
-                episodeID: episode.tmdbID ?? episode.number, title: episode.title,
-                airDate: episode.airDate, watchedAt: episode.watchedAt ?? episode.dates.last
-            )
+            let dates = episode.dates + (episode.watchedAt.map { [$0] } ?? [])
+            let latestDate = dates.max()
+            if let existing = candidates[key] {
+                candidates[key] = EpisodeProgressCandidate(
+                    seriesID: existing.seriesID, season: existing.season, number: existing.number,
+                    episodeID: existing.episodeID, title: existing.title, airDate: existing.airDate,
+                    watchedAt: [existing.watchedAt, latestDate].compactMap { $0 }.max()
+                )
+            } else {
+                candidates[key] = EpisodeProgressCandidate(
+                    seriesID: episode.seriesID, season: episode.season, number: episode.number,
+                    episodeID: episode.tmdbID ?? episode.number, title: episode.title,
+                    airDate: episode.airDate, watchedAt: latestDate
+                )
+            }
         }
+
         for viewing in payload.viewings where viewing.kind == "episode" {
             guard let seriesID = viewing.seriesID, let season = viewing.season,
                   let number = viewing.episode, seriesID > 0, season >= 0, number > 0 else { continue }
             let key = EpisodeProgress.makeStableID(seriesID: seriesID, seasonNumber: season, episodeNumber: number)
-            candidates[key] = candidates[key] ?? EpisodeProgressCandidate(
-                seriesID: seriesID, season: season, number: number, episodeID: viewing.tmdbID,
-                title: viewing.title, airDate: nil, watchedAt: viewing.watchedAt
-            )
+            if let existing = candidates[key] {
+                candidates[key] = EpisodeProgressCandidate(
+                    seriesID: existing.seriesID, season: existing.season, number: existing.number,
+                    episodeID: existing.episodeID, title: existing.title, airDate: existing.airDate,
+                    watchedAt: [existing.watchedAt, viewing.watchedAt].compactMap { $0 }.max()
+                )
+            } else {
+                candidates[key] = EpisodeProgressCandidate(
+                    seriesID: seriesID, season: season, number: number, episodeID: viewing.tmdbID,
+                    title: viewing.title, airDate: nil, watchedAt: viewing.watchedAt
+                )
+            }
         }
         return Array(candidates.values)
     }
