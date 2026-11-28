@@ -51,6 +51,40 @@ final class EpisodeProgressTests: XCTestCase {
         XCTAssertEqual(progress.dateUpdated, originalUpdatedAt)
     }
 
+    func testResettingEpisodeProgressDoesNotRemoveViewingHistory() throws {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: EpisodeProgress.self,
+            EpisodeWatchEvent.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+        let episode = try makeEpisode()
+        let progress = EpisodeProgress(seriesID: 1396, episode: episode, isWatched: true)
+        let watchedAt = try XCTUnwrap(progress.watchedAt)
+        let event = EpisodeWatchEvent(
+            seriesID: 1396,
+            episode: episode,
+            watchedAt: watchedAt
+        )
+
+        context.insert(progress)
+        context.insert(event)
+        try context.save()
+
+        progress.setWatched(false)
+        try context.save()
+
+        let savedProgress = try context.fetch(FetchDescriptor<EpisodeProgress>())
+        let savedEvents = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
+        XCTAssertEqual(savedProgress.count, 1)
+        XCTAssertFalse(savedProgress[0].isWatched)
+        XCTAssertNil(savedProgress[0].watchedAt)
+        XCTAssertEqual(savedEvents.count, 1)
+        XCTAssertEqual(savedEvents[0].episodeStableID, progress.stableID)
+        XCTAssertEqual(savedEvents[0].watchedAt, watchedAt)
+    }
+
     func testEpisodeProgressPersistsInMemory() throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(
