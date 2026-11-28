@@ -23,6 +23,9 @@ struct MediaDetailView: View {
     @State private var seasonError: String?
     @State private var seasonEpisodeErrors: [Int: String] = [:]
     @State private var similarItems: [MediaItem] = []
+    @State private var castMembers: [TMDBCastMember] = []
+    @State private var isLoadingCredits = false
+    @State private var creditsError: String?
     @State private var isLoadingSimilar = false
     @State private var tmdbVideos: [TMDBVideo] = []
     @State private var isLoadingVideos = false
@@ -97,6 +100,8 @@ struct MediaDetailView: View {
                         .id("detail-trailers")
                     tmdbReviewsSection
                         .id("detail-reviews")
+                    castSection
+                        .id("detail-cast")
                     upNextSection
                     televisionSeasonsSection
                         .id("detail-episodes")
@@ -125,7 +130,8 @@ struct MediaDetailView: View {
             async let reviews: Void = loadReviews()
             async let videos: Void = loadVideos()
             async let providers: Void = loadWatchProviders()
-            _ = await (seasons, similar, reviews, videos, providers)
+            async let credits: Void = loadCredits()
+            _ = await (seasons, similar, reviews, videos, providers, credits)
         }
         .alert("Kunde inte spara ändringen", isPresented: Binding(
             get: { persistenceError != nil },
@@ -141,7 +147,8 @@ struct MediaDetailView: View {
         let sections: [(String, String, String)] = [
             ("ÖVERSIKT", "detail-overview", "info.circle"),
             ("TRAILER", "detail-trailers", "play.rectangle"),
-            ("RECENSIONER", "detail-reviews", "text.quote")
+            ("RECENSIONER", "detail-reviews", "text.quote"),
+            ("ROLLISTA", "detail-cast", "person.2")
         ] + (item.kind == .television ? [("AVSNITT", "detail-episodes", "list.bullet")] : [])
           + [("LIKNANDE", "detail-similar", "sparkles")]
 
@@ -720,6 +727,107 @@ struct MediaDetailView: View {
     }
 
     @ViewBuilder
+    @ViewBuilder
+    private var castSection: some View {
+        if isLoadingCredits || !castMembers.isEmpty || creditsError != nil {
+            VStack(alignment: .leading, spacing: 13) {
+                HStack {
+                    sectionLabel("ROLLISTA")
+                    Spacer()
+                    if !castMembers.isEmpty {
+                        Text("\\(castMembers.count) personer")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(WatchlistColor.mutedText)
+                    }
+                }
+
+                if isLoadingCredits && castMembers.isEmpty {
+                    ProgressView().tint(WatchlistColor.accent)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                } else if !castMembers.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .top, spacing: 13) {
+                            ForEach(castMembers) { member in
+                                castMemberCard(member)
+                            }
+                        }
+                    }
+                } else if let creditsError {
+                    Text(creditsError)
+                        .font(.system(size: 11))
+                        .foregroundStyle(WatchlistColor.secondaryText)
+                    Button("Försök igen") {
+                        Task { await loadCredits() }
+                    }
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(WatchlistColor.accent)
+                } else {
+                    Text("Ingen rollista finns tillgänglig för den här titeln.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(WatchlistColor.secondaryText)
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+    }
+
+    private func castMemberCard(_ member: TMDBCastMember) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Group {
+                if let url = member.profileURL {
+                    AsyncImage(url: url) { phase in
+                        if let image = phase.image {
+                            image.resizable().scaledToFill()
+                        } else {
+                            castPortraitPlaceholder
+                        }
+                    }
+                } else {
+                    castPortraitPlaceholder
+                }
+            }
+            .frame(width: 92, height: 112)
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            Text(member.name)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(WatchlistColor.primaryText)
+                .lineLimit(2)
+                .frame(width: 92, alignment: .leading)
+            Text(member.character.isEmpty ? "Roll ej angiven" : member.character)
+                .font(.system(size: 9))
+                .foregroundStyle(WatchlistColor.secondaryText)
+                .lineLimit(2)
+                .frame(width: 92, alignment: .leading)
+        }
+        .frame(width: 92, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var castPortraitPlaceholder: some View {
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay {
+                Image(systemName: "person.crop.rectangle")
+                    .font(.system(size: 25, weight: .light))
+                    .foregroundStyle(WatchlistColor.mutedText)
+            }
+    }
+
+    @MainActor
+    private func loadCredits() async {
+        guard !isLoadingCredits else { return }
+        isLoadingCredits = true
+        creditsError = nil
+        defer { isLoadingCredits = false }
+        do {
+            let result = try await TMDBConfiguration.makeClient().credits(for: item)
+            castMembers = result.cast.sorted { $0.order < $1.order }.prefix(20).map { $0 }
+        } catch {
+            creditsError = "Rollistan kunde inte hämtas just nu."
+        }
+    }
+
     private var similarTitlesSection: some View {
         if isLoadingSimilar || !similarItems.isEmpty {
             VStack(alignment: .leading, spacing: 13) {
