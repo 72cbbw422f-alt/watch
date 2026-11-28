@@ -499,13 +499,23 @@ struct TMDBCrewMember: Decodable, Identifiable, Sendable {
     }
 
     var identity: String { "\(id)-\(job)" }
+    var localizedJob: String {
+        switch job {
+        case "Director": "Regi"
+        case "Writer", "Screenplay": "Manus"
+        case "Story": "Berättelse"
+        case "Creator": "Skapare"
+        case "Executive Producer": "Exekutiv producent"
+        default: job
+        }
+    }
     var profileURL: URL? {
         guard let profilePath, !profilePath.isEmpty else { return nil }
         return URL(string: "https://image.tmdb.org/t/p/w185\(profilePath)")
     }
 
     var asCastMember: TMDBCastMember {
-        TMDBCastMember(id: id, name: name, character: job, profilePath: profilePath, order: 0)
+        TMDBCastMember(id: id, name: name, character: localizedJob, profilePath: profilePath, order: 0)
     }
 }
 
