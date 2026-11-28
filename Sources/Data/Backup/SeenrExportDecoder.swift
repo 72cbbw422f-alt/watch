@@ -157,7 +157,10 @@ enum SeenrExportDecoder {
         guard let kind = value["type"] as? String,
               let work = value["work"] as? [String: Any],
               let id = integer(work["tmdb_id"]), id > 0,
-              let score = (value["score"] as? NSNumber)?.doubleValue else { return nil }
+              let scoreNumber = value["score"] as? NSNumber,
+              CFGetTypeID(scoreNumber) != CFBooleanGetTypeID(),
+              scoreNumber.doubleValue.isFinite else { return nil }
+        let score = scoreNumber.doubleValue
         return .init(
             kind: kind, tmdbID: id,
             seriesID: integer(work["show_tmdb_id"]),
