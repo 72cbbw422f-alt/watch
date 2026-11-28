@@ -260,3 +260,13 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Säker borttagning av enskilt visningstillfälle passerade iOS Build/test för commit `4938787613cdba57622f29f01911875b1738d374` (run `46197217283`) och IPA-paketering (run `46197564097`). Detta är teknisk verifiering, inte användartest.
 - Förtydligandet i årsöversikten är implementerat i commit `8cbede8ac2ddb688df343c964a00ce1a2c0daec2`; CI-verifiering inväntas.
 - Ingen IPA-testning med användaren har genomförts eller påbörjats.
+
+
+### Omtittningar – säker rensning per titel/avsnitt 2026-11-28
+
+- Visningshistoriken har nu en snabbmenyåtgärd för att rensa extra visningstillfällen för samma film eller samma specifika serieavsnitt.
+- Åtgärden visas bara när fler än ett visningstillfälle finns för verket/avsnittet.
+- Den äldsta registrerade visningen behålls; endast efterföljande visningar tas bort.
+- Bekräftelsedialogen förklarar att första visningen och titelns sedda-status bevaras.
+- Separat åtgärd för att ta bort ett enskilt visningstillfälle finns kvar.
+- Ändringen är implementerad men inväntar CI-build och tester. Ingen användartestning eller IPA-testning har genomförts.
