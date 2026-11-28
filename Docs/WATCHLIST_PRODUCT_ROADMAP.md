@@ -340,3 +340,11 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - CI-verifiering inväntas; Seenr-importen är fortsatt i valideringsfas och inte redo för användartest.
 
 - Komplettering: betygsvärden avvisar nu även JSON-booleaner i stället för att tolka true som betyget 1. Testet för strikt importvalidering täcker detta. Kodcommit: d02055d3; testcommit: 896f0926.
+
+
+### Seenr-importerad avsnittsprogress – senaste visningsdatum 2026-11-29
+- Avsnittsprogress hämtar nu senaste tillgängliga visningsdatum från både `episode_watches.dates`, `episode_watches.watched_at` och separata `viewings`-poster.
+- Om en avsnittspost saknar datum men en eller flera historikhändelser finns, används det senaste historikdatumet för progresspostens `watchedAt`.
+- Flera verkliga visningar behålls fortfarande som separata `EpisodeWatchEvent`-poster; progressposten representerar endast aktuell sedd-status och senaste datum.
+- Test tillagt för avsnittspost utan datum med två separata visningshändelser.
+- Kod: `bbf2a9e8`; test: `7ba2c4d5`. CI-resultat inväntas.
