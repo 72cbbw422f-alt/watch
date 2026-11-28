@@ -240,3 +240,12 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Personkort öppnar samma profilvy som skådespelarna, med biografi och samlad filmografi.
 - Crew filtreras till prioriterade roller och dubbletter av samma person/roll tas bort.
 - CI-verifiering inväntas; detta är inte användartestat.
+
+
+## Upptäcktslistor – implementation påbörjad 2026-11-28
+
+- Ny fullskärmsvy för upptäcktslistor med responsivt affischrutnät, filter för Alla/Filmer/Serier, antal titlar och pull-to-refresh.
+- Samlingssidorna Trendande, Populärt och Dolda pärlor använder separata TMDB-flöden.
+- Populärt hämtar både `/movie/popular` och `/tv/popular` och blandar resultaten i en gemensam lista.
+- Startsidan har fått Visa alla-ingångar för Trendande och Dolda pärlor. Populärt-flödet exponeras som en egen samlingssida och ska kopplas till sin startsideshylla när den hyllan införs.
+- Ny kod är ännu inte CI-verifierad. Ingen IPA-testning är genomförd eller planerad i detta steg.
