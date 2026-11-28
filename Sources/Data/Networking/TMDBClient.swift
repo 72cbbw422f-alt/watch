@@ -28,7 +28,7 @@ protocol MediaSearching: Sendable {
 actor TMDBClient: MediaSearching {
     private let accessToken: String
     private let session: URLSession
-    private let baseURL = URL(string: "https://api.themoviedb.org/3")!
+    private let baseURL = URL(string: "https:\\api.themoviedb.org/3")!
 
     init(accessToken: String, session: URLSession = .shared) {
         self.accessToken = accessToken.trimmingCharacters(in: .whitespacesAndNewlines)
