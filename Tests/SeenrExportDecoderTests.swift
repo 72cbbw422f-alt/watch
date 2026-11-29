@@ -600,4 +600,43 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertEqual(progress.episodeID, 2964686)
     }
 
+
+
+    @MainActor
+    func testIncompleteSeasonAndEpisodeRatingCoordinatesAreWarnedAndSkipped() throws {
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [{"tmdb_id":125988,"title":"Silo","status":"watching"}],
+          "movies": [],
+          "episode_watches": [],
+          "viewings": [],
+          "ratings": [
+            {"type":"season","work":{"tmdb_id":125988,"title":"Silo","season":1},"score":8},
+            {"type":"episode","work":{"tmdb_id":2964686,"show_tmdb_id":125988,"title":"Freedom Day","episode":1},"score":9},
+            {"type":"episode","work":{"tmdb_id":2964687,"show_tmdb_id":125988,"season":1,"episode":2,"title":"The Janitor's Boy"},"score":7}
+          ]
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+        XCTAssertTrue(payload.warnings.contains {
+            $0.contains("säsongs- eller avsnittsbetyg saknade giltigt serie-, säsongs- eller avsnitts-ID")
+        })
+
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self,
+            MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self,
+            CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+        let preview = try SeenrImportService.merge(payload, into: context)
+
+        XCTAssertEqual(preview.newImportedRatings, 1)
+        let ratings = try context.fetch(FetchDescriptor<ImportedWorkRating>())
+        XCTAssertEqual(ratings.count, 1)
+        XCTAssertEqual(ratings.first?.episodeNumber, 2)
+    }
+
 }
