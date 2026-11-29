@@ -1976,15 +1976,6 @@ struct MediaDetailView: View {
         }
     }
 
-    private func saveChanges() {
-        do {
-            try modelContext.save()
-            persistenceError = nil
-        } catch {
-            persistenceError = error.localizedDescription
-        }
-    }
-
     private func sectionLabel(_ value: String) -> some View {
         Text(value)
             .font(.system(size: 9, weight: .bold))
