@@ -117,7 +117,7 @@ final class SeenrExportDecoderTests: XCTestCase {
     }
 
     @MainActor
-    func testSeenrMergeIsAdditiveAndIdempotentAcrossBothHistorySources() throws {
+    func testSeenrMergeIsAdditiveAndIdempotentAcrossBothHistorySources() async throws {
         let json = """
         {
           "format": "seenr-export/2",
@@ -191,7 +191,7 @@ final class SeenrExportDecoderTests: XCTestCase {
     }
 
     @MainActor
-    func testSeasonAndEpisodeRatingsWithoutDatesRemainDistinctAndIdempotent() throws {
+    func testSeasonAndEpisodeRatingsWithoutDatesRemainDistinctAndIdempotent() async throws {
         let json = """
         {
           "format": "seenr-export/2",
@@ -233,7 +233,7 @@ final class SeenrExportDecoderTests: XCTestCase {
     }
 
     @MainActor
-    func testSeenrMergePreservesExistingLocalTitlesProgressAndHistory() throws {
+    func testSeenrMergePreservesExistingLocalTitlesProgressAndHistory() async throws {
         let json = """
         {
           "format": "seenr-export/2",
@@ -476,7 +476,7 @@ final class SeenrExportDecoderTests: XCTestCase {
 
 
     @MainActor
-    func testEpisodeProgressUsesLatestViewingDateWhenEpisodeRecordHasNoDates() throws {
+    func testEpisodeProgressUsesLatestViewingDateWhenEpisodeRecordHasNoDates() async throws {
         let json = """
         {
           "format": "seenr-export/2",
@@ -582,7 +582,7 @@ final class SeenrExportDecoderTests: XCTestCase {
 
 
     @MainActor
-    func testEpisodeProgressUsesTMDBIDFromViewingWhenAggregateRecordOmitsIt() throws {
+    func testEpisodeProgressUsesTMDBIDFromViewingWhenAggregateRecordOmitsIt() async throws {
         let json = """
         {
           "format": "seenr-export/2",
@@ -619,7 +619,7 @@ final class SeenrExportDecoderTests: XCTestCase {
 
 
     @MainActor
-    func testIncompleteSeasonAndEpisodeRatingCoordinatesAreWarnedAndSkipped() throws {
+    func testIncompleteSeasonAndEpisodeRatingCoordinatesAreWarnedAndSkipped() async throws {
         let json = """
         {
           "format": "seenr-export/2",
@@ -657,7 +657,7 @@ final class SeenrExportDecoderTests: XCTestCase {
 
 
     @MainActor
-    func testDroppedSeenrStatusMapsToAbortedLibraryStatus() throws {
+    func testDroppedSeenrStatusMapsToAbortedLibraryStatus() async throws {
         let json = """
         {
           "format": "seenr-export/2",
