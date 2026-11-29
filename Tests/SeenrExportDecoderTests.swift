@@ -656,6 +656,29 @@ final class SeenrExportDecoderTests: XCTestCase {
     }
 
 
+    func testCompletelyEmptyExportProducesClearWarning() throws {
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [],
+          "movies": [],
+          "episode_watches": [],
+          "viewings": [],
+          "ratings": []
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+
+        XCTAssertTrue(payload.shows.isEmpty)
+        XCTAssertTrue(payload.movies.isEmpty)
+        XCTAssertTrue(payload.episodes.isEmpty)
+        XCTAssertTrue(payload.viewings.isEmpty)
+        XCTAssertTrue(payload.ratings.isEmpty)
+        XCTAssertTrue(payload.warnings.contains {
+            $0.contains("inga importerbara filmer, serier, avsnitt")
+        })
+    }
+
     func testMalformedSectionsProduceWarningsInsteadOfSilentEmptyLists() throws {
         let json = """
         {
