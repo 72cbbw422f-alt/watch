@@ -302,7 +302,7 @@ struct BackupSettingsView: View {
             if !summary.warnings.isEmpty {
                 importedSummary? += " Varningar: " + summary.warnings.joined(separator: " ")
             }
-            startMetadataHydration()
+            metadataHydrationStatus = "Importen är klar. Komplettera omslag och metadata separat när biblioteket har laddats färdigt."
         } catch { errorMessage = error.localizedDescription }
     }
 
