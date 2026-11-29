@@ -163,7 +163,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertEqual(preview.newMovieHistory, 2)
         XCTAssertEqual(preview.newImportedRatings, 1)
 
-        let first = try SeenrImportService.merge(payload, into: context)
+        let first = try await SeenrImportService.merge(payload, into: context)
         XCTAssertEqual(first.newTitles, preview.newTitles)
         XCTAssertEqual(first.newEpisodeStates, preview.newEpisodeStates)
         XCTAssertEqual(first.newEpisodeHistory, preview.newEpisodeHistory)
@@ -176,7 +176,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertEqual(first.newMovieHistory, 2)
         XCTAssertEqual(first.newImportedRatings, 1)
 
-        let second = try SeenrImportService.merge(payload, into: context)
+        let second = try await SeenrImportService.merge(payload, into: context)
         XCTAssertEqual(second.newTitles, 0)
         XCTAssertEqual(second.newEpisodeStates, 0)
         XCTAssertEqual(second.newEpisodeHistory, 0)
@@ -220,10 +220,10 @@ final class SeenrExportDecoderTests: XCTestCase {
         let preview = try SeenrImportService.preview(payload, in: context)
         XCTAssertEqual(preview.newImportedRatings, 3, "Duplicate rating rows must be counted once in the preview.")
 
-        let first = try SeenrImportService.merge(payload, into: context)
+        let first = try await SeenrImportService.merge(payload, into: context)
         XCTAssertEqual(first.newImportedRatings, preview.newImportedRatings)
         XCTAssertEqual(first.newImportedRatings, 3)
-        let second = try SeenrImportService.merge(payload, into: context)
+        let second = try await SeenrImportService.merge(payload, into: context)
         XCTAssertEqual(second.newImportedRatings, 0)
 
         let ratings = try context.fetch(FetchDescriptor<ImportedWorkRating>())
@@ -309,7 +309,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         context.insert(localMovieEvent)
         try context.save()
 
-        _ = try SeenrImportService.merge(payload, into: context)
+        _ = try await SeenrImportService.merge(payload, into: context)
 
         let titles = try context.fetch(FetchDescriptor<LibraryEntry>())
         XCTAssertEqual(titles.count, 3)
@@ -509,7 +509,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         )
         let context = ModelContext(container)
 
-        _ = try SeenrImportService.merge(payload, into: context)
+        _ = try await SeenrImportService.merge(payload, into: context)
 
         let progress = try XCTUnwrap(context.fetch(FetchDescriptor<EpisodeProgress>()).first)
         XCTAssertEqual(progress.watchedAt, ISO8601DateFormatter().date(from: "2023-05-06T00:00:00Z"))
@@ -610,7 +610,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         )
         let context = ModelContext(container)
 
-        _ = try SeenrImportService.merge(payload, into: context)
+        _ = try await SeenrImportService.merge(payload, into: context)
 
         let progress = try XCTUnwrap(context.fetch(FetchDescriptor<EpisodeProgress>()).first)
         XCTAssertEqual(progress.episodeID, 2964686)
@@ -647,7 +647,7 @@ final class SeenrExportDecoderTests: XCTestCase {
             configurations: configuration
         )
         let context = ModelContext(container)
-        let preview = try SeenrImportService.merge(payload, into: context)
+        let preview = try await SeenrImportService.merge(payload, into: context)
 
         XCTAssertEqual(preview.newImportedRatings, 1)
         let ratings = try context.fetch(FetchDescriptor<ImportedWorkRating>())
@@ -680,7 +680,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         )
         let context = ModelContext(container)
 
-        let preview = try SeenrImportService.merge(payload, into: context)
+        let preview = try await SeenrImportService.merge(payload, into: context)
         let entries = try context.fetch(FetchDescriptor<LibraryEntry>())
 
         XCTAssertEqual(preview.newTitles, 1)
