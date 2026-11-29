@@ -139,7 +139,7 @@ struct BackupSettingsView: View {
             isPresented: $isImporting,
             // Some Files providers expose JSON exports as generic data instead of public.json.
             // Accept generic data too; the decoder validates the selected file contents.
-            allowedContentTypes: [.json, .data],
+            allowedContentTypes: [.json, .data, .item],
             allowsMultipleSelection: false
         ) { result in
             handleImportSelection(result)
