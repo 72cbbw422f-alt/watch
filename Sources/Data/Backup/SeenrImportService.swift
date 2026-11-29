@@ -195,7 +195,9 @@ enum SeenrImportService {
             if let existing = candidates[key] {
                 candidates[key] = EpisodeProgressCandidate(
                     seriesID: existing.seriesID, season: existing.season, number: existing.number,
-                    episodeID: existing.episodeID, title: existing.title, airDate: existing.airDate,
+                    // A viewing record carries the episode's TMDB ID even when the
+                    // aggregate episode_watches record omits episode_tmdb_id.
+                    episodeID: viewing.tmdbID, title: existing.title, airDate: existing.airDate,
                     watchedAt: [existing.watchedAt, viewing.watchedAt].compactMap { $0 }.max()
                 )
             } else {
