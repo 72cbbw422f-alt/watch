@@ -23,7 +23,7 @@ struct DiscoverView: View {
             WatchlistColor.background.ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 25) {
                     header
                     searchField
                     mediaPicker
@@ -80,18 +80,34 @@ struct DiscoverView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text("DIN NÄSTA FAVORIT")
-                .font(.system(size: 9, weight: .bold))
-                .tracking(2)
-                .foregroundStyle(WatchlistColor.accent)
-            Text("Upptäck")
-                .font(.system(size: 32, weight: .bold, design: .rounded))
-                .tracking(-0.8)
-                .foregroundStyle(WatchlistColor.primaryText)
-            Text("Sök bland filmer och serier.")
-                .font(.system(size: 13))
-                .foregroundStyle(WatchlistColor.secondaryText)
+        HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: 7) {
+                Text("DIN NÄSTA FAVORIT")
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .tracking(2.1)
+                    .foregroundStyle(WatchlistColor.accent)
+                Text("Upptäck")
+                    .font(.system(size: 33, weight: .bold, design: .serif))
+                    .tracking(-0.9)
+                    .foregroundStyle(WatchlistColor.primaryText)
+                Text("Hitta nästa film eller serie att försvinna in i.")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(WatchlistColor.secondaryText)
+            }
+
+            Spacer(minLength: 0)
+
+            ZStack {
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    .fill(WatchlistColor.accent.opacity(0.10))
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    .stroke(WatchlistColor.accent.opacity(0.27), lineWidth: 1)
+                Image(systemName: "sparkles.tv")
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundStyle(WatchlistColor.accent)
+            }
+            .frame(width: 56, height: 56)
+            .accessibilityHidden(true)
         }
     }
 
