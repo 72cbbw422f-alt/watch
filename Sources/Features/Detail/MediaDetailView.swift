@@ -142,6 +142,10 @@ struct MediaDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(false)
         .task(id: item.stableID) {
+            // Imported Seenr records contain TMDB IDs but may not contain artwork.
+            // Hydrate the saved record from TMDB when its detail page is opened.
+            await refreshSavedMetadata()
+            guard !Task.isCancelled else { return }
             // Keep the detail screen responsive on large imported libraries and
             // avoid launching six TMDB requests at the same instant.
             await loadTelevisionSeasons()
@@ -1836,6 +1840,26 @@ struct MediaDetailView: View {
     }
 
     @MainActor
+    @MainActor
+    private func refreshSavedMetadata() async {
+        guard let entry = libraryEntry,
+              entry.posterPath == nil || entry.backdropPath == nil || entry.overview.isEmpty,
+              TMDBConfiguration.isConfigured else { return }
+        do {
+            let metadata = try await TMDBConfiguration.makeClient().details(for: item)
+            entry.title = metadata.title
+            entry.overview = metadata.overview
+            entry.posterPath = metadata.posterPath
+            entry.backdropPath = metadata.backdropPath
+            entry.releaseDate = metadata.releaseDate
+            entry.voteAverage = metadata.voteAverage
+            try modelContext.save()
+            persistenceError = nil
+        } catch {
+            // Keep the imported record intact; metadata can be retried next time.
+        }
+    }
+
     private func loadTelevisionSeasons() async {
         guard item.kind == .television, televisionSeasons.isEmpty, !isLoadingSeasons else { return }
         guard TMDBConfiguration.isConfigured else {
