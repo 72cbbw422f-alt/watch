@@ -304,11 +304,12 @@ enum SeenrImportService {
             by: { "\($0.seriesID!)|\($0.season!)|\($0.episode!)" }
         ).mapValues { Set($0.map(\.watchedAt)) }
 
-        let titlesWithMissingDates = (payload.shows + payload.movies).filter { record in
-            var dates = record.dates + (record.watchedAt.map { [$0] } ?? [])
-            if record.kind == "movie" {
-                dates += Array(movieViewingDates[record.tmdbID] ?? [])
-            }
+        // Movie-level play counts describe movie viewings. A show's "plays" value
+        // is an aggregate series statistic, not a count of dated title-level viewings;
+        // episode history is checked separately below.
+        let moviesWithMissingDates = payload.movies.filter { record in
+            let dates = record.dates + (record.watchedAt.map { [$0] } ?? [])
+                + Array(movieViewingDates[record.tmdbID] ?? [])
             return record.watchCount > Set(dates).count
         }.count
         let episodesWithMissingDates = payload.episodes.filter { record in
@@ -318,8 +319,8 @@ enum SeenrImportService {
             return record.watchCount > Set(dates).count
         }.count
 
-        guard titlesWithMissingDates > 0 || episodesWithMissingDates > 0 else { return [] }
-        return ["Seenr anger antal visningar som överstiger antalet sparade datum för \(titlesWithMissingDates) titlar och \(episodesWithMissingDates) avsnitt. Extra visningar utan datum kan inte återskapas som separata historikhändelser."]
+        guard moviesWithMissingDates > 0 || episodesWithMissingDates > 0 else { return [] }
+        return ["Seenr anger antal visningar som överstiger antalet sparade datum för \(moviesWithMissingDates) filmer och \(episodesWithMissingDates) avsnitt. Extra visningar utan datum kan inte återskapas som separata historikhändelser."]
     }
 
     /// Stable UUID derived from the source event identity so importing the same export twice is safe.
