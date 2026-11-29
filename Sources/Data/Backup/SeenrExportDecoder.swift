@@ -142,6 +142,21 @@ enum SeenrExportDecoder {
             warnings.append("\(invalidRatingScores) betyg hade värden utanför intervallet 0–10 och hoppas över.")
         }
 
+        let incompleteRatingCoordinates = ratings.filter { rating in
+            guard ["season", "episode"].contains(rating.kind),
+                  let seriesID = rating.seriesID, seriesID > 0,
+                  let season = rating.season, season >= 0 else {
+                return ["season", "episode"].contains(rating.kind)
+            }
+            if rating.kind == "episode" {
+                return (rating.episode ?? 0) <= 0
+            }
+            return false
+        }.count
+        if incompleteRatingCoordinates > 0 {
+            warnings.append("\(incompleteRatingCoordinates) säsongs- eller avsnittsbetyg saknade giltigt serie-, säsongs- eller avsnitts-ID och hoppas över.")
+        }
+
         return SeenrImportPayload(shows: shows, movies: movies, episodes: episodes, viewings: viewings, ratings: ratings, warnings: warnings)
     }
 
