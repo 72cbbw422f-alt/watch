@@ -1840,7 +1840,6 @@ struct MediaDetailView: View {
     }
 
     @MainActor
-    @MainActor
     private func refreshSavedMetadata() async {
         guard let entry = libraryEntry,
               entry.posterPath == nil || entry.backdropPath == nil || entry.overview.isEmpty,
