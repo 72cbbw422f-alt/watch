@@ -144,7 +144,15 @@ enum SeenrImportService {
     }
 
     private static func ratingCandidates(_ payload: SeenrImportPayload) -> [RatingCandidate] {
-        payload.ratings.filter { ["season", "episode"].contains($0.kind) && (0...10).contains($0.score) }
+        payload.ratings.filter { rating in
+            guard ["season", "episode"].contains(rating.kind), (0...10).contains(rating.score),
+                  let seriesID = rating.seriesID, seriesID > 0,
+                  let season = rating.season, season >= 0 else { return false }
+            if rating.kind == "episode" {
+                guard let episode = rating.episode, episode > 0 else { return false }
+            }
+            return true
+        }
             .map { rating in
                 let identity = "\(rating.kind)|\(rating.tmdbID)|\(rating.seriesID ?? 0)|\(rating.season ?? 0)|\(rating.episode ?? 0)|\(rating.createdAt?.timeIntervalSince1970 ?? 0)|\(rating.score)|\(rating.title)|\(rating.review ?? "")|\(rating.isSpoiler)"
                 return RatingCandidate(
