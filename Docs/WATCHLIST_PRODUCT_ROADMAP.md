@@ -387,3 +387,14 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Kodcommit: `167c203f`; testcommit: `d4c3ae70`.
 - Båda iOS Build-körningarna passerade simulatorbygge och enhetstester: `46246201703` och `46246212166`.
 - Seenr-importen är fortsatt i valideringsfas; detta är inte ett godkännande för IPA- eller användartest.
+
+
+## Seenr – avsnitts-ID och betygskoordinater 2026-11-29
+
+- Avsnittsprogress använder nu TMDB-avsnitts-ID från en detaljerad `viewings`-post när den aggregerade `episode_watches`-posten saknar ett giltigt avsnitts-ID. Titel och sändningsdatum från aggregatet bevaras.
+- Säsongs- och avsnittsbetyg valideras mot de koordinater som detaljsidan behöver för att visa dem. Poster utan giltigt serie-ID eller säsongsnummer hoppas över; avsnittsbetyg kräver även ett giltigt avsnittsnummer.
+- Förhandsgranskningen redovisar hur många säsongs-/avsnittsbetyg som saknar giltiga koordinater och därför hoppas över.
+- Regressionstester täcker både återhämtning av avsnitts-ID från detaljerad visning och att ogiltiga betygskoordinater hoppas över medan ett giltigt betyg importeras.
+- Kodcommits: `bcfeae9a`, `e40c6c96`, `ba8812b4`. Testcommits: `2c9cf71a`, `1d0e26f9`.
+- Samtliga fem iOS Build-körningar passerade simulatorbygge och enhetstester: `46247289591`, `46247300149`, `46247347860`, `46247358892` och `46247370016`.
+- Detta är CI-verifiering. Seenr-importen är fortsatt under bredare integritetsgranskning och är inte ännu godkänd för användartest.
