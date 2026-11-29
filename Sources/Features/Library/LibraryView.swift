@@ -83,7 +83,7 @@ struct LibraryView: View {
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 25) {
                     header
                     searchAndSort
                     NavigationLink {
@@ -142,8 +142,8 @@ struct LibraryView: View {
                         .padding(.horizontal, 18)
                     }
                 }
-                .padding(.top, 18)
-                .padding(.bottom, 35)
+                .padding(.top, 22)
+                .padding(.bottom, 42)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -153,23 +153,38 @@ struct LibraryView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text("DIN SAMLING")
-                .font(.system(size: 9, weight: .bold))
-                .tracking(2)
-                .foregroundStyle(WatchlistColor.accent)
-            Text("Mitt bibliotek")
-                .font(.system(size: 30, weight: .bold, design: .rounded))
-                .tracking(-0.8)
-                .foregroundStyle(WatchlistColor.primaryText)
-            Text("\(entries.count) titlar sparade")
-                .font(.system(size: 12))
-                .foregroundStyle(WatchlistColor.secondaryText)
+        HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: 7) {
+                Text("DIN SAMLING")
+                    .font(.system(size: 9, weight: .bold))
+                    .tracking(2)
+                    .foregroundStyle(WatchlistColor.accent)
+                Text("Mitt bibliotek")
+                    .font(.system(size: 31, weight: .bold, design: .serif))
+                    .tracking(-0.8)
+                    .foregroundStyle(WatchlistColor.primaryText)
+                Text("\(entries.count) titlar i din samling")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(WatchlistColor.secondaryText)
+            }
+
+            Spacer(minLength: 0)
+
+            ZStack {
+                Circle()
+                    .fill(WatchlistColor.accent.opacity(0.10))
+                Circle()
+                    .stroke(WatchlistColor.accent.opacity(0.28), lineWidth: 1)
+                Image(systemName: "books.vertical.fill")
+                    .font(.system(size: 21, weight: .medium))
+                    .foregroundStyle(WatchlistColor.accent)
+            }
+            .frame(width: 54, height: 54)
+            .accessibilityHidden(true)
         }
         .padding(.horizontal, 20)
     }
 
-    
     private var searchAndSort: some View {
         HStack(spacing: 10) {
             HStack(spacing: 9) {
