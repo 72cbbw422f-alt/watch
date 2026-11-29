@@ -135,14 +135,14 @@ struct BackupSettingsView: View {
             case .failure(let error): errorMessage = error.localizedDescription
             }
         }
-        .fileImporter(
-            isPresented: $isImporting,
-            // Some Files providers expose JSON exports as generic data instead of public.json.
-            // Accept generic data too; the decoder validates the selected file contents.
-            allowedContentTypes: [.json, .data, .item],
-            allowsMultipleSelection: false
-        ) { result in
-            handleImportSelection(result)
+        .sheet(isPresented: $isImporting) {
+            JSONDocumentPicker { url in
+                isImporting = false
+                handleImportSelection(url)
+            } onCancel: {
+                isImporting = false
+            }
+            .ignoresSafeArea()
         }
         .confirmationDialog(
             "Importera säkerhetskopia?",
@@ -195,10 +195,7 @@ struct BackupSettingsView: View {
         case watchlistBackup(Data)
     }
 
-    private func handleImportSelection(_ result: Result<[URL], Error>) {
-        do {
-            let urls = try result.get()
-            guard let url = urls.first else { return }
+    private func handleImportSelection(_ url: URL) {
             let hasAccess = url.startAccessingSecurityScopedResource()
             isAnalyzingImport = true
 
@@ -239,9 +236,6 @@ struct BackupSettingsView: View {
                     errorMessage = error.localizedDescription
                 }
             }
-        } catch {
-            errorMessage = error.localizedDescription
-        }
     }
 
     private func performImport() {
@@ -311,3 +305,49 @@ struct BackupSettingsView: View {
         }
     }
 }
+
+
+#if canImport(UIKit)
+private struct JSONDocumentPicker: UIViewControllerRepresentable {
+    let onPick: (URL) -> Void
+    let onCancel: () -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onPick: onPick, onCancel: onCancel)
+    }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(
+            forOpeningContentTypes: [.json, .data],
+            asCopy: true
+        )
+        picker.allowsMultipleSelection = false
+        picker.delegate = context.coordinator
+        return picker
+    }
+
+    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        private let onPick: (URL) -> Void
+        private let onCancel: () -> Void
+
+        init(onPick: @escaping (URL) -> Void, onCancel: @escaping () -> Void) {
+            self.onPick = onPick
+            self.onCancel = onCancel
+        }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            guard let url = urls.first else {
+                onCancel()
+                return
+            }
+            onPick(url)
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            onCancel()
+        }
+    }
+}
+#endif
