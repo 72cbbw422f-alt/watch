@@ -293,17 +293,25 @@ struct BackupSettingsView: View {
 
 
     private func performSeenrImport() {
-        guard let pendingSeenr else { return }
-        do {
-            let summary = try SeenrImportService.merge(pendingSeenr, into: modelContext)
-            self.pendingSeenr = nil
-            seenrPreview = nil
-            importedSummary = "Seenr-import klar. \(summary.newTitles) nya titlar, \(summary.newEpisodeStates) avsnittsstatusar och \(summary.newEpisodeHistory + summary.newMovieHistory) visningshändelser och \(summary.newImportedRatings) säsongs-/avsnittsbetyg har lagts till. Befintliga poster behölls."
-            if !summary.warnings.isEmpty {
-                importedSummary? += " Varningar: " + summary.warnings.joined(separator: " ")
+        guard let payload = pendingSeenr else { return }
+        isAnalyzingImport = true
+        Task { @MainActor in
+            defer { isAnalyzingImport = false }
+            do {
+                let summary = try await SeenrImportService.merge(payload, into: modelContext)
+                pendingSeenr = nil
+                seenrPreview = nil
+                importedSummary = "Seenr-import klar. \\(summary.newTitles) nya titlar, \\(summary.newEpisodeStates) avsnittsstatusar och \\(summary.newEpisodeHistory + summary.newMovieHistory) visningshändelser och \\(summary.newImportedRatings) säsongs-/avsnittsbetyg har lagts till. Befintliga poster behölls."
+                if !summary.warnings.isEmpty {
+                    importedSummary? += " Varningar: " + summary.warnings.joined(separator: " ")
+                }
+                metadataHydrationStatus = "Importen är klar. Komplettera omslag och metadata separat när biblioteket har laddats färdigt."
+            } catch is CancellationError {
+                errorMessage = "Importen avbröts. Redan sparade delar finns kvar; du kan köra samma export igen utan att skapa dubbletter."
+            } catch {
+                errorMessage = "Importen avbröts efter ett sparfel: \\(error.localizedDescription). Redan sparade delar finns kvar; samma export kan köras igen."
             }
-            metadataHydrationStatus = "Importen är klar. Komplettera omslag och metadata separat när biblioteket har laddats färdigt."
-        } catch { errorMessage = error.localizedDescription }
+        }
     }
 
     private func startMetadataHydration() {
