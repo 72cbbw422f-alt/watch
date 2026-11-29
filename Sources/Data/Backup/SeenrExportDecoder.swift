@@ -119,6 +119,29 @@ enum SeenrExportDecoder {
         if malformedViewings > 0 { warnings.append("\(malformedViewings) visningshändelser kunde inte läsas och hoppas över.") }
         if malformedRatings > 0 { warnings.append("\(malformedRatings) betygsposter kunde inte läsas och hoppas över.") }
 
+        let incompleteEpisodeViewings = viewings.filter {
+            $0.kind == "episode" && ($0.seriesID == nil || $0.season == nil || $0.episode == nil
+                || ($0.seriesID ?? 0) <= 0 || ($0.season ?? -1) < 0 || ($0.episode ?? 0) <= 0)
+        }.count
+        if incompleteEpisodeViewings > 0 {
+            warnings.append("\(incompleteEpisodeViewings) avsnittsvisningar saknade serie-, säsongs- eller avsnitts-ID och kan inte importeras i historiken.")
+        }
+
+        let unsupportedViewings = viewings.filter { !["movie", "episode"].contains($0.kind) }.count
+        if unsupportedViewings > 0 {
+            warnings.append("\(unsupportedViewings) visningshändelser hade en okänd verkstyp och hoppas över.")
+        }
+
+        let unsupportedRatings = ratings.filter { !["season", "episode"].contains($0.kind) }.count
+        if unsupportedRatings > 0 {
+            warnings.append("\(unsupportedRatings) betyg hade en verkstyp som Watchlist inte stöder och hoppas över.")
+        }
+
+        let invalidRatingScores = ratings.filter { !((0...10).contains($0.score)) }.count
+        if invalidRatingScores > 0 {
+            warnings.append("\(invalidRatingScores) betyg hade värden utanför intervallet 0–10 och hoppas över.")
+        }
+
         return SeenrImportPayload(shows: shows, movies: movies, episodes: episodes, viewings: viewings, ratings: ratings, warnings: warnings)
     }
 
