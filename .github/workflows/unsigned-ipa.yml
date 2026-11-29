@@ -49,6 +49,12 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
+      - name: Generate app icon
+        run: |
+          set -euo pipefail
+          swift scripts/generate_app_icon.swift
+          test -s App/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+
       - name: Generate Xcode project
         run: xcodegen generate
 
@@ -95,6 +101,7 @@ jobs:
           unzip -q "$GITHUB_WORKSPACE/Watchlist-$IPA_VERSION.ipa"
           APP="Payload/WATCHLIST.app"
           test -d "$APP"
+          test -s "$APP/Assets.car"
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" | grep -Fx 'se.niklas.watchlist'
           /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist" | grep -Fx '17.0'
           /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist" | grep -Fx "$IPA_VERSION"
