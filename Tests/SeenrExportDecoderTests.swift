@@ -259,6 +259,14 @@ final class SeenrExportDecoderTests: XCTestCase {
         existingSeries.personalNotes = "Local note"
         context.insert(existingSeries)
 
+        let existingMovie = LibraryEntry(
+            item: MediaItem(id: 13, kind: .movie, title: "My local Forrest Gump", overview: "Local movie overview"),
+            status: .watching
+        )
+        existingMovie.personalRating = 7
+        existingMovie.personalNotes = "My own movie note"
+        context.insert(existingMovie)
+
         let localOnlyMovie = LibraryEntry(
             item: MediaItem(id: 999, kind: .movie, title: "Local-only film", overview: ""),
             status: .watching
@@ -290,6 +298,11 @@ final class SeenrExportDecoderTests: XCTestCase {
         let titles = try context.fetch(FetchDescriptor<LibraryEntry>())
         XCTAssertEqual(titles.count, 3)
         XCTAssertTrue(titles.contains { $0.stableID == localOnlyMovie.stableID })
+        XCTAssertEqual(existingMovie.title, "My local Forrest Gump")
+        XCTAssertEqual(existingMovie.overview, "Local movie overview")
+        XCTAssertEqual(existingMovie.status, .watching)
+        XCTAssertEqual(existingMovie.personalRating, 7)
+        XCTAssertEqual(existingMovie.personalNotes, "My own movie note")
         XCTAssertEqual(existingSeries.title, "My local Silo title")
         XCTAssertEqual(existingSeries.overview, "Local overview")
         XCTAssertEqual(existingSeries.status, .wantToWatch)
