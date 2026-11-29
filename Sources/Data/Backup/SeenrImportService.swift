@@ -129,6 +129,59 @@ enum SeenrImportService {
         return summary
     }
 
+    /// Completes missing artwork and localized metadata for every saved title.
+    /// Requests are deliberately throttled and persisted in small batches so a large
+    /// Seenr library does not overwhelm TMDB or keep all changes in memory.
+    static func hydrateMissingMetadata(
+        in context: ModelContext,
+        progress: @MainActor (Int, Int, Int) -> Void
+    ) async throws -> (updated: Int, failed: Int, total: Int) {
+        guard TMDBConfiguration.isConfigured else {
+            throw TMDBError.missingAccessToken
+        }
+
+        let entries = try context.fetch(FetchDescriptor<LibraryEntry>())
+            .filter {
+                $0.posterPath == nil || $0.backdropPath == nil || $0.overview.isEmpty
+            }
+        let total = entries.count
+        guard total > 0 else {
+            progress(0, 0, 0)
+            return (0, 0, 0)
+        }
+
+        let client = TMDBConfiguration.makeClient()
+        var updated = 0
+        var failed = 0
+
+        for (index, entry) in entries.enumerated() {
+            if Task.isCancelled { break }
+            do {
+                let metadata = try await client.details(for: entry.mediaItem)
+                entry.title = metadata.title.isEmpty ? entry.title : metadata.title
+                if !metadata.overview.isEmpty { entry.overview = metadata.overview }
+                if let poster = metadata.posterPath { entry.posterPath = poster }
+                if let backdrop = metadata.backdropPath { entry.backdropPath = backdrop }
+                if let date = metadata.releaseDate { entry.releaseDate = date }
+                if metadata.voteAverage > 0 { entry.voteAverage = metadata.voteAverage }
+                updated += 1
+            } catch {
+                failed += 1
+            }
+
+            if (index + 1).isMultiple(of: 20) || index == total - 1 {
+                try context.save()
+                progress(index + 1, total, failed)
+            }
+
+            // Keep the request rate conservative for long imports.
+            try? await Task.sleep(nanoseconds: 120_000_000)
+        }
+
+        try context.save()
+        return (updated, failed, total)
+    }
+
     private struct RatingCandidate {
         let stableID: String
         let kind: String
