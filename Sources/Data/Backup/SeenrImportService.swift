@@ -42,7 +42,7 @@ enum SeenrImportService {
             }.count,
             newEpisodeHistory: episodeEvents.filter { !existingEpisodeEvents.contains($0.id) }.count,
             newMovieHistory: movieEvents.filter { !existingMovieEvents.contains($0.id) }.count,
-            newImportedRatings: ratingCandidates(payload).filter { !existingRatingIDs.contains($0.stableID) }.count,
+            newImportedRatings: Set(ratingCandidates(payload).map(\.stableID)).subtracting(existingRatingIDs).count,
             skippedTitles: payload.shows.count + payload.movies.count - incomingTitles.count,
             warnings: payload.warnings + unknownStatusWarnings(payload) + incompleteWatchHistoryWarnings(payload)
         )
