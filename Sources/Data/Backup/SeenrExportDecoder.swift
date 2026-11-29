@@ -135,6 +135,9 @@ enum SeenrExportDecoder {
         if malformedEpisodes > 0 { warnings.append("\(malformedEpisodes) avsnittsposter kunde inte läsas och hoppas över.") }
         if malformedViewings > 0 { warnings.append("\(malformedViewings) visningshändelser kunde inte läsas och hoppas över.") }
         if malformedRatings > 0 { warnings.append("\(malformedRatings) betygsposter kunde inte läsas och hoppas över.") }
+        if shows.isEmpty && movies.isEmpty && episodes.isEmpty && viewings.isEmpty && ratings.isEmpty {
+            warnings.append("Exporten innehåller inga importerbara filmer, serier, avsnitt, visningshändelser eller betyg.")
+        }
 
         let incompleteEpisodeViewings = viewings.filter {
             $0.kind == "episode" && ($0.seriesID == nil || $0.season == nil || $0.episode == nil
