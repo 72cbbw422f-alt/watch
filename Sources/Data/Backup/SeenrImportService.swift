@@ -49,83 +49,98 @@ enum SeenrImportService {
     }
 
     /// Additive and idempotent: existing library records and local-only records are untouched.
-    static func merge(_ payload: SeenrImportPayload, into context: ModelContext) throws -> SeenrImportPreview {
+    /// Additive and idempotent. Inserts are committed in small batches so large imports
+    /// yield to the UI instead of holding the main actor for one long transaction.
+    static func merge(_ payload: SeenrImportPayload, into context: ModelContext) async throws -> SeenrImportPreview {
         let summary = try preview(payload, in: context)
-        try context.transaction {
-            let library = try context.fetch(FetchDescriptor<LibraryEntry>())
-            let progress = try context.fetch(FetchDescriptor<EpisodeProgress>())
-            let episodeHistory = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
-            let movieHistory = try context.fetch(FetchDescriptor<MovieWatchEvent>())
-            let importedRatings = try context.fetch(FetchDescriptor<ImportedWorkRating>())
-            var titleIDs = Set(library.map(\.stableID))
-            var progressIDs = Set(progress.map(\.stableID))
-            var episodeEventIDs = Set(episodeHistory.map(\.id))
-            var movieEventIDs = Set(movieHistory.map(\.id))
-            var ratingIDs = Set(importedRatings.map(\.stableID))
+        let library = try context.fetch(FetchDescriptor<LibraryEntry>())
+        let progress = try context.fetch(FetchDescriptor<EpisodeProgress>())
+        let episodeHistory = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
+        let movieHistory = try context.fetch(FetchDescriptor<MovieWatchEvent>())
+        let importedRatings = try context.fetch(FetchDescriptor<ImportedWorkRating>())
+        var titleIDs = Set(library.map(\\.stableID))
+        var progressIDs = Set(progress.map(\\.stableID))
+        var episodeEventIDs = Set(episodeHistory.map(\\.id))
+        var movieEventIDs = Set(movieHistory.map(\\.id))
+        var ratingIDs = Set(importedRatings.map(\\.stableID))
+        var pendingSaves = 0
 
-            for record in payload.shows + payload.movies {
-                guard let status = mappedStatus(record.status) else { continue }
-                let stableID = "\(record.kind)-\(record.tmdbID)"
-                guard titleIDs.insert(stableID).inserted else { continue }
-                let kind: MediaKind = record.kind == "television" ? .television : .movie
-                let yearDate = record.year.map { String(format: "%04d-01-01", $0) }
-                let item = MediaItem(
-                    id: record.tmdbID, kind: kind, title: record.title,
-                    overview: "", releaseDate: yearDate
-                )
-                let entry = LibraryEntry(item: item, status: status)
-                entry.dateAdded = record.addedAt ?? .now
-                entry.dateUpdated = record.completedAt ?? record.startedAt ?? record.addedAt ?? .now
-                entry.isFavorite = record.favorite
-                entry.personalRating = record.rating.flatMap { (1...10).contains($0) ? $0 : nil }
-                entry.personalNotes = record.review ?? ""
-                context.insert(entry)
-            }
-
-            for record in episodeProgressCandidates(payload) {
-                let stableID = EpisodeProgress.makeStableID(
-                    seriesID: record.seriesID, seasonNumber: record.season, episodeNumber: record.number
-                )
-                guard progressIDs.insert(stableID).inserted else { continue }
-                let episode = TVEpisode(
-                    id: record.episodeID,
-                    name: record.title, overview: "",
-                    episodeNumber: record.number, seasonNumber: record.season,
-                    airDate: record.airDate, runtime: nil, stillPath: nil, voteAverage: 0
-                )
-                let state = EpisodeProgress(seriesID: record.seriesID, episode: episode, isWatched: true)
-                state.watchedAt = record.watchedAt
-                context.insert(state)
-            }
-
-            for record in episodeEventCandidates(payload) {
-                guard episodeEventIDs.insert(record.id).inserted else { continue }
-                context.insert(EpisodeWatchEvent(
-                    id: record.id, seriesID: record.seriesID, episodeID: record.episodeID,
-                    seasonNumber: record.season, episodeNumber: record.number,
-                    episodeTitle: record.title, watchedAt: record.watchedAt,
-                    source: "seenr-import"
-                ))
-            }
-
-            for record in movieEventCandidates(payload) {
-                guard movieEventIDs.insert(record.id).inserted else { continue }
-                context.insert(MovieWatchEvent(
-                    id: record.id, tmdbID: record.tmdbID, title: record.title,
-                    posterPath: nil, watchedAt: record.watchedAt, source: "seenr-import"
-                ))
-            }
-            for rating in ratingCandidates(payload) {
-                guard ratingIDs.insert(rating.stableID).inserted else { continue }
-                context.insert(ImportedWorkRating(
-                    stableID: rating.stableID, kind: rating.kind, tmdbID: rating.tmdbID,
-                    seriesID: rating.seriesID, seasonNumber: rating.season,
-                    episodeNumber: rating.episode, title: rating.title, score: rating.score,
-                    review: rating.review, isSpoiler: rating.isSpoiler, createdAt: rating.createdAt
-                ))
-            }
-
+        func checkpoint() async throws {
+            try context.save()
+            pendingSaves = 0
+            await Task.yield()
         }
+
+        for record in payload.shows + payload.movies {
+            try Task.checkCancellation()
+            guard let status = mappedStatus(record.status) else { continue }
+            let stableID = "\\(record.kind)-\\(record.tmdbID)"
+            guard titleIDs.insert(stableID).inserted else { continue }
+            let kind: MediaKind = record.kind == "television" ? .television : .movie
+            let yearDate = record.year.map { String(format: "%04d-01-01", $0) }
+            let item = MediaItem(id: record.tmdbID, kind: kind, title: record.title, overview: "", releaseDate: yearDate)
+            let entry = LibraryEntry(item: item, status: status)
+            entry.dateAdded = record.addedAt ?? .now
+            entry.dateUpdated = record.completedAt ?? record.startedAt ?? record.addedAt ?? .now
+            entry.isFavorite = record.favorite
+            entry.personalRating = record.rating.flatMap { (1...10).contains($0) ? $0 : nil }
+            entry.personalNotes = record.review ?? ""
+            context.insert(entry)
+            pendingSaves += 1
+            if pendingSaves >= 250 { try await checkpoint() }
+        }
+
+        for record in episodeProgressCandidates(payload) {
+            try Task.checkCancellation()
+            let stableID = EpisodeProgress.makeStableID(seriesID: record.seriesID, seasonNumber: record.season, episodeNumber: record.number)
+            guard progressIDs.insert(stableID).inserted else { continue }
+            let episode = TVEpisode(id: record.episodeID, name: record.title, overview: "",
+                                    episodeNumber: record.number, seasonNumber: record.season,
+                                    airDate: record.airDate, runtime: nil, stillPath: nil, voteAverage: 0)
+            let state = EpisodeProgress(seriesID: record.seriesID, episode: episode, isWatched: true)
+            state.watchedAt = record.watchedAt
+            context.insert(state)
+            pendingSaves += 1
+            if pendingSaves >= 250 { try await checkpoint() }
+        }
+
+        for record in episodeEventCandidates(payload) {
+            try Task.checkCancellation()
+            guard episodeEventIDs.insert(record.id).inserted else { continue }
+            context.insert(EpisodeWatchEvent(
+                id: record.id, seriesID: record.seriesID, episodeID: record.episodeID,
+                seasonNumber: record.season, episodeNumber: record.number,
+                episodeTitle: record.title, watchedAt: record.watchedAt, source: "seenr-import"
+            ))
+            pendingSaves += 1
+            if pendingSaves >= 250 { try await checkpoint() }
+        }
+
+        for record in movieEventCandidates(payload) {
+            try Task.checkCancellation()
+            guard movieEventIDs.insert(record.id).inserted else { continue }
+            context.insert(MovieWatchEvent(
+                id: record.id, tmdbID: record.tmdbID, title: record.title,
+                posterPath: nil, watchedAt: record.watchedAt, source: "seenr-import"
+            ))
+            pendingSaves += 1
+            if pendingSaves >= 250 { try await checkpoint() }
+        }
+
+        for rating in ratingCandidates(payload) {
+            try Task.checkCancellation()
+            guard ratingIDs.insert(rating.stableID).inserted else { continue }
+            context.insert(ImportedWorkRating(
+                stableID: rating.stableID, kind: rating.kind, tmdbID: rating.tmdbID,
+                seriesID: rating.seriesID, seasonNumber: rating.season,
+                episodeNumber: rating.episode, title: rating.title, score: rating.score,
+                review: rating.review, isSpoiler: rating.isSpoiler, createdAt: rating.createdAt
+            ))
+            pendingSaves += 1
+            if pendingSaves >= 250 { try await checkpoint() }
+        }
+
+        if pendingSaves > 0 { try await checkpoint() }
         return summary
     }
 
