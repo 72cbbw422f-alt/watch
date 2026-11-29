@@ -46,6 +46,17 @@ struct MediaDetailView: View {
     @State private var isLoadingWatchProviders = false
     @State private var watchProvidersError: String?
     @State private var hasLoadedWatchProviders = false
+
+    init(item: MediaItem) {
+        self.item = item
+        let stableID = item.stableID
+        let mediaID = item.id
+        _libraryEntries = Query(filter: #Predicate<LibraryEntry> { $0.stableID == stableID })
+        _episodeProgressEntries = Query(filter: #Predicate<EpisodeProgress> { $0.seriesID == mediaID })
+        _movieWatchEvents = Query(filter: #Predicate<MovieWatchEvent> { $0.tmdbID == mediaID })
+        _importedWorkRatings = Query(filter: #Predicate<ImportedWorkRating> { $0.seriesID == mediaID })
+    }
+
     var body: some View {
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
@@ -130,16 +141,20 @@ struct MediaDetailView: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(false)
-        .task {
-            // These TMDB requests are independent. Load them concurrently so
-            // the detail page can populate each section as soon as it is ready.
-            async let seasons: Void = loadTelevisionSeasons()
-            async let similar: Void = loadSimilarTitles()
-            async let reviews: Void = loadReviews()
-            async let videos: Void = loadVideos()
-            async let providers: Void = loadWatchProviders()
-            async let credits: Void = loadCredits()
-            _ = await (seasons, similar, reviews, videos, providers, credits)
+        .task(id: item.stableID) {
+            // Keep the detail screen responsive on large imported libraries and
+            // avoid launching six TMDB requests at the same instant.
+            await loadTelevisionSeasons()
+            guard !Task.isCancelled else { return }
+            await loadWatchProviders()
+            guard !Task.isCancelled else { return }
+            await loadCredits()
+            guard !Task.isCancelled else { return }
+            await loadVideos()
+            guard !Task.isCancelled else { return }
+            await loadReviews()
+            guard !Task.isCancelled else { return }
+            await loadSimilarTitles()
         }
         .alert("Kunde inte spara ändringen", isPresented: Binding(
             get: { persistenceError != nil },
