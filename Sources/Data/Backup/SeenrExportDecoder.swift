@@ -98,22 +98,39 @@ enum SeenrExportDecoder {
         let format = root["format"] as? String ?? ""
         guard format == "seenr-export/2" else { throw SeenrExportError.unsupportedFormat(format.isEmpty ? "okänt" : format) }
 
-        let shows = (root["shows"] as? [[String: Any]] ?? []).compactMap { title($0, kind: "television") }
-        let movies = (root["movies"] as? [[String: Any]] ?? []).compactMap { title($0, kind: "movie") }
-        let episodes = (root["episode_watches"] as? [[String: Any]] ?? []).compactMap(episode)
-        let viewings = (root["viewings"] as? [[String: Any]] ?? []).compactMap(viewing)
-        let ratings = (root["ratings"] as? [[String: Any]] ?? []).compactMap(rating)
         var warnings: [String] = []
-        if root["shows"] == nil { warnings.append("Exporten saknar serien-listan.") }
-        if root["movies"] == nil { warnings.append("Exporten saknar film-listan.") }
-        if root["episode_watches"] == nil { warnings.append("Exporten saknar episode_watches; avsnittsprogress kan inte återskapas.") }
-        if root["viewings"] == nil { warnings.append("Exporten saknar viewings; separat visningshistorik kan inte återskapas.") }
-        if root["ratings"] == nil { warnings.append("Exporten saknar ratings; betyg på säsonger och avsnitt kan inte återskapas.") }
-        let malformedTitles = (root["shows"] as? [[String: Any]] ?? []).count - shows.count
-            + (root["movies"] as? [[String: Any]] ?? []).count - movies.count
-        let malformedEpisodes = (root["episode_watches"] as? [[String: Any]] ?? []).count - episodes.count
-        let malformedViewings = (root["viewings"] as? [[String: Any]] ?? []).count - viewings.count
-        let malformedRatings = (root["ratings"] as? [[String: Any]] ?? []).count - ratings.count
+        func records(_ key: String, missingWarning: String) -> [[String: Any]] {
+            guard let rawValue = root[key] else {
+                warnings.append(missingWarning)
+                return []
+            }
+            guard let values = rawValue as? [Any] else {
+                warnings.append("Exportsektionen \(key) är felaktigt formaterad och kan inte importeras.")
+                return []
+            }
+            let objects = values.compactMap { $0 as? [String: Any] }
+            let malformedObjects = values.count - objects.count
+            if malformedObjects > 0 {
+                warnings.append("\(malformedObjects) poster i exportsektionen \(key) saknade objektformat och hoppas över.")
+            }
+            return objects
+        }
+
+        let showRecords = records("shows", missingWarning: "Exporten saknar serien-listan.")
+        let movieRecords = records("movies", missingWarning: "Exporten saknar film-listan.")
+        let episodeRecords = records("episode_watches", missingWarning: "Exporten saknar episode_watches; avsnittsprogress kan inte återskapas.")
+        let viewingRecords = records("viewings", missingWarning: "Exporten saknar viewings; separat visningshistorik kan inte återskapas.")
+        let ratingRecords = records("ratings", missingWarning: "Exporten saknar ratings; betyg på säsonger och avsnitt kan inte återskapas.")
+
+        let shows = showRecords.compactMap { title($0, kind: "television") }
+        let movies = movieRecords.compactMap { title($0, kind: "movie") }
+        let episodes = episodeRecords.compactMap(episode)
+        let viewings = viewingRecords.compactMap(viewing)
+        let ratings = ratingRecords.compactMap(rating)
+        let malformedTitles = showRecords.count - shows.count + movieRecords.count - movies.count
+        let malformedEpisodes = episodeRecords.count - episodes.count
+        let malformedViewings = viewingRecords.count - viewings.count
+        let malformedRatings = ratingRecords.count - ratings.count
         if malformedTitles > 0 { warnings.append("\(malformedTitles) film- eller serieposter saknade giltiga grunduppgifter och hoppas över.") }
         if malformedEpisodes > 0 { warnings.append("\(malformedEpisodes) avsnittsposter kunde inte läsas och hoppas över.") }
         if malformedViewings > 0 { warnings.append("\(malformedViewings) visningshändelser kunde inte läsas och hoppas över.") }
