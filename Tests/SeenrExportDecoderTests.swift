@@ -191,6 +191,7 @@ final class SeenrExportDecoderTests: XCTestCase {
           "ratings": [
             {"type":"season","work":{"tmdb_id":125988,"show_tmdb_id":125988,"season":1,"title":"Silo"},"score":8},
             {"type":"episode","work":{"tmdb_id":2964686,"show_tmdb_id":125988,"season":1,"episode":1,"title":"Freedom Day"},"score":9},
+            {"type":"episode","work":{"tmdb_id":2964687,"show_tmdb_id":125988,"season":1,"episode":2,"title":"The Janitor's Boy"},"score":7},
             {"type":"episode","work":{"tmdb_id":2964687,"show_tmdb_id":125988,"season":1,"episode":2,"title":"The Janitor's Boy"},"score":7}
           ]
         }
