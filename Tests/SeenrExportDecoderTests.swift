@@ -534,4 +534,33 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertTrue(payload.warnings.contains { $0.contains("utanför intervallet 0–10") })
     }
 
+
+    @MainActor
+    func testSeriesPlayCountDoesNotTriggerMissingViewingDatesWarning() throws {
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [{
+            "tmdb_id": 125988, "title": "Silo", "status": "watching",
+            "plays": 24
+          }],
+          "movies": [],
+          "episode_watches": [],
+          "viewings": [],
+          "ratings": []
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self,
+            MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self,
+            CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let preview = try SeenrImportService.preview(payload, in: ModelContext(container))
+
+        XCTAssertFalse(preview.warnings.contains { $0.contains("antal visningar") })
+    }
+
 }
