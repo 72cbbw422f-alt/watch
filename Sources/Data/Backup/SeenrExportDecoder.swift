@@ -199,8 +199,12 @@ enum SeenrExportDecoder {
     private static func episode(_ value: [String: Any]) -> SeenrImportPayload.Episode? {
         guard let seriesID = integer(value["show_tmdb_id"]), seriesID > 0,
               let season = integer(value["season"]), season >= 0,
-              let number = integer(value["episode"]), number > 0,
-              let name = value["episode_title"] as? String, !name.isEmpty else { return nil }
+              let number = integer(value["episode"]), number > 0 else { return nil }
+        // Seenr can omit episode_title for otherwise complete episode records.
+        // Keep the progress record instead of discarding a watched episode.
+        let name = (value["episode_title"] as? String)
+            .flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+            ?? "S\(season)E\(number)"
         let dates = (value["dates"] as? [String] ?? []).compactMap(date)
         return .init(
             seriesID: seriesID, seriesTitle: value["show_title"] as? String ?? "",
