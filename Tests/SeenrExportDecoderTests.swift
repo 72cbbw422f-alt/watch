@@ -157,8 +157,19 @@ final class SeenrExportDecoderTests: XCTestCase {
 
         let preview = try SeenrImportService.preview(payload, in: context)
         XCTAssertTrue(preview.warnings.contains { $0.contains("antal visningar") })
+        XCTAssertEqual(preview.newTitles, 2)
+        XCTAssertEqual(preview.newEpisodeStates, 1)
+        XCTAssertEqual(preview.newEpisodeHistory, 3)
+        XCTAssertEqual(preview.newMovieHistory, 2)
+        XCTAssertEqual(preview.newImportedRatings, 1)
 
         let first = try SeenrImportService.merge(payload, into: context)
+        XCTAssertEqual(first.newTitles, preview.newTitles)
+        XCTAssertEqual(first.newEpisodeStates, preview.newEpisodeStates)
+        XCTAssertEqual(first.newEpisodeHistory, preview.newEpisodeHistory)
+        XCTAssertEqual(first.newMovieHistory, preview.newMovieHistory)
+        XCTAssertEqual(first.newImportedRatings, preview.newImportedRatings)
+        XCTAssertEqual(first.warnings, preview.warnings)
         XCTAssertEqual(first.newTitles, 2)
         XCTAssertEqual(first.newEpisodeStates, 1)
         XCTAssertEqual(first.newEpisodeHistory, 3)
@@ -206,7 +217,11 @@ final class SeenrExportDecoderTests: XCTestCase {
         )
         let context = ModelContext(container)
 
+        let preview = try SeenrImportService.preview(payload, in: context)
+        XCTAssertEqual(preview.newImportedRatings, 3, "Duplicate rating rows must be counted once in the preview.")
+
         let first = try SeenrImportService.merge(payload, into: context)
+        XCTAssertEqual(first.newImportedRatings, preview.newImportedRatings)
         XCTAssertEqual(first.newImportedRatings, 3)
         let second = try SeenrImportService.merge(payload, into: context)
         XCTAssertEqual(second.newImportedRatings, 0)
