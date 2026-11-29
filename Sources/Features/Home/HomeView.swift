@@ -114,7 +114,7 @@ struct HomeView: View {
 
             GeometryReader { geometry in
                 ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 26) {
+                    VStack(alignment: .leading, spacing: 30) {
                         header
                         featured
                         homeUpNext
@@ -130,8 +130,8 @@ struct HomeView: View {
                         comingSoon
                     }
                     .frame(width: geometry.size.width, alignment: .leading)
-                    .padding(.top, 10)
-                    .padding(.bottom, 34)
+                    .padding(.top, 16)
+                    .padding(.bottom, 40)
                 }
                 .frame(width: geometry.size.width, alignment: .leading)
                 .refreshable {
@@ -161,7 +161,19 @@ struct HomeView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(alignment: .center, spacing: 13) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .fill(WatchlistColor.accent.opacity(0.13))
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .stroke(WatchlistColor.accent.opacity(0.32), lineWidth: 1)
+                Image(systemName: "play.rectangle.fill")
+                    .font(.system(size: 21, weight: .medium))
+                    .foregroundStyle(WatchlistColor.accent)
+            }
+            .frame(width: 46, height: 46)
+            .accessibilityHidden(true)
+
             VStack(alignment: .leading, spacing: 3) {
                 Text("DIN PERSONLIGA BIOGRAF")
                     .font(.system(size: 9, weight: .bold, design: .rounded))
@@ -305,7 +317,7 @@ struct HomeView: View {
                 }
                 .padding(20)
             }
-            .frame(height: 265)
+            .frame(height: 286)
             .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
         }
