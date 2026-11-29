@@ -238,8 +238,20 @@ enum SeenrExportDecoder {
         guard let kind = value["type"] as? String,
               let work = value["work"] as? [String: Any],
               let id = integer(work["tmdb_id"]), id > 0,
-              let name = work["title"] as? String ?? work["show_title"] as? String,
               let watchedAt = date(value["watched_at"]) else { return nil }
+        let suppliedTitle = (work["title"] as? String)
+            .flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+        let name: String
+        if let suppliedTitle {
+            name = suppliedTitle
+        } else if kind == "episode",
+                  let season = integer(work["season"]), let episode = integer(work["episode"]) {
+            name = "S\(season)E\(episode)"
+        } else if let showTitle = work["show_title"] as? String {
+            name = showTitle
+        } else {
+            return nil
+        }
         return .init(
             kind: kind, tmdbID: id, title: name,
             seriesID: integer(work["show_tmdb_id"]),
