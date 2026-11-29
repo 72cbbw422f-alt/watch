@@ -656,6 +656,37 @@ final class SeenrExportDecoderTests: XCTestCase {
     }
 
 
+    func testDroppedSeenrStatusMapsToAbortedLibraryStatus() throws {
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [
+            {"tmdb_id": 155346, "title": "The Responder", "status": "dropped"}
+          ],
+          "movies": [],
+          "episode_watches": [],
+          "viewings": [],
+          "ratings": []
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self,
+            MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self,
+            CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+
+        let preview = try SeenrImportService.merge(payload, into: context)
+        let entries = try context.fetch(FetchDescriptor<LibraryEntry>())
+
+        XCTAssertEqual(preview.newTitles, 1)
+        XCTAssertEqual(entries.first?.status, .dropped)
+        XCTAssertEqual(entries.first?.status.title, "Avbruten")
+    }
+
     func testEpisodeViewingWithoutTitleUsesEpisodeCode() throws {
         let json = """
         {
