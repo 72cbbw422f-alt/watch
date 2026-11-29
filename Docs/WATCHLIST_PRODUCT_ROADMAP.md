@@ -348,3 +348,21 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Flera verkliga visningar behålls fortfarande som separata `EpisodeWatchEvent`-poster; progressposten representerar endast aktuell sedd-status och senaste datum.
 - Test tillagt för avsnittspost utan datum med två separata visningshändelser.
 - Kod: `bbf2a9e8`; test: `7ba2c4d5`. CI-resultat inväntas.
+
+## Bibliotek – avgränsad återställning av snabba åtgärder 2026-11-29
+
+- Favoritmarkering och statusbyte i bibliotekets affischrutnät sparar nu föregående värden och återställer endast den ändrade posten om sparningen misslyckas.
+- Borttagning från biblioteket försöker återinföra endast den borttagna posten vid sparfel.
+- Den tidigare kontextövergripande `modelContext.rollback()` har tagits bort från dessa snabba åtgärder, eftersom den kan kasta bort orelaterade osparade ändringar i samma kontext.
+- Kodcommit: `3bb47dbc`.
+- iOS Simulator-build och hela enhetstestsviten passerade i CI-körning `46242912517`.
+- Ingen IPA har testats på användarens enhet.
+
+## Seenr – migreringstest och transaktionsverifiering 2026-11-29
+
+- Migreringstestet utökades till att skapa ett äldre SwiftData-bibliotek med biblioteksdata, avsnittsprogress, avsnittshistorik och filmhistorik och sedan öppna samma store med det utökade schemat som innehåller `ImportedWorkRating`.
+- Testet verifierar att de befintliga posterna och deras identiteter finns kvar efter schemautökningen. Migreringstestet passerade i simulatorn; den separata CI-körningen innehöll ett annat misslyckat test för en ogiltig `allowsSave: false`-konfiguration.
+- Det ogiltiga sparfelstestet har tagits bort eftersom SwiftData inte kunde skapa testcontainern på den konfigurationen. Importens rollback vid faktiskt sparfel är därför fortfarande inte direkt verifierad med ett tillförlitligt feltest.
+- Importen använder fortsatt `ModelContext.transaction` och har tester för att bevara befintliga lokala titlar, progress och historik samt för idempotent upprepad import.
+- Senaste korrigerade testkörning för borttagning av det ogiltiga testet: `a8857ef1`; slutresultat inväntas.
+- Seenr-importen är fortsatt i valideringsfas och ska inte betraktas som färdig för användartest.
