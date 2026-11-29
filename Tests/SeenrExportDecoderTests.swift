@@ -640,4 +640,26 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertEqual(ratings.first?.episodeNumber, 2)
     }
 
+
+    func testMalformedSectionsProduceWarningsInsteadOfSilentEmptyLists() throws {
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": "not-an-array",
+          "movies": 42,
+          "episode_watches": [null, 7],
+          "viewings": [],
+          "ratings": []
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+
+        XCTAssertTrue(payload.shows.isEmpty)
+        XCTAssertTrue(payload.movies.isEmpty)
+        XCTAssertTrue(payload.episodes.isEmpty)
+        XCTAssertTrue(payload.warnings.contains { $0.contains("shows") && $0.contains("felaktigt formaterad") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("movies") && $0.contains("felaktigt formaterad") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("episode_watches") && $0.contains("objektformat") })
+    }
+
 }
