@@ -560,9 +560,14 @@ private struct LibraryPosterTile: View {
         .contentShape(Rectangle())
         .contextMenu {
             Button {
+                let previousFavorite = entry.isFavorite
+                let previousUpdatedAt = entry.dateUpdated
                 entry.isFavorite.toggle()
                 entry.dateUpdated = .now
-                saveChanges()
+                saveChanges {
+                    entry.isFavorite = previousFavorite
+                    entry.dateUpdated = previousUpdatedAt
+                }
             } label: {
                 Label(entry.isFavorite ? "Ta bort favorit" : "Lägg till i favoriter",
                       systemImage: entry.isFavorite ? "heart.slash" : "heart")
@@ -571,8 +576,13 @@ private struct LibraryPosterTile: View {
             Menu("Ändra status") {
                 ForEach(LibraryStatus.allCases) { status in
                     Button {
+                        let previousStatus = entry.statusRawValue
+                        let previousUpdatedAt = entry.dateUpdated
                         entry.status = status
-                        saveChanges()
+                        saveChanges {
+                            entry.statusRawValue = previousStatus
+                            entry.dateUpdated = previousUpdatedAt
+                        }
                     } label: {
                         Label(status.title, systemImage: status.symbol)
                     }
@@ -592,7 +602,9 @@ private struct LibraryPosterTile: View {
         ) {
             Button("Ta bort", role: .destructive) {
                 modelContext.delete(entry)
-                saveChanges()
+                saveChanges {
+                    modelContext.insert(entry)
+                }
             }
             Button("Avbryt", role: .cancel) {}
         } message: {
@@ -608,12 +620,15 @@ private struct LibraryPosterTile: View {
         }
     }
 
-    private func saveChanges() {
+    private func saveChanges(rollback: () -> Void) {
         do {
             try modelContext.save()
         } catch {
-            modelContext.rollback()
-            actionError = error.localizedDescription
+            let saveError = error.localizedDescription
+            // Restore only this action. A context-wide rollback could discard
+            // unrelated pending edits made elsewhere in the same context.
+            rollback()
+            actionError = saveError
         }
     }
 
