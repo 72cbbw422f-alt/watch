@@ -394,8 +394,25 @@ final class SeenrExportDecoderTests: XCTestCase {
         do {
             let legacyContainer = try ModelContainer(for: legacySchema, configurations: [legacyConfiguration])
             let context = ModelContext(legacyContainer)
-            let item = MediaItem(id: 13, kind: .movie, title: "Forrest Gump", overview: "")
+            let item = MediaItem(id: 13, kind: .movie, title: "Forrest Gump", overview: "Legacy overview")
             context.insert(LibraryEntry(item: item, status: .watched))
+
+            let episode = TVEpisode(
+                id: 2964686, name: "Freedom Day", overview: "",
+                episodeNumber: 1, seasonNumber: 1, airDate: nil,
+                runtime: nil, stillPath: nil, voteAverage: 0
+            )
+            context.insert(EpisodeProgress(seriesID: 125988, episode: episode, isWatched: true))
+            context.insert(EpisodeWatchEvent(
+                id: UUID(uuidString: "A1B2C3D4-1111-2222-3333-444455556666")!,
+                seriesID: 125988, episode: episode, watchedAt: Date(timeIntervalSince1970: 1_700_000_000),
+                source: "manual"
+            ))
+            context.insert(MovieWatchEvent(
+                id: UUID(uuidString: "B1B2C3D4-1111-2222-3333-444455556666")!,
+                tmdbID: 13, title: "Forrest Gump", posterPath: nil,
+                watchedAt: Date(timeIntervalSince1970: 1_700_000_100), source: "manual"
+            ))
             try context.save()
         }
 
@@ -410,7 +427,29 @@ final class SeenrExportDecoderTests: XCTestCase {
         )
         let currentContainer = try ModelContainer(for: currentSchema, configurations: [currentConfiguration])
         let currentContext = ModelContext(currentContainer)
-        XCTAssertEqual(try currentContext.fetch(FetchDescriptor<LibraryEntry>()).count, 1)
+        let migratedTitles = try currentContext.fetch(FetchDescriptor<LibraryEntry>())
+        XCTAssertEqual(migratedTitles.count, 1)
+        XCTAssertEqual(migratedTitles.first?.title, "Forrest Gump")
+        XCTAssertEqual(migratedTitles.first?.overview, "Legacy overview")
+        XCTAssertEqual(migratedTitles.first?.status, .watched)
+
+        let migratedProgress = try currentContext.fetch(FetchDescriptor<EpisodeProgress>())
+        XCTAssertEqual(migratedProgress.count, 1)
+        XCTAssertEqual(migratedProgress.first?.stableID, EpisodeProgress.makeStableID(
+            seriesID: 125988, seasonNumber: 1, episodeNumber: 1
+        ))
+        XCTAssertTrue(migratedProgress.first?.isWatched == true)
+
+        let migratedEpisodeEvents = try currentContext.fetch(FetchDescriptor<EpisodeWatchEvent>())
+        XCTAssertEqual(migratedEpisodeEvents.count, 1)
+        XCTAssertEqual(migratedEpisodeEvents.first?.id, UUID(uuidString: "A1B2C3D4-1111-2222-3333-444455556666"))
+        XCTAssertEqual(migratedEpisodeEvents.first?.sourceRawValue, "manual")
+
+        let migratedMovieEvents = try currentContext.fetch(FetchDescriptor<MovieWatchEvent>())
+        XCTAssertEqual(migratedMovieEvents.count, 1)
+        XCTAssertEqual(migratedMovieEvents.first?.id, UUID(uuidString: "B1B2C3D4-1111-2222-3333-444455556666"))
+        XCTAssertEqual(migratedMovieEvents.first?.sourceRawValue, "manual")
+
         XCTAssertTrue(try currentContext.fetch(FetchDescriptor<ImportedWorkRating>()).isEmpty)
     }
 
