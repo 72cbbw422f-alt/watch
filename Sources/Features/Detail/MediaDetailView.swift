@@ -53,7 +53,7 @@ struct MediaDetailView: View {
             GeometryReader { geometry in
                 ScrollViewReader { scrollProxy in
                     ScrollView(.vertical, showsIndicators: false) {
-                        VStack(alignment: .leading, spacing: 25) {
+                        VStack(alignment: .leading, spacing: 29) {
                     artworkHeader
                     detailSectionNavigation { section in
                         withAnimation(.easeInOut(duration: 0.35)) {
@@ -211,7 +211,7 @@ struct MediaDetailView: View {
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .clipped()
             }
-            .frame(height: 440)
+            .frame(height: 462)
 
             LinearGradient(
                 stops: [
@@ -227,7 +227,7 @@ struct MediaDetailView: View {
             VStack(alignment: .leading, spacing: 15) {
                 HStack(alignment: .bottom, spacing: 16) {
                     poster
-                        .frame(width: 126, height: 188)
+                        .frame(width: 132, height: 198)
                         .shadow(color: .black.opacity(0.5), radius: 22, y: 10)
 
                     VStack(alignment: .leading, spacing: 9) {
@@ -237,7 +237,7 @@ struct MediaDetailView: View {
                             .foregroundStyle(WatchlistColor.accent)
 
                         Text(item.title)
-                            .font(.system(size: 28, weight: .bold, design: .serif))
+                            .font(.system(size: 29, weight: .bold, design: .serif))
                             .tracking(-0.65)
                             .foregroundStyle(.white)
                             .fixedSize(horizontal: false, vertical: true)
