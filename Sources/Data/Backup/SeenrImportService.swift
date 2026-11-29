@@ -175,7 +175,7 @@ enum SeenrImportService {
             }
 
             // Keep the request rate conservative for long imports.
-            try? await Task.sleep(nanoseconds: 120_000_000)
+            try? await Task.sleep(nanoseconds: 300_000_000)
         }
 
         try context.save()
