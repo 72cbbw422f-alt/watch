@@ -17,6 +17,8 @@ struct BackupSettingsView: View {
     @State private var errorMessage: String?
     @State private var exportedSummary: String?
     @State private var importedSummary: String?
+    @State private var metadataHydrationStatus: String?
+    @State private var isHydratingMetadata = false
 
     var body: some View {
         ZStack {
@@ -115,6 +117,40 @@ struct BackupSettingsView: View {
                     if let importedSummary {
                         Text(importedSummary).font(.system(size: 11)).foregroundStyle(WatchlistColor.accent)
                     }
+
+                    if isHydratingMetadata || metadataHydrationStatus != nil {
+                        VStack(alignment: .leading, spacing: 7) {
+                            HStack {
+                                Text("Omslag och metadata")
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(WatchlistColor.primaryText)
+                                Spacer()
+                                if isHydratingMetadata { ProgressView().tint(WatchlistColor.accent) }
+                            }
+                            if let metadataHydrationStatus {
+                                Text(metadataHydrationStatus)
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(WatchlistColor.secondaryText)
+                            }
+                        }
+                        .padding(13)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 13))
+                    }
+
+                    Button {
+                        startMetadataHydration()
+                    } label: {
+                        Label(isHydratingMetadata ? "Kompletterar biblioteket…" : "Komplettera omslag och metadata",
+                              systemImage: "photo.on.rectangle.angled")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(WatchlistColor.primaryText)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 13))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isHydratingMetadata || !TMDBConfiguration.isConfigured)
 
                     Text("Watchlist-säkerhetskopia: JSON · schema v1. Seenr-export: seenr-export/2. Importen visar en sammanfattning innan den genomförs. Befintliga lokala poster skrivs inte över eller tas bort.")
                         .font(.system(size: 10))
@@ -266,7 +302,29 @@ struct BackupSettingsView: View {
             if !summary.warnings.isEmpty {
                 importedSummary? += " Varningar: " + summary.warnings.joined(separator: " ")
             }
+            startMetadataHydration()
         } catch { errorMessage = error.localizedDescription }
+    }
+
+    private func startMetadataHydration() {
+        guard !isHydratingMetadata else { return }
+        guard TMDBConfiguration.isConfigured else {
+            metadataHydrationStatus = "Anslut TMDB för att hämta omslag och metadata."
+            return
+        }
+        isHydratingMetadata = true
+        metadataHydrationStatus = "Förbereder biblioteket…"
+        Task { @MainActor in
+            defer { isHydratingMetadata = false }
+            do {
+                let result = try await SeenrImportService.hydrateMissingMetadata(in: modelContext) { completed, total, failed in
+                    metadataHydrationStatus = "Behandlat \(completed) av \(total) titlar. Misslyckade uppslag: \(failed)."
+                }
+                metadataHydrationStatus = "Klart: \(result.updated) titlar uppdaterade av \(result.total). Misslyckade uppslag: \(result.failed)."
+            } catch {
+                metadataHydrationStatus = "Kunde inte komplettera metadata: \(error.localizedDescription)"
+            }
+        }
     }
 
     private func restoreImportedNotifications(withIDs stableIDs: Set<String>) {
