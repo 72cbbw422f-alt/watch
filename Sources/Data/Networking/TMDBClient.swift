@@ -130,6 +130,15 @@ actor TMDBClient: MediaSearching {
         return allowed(moviePage.results + seriesPage.results).sorted { $0.voteAverage > $1.voteAverage }
     }
 
+    /// Fetches the canonical localized title metadata, including artwork, by TMDB ID.
+    func details(for item: MediaItem) async throws -> MediaItem {
+        try await fetch(
+            path: "/\(item.kind.tmdbPath)/\(item.id)",
+            as: MediaItem.self,
+            queryItems: [URLQueryItem(name: "language", value: "sv-SE")]
+        )
+    }
+
     func credits(for item: MediaItem) async throws -> TMDBCredits {
         try await fetch(
             path: "/\(item.kind.tmdbPath)/\(item.id)/credits",
