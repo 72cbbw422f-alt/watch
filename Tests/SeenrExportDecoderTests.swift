@@ -563,4 +563,41 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertFalse(preview.warnings.contains { $0.contains("antal visningar") })
     }
 
+
+
+    @MainActor
+    func testEpisodeProgressUsesTMDBIDFromViewingWhenAggregateRecordOmitsIt() throws {
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [{"tmdb_id":125988,"title":"Silo","status":"watching"}],
+          "movies": [],
+          "episode_watches": [{
+            "show_tmdb_id":125988,"show_title":"Silo","season":1,"episode":1,
+            "episode_title":"Freedom Day","watch_count":1,"dates":["2023-05-05T00:00:00Z"]
+          }],
+          "viewings": [{
+            "type":"episode",
+            "work":{"type":"episode","tmdb_id":2964686,"show_tmdb_id":125988,"season":1,"episode":1,"title":"Freedom Day"},
+            "watched_at":"2023-05-05T00:00:00Z"
+          }],
+          "ratings": []
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self,
+            MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self,
+            CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+
+        _ = try SeenrImportService.merge(payload, into: context)
+
+        let progress = try XCTUnwrap(context.fetch(FetchDescriptor<EpisodeProgress>()).first)
+        XCTAssertEqual(progress.episodeID, 2964686)
+    }
+
 }
