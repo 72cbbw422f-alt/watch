@@ -527,12 +527,11 @@ final class SeenrExportDecoderTests: XCTestCase {
         }
         """
         let payload = try SeenrExportDecoder.decode(Data(json.utf8))
-        let preview = try SeenrImportService.preview(payload, in: makeImportContext())
 
-        XCTAssertTrue(preview.warnings.contains { $0.contains("saknade serie-, säsongs- eller avsnitts-ID") })
-        XCTAssertTrue(preview.warnings.contains { $0.contains("okänd verkstyp") })
-        XCTAssertTrue(preview.warnings.contains { $0.contains("verkstyp som Watchlist inte stöder") })
-        XCTAssertTrue(preview.warnings.contains { $0.contains("utanför intervallet 0–10") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("saknade serie-, säsongs- eller avsnitts-ID") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("okänd verkstyp") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("verkstyp som Watchlist inte stöder") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("utanför intervallet 0–10") })
     }
 
 }
