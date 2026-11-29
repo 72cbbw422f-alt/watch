@@ -500,4 +500,39 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertEqual(try context.fetch(FetchDescriptor<EpisodeWatchEvent>()).count, 2)
     }
 
+
+    func testSeenrPreviewWarningsDescribeUnsupportedSemanticRecords() throws {
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [],
+          "movies": [],
+          "episode_watches": [],
+          "viewings": [
+            {
+              "type": "episode",
+              "work": {"type": "episode", "tmdb_id": 2964686, "title": "Freedom Day"},
+              "watched_at": "2023-05-06T00:00:00Z"
+            },
+            {
+              "type": "book",
+              "work": {"type": "book", "tmdb_id": 42, "title": "A Book"},
+              "watched_at": "2023-05-06T00:00:00Z"
+            }
+          ],
+          "ratings": [
+            {"type": "movie", "work": {"tmdb_id": 13, "title": "Forrest Gump"}, "score": 8},
+            {"type": "episode", "work": {"tmdb_id": 2964686, "show_tmdb_id": 125988, "season": 1, "episode": 1}, "score": 12}
+          ]
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+        let preview = try SeenrImportService.preview(payload, in: makeImportContext())
+
+        XCTAssertTrue(preview.warnings.contains { $0.contains("saknade serie-, säsongs- eller avsnitts-ID") })
+        XCTAssertTrue(preview.warnings.contains { $0.contains("okänd verkstyp") })
+        XCTAssertTrue(preview.warnings.contains { $0.contains("verkstyp som Watchlist inte stöder") })
+        XCTAssertTrue(preview.warnings.contains { $0.contains("utanför intervallet 0–10") })
+    }
+
 }
