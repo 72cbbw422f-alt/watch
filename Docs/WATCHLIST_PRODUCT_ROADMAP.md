@@ -366,3 +366,14 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Importen använder fortsatt `ModelContext.transaction` och har tester för att bevara befintliga lokala titlar, progress och historik samt för idempotent upprepad import.
 - Senaste korrigerade testkörning för borttagning av det ogiltiga testet: `a8857ef1`; slutresultat inväntas.
 - Seenr-importen är fortsatt i valideringsfas och ska inte betraktas som färdig för användartest.
+
+
+## Seenr – tydligare varningar för semantiskt ogiltiga poster 2026-11-29
+
+- Förhandsgranskningens varningar kompletterar nu grundläggande JSON-avkodning med semantisk validering.
+- Avsnittsvisningar utan serie-, säsongs- eller avsnitts-ID redovisas och importeras inte som historikhändelser.
+- Visningshändelser med okänd verkstyp redovisas i stället för att tyst hoppas över.
+- Betyg med verkstyper som Watchlist inte stöder eller poäng utanför intervallet 0–10 redovisas uttryckligen.
+- Test tillagt för samtliga fyra varningsfall.
+- Avkodare: `06dad839`. Test: `f7d73282`.
+- iOS Build/test för den senaste koden inväntar resultat. Ingen IPA-testning har genomförts.
