@@ -656,6 +656,7 @@ final class SeenrExportDecoderTests: XCTestCase {
     }
 
 
+    @MainActor
     func testDroppedSeenrStatusMapsToAbortedLibraryStatus() throws {
         let json = """
         {
