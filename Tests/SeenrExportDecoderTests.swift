@@ -332,6 +332,48 @@ final class SeenrExportDecoderTests: XCTestCase {
     }
 
     @MainActor
+    func testSeenrMergeRollsBackWhenStoreCannotSave() throws {
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [{"tmdb_id":125988,"title":"Silo","year":2023,"status":"watching"}],
+          "movies": [{"tmdb_id":13,"title":"Forrest Gump","year":1994,"status":"completed","watch_count":1,"dates":["1994-06-23T00:00:00Z"]}],
+          "episode_watches": [{
+            "show_tmdb_id":125988,"show_title":"Silo","season":1,"episode":1,
+            "episode_title":"Freedom Day","episode_tmdb_id":2964686,
+            "watch_count":1,"dates":["2023-05-05T00:00:00Z"]
+          }],
+          "viewings": [{
+            "type":"movie",
+            "work":{"type":"movie","tmdb_id":13,"title":"Forrest Gump"},
+            "watched_at":"1994-06-23T00:00:00Z"
+          }],
+          "ratings": [{
+            "type":"season","tmdb_id":125988,"show_tmdb_id":125988,
+            "season":1,"title":"Season 1","score":8.5
+          }]
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true, allowsSave: false)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self,
+            MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self,
+            CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+
+        XCTAssertThrowsError(try SeenrImportService.merge(payload, into: context))
+
+        XCTAssertTrue(try context.fetch(FetchDescriptor<LibraryEntry>()).isEmpty)
+        XCTAssertTrue(try context.fetch(FetchDescriptor<EpisodeProgress>()).isEmpty)
+        XCTAssertTrue(try context.fetch(FetchDescriptor<EpisodeWatchEvent>()).isEmpty)
+        XCTAssertTrue(try context.fetch(FetchDescriptor<MovieWatchEvent>()).isEmpty)
+        XCTAssertTrue(try context.fetch(FetchDescriptor<ImportedWorkRating>()).isEmpty)
+    }
+
+    @MainActor
     func testAddingImportedRatingModelOpensExistingLibraryStore() throws {
         let storeURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("watchlist-seenr-migration-\(UUID().uuidString).store")
