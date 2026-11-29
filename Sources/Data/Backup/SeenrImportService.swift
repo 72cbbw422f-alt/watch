@@ -58,11 +58,11 @@ enum SeenrImportService {
         let episodeHistory = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
         let movieHistory = try context.fetch(FetchDescriptor<MovieWatchEvent>())
         let importedRatings = try context.fetch(FetchDescriptor<ImportedWorkRating>())
-        var titleIDs = Set(library.map(\\.stableID))
-        var progressIDs = Set(progress.map(\\.stableID))
-        var episodeEventIDs = Set(episodeHistory.map(\\.id))
-        var movieEventIDs = Set(movieHistory.map(\\.id))
-        var ratingIDs = Set(importedRatings.map(\\.stableID))
+        var titleIDs = Set(library.map(\.stableID))
+        var progressIDs = Set(progress.map(\.stableID))
+        var episodeEventIDs = Set(episodeHistory.map(\.id))
+        var movieEventIDs = Set(movieHistory.map(\.id))
+        var ratingIDs = Set(importedRatings.map(\.stableID))
         var pendingSaves = 0
 
         func checkpoint() async throws {
