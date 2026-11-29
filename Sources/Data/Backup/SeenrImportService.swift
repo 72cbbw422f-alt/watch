@@ -74,7 +74,7 @@ enum SeenrImportService {
         for record in payload.shows + payload.movies {
             try Task.checkCancellation()
             guard let status = mappedStatus(record.status) else { continue }
-            let stableID = "\\(record.kind)-\\(record.tmdbID)"
+            let stableID = "\(record.kind)-\(record.tmdbID)"
             guard titleIDs.insert(stableID).inserted else { continue }
             let kind: MediaKind = record.kind == "television" ? .television : .movie
             let yearDate = record.year.map { String(format: "%04d-01-01", $0) }
