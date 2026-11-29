@@ -292,6 +292,7 @@ enum SeenrImportService {
         case "watchlist", "want_to_watch", "planned": .wantToWatch
         case "watching", "in_progress": .watching
         case "completed", "watched", "up_to_date", "uptodate": .watched
+        case "dropped", "abandoned", "cancelled", "canceled": .dropped
         case "monitoring", "upcoming", "returning": .monitoring
         default: nil
         }
