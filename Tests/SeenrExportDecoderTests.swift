@@ -217,6 +217,108 @@ final class SeenrExportDecoderTests: XCTestCase {
     }
 
     @MainActor
+    func testSeenrMergePreservesExistingLocalTitlesProgressAndHistory() throws {
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [{"tmdb_id":125988,"title":"Seenr Silo title","year":2023,"status":"completed","rating":9,"favorite":true}],
+          "movies": [{"tmdb_id":13,"title":"Seenr Forrest Gump","year":1994,"status":"completed"}],
+          "episode_watches": [{
+            "show_tmdb_id":125988,"show_title":"Silo","season":1,"episode":1,
+            "episode_title":"Seenr episode title","episode_tmdb_id":2964686,
+            "watched_at":"2023-05-06T00:00:00Z","watch_count":1,
+            "dates":["2023-05-06T00:00:00Z"]
+          }],
+          "viewings": [{
+            "type":"movie",
+            "work":{"type":"movie","tmdb_id":13,"title":"Forrest Gump"},
+            "watched_at":"1994-06-23T00:00:00Z"
+          }],
+          "ratings": []
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self,
+            MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self,
+            CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+
+        let originalDate = ISO8601DateFormatter().date(from: "2020-01-02T03:04:05Z")!
+        let existingSeries = LibraryEntry(
+            item: MediaItem(id: 125988, kind: .television, title: "My local Silo title", overview: "Local overview"),
+            status: .wantToWatch
+        )
+        existingSeries.dateAdded = originalDate
+        existingSeries.dateUpdated = originalDate
+        existingSeries.isFavorite = false
+        existingSeries.personalRating = 6
+        existingSeries.personalNotes = "Local note"
+        context.insert(existingSeries)
+
+        let localOnlyMovie = LibraryEntry(
+            item: MediaItem(id: 999, kind: .movie, title: "Local-only film", overview: ""),
+            status: .watching
+        )
+        context.insert(localOnlyMovie)
+
+        let existingEpisode = TVEpisode(
+            id: 2964686, name: "Local episode title", overview: "",
+            episodeNumber: 1, seasonNumber: 1, airDate: nil,
+            runtime: nil, stillPath: nil, voteAverage: 0
+        )
+        let existingProgress = EpisodeProgress(seriesID: 125988, episode: existingEpisode, isWatched: false)
+        context.insert(existingProgress)
+
+        let localEpisodeEvent = EpisodeWatchEvent(
+            seriesID: 125988, episode: existingEpisode,
+            watchedAt: originalDate, source: "manual"
+        )
+        let localMovieEvent = MovieWatchEvent(
+            tmdbID: 999, title: "Local-only film",
+            watchedAt: originalDate, source: "manual"
+        )
+        context.insert(localEpisodeEvent)
+        context.insert(localMovieEvent)
+        try context.save()
+
+        _ = try SeenrImportService.merge(payload, into: context)
+
+        let titles = try context.fetch(FetchDescriptor<LibraryEntry>())
+        XCTAssertEqual(titles.count, 3)
+        XCTAssertTrue(titles.contains { $0.stableID == localOnlyMovie.stableID })
+        XCTAssertEqual(existingSeries.title, "My local Silo title")
+        XCTAssertEqual(existingSeries.overview, "Local overview")
+        XCTAssertEqual(existingSeries.status, .wantToWatch)
+        XCTAssertEqual(existingSeries.dateAdded, originalDate)
+        XCTAssertEqual(existingSeries.dateUpdated, originalDate)
+        XCTAssertFalse(existingSeries.isFavorite)
+        XCTAssertEqual(existingSeries.personalRating, 6)
+        XCTAssertEqual(existingSeries.personalNotes, "Local note")
+
+        let progress = try context.fetch(FetchDescriptor<EpisodeProgress>())
+        XCTAssertEqual(progress.count, 1)
+        XCTAssertFalse(existingProgress.isWatched)
+        XCTAssertNil(existingProgress.watchedAt)
+        XCTAssertEqual(existingProgress.stableID, EpisodeProgress.makeStableID(
+            seriesID: 125988, seasonNumber: 1, episodeNumber: 1
+        ))
+
+        let episodeEvents = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
+        XCTAssertEqual(episodeEvents.count, 2)
+        XCTAssertTrue(episodeEvents.contains { $0.id == localEpisodeEvent.id })
+        XCTAssertEqual(localEpisodeEvent.sourceRawValue, "manual")
+
+        let movieEvents = try context.fetch(FetchDescriptor<MovieWatchEvent>())
+        XCTAssertEqual(movieEvents.count, 2)
+        XCTAssertTrue(movieEvents.contains { $0.id == localMovieEvent.id })
+        XCTAssertEqual(localMovieEvent.sourceRawValue, "manual")
+    }
+
+    @MainActor
     func testAddingImportedRatingModelOpensExistingLibraryStore() throws {
         let storeURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("watchlist-seenr-migration-\(UUID().uuidString).store")
