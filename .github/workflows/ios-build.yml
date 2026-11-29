@@ -38,4 +38,4 @@ jobs:
             exit 1
           fi
           echo "Running tests on simulator $DEVICE_ID"
-          timeout 20m xcodebuild -project WATCHLIST.xcodeproj -scheme WATCHLIST -destination "platform=iOS Simulator,id=$DEVICE_ID" -destination-timeout 60 -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
+          xcodebuild -project WATCHLIST.xcodeproj -scheme WATCHLIST -destination "platform=iOS Simulator,id=$DEVICE_ID" -destination-timeout 60 -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
