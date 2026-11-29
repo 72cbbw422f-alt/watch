@@ -656,6 +656,35 @@ final class SeenrExportDecoderTests: XCTestCase {
     }
 
 
+    func testEpisodeWithoutTitleKeepsProgressUsingEpisodeCode() throws {
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [],
+          "movies": [],
+          "episode_watches": [{
+            "show_tmdb_id": 210062,
+            "show_title": "Border Control: Sweden",
+            "season": 9,
+            "episode": 1,
+            "episode_title": null,
+            "episode_tmdb_id": 7808744,
+            "air_date": "2026-09-15",
+            "watched_at": null,
+            "watch_count": 1,
+            "dates": []
+          }],
+          "viewings": [],
+          "ratings": []
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+
+        XCTAssertEqual(payload.episodes.count, 1)
+        XCTAssertEqual(payload.episodes.first?.title, "S9E1")
+        XCTAssertFalse(payload.warnings.contains { $0.contains("avsnittsposter kunde inte läsas") })
+    }
+
     func testCompletelyEmptyExportProducesClearWarning() throws {
         let json = """
         {
