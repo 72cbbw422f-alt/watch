@@ -656,6 +656,37 @@ final class SeenrExportDecoderTests: XCTestCase {
     }
 
 
+    func testEpisodeViewingWithoutTitleUsesEpisodeCode() throws {
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [],
+          "movies": [],
+          "episode_watches": [],
+          "viewings": [{
+            "type": "episode",
+            "work": {
+              "type": "episode",
+              "tmdb_id": 3458177,
+              "show_tmdb_id": 155346,
+              "season": 1,
+              "episode": 4,
+              "title": null,
+              "show_title": "The Responder",
+              "year": 2022
+            },
+            "watched_at": "2022-02-01T00:00:00+00:00"
+          }],
+          "ratings": []
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+
+        XCTAssertEqual(payload.viewings.count, 1)
+        XCTAssertEqual(payload.viewings.first?.title, "S1E4")
+        XCTAssertEqual(payload.viewings.first?.seriesTitle, "The Responder")
+    }
+
     func testEpisodeWithoutTitleKeepsProgressUsingEpisodeCode() throws {
         let json = """
         {
