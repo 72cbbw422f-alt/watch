@@ -377,3 +377,13 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Test tillagt för samtliga fyra varningsfall.
 - Avkodare: `06dad839`. Test: `f7d73282`.
 - iOS Build/test för den senaste koden inväntar resultat. Ingen IPA-testning har genomförts.
+
+
+## Seenr – korrekt hantering av aggregerade serievärden 2026-11-29
+
+- Varningen om visningar utan datum räknar nu titelbaserade datum endast för filmer. Fältet `plays` på en serie är ett aggregerat serievärde och ska inte tolkas som ett antal individuella filmtillfällen eller datumkrävande serievisningar.
+- Avsnittsvisningar kontrolleras separat utifrån avsnittens egna progress- och historikposter.
+- Regressionstest med en serie som har `plays: 24` men saknar individuella avsnittsvisningar verifierar att ingen felaktig varning visas.
+- Kodcommit: `167c203f`; testcommit: `d4c3ae70`.
+- Båda iOS Build-körningarna passerade simulatorbygge och enhetstester: `46246201703` och `46246212166`.
+- Seenr-importen är fortsatt i valideringsfas; detta är inte ett godkännande för IPA- eller användartest.
