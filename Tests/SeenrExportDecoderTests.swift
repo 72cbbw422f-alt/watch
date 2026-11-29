@@ -405,7 +405,9 @@ final class SeenrExportDecoderTests: XCTestCase {
             context.insert(EpisodeProgress(seriesID: 125988, episode: episode, isWatched: true))
             context.insert(EpisodeWatchEvent(
                 id: UUID(uuidString: "A1B2C3D4-1111-2222-3333-444455556666")!,
-                seriesID: 125988, episode: episode, watchedAt: Date(timeIntervalSince1970: 1_700_000_000),
+                seriesID: 125988, episodeID: episode.id,
+                seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber,
+                episodeTitle: episode.name, watchedAt: Date(timeIntervalSince1970: 1_700_000_000),
                 source: "manual"
             ))
             context.insert(MovieWatchEvent(
