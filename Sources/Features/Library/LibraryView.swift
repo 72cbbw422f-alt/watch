@@ -80,7 +80,13 @@ struct LibraryView: View {
     }
 
     var body: some View {
+        // Reuse the filtered and sorted collection and watched-count index for
+        // both grid and list layouts. Avoid rebuilding the full index per row.
+        let visibleEntries = filteredEntries
         let watchedCounts = watchedEpisodeCountsBySeries
+        let visibleWatchedCount = watchedCount
+        let visibleWatchingCount = watchingCount
+        let visibleFavoriteCount = favoriteCount
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
@@ -112,10 +118,10 @@ struct LibraryView: View {
                     }
                     .buttonStyle(.plain)
                     .padding(.horizontal, 18)
-                    collectionStats
+                    collectionStats(watched: visibleWatchedCount, watching: visibleWatchingCount, favorites: visibleFavoriteCount)
                     mediaKindFilters
                     statusFilters
-                    if filteredEntries.isEmpty {
+                    if visibleEntries.isEmpty {
                         if entries.isEmpty {
                             emptyState
                         } else {
@@ -123,7 +129,7 @@ struct LibraryView: View {
                         }
                     } else if usesPosterGrid {
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], alignment: .leading, spacing: 18) {
-                            ForEach(filteredEntries) { entry in
+                            ForEach(visibleEntries) { entry in
                                 NavigationLink(value: entry.mediaItem) {
                                     LibraryPosterTile(entry: entry, watchedEpisodeCount: watchedCounts[entry.tmdbID, default: 0])
                                 }
@@ -133,9 +139,9 @@ struct LibraryView: View {
                         .padding(.horizontal, 18)
                     } else {
                         LazyVStack(spacing: 11) {
-                            ForEach(filteredEntries) { entry in
+                            ForEach(visibleEntries) { entry in
                                 NavigationLink(value: entry.mediaItem) {
-                                    LibraryRow(entry: entry, watchedEpisodeCount: watchedEpisodeCount(for: entry))
+                                    LibraryRow(entry: entry, watchedEpisodeCount: watchedCounts[entry.tmdbID, default: 0])
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -262,7 +268,7 @@ struct LibraryView: View {
         .padding(.horizontal, 18)
     }
 
-    private var collectionStats: some View {
+    private func collectionStats(watched: Int, watching: Int, favorites: Int) -> some View {
         HStack(alignment: .center, spacing: 0) {
             statistic(value: watchedCount, label: "SEDDA")
             statDivider
