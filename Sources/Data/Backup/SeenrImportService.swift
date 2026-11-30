@@ -51,7 +51,10 @@ actor SeenrImportDatabase {
     /// Additive and idempotent: existing library records and local-only records are untouched.
     /// Additive and idempotent. Inserts are committed in small batches so large imports
     /// yield to the UI instead of holding the main actor for one long transaction.
-    func merge(_ payload: SeenrImportPayload) async throws -> SeenrImportPreview {
+    func merge(
+        _ payload: SeenrImportPayload,
+        progress: @MainActor (Int, Int, String) -> Void
+    ) async throws -> SeenrImportPreview {
         // Read the existing store once. The previous implementation called preview()
         // here and then fetched the same five tables again before inserting anything.
         let library = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
@@ -90,7 +93,17 @@ actor SeenrImportDatabase {
             skippedTitles: titleRecords.count - incomingTitles.count,
             warnings: payload.warnings + Self.unknownStatusWarnings(payload) + Self.incompleteWatchHistoryWarnings(payload)
         )
+        let totalWork = titleRecords.count + episodeCandidates.count + episodeEvents.count + movieEvents.count + ratings.count
+        var processedWork = 0
         var pendingSaves = 0
+
+        func advanceProgress() async {
+            processedWork += 1
+            if processedWork.isMultiple(of: 25) || processedWork == totalWork {
+                await progress(processedWork, totalWork, currentStage)
+            }
+        }
+        var currentStage = "Förbereder importen…"
 
         func checkpoint() async throws {
             try modelContext.save()
@@ -98,8 +111,11 @@ actor SeenrImportDatabase {
             await Task.yield()
         }
 
+        currentStage = "Importerar filmer och serier"
+        await progress(0, totalWork, currentStage)
         for record in titleRecords {
             try Task.checkCancellation()
+            await advanceProgress()
             guard let status = Self.mappedStatus(record.status) else { continue }
             let stableID = "\(record.kind)-\(record.tmdbID)"
             guard titleIDs.insert(stableID).inserted else { continue }
@@ -117,8 +133,11 @@ actor SeenrImportDatabase {
             if pendingSaves >= 2_000 { try await checkpoint() }
         }
 
+        currentStage = "Importerar avsnittsprogress"
+        await progress(processedWork, totalWork, currentStage)
         for record in episodeCandidates {
             try Task.checkCancellation()
+            await advanceProgress()
             let stableID = EpisodeProgress.makeStableID(seriesID: record.seriesID, seasonNumber: record.season, episodeNumber: record.number)
             guard progressIDs.insert(stableID).inserted else { continue }
             let episode = TVEpisode(id: record.episodeID, name: record.title, overview: "",
@@ -131,8 +150,11 @@ actor SeenrImportDatabase {
             if pendingSaves >= 2_000 { try await checkpoint() }
         }
 
+        currentStage = "Importerar avsnittshistorik"
+        await progress(processedWork, totalWork, currentStage)
         for record in episodeEvents {
             try Task.checkCancellation()
+            await advanceProgress()
             guard episodeEventIDs.insert(record.id).inserted else { continue }
             modelContext.insert(EpisodeWatchEvent(
                 id: record.id, seriesID: record.seriesID, episodeID: record.episodeID,
@@ -143,8 +165,11 @@ actor SeenrImportDatabase {
             if pendingSaves >= 2_000 { try await checkpoint() }
         }
 
+        currentStage = "Importerar filmhistorik"
+        await progress(processedWork, totalWork, currentStage)
         for record in movieEvents {
             try Task.checkCancellation()
+            await advanceProgress()
             guard movieEventIDs.insert(record.id).inserted else { continue }
             modelContext.insert(MovieWatchEvent(
                 id: record.id, tmdbID: record.tmdbID, title: record.title,
@@ -154,8 +179,11 @@ actor SeenrImportDatabase {
             if pendingSaves >= 2_000 { try await checkpoint() }
         }
 
+        currentStage = "Importerar betyg"
+        await progress(processedWork, totalWork, currentStage)
         for rating in ratings {
             try Task.checkCancellation()
+            await advanceProgress()
             guard ratingIDs.insert(rating.stableID).inserted else { continue }
             modelContext.insert(ImportedWorkRating(
                 stableID: rating.stableID, kind: rating.kind, tmdbID: rating.tmdbID,
@@ -168,6 +196,7 @@ actor SeenrImportDatabase {
         }
 
         if pendingSaves > 0 { try await checkpoint() }
+        await progress(totalWork, totalWork, "Importen är klar")
         return summary
     }
 
@@ -539,9 +568,13 @@ enum SeenrImportService {
         return try await database.preview(payload)
     }
 
-    static func merge(_ payload: SeenrImportPayload, into context: ModelContext) async throws -> SeenrImportPreview {
+    static func merge(
+        _ payload: SeenrImportPayload,
+        into context: ModelContext,
+        progress: @MainActor (Int, Int, String) -> Void
+    ) async throws -> SeenrImportPreview {
         let database = SeenrImportDatabase(modelContainer: context.container)
-        return try await database.merge(payload)
+        return try await database.merge(payload, progress: progress)
     }
 
     static func hydrateMissingMetadata(
