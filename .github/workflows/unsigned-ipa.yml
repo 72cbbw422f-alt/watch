@@ -14,7 +14,7 @@ permissions:
 # cancels an older IPA build instead of allowing stale artifacts to publish.
 concurrency:
   group: watchlist-ipa-main
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build-ipa:
