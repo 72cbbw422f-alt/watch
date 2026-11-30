@@ -16,7 +16,7 @@ struct SeenrImportPreview {
 actor SeenrImportDatabase {
     func preview(_ payload: SeenrImportPayload) throws -> SeenrImportPreview {
         let library = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
-        let progress = try modelContext.fetch(FetchDescriptor<EpisodeProgress>())
+        let existingEpisodeProgress = try modelContext.fetch(FetchDescriptor<EpisodeProgress>())
         let episodeHistory = try modelContext.fetch(FetchDescriptor<EpisodeWatchEvent>())
         let movieHistory = try modelContext.fetch(FetchDescriptor<MovieWatchEvent>())
         let importedRatings = try modelContext.fetch(FetchDescriptor<ImportedWorkRating>())
@@ -64,7 +64,7 @@ actor SeenrImportDatabase {
         let importedRatings = try modelContext.fetch(FetchDescriptor<ImportedWorkRating>())
 
         var titleIDs = Set(library.map(\.stableID))
-        var progressIDs = Set(progress.map(\.stableID))
+        var progressIDs = Set(existingEpisodeProgress.map(\.stableID))
         var episodeEventIDs = Set(episodeHistory.map(\.id))
         var movieEventIDs = Set(movieHistory.map(\.id))
         var ratingIDs = Set(importedRatings.map(\.stableID))
