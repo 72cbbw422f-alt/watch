@@ -155,7 +155,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         )
         let context = ModelContext(container)
 
-        let preview = try SeenrImportService.preview(payload, in: context)
+        let preview = try await SeenrImportService.preview(payload, in: context)
         XCTAssertTrue(preview.warnings.contains { $0.contains("antal visningar") })
         XCTAssertEqual(preview.newTitles, 2)
         XCTAssertEqual(preview.newEpisodeStates, 1)
@@ -217,7 +217,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         )
         let context = ModelContext(container)
 
-        let preview = try SeenrImportService.preview(payload, in: context)
+        let preview = try await SeenrImportService.preview(payload, in: context)
         XCTAssertEqual(preview.newImportedRatings, 3, "Duplicate rating rows must be counted once in the preview.")
 
         let first = try await SeenrImportService.merge(payload, into: context)
@@ -430,7 +430,7 @@ final class SeenrExportDecoderTests: XCTestCase {
     }
 
     @MainActor
-    func testViewingDatesCountTowardWatchHistoryWarning() throws {
+    func testViewingDatesCountTowardWatchHistoryWarning() async throws {
         let json = """
         {
           "format": "seenr-export/2",
@@ -469,7 +469,7 @@ final class SeenrExportDecoderTests: XCTestCase {
             CustomListItem.self, PremiereReminder.self,
             configurations: configuration
         )
-        let preview = try SeenrImportService.preview(payload, in: ModelContext(container))
+        let preview = try await SeenrImportService.preview(payload, in: ModelContext(container))
 
         XCTAssertFalse(preview.warnings.contains { $0.contains("antal visningar") })
     }
@@ -552,7 +552,7 @@ final class SeenrExportDecoderTests: XCTestCase {
 
 
     @MainActor
-    func testSeriesPlayCountDoesNotTriggerMissingViewingDatesWarning() throws {
+    func testSeriesPlayCountDoesNotTriggerMissingViewingDatesWarning() async throws {
         let json = """
         {
           "format": "seenr-export/2",
