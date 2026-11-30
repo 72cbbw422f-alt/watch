@@ -9,6 +9,10 @@ struct BackupSettingsView: View {
     @State private var isExporting = false
     @State private var isImporting = false
     @State private var isAnalyzingImport = false
+    @State private var isMergingImport = false
+    @State private var importProgress = 0
+    @State private var importProgressTotal = 0
+    @State private var importProgressStage = "Förbereder importen…"
     @State private var pendingImport: WatchlistBackup?
     @State private var importPreview: WatchlistImportPreview?
     @State private var pendingSeenr: SeenrImportPayload?
@@ -100,6 +104,31 @@ struct BackupSettingsView: View {
                         .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
                     }
 
+                    if isMergingImport {
+                        VStack(alignment: .leading, spacing: 9) {
+                            HStack {
+                                Text(importProgressStage)
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(WatchlistColor.primaryText)
+                                Spacer()
+                                Text("\(Int(Double(importProgress) / Double(max(importProgressTotal, 1)) * 100))%")
+                                    .font(.system(size: 11, weight: .bold, design: .rounded).monospacedDigit())
+                                    .foregroundStyle(WatchlistColor.accent)
+                            }
+                            ProgressView(
+                                value: Double(importProgress),
+                                total: Double(max(importProgressTotal, 1))
+                            )
+                            .tint(WatchlistColor.accent)
+                            Text("\(importProgress) av \(importProgressTotal) poster behandlade")
+                                .font(.system(size: 10, design: .rounded).monospacedDigit())
+                                .foregroundStyle(WatchlistColor.secondaryText)
+                        }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
+                    }
+
                     Button { isImporting = true } label: {
                         Label("Importera säkerhetskopia", systemImage: "square.and.arrow.down")
                             .font(.system(size: 13, weight: .semibold))
@@ -110,6 +139,7 @@ struct BackupSettingsView: View {
                             .overlay(RoundedRectangle(cornerRadius: 14).stroke(WatchlistColor.hairline, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
+                    .disabled(isAnalyzingImport || isMergingImport)
 
                     if let exportedSummary {
                         Text(exportedSummary).font(.system(size: 11)).foregroundStyle(WatchlistColor.secondaryText)
@@ -294,25 +324,30 @@ struct BackupSettingsView: View {
 
     private func performSeenrImport() {
         guard let payload = pendingSeenr else { return }
-        isAnalyzingImport = true
+        isMergingImport = true
+        importProgress = 0
+        importProgressTotal = 0
+        importProgressStage = "Förbereder importen…"
         Task { @MainActor in
-            defer { isAnalyzingImport = false }
+            defer { isMergingImport = false }
             do {
-                let summary = try await SeenrImportService.merge(payload, into: modelContext)
+                let summary = try await SeenrImportService.merge(payload, into: modelContext) { completed, total, stage in
+                    importProgress = completed
+                    importProgressTotal = total
+                    importProgressStage = stage
+                }
                 pendingSeenr = nil
                 seenrPreview = nil
-                importedSummary = "Seenr-import klar. \(summary.newTitles) nya titlar, \(summary.newEpisodeStates) avsnittsstatusar och \(summary.newEpisodeHistory + summary.newMovieHistory) visningshändelser och \(summary.newImportedRatings) säsongs-/avsnittsbetyg har lagts till. Befintliga poster behölls."
+                importedSummary = "Seenr-import klar. \\(summary.newTitles) nya titlar, \\(summary.newEpisodeStates) avsnittsstatusar och \\(summary.newEpisodeHistory + summary.newMovieHistory) visningshändelser och \\(summary.newImportedRatings) säsongs-/avsnittsbetyg har lagts till. Befintliga poster behölls."
                 if !summary.warnings.isEmpty {
                     importedSummary? += " Varningar: " + summary.warnings.joined(separator: " ")
                 }
                 metadataHydrationStatus = "Importen är klar. Hämtar nu omslag och metadata i bakgrunden."
-                // Automatically enrich imported titles after the database merge.
-                // This runs independently so the user does not need to start a second manual step.
                 startMetadataHydration()
             } catch is CancellationError {
                 errorMessage = "Importen avbröts. Redan sparade delar finns kvar; du kan köra samma export igen utan att skapa dubbletter."
             } catch {
-                errorMessage = "Importen avbröts efter ett sparfel: \(error.localizedDescription). Redan sparade delar finns kvar; samma export kan köras igen."
+                errorMessage = "Importen avbröts efter ett sparfel: \\(error.localizedDescription). Redan sparade delar finns kvar; samma export kan köras igen."
             }
         }
     }
