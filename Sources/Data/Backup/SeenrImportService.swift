@@ -210,12 +210,11 @@ actor SeenrImportDatabase {
             throw TMDBError.missingAccessToken
         }
 
-        // Only fetch records that are missing artwork. An empty overview alone
-        // should not trigger a network request for every item in a large library.
+        // Posters are the essential artwork shown throughout the library.
+        // Do not fetch every record merely because its optional backdrop is absent:
+        // that can multiply requests across a large imported collection.
         let entries = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
-            .filter {
-                $0.posterPath == nil || $0.backdropPath == nil
-            }
+            .filter { $0.posterPath == nil }
         let total = entries.count
         guard total > 0 else {
             await progress(0, 0, 0)
