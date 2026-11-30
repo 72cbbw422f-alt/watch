@@ -270,11 +270,11 @@ struct LibraryView: View {
 
     private func collectionStats(watched: Int, watching: Int, favorites: Int) -> some View {
         HStack(alignment: .center, spacing: 0) {
-            statistic(value: watchedCount, label: "SEDDA")
+            statistic(value: watched, label: "SEDDA")
             statDivider
-            statistic(value: watchingCount, label: "PÅGÅR")
+            statistic(value: watching, label: "PÅGÅR")
             statDivider
-            statistic(value: favoriteCount, label: "FAVORITER")
+            statistic(value: favorites, label: "FAVORITER")
         }
         .padding(.vertical, 15)
         .background(WatchlistColor.surface.opacity(0.72), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
