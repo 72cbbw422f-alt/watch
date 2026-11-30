@@ -305,7 +305,10 @@ struct BackupSettingsView: View {
                 if !summary.warnings.isEmpty {
                     importedSummary? += " Varningar: " + summary.warnings.joined(separator: " ")
                 }
-                metadataHydrationStatus = "Importen är klar. Komplettera omslag och metadata separat när biblioteket har laddats färdigt."
+                metadataHydrationStatus = "Importen är klar. Hämtar nu omslag och metadata i bakgrunden."
+                // Automatically enrich imported titles after the database merge.
+                // This runs independently so the user does not need to start a second manual step.
+                startMetadataHydration()
             } catch is CancellationError {
                 errorMessage = "Importen avbröts. Redan sparade delar finns kvar; du kan köra samma export igen utan att skapa dubbletter."
             } catch {
