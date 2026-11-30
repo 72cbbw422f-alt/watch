@@ -81,6 +81,19 @@ struct WatchlistBackup: Codable {
         guard Set((movieHistory ?? []).map(\.id)).count == (movieHistory ?? []).count else {
             throw WatchlistBackupError.duplicateIdentity
         }
+        guard (importedWorkRatings ?? []).allSatisfy({ rating in
+            !rating.stableID.isEmpty &&
+            ["season", "episode"].contains(rating.kind) &&
+            rating.tmdbID > 0 &&
+            (rating.seriesID.map { $0 > 0 } ?? false) &&
+            (rating.seasonNumber.map { $0 >= 0 } ?? false) &&
+            (rating.kind != "episode" || (rating.episodeNumber.map { $0 > 0 } ?? false)) &&
+            rating.score.isFinite &&
+            (0...10).contains(rating.score) &&
+            !rating.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }) else {
+            throw WatchlistBackupError.invalidImportedRating
+        }
         guard customLists.allSatisfy({ !$0.id.isEmpty && !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else {
             throw WatchlistBackupError.invalidCustomList
         }
@@ -334,6 +347,7 @@ enum WatchlistBackupError: LocalizedError {
     case invalidLibraryRecord
     case invalidEpisodeRecord
     case invalidMovieHistoryRecord
+    case invalidImportedRating
     case invalidCustomList
     case invalidCustomListItem
     case invalidReminder
@@ -349,6 +363,8 @@ enum WatchlistBackupError: LocalizedError {
             "Backupfilen innehåller en ogiltig avsnittspost."
         case .invalidMovieHistoryRecord:
             "Backupfilen innehåller en ogiltig filmhistorikpost."
+        case .invalidImportedRating:
+            "Backupfilen innehåller ett ogiltigt importerat säsongs- eller avsnittsbetyg."
         case .invalidCustomList:
             "Backupfilen innehåller en ogiltig egen lista."
         case .invalidCustomListItem:
