@@ -255,7 +255,7 @@ struct BackupSettingsView: View {
 
                     switch analysis {
                     case .seenr(let payload):
-                        let preview = try SeenrImportService.preview(payload, in: modelContext)
+                        let preview = try await SeenrImportService.preview(payload, in: modelContext)
                         pendingSeenr = payload
                         seenrPreview = preview
                         pendingImport = nil
