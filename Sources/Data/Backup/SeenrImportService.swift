@@ -571,7 +571,7 @@ enum SeenrImportService {
     static func merge(
         _ payload: SeenrImportPayload,
         into context: ModelContext,
-        progress: @MainActor (Int, Int, String) -> Void
+        progress: @MainActor (Int, Int, String) -> Void = { _, _, _ in }
     ) async throws -> SeenrImportPreview {
         let database = SeenrImportDatabase(modelContainer: context.container)
         return try await database.merge(payload, progress: progress)
