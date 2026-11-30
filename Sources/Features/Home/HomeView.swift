@@ -403,42 +403,64 @@ struct HomeView: View {
 
         let client = TMDBConfiguration.makeClient()
         let seeds = series.map { (stableID: $0.stableID, tmdbID: $0.tmdbID) }
-        let watchedKeys = Set(episodeProgressEntries.filter(\.isWatched).map {
-            "\($0.seriesID):\($0.seasonNumber):\($0.episodeNumber)"
+        let watchedKeys = Set(episodeProgressEntries.filter(\\.isWatched).map {
+            "\\($0.seriesID):\\($0.seasonNumber):\\($0.episodeNumber)"
         })
         var results: [String: TVEpisode] = [:]
+        let maximumConcurrentSeries = 3
 
+        // Limit simultaneous TMDB work. Large imports can contain many followed
+        // series, and starting every season request at once competes with UI work.
         await withTaskGroup(of: (String, TVEpisode?).self) { group in
-            for seed in seeds {
+            var nextSeedIndex = 0
+
+            func addNextSeriesTask() {
+                guard nextSeedIndex < seeds.count else { return }
+                let seed = seeds[nextSeedIndex]
+                nextSeedIndex += 1
+
                 group.addTask {
                     do {
                         let details = try await client.televisionDetails(id: seed.tmdbID)
-                        var episodes: [TVEpisode] = []
-                        for season in details.regularSeasons {
+                        let seasons = details.regularSeasons.sorted {
+                            $0.seasonNumber < $1.seasonNumber
+                        }
+
+                        // The next unwatched episode is normally in the earliest
+                        // incomplete season. Stop there instead of downloading every
+                        // season of a long-running series.
+                        for season in seasons {
+                            try Task.checkCancellation()
                             let seasonDetails = try await client.televisionSeason(
                                 id: seed.tmdbID,
                                 seasonNumber: season.seasonNumber
                             )
-                            episodes.append(contentsOf: seasonDetails.episodes)
+                            if let next = TVEpisodeSelection.nextUnwatchedEpisode(
+                                in: seasonDetails.episodes,
+                                seriesID: seed.tmdbID,
+                                watchedKeys: watchedKeys
+                            ) {
+                                return (seed.stableID, next)
+                            }
                         }
-                        let next = TVEpisodeSelection.nextUnwatchedEpisode(
-                            in: episodes,
-                            seriesID: seed.tmdbID,
-                            watchedKeys: watchedKeys
-                        )
-                        return (seed.stableID, next)
+                        return (seed.stableID, nil)
                     } catch {
                         return (seed.stableID, nil)
                     }
                 }
             }
 
-            for await (stableID, episode) in group {
+            for _ in 0..<min(maximumConcurrentSeries, seeds.count) {
+                addNextSeriesTask()
+            }
+
+            while let (stableID, episode) = await group.next() {
                 guard !Task.isCancelled, continueWatchingRequestID == requestID else {
                     group.cancelAll()
                     return
                 }
                 if let episode { results[stableID] = episode }
+                addNextSeriesTask()
             }
         }
 
