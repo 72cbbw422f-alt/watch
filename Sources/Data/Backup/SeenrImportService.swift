@@ -171,9 +171,9 @@ actor SeenrImportDatabase {
         return summary
     }
 
-    /// Completes missing artwork and localized metadata for every saved title.
-    /// Requests are deliberately throttled and persisted in small batches so a large
-    /// Seenr library does not overwhelm TMDB or keep all changes in memory.
+    /// Completes missing artwork and localized metadata without serial network waits.
+    /// TMDB requests run with bounded concurrency; SwiftData writes remain actor-isolated
+    /// and are committed in moderate batches to avoid repeated UI query invalidations.
     func hydrateMissingMetadata(
         progress: @MainActor (Int, Int, Int) -> Void
     ) async throws -> (updated: Int, failed: Int, total: Int) {
@@ -191,35 +191,108 @@ actor SeenrImportDatabase {
             return (0, 0, 0)
         }
 
+        struct MetadataUpdate: Sendable {
+            let stableID: String
+            let title: String
+            let overview: String
+            let posterPath: String?
+            let backdropPath: String?
+            let releaseDate: String?
+            let voteAverage: Double
+            let failed: Bool
+        }
+
+        let requests = entries.map { (stableID: $0.stableID, item: $0.mediaItem) }
         let client = TMDBConfiguration.makeClient()
+        let maximumConcurrentRequests = 4
+        var nextIndex = 0
+        var completed = 0
         var updated = 0
         var failed = 0
+        var pendingUpdates: [MetadataUpdate] = []
 
-        for (index, entry) in entries.enumerated() {
-            if Task.isCancelled { break }
-            do {
-                let metadata = try await client.details(for: entry.mediaItem)
-                entry.title = metadata.title.isEmpty ? entry.title : metadata.title
+        func applyPendingUpdates() throws {
+            guard !pendingUpdates.isEmpty else { return }
+            let updatesByID = Dictionary(uniqueKeysWithValues: pendingUpdates.map { ($0.stableID, $0) })
+            for entry in entries {
+                guard let metadata = updatesByID[entry.stableID], !metadata.failed else { continue }
+                if !metadata.title.isEmpty { entry.title = metadata.title }
                 if !metadata.overview.isEmpty { entry.overview = metadata.overview }
                 if let poster = metadata.posterPath { entry.posterPath = poster }
                 if let backdrop = metadata.backdropPath { entry.backdropPath = backdrop }
                 if let date = metadata.releaseDate { entry.releaseDate = date }
                 if metadata.voteAverage > 0 { entry.voteAverage = metadata.voteAverage }
                 updated += 1
-            } catch {
-                failed += 1
             }
-
-            if (index + 1).isMultiple(of: 20) || index == total - 1 {
-                try modelContext.save()
-                await progress(index + 1, total, failed)
-            }
-
-            // Keep the request rate conservative for long imports.
-            try? await Task.sleep(nanoseconds: 300_000_000)
+            try modelContext.save()
+            pendingUpdates.removeAll(keepingCapacity: true)
         }
 
-        try modelContext.save()
+        await withTaskGroup(of: MetadataUpdate.self) { group in
+            func addRequest(at index: Int) {
+                let request = requests[index]
+                group.addTask {
+                    do {
+                        let metadata = try await client.details(for: request.item)
+                        return MetadataUpdate(
+                            stableID: request.stableID,
+                            title: metadata.title,
+                            overview: metadata.overview,
+                            posterPath: metadata.posterPath,
+                            backdropPath: metadata.backdropPath,
+                            releaseDate: metadata.releaseDate,
+                            voteAverage: metadata.voteAverage,
+                            failed: false
+                        )
+                    } catch {
+                        return MetadataUpdate(
+                            stableID: request.stableID,
+                            title: "",
+                            overview: "",
+                            posterPath: nil,
+                            backdropPath: nil,
+                            releaseDate: nil,
+                            voteAverage: 0,
+                            failed: true
+                        )
+                    }
+                }
+            }
+
+            for _ in 0..<min(maximumConcurrentRequests, requests.count) {
+                addRequest(at: nextIndex)
+                nextIndex += 1
+            }
+
+            while let result = await group.next() {
+                if Task.isCancelled {
+                    group.cancelAll()
+                    break
+                }
+
+                completed += 1
+                if result.failed { failed += 1 }
+                pendingUpdates.append(result)
+
+                if pendingUpdates.count >= 40 {
+                    do {
+                        try applyPendingUpdates()
+                    } catch {
+                        group.cancelAll()
+                        break
+                    }
+                }
+
+                await progress(completed, total, failed)
+
+                if nextIndex < requests.count {
+                    addRequest(at: nextIndex)
+                    nextIndex += 1
+                }
+            }
+        }
+
+        try applyPendingUpdates()
         return (updated, failed, total)
     }
 
