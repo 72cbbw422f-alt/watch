@@ -12,10 +12,10 @@ struct SeenrImportPreview {
     let warnings: [String]
 }
 
-@MainActor
-enum SeenrImportService {
-    static func preview(_ payload: SeenrImportPayload, in context: ModelContext) throws -> SeenrImportPreview {
-        let library = try context.fetch(FetchDescriptor<LibraryEntry>())
+@ModelActor
+actor SeenrImportDatabase {
+    func preview(_ payload: SeenrImportPayload) throws -> SeenrImportPreview {
+        let library = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
         let progress = try context.fetch(FetchDescriptor<EpisodeProgress>())
         let episodeHistory = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
         let movieHistory = try context.fetch(FetchDescriptor<MovieWatchEvent>())
@@ -51,7 +51,7 @@ enum SeenrImportService {
     /// Additive and idempotent: existing library records and local-only records are untouched.
     /// Additive and idempotent. Inserts are committed in small batches so large imports
     /// yield to the UI instead of holding the main actor for one long transaction.
-    static func merge(_ payload: SeenrImportPayload, into context: ModelContext) async throws -> SeenrImportPreview {
+    func merge(_ payload: SeenrImportPayload) async throws -> SeenrImportPreview {
         // Read the existing store once. The previous implementation called preview()
         // here and then fetched the same five tables again before inserting anything.
         let library = try context.fetch(FetchDescriptor<LibraryEntry>())
@@ -93,7 +93,7 @@ enum SeenrImportService {
         var pendingSaves = 0
 
         func checkpoint() async throws {
-            try context.save()
+            try modelContext.save()
             pendingSaves = 0
             await Task.yield()
         }
@@ -112,7 +112,7 @@ enum SeenrImportService {
             entry.isFavorite = record.favorite
             entry.personalRating = record.rating.flatMap { (1...10).contains($0) ? $0 : nil }
             entry.personalNotes = record.review ?? ""
-            context.insert(entry)
+            modelContext.insert(entry)
             pendingSaves += 1
             if pendingSaves >= 250 { try await checkpoint() }
         }
@@ -174,8 +174,7 @@ enum SeenrImportService {
     /// Completes missing artwork and localized metadata for every saved title.
     /// Requests are deliberately throttled and persisted in small batches so a large
     /// Seenr library does not overwhelm TMDB or keep all changes in memory.
-    static func hydrateMissingMetadata(
-        in context: ModelContext,
+    func hydrateMissingMetadata(
         progress: @MainActor (Int, Int, Int) -> Void
     ) async throws -> (updated: Int, failed: Int, total: Int) {
         guard TMDBConfiguration.isConfigured else {
@@ -443,5 +442,29 @@ enum SeenrImportService {
                          UInt16(truncatingIfNeeded: b >> 48) | 0x8000,
                          b & 0x0000_FFFF_FFFF_FFFF)
         return UUID(uuidString: raw) ?? UUID()
+    }
+}
+
+
+/// Main-actor entry points create a dedicated SwiftData actor from the shared container.
+/// No ModelContext or SwiftData model instances cross the actor boundary.
+@MainActor
+enum SeenrImportService {
+    static func preview(_ payload: SeenrImportPayload, in context: ModelContext) async throws -> SeenrImportPreview {
+        let database = SeenrImportDatabase(modelContainer: context.container)
+        return try await database.preview(payload)
+    }
+
+    static func merge(_ payload: SeenrImportPayload, into context: ModelContext) async throws -> SeenrImportPreview {
+        let database = SeenrImportDatabase(modelContainer: context.container)
+        return try await database.merge(payload)
+    }
+
+    static func hydrateMissingMetadata(
+        in context: ModelContext,
+        progress: @MainActor @escaping (Int, Int, Int) -> Void
+    ) async throws -> (updated: Int, failed: Int, total: Int) {
+        let database = SeenrImportDatabase(modelContainer: context.container)
+        return try await database.hydrateMissingMetadata(progress: progress)
     }
 }
