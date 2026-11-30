@@ -2,79 +2,58 @@ import SwiftUI
 
 struct AppRootView: View {
     @State private var selectedTab = 0
-    @State private var visitedTabs: Set<Int> = [0]
 
     var body: some View {
         TabView(selection: $selectedTab) {
             NavigationStack {
-                if visitedTabs.contains(0) {
-                    HomeView(onExplore: { select(1) }, onCalendar: { select(4) })
-                } else {
-                    Color.clear
-                }
+                HomeView(onExplore: { selectedTab = 1 }, onCalendar: { selectedTab = 4 })
             }
             .tag(0)
-            .tabItem { Label("Hem", systemImage: "house.fill") }
+            .tabItem {
+                Label("Hem", systemImage: "house.fill")
+            }
 
             NavigationStack {
-                if visitedTabs.contains(1) {
-                    DiscoverView()
-                } else {
-                    Color.clear
-                }
+                DiscoverView()
             }
             .tag(1)
-            .tabItem { Label("Upptäck", systemImage: "sparkle.magnifyingglass") }
+            .tabItem {
+                Label("Upptäck", systemImage: "sparkle.magnifyingglass")
+            }
 
             NavigationStack {
-                if visitedTabs.contains(2) {
-                    ProgressDashboardView()
-                } else {
-                    Color.clear
-                }
+                ProgressDashboardView()
             }
             .tag(2)
-            .tabItem { Label("Progress", systemImage: "play.circle.fill") }
+            .tabItem {
+                Label("Progress", systemImage: "play.circle.fill")
+            }
 
             NavigationStack {
-                if visitedTabs.contains(3) {
-                    LibraryView()
-                } else {
-                    Color.clear
-                }
+                LibraryView()
             }
             .tag(3)
-            .tabItem { Label("Bibliotek", systemImage: "books.vertical.fill") }
+            .tabItem {
+                Label("Bibliotek", systemImage: "books.vertical.fill")
+            }
 
             NavigationStack {
-                if visitedTabs.contains(4) {
-                    PremiereCalendarView()
-                } else {
-                    Color.clear
-                }
+                PremiereCalendarView()
             }
             .tag(4)
-            .tabItem { Label("Premiärer", systemImage: "calendar.badge.clock") }
+            .tabItem {
+                Label("Premiärer", systemImage: "calendar.badge.clock")
+            }
 
             NavigationStack {
-                if visitedTabs.contains(5) {
-                    BackupSettingsView()
-                } else {
-                    Color.clear
-                }
+                BackupSettingsView()
             }
             .tag(5)
-            .tabItem { Label("Profil", systemImage: "person.crop.circle") }
+            .tabItem {
+                Label("More", systemImage: "ellipsis")
+            }
         }
         .tint(WatchlistColor.accent)
-        .onChange(of: selectedTab) { _, newValue in
-            visitedTabs.insert(newValue)
-        }
-    }
-
-    private func select(_ tab: Int) {
-        visitedTabs.insert(tab)
-        selectedTab = tab
     }
 }
 
