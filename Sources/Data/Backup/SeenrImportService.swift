@@ -213,7 +213,10 @@ actor SeenrImportDatabase {
         // Posters are the essential artwork shown throughout the library.
         // Do not fetch every record merely because its optional backdrop is absent:
         // that can multiply requests across a large imported collection.
-        let entries = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
+        let missingPosterDescriptor = FetchDescriptor<LibraryEntry>(
+            predicate: #Predicate { $0.posterPath == nil || $0.posterPath == "" }
+        )
+        let entries = try modelContext.fetch(missingPosterDescriptor)
             .filter {
                 guard let posterPath = $0.posterPath else { return true }
                 return posterPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
