@@ -283,7 +283,11 @@ actor SeenrImportDatabase {
                     }
                 }
 
-                await progress(completed, total, failed)
+                // Avoid invalidating the settings view for every single title.
+                // Progress is reported in small milestones rather than 661 UI updates.
+                if completed.isMultiple(of: 10) || completed == total {
+                    await progress(completed, total, failed)
+                }
 
                 if nextIndex < requests.count {
                     addRequest(at: nextIndex)
