@@ -16,10 +16,10 @@ struct SeenrImportPreview {
 actor SeenrImportDatabase {
     func preview(_ payload: SeenrImportPayload) throws -> SeenrImportPreview {
         let library = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
-        let progress = try context.fetch(FetchDescriptor<EpisodeProgress>())
-        let episodeHistory = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
-        let movieHistory = try context.fetch(FetchDescriptor<MovieWatchEvent>())
-        let importedRatings = try context.fetch(FetchDescriptor<ImportedWorkRating>())
+        let progress = try modelContext.fetch(FetchDescriptor<EpisodeProgress>())
+        let episodeHistory = try modelContext.fetch(FetchDescriptor<EpisodeWatchEvent>())
+        let movieHistory = try modelContext.fetch(FetchDescriptor<MovieWatchEvent>())
+        let importedRatings = try modelContext.fetch(FetchDescriptor<ImportedWorkRating>())
         let existingTitles = Set(library.map(\.stableID))
         let existingProgress = Set(progress.map(\.stableID))
         let existingEpisodeEvents = Set(episodeHistory.map(\.id))
@@ -54,11 +54,11 @@ actor SeenrImportDatabase {
     func merge(_ payload: SeenrImportPayload) async throws -> SeenrImportPreview {
         // Read the existing store once. The previous implementation called preview()
         // here and then fetched the same five tables again before inserting anything.
-        let library = try context.fetch(FetchDescriptor<LibraryEntry>())
-        let progress = try context.fetch(FetchDescriptor<EpisodeProgress>())
-        let episodeHistory = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
-        let movieHistory = try context.fetch(FetchDescriptor<MovieWatchEvent>())
-        let importedRatings = try context.fetch(FetchDescriptor<ImportedWorkRating>())
+        let library = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
+        let progress = try modelContext.fetch(FetchDescriptor<EpisodeProgress>())
+        let episodeHistory = try modelContext.fetch(FetchDescriptor<EpisodeWatchEvent>())
+        let movieHistory = try modelContext.fetch(FetchDescriptor<MovieWatchEvent>())
+        let importedRatings = try modelContext.fetch(FetchDescriptor<ImportedWorkRating>())
 
         var titleIDs = Set(library.map(\.stableID))
         var progressIDs = Set(progress.map(\.stableID))
@@ -126,7 +126,7 @@ actor SeenrImportDatabase {
                                     airDate: record.airDate, runtime: nil, stillPath: nil, voteAverage: 0)
             let state = EpisodeProgress(seriesID: record.seriesID, episode: episode, isWatched: true)
             state.watchedAt = record.watchedAt
-            context.insert(state)
+            modelContext.insert(state)
             pendingSaves += 1
             if pendingSaves >= 250 { try await checkpoint() }
         }
@@ -134,7 +134,7 @@ actor SeenrImportDatabase {
         for record in episodeEvents {
             try Task.checkCancellation()
             guard episodeEventIDs.insert(record.id).inserted else { continue }
-            context.insert(EpisodeWatchEvent(
+            modelContext.insert(EpisodeWatchEvent(
                 id: record.id, seriesID: record.seriesID, episodeID: record.episodeID,
                 seasonNumber: record.season, episodeNumber: record.number,
                 episodeTitle: record.title, watchedAt: record.watchedAt, source: "seenr-import"
@@ -146,7 +146,7 @@ actor SeenrImportDatabase {
         for record in movieEvents {
             try Task.checkCancellation()
             guard movieEventIDs.insert(record.id).inserted else { continue }
-            context.insert(MovieWatchEvent(
+            modelContext.insert(MovieWatchEvent(
                 id: record.id, tmdbID: record.tmdbID, title: record.title,
                 posterPath: nil, watchedAt: record.watchedAt, source: "seenr-import"
             ))
@@ -157,7 +157,7 @@ actor SeenrImportDatabase {
         for rating in ratings {
             try Task.checkCancellation()
             guard ratingIDs.insert(rating.stableID).inserted else { continue }
-            context.insert(ImportedWorkRating(
+            modelContext.insert(ImportedWorkRating(
                 stableID: rating.stableID, kind: rating.kind, tmdbID: rating.tmdbID,
                 seriesID: rating.seriesID, seasonNumber: rating.season,
                 episodeNumber: rating.episode, title: rating.title, score: rating.score,
@@ -181,7 +181,7 @@ actor SeenrImportDatabase {
             throw TMDBError.missingAccessToken
         }
 
-        let entries = try context.fetch(FetchDescriptor<LibraryEntry>())
+        let entries = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
             .filter {
                 $0.posterPath == nil || $0.backdropPath == nil || $0.overview.isEmpty
             }
@@ -211,7 +211,7 @@ actor SeenrImportDatabase {
             }
 
             if (index + 1).isMultiple(of: 20) || index == total - 1 {
-                try context.save()
+                try modelContext.save()
                 progress(index + 1, total, failed)
             }
 
@@ -219,7 +219,7 @@ actor SeenrImportDatabase {
             try? await Task.sleep(nanoseconds: 300_000_000)
         }
 
-        try context.save()
+        try modelContext.save()
         return (updated, failed, total)
     }
 
