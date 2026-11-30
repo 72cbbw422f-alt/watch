@@ -52,17 +52,44 @@ enum SeenrImportService {
     /// Additive and idempotent. Inserts are committed in small batches so large imports
     /// yield to the UI instead of holding the main actor for one long transaction.
     static func merge(_ payload: SeenrImportPayload, into context: ModelContext) async throws -> SeenrImportPreview {
-        let summary = try preview(payload, in: context)
+        // Read the existing store once. The previous implementation called preview()
+        // here and then fetched the same five tables again before inserting anything.
         let library = try context.fetch(FetchDescriptor<LibraryEntry>())
         let progress = try context.fetch(FetchDescriptor<EpisodeProgress>())
         let episodeHistory = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
         let movieHistory = try context.fetch(FetchDescriptor<MovieWatchEvent>())
         let importedRatings = try context.fetch(FetchDescriptor<ImportedWorkRating>())
+
         var titleIDs = Set(library.map(\.stableID))
         var progressIDs = Set(progress.map(\.stableID))
         var episodeEventIDs = Set(episodeHistory.map(\.id))
         var movieEventIDs = Set(movieHistory.map(\.id))
         var ratingIDs = Set(importedRatings.map(\.stableID))
+
+        // Build each import candidate collection once and reuse it for both the
+        // preview summary and insertion pass.
+        let titleRecords = payload.shows + payload.movies
+        let incomingTitles = titleRecords.filter { mappedStatus($0.status) != nil }
+        let titleCandidates = incomingTitles.map { "\($0.kind)-\($0.tmdbID)" }
+        let episodeCandidates = episodeProgressCandidates(payload)
+        let episodeEvents = episodeEventCandidates(payload)
+        let movieEvents = movieEventCandidates(payload)
+        let ratings = ratingCandidates(payload)
+
+        let summary = SeenrImportPreview(
+            newTitles: Set(titleCandidates).subtracting(titleIDs).count,
+            matchingTitles: Set(titleCandidates).intersection(titleIDs).count,
+            newEpisodeStates: episodeCandidates.filter {
+                !progressIDs.contains(EpisodeProgress.makeStableID(
+                    seriesID: $0.seriesID, seasonNumber: $0.season, episodeNumber: $0.number
+                ))
+            }.count,
+            newEpisodeHistory: episodeEvents.filter { !episodeEventIDs.contains($0.id) }.count,
+            newMovieHistory: movieEvents.filter { !movieEventIDs.contains($0.id) }.count,
+            newImportedRatings: Set(ratings.map(\.stableID)).subtracting(ratingIDs).count,
+            skippedTitles: titleRecords.count - incomingTitles.count,
+            warnings: payload.warnings + unknownStatusWarnings(payload) + incompleteWatchHistoryWarnings(payload)
+        )
         var pendingSaves = 0
 
         func checkpoint() async throws {
@@ -71,7 +98,7 @@ enum SeenrImportService {
             await Task.yield()
         }
 
-        for record in payload.shows + payload.movies {
+        for record in titleRecords {
             try Task.checkCancellation()
             guard let status = mappedStatus(record.status) else { continue }
             let stableID = "\(record.kind)-\(record.tmdbID)"
@@ -90,7 +117,7 @@ enum SeenrImportService {
             if pendingSaves >= 250 { try await checkpoint() }
         }
 
-        for record in episodeProgressCandidates(payload) {
+        for record in episodeCandidates {
             try Task.checkCancellation()
             let stableID = EpisodeProgress.makeStableID(seriesID: record.seriesID, seasonNumber: record.season, episodeNumber: record.number)
             guard progressIDs.insert(stableID).inserted else { continue }
@@ -104,7 +131,7 @@ enum SeenrImportService {
             if pendingSaves >= 250 { try await checkpoint() }
         }
 
-        for record in episodeEventCandidates(payload) {
+        for record in episodeEvents {
             try Task.checkCancellation()
             guard episodeEventIDs.insert(record.id).inserted else { continue }
             context.insert(EpisodeWatchEvent(
@@ -116,7 +143,7 @@ enum SeenrImportService {
             if pendingSaves >= 250 { try await checkpoint() }
         }
 
-        for record in movieEventCandidates(payload) {
+        for record in movieEvents {
             try Task.checkCancellation()
             guard movieEventIDs.insert(record.id).inserted else { continue }
             context.insert(MovieWatchEvent(
@@ -127,7 +154,7 @@ enum SeenrImportService {
             if pendingSaves >= 250 { try await checkpoint() }
         }
 
-        for rating in ratingCandidates(payload) {
+        for rating in ratings {
             try Task.checkCancellation()
             guard ratingIDs.insert(rating.stableID).inserted else { continue }
             context.insert(ImportedWorkRating(
