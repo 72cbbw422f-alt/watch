@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import NukeUI
 import WebKit
 
 struct MediaDetailView: View {
@@ -202,16 +203,13 @@ struct MediaDetailView: View {
             GeometryReader { proxy in
                 Group {
                     if let url = item.backdropURL {
-                        AsyncImage(url: url) { phase in
-                            switch phase {
-                            case .success(let image):
+                        LazyImage(url: url) { state in
+                            if let image = state.image {
                                 image.resizable()
                                     .scaledToFill()
                                     .frame(width: proxy.size.width, height: proxy.size.height)
                                     .clipped()
-                            case .empty, .failure:
-                                backdropPlaceholder
-                            @unknown default:
+                            } else {
                                 backdropPlaceholder
                             }
                         }
@@ -303,13 +301,10 @@ struct MediaDetailView: View {
     @ViewBuilder
     private var poster: some View {
         if let url = item.posterURL {
-            AsyncImage(url: url) { phase in
-                switch phase {
-                case .success(let image):
+            LazyImage(url: url) { state in
+                if let image = state.image {
                     image.resizable().scaledToFill()
-                case .empty, .failure:
-                    posterPlaceholder
-                @unknown default:
+                } else {
                     posterPlaceholder
                 }
             }
@@ -433,8 +428,8 @@ struct MediaDetailView: View {
                             VStack(spacing: 5) {
                                 Group {
                                     if let logoURL = provider.logoURL {
-                                        AsyncImage(url: logoURL) { phase in
-                                            if let image = phase.image {
+                                        LazyImage(url: logoURL) { state in
+                                            if let image = state.image {
                                                 image.resizable().scaledToFit()
                                             } else {
                                                 providerLogoPlaceholder
@@ -846,8 +841,8 @@ struct MediaDetailView: View {
         VStack(alignment: .leading, spacing: 6) {
             Group {
                 if let url = member.profileURL {
-                    AsyncImage(url: url) { phase in
-                        if let image = phase.image {
+                    LazyImage(url: url) { state in
+                        if let image = state.image {
                             image.resizable().scaledToFill()
                         } else {
                             castPortraitPlaceholder
@@ -1634,8 +1629,8 @@ struct MediaDetailView: View {
         Group {
             if let path = episode.stillPath, !path.isEmpty,
                let url = URL(string: "https://image.tmdb.org/t/p/w300\(path)") {
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image { image.resizable().scaledToFill() }
+                LazyImage(url: url) { state in
+                    if let image = state.image { image.resizable().scaledToFill() }
                     else { episodeStillPlaceholder }
                 }
             } else {
@@ -2047,8 +2042,8 @@ private struct SimilarTitleTile: View {
         VStack(alignment: .leading, spacing: 7) {
             Group {
                 if let url = item.posterURL {
-                    AsyncImage(url: url) { phase in
-                        if let image = phase.image {
+                    LazyImage(url: url) { state in
+                        if let image = state.image {
                             image.resizable().scaledToFill()
                         } else {
                             placeholder
