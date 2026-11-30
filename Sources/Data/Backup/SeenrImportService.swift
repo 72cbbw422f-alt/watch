@@ -114,7 +114,7 @@ actor SeenrImportDatabase {
             entry.personalNotes = record.review ?? ""
             modelContext.insert(entry)
             pendingSaves += 1
-            if pendingSaves >= 250 { try await checkpoint() }
+            if pendingSaves >= 2_000 { try await checkpoint() }
         }
 
         for record in episodeCandidates {
