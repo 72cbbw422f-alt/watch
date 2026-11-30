@@ -241,10 +241,12 @@ actor SeenrImportDatabase {
         var updated = 0
         var failed = 0
         var pendingUpdates: [MetadataUpdate] = []
+        // Build this index once. Rebuilding it for every 100 completed requests
+        // made large imports increasingly expensive (O(entries × batches)).
+        let entriesByID = Dictionary(uniqueKeysWithValues: entries.map { ($0.stableID, $0) })
 
         func applyPendingUpdates() throws {
             guard !pendingUpdates.isEmpty else { return }
-            let entriesByID = Dictionary(uniqueKeysWithValues: entries.map { ($0.stableID, $0) })
             for metadata in pendingUpdates where !metadata.failed {
                 guard let entry = entriesByID[metadata.stableID] else { continue }
                 if !metadata.title.isEmpty { entry.title = metadata.title }
