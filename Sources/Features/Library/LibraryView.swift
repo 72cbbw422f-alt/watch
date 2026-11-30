@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import NukeUI
 
 private enum LibrarySortOrder {
     case recentlyAdded
@@ -479,10 +480,10 @@ private struct LibraryRow: View {
     @ViewBuilder
     private var poster: some View {
         if let url = entry.mediaItem.posterURL {
-            AsyncImage(url: url) { phase in
-                if let image = phase.image {
+            LazyImage(url: url) { state in
+                if let image = state.image {
                     image.resizable().scaledToFill()
-                } else if phase.error != nil {
+                } else if state.error != nil {
                     posterFailurePlaceholder
                 } else {
                     posterPlaceholder
@@ -535,10 +536,10 @@ private struct LibraryPosterTile: View {
             ZStack(alignment: .topTrailing) {
                 Group {
                     if let url = entry.mediaItem.posterURL {
-                        AsyncImage(url: url) { phase in
-                            if let image = phase.image {
+                        LazyImage(url: url) { state in
+                            if let image = state.image {
                                 image.resizable().scaledToFill()
-                            } else if phase.error != nil {
+                            } else if state.error != nil {
                                 posterFailurePlaceholder
                             } else {
                                 placeholder
