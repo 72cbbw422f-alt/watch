@@ -37,15 +37,16 @@ struct HomeView: View {
     }
 
     private var continueWatchingSeedKey: String {
+        // Keep the task identity compact. Serializing and sorting thousands of
+        // imported episode rows on every HomeView render caused avoidable UI work.
         let activeSeries = followedSeriesEntries
             .map(\.stableID)
             .sorted()
             .joined(separator: "|")
-        let progress = episodeProgressEntries
-            .sorted { $0.stableID < $1.stableID }
-            .map { "\($0.stableID):\($0.isWatched)" }
-            .joined(separator: "|")
-        return activeSeries + "#progress:" + progress
+        let watchedCount = episodeProgressEntries.reduce(into: 0) { count, progress in
+            if progress.isWatched { count += 1 }
+        }
+        return "\(activeSeries)#progress:\(episodeProgressEntries.count):\(watchedCount)"
     }
 
     private var recommendationSeedKey: String {
