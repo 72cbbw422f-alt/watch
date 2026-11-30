@@ -80,6 +80,7 @@ struct LibraryView: View {
     }
 
     var body: some View {
+        let watchedCounts = watchedEpisodeCountsBySeries
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
@@ -124,7 +125,7 @@ struct LibraryView: View {
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], alignment: .leading, spacing: 18) {
                             ForEach(filteredEntries) { entry in
                                 NavigationLink(value: entry.mediaItem) {
-                                    LibraryPosterTile(entry: entry, watchedEpisodeCount: watchedEpisodeCount(for: entry))
+                                    LibraryPosterTile(entry: entry, watchedEpisodeCount: watchedCounts[entry.tmdbID, default: 0])
                                 }
                                 .buttonStyle(.plain)
                             }
