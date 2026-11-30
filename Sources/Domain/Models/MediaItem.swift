@@ -48,8 +48,10 @@ struct MediaItem: Identifiable, Codable, Hashable, Sendable {
     }
 
     private func imageURL(path: String?, size: String) -> URL? {
-        guard let path, !path.isEmpty else { return nil }
-        return URL(string: "https://image.tmdb.org/t/p/\(size)\(path)")
+        guard let path else { return nil }
+        let normalizedPath = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !normalizedPath.isEmpty, normalizedPath.hasPrefix("/") else { return nil }
+        return URL(string: "https://image.tmdb.org/t/p/\(size)\(normalizedPath)")
     }
 
     enum CodingKeys: String, CodingKey {
