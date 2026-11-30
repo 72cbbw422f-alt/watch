@@ -237,7 +237,7 @@ actor SeenrImportDatabase {
 
         let requests = entries.map { (stableID: $0.stableID, item: $0.mediaItem) }
         let client = TMDBConfiguration.makeClient()
-        let maximumConcurrentRequests = 4
+        let maximumConcurrentRequests = 2
         var nextIndex = 0
         var completed = 0
         var updated = 0
@@ -311,9 +311,10 @@ actor SeenrImportDatabase {
                 if result.failed { failed += 1 }
                 pendingUpdates.append(result)
 
-                if pendingUpdates.count >= 100 {
+                if pendingUpdates.count >= 25 {
                     do {
                         try applyPendingUpdates()
+                        await Task.yield()
                     } catch {
                         persistenceError = error
                         group.cancelAll()
