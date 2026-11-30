@@ -10,6 +10,7 @@ struct WatchlistBackup: Codable {
     let episodeProgress: [EpisodeProgressRecord]
     let episodeHistory: [EpisodeHistoryRecord]
     let movieHistory: [MovieHistoryRecord]?
+    let importedWorkRatings: [ImportedWorkRatingRecord]?
     let customLists: [CustomListRecord]
     let customListItems: [CustomListItemRecord]
     let premiereReminders: [PremiereReminderRecord]
@@ -20,6 +21,7 @@ struct WatchlistBackup: Codable {
         episodeProgress: [EpisodeProgressRecord],
         episodeHistory: [EpisodeHistoryRecord],
         movieHistory: [MovieHistoryRecord] = [],
+        importedWorkRatings: [ImportedWorkRatingRecord] = [],
         customLists: [CustomListRecord],
         customListItems: [CustomListItemRecord],
         premiereReminders: [PremiereReminderRecord]
@@ -30,6 +32,7 @@ struct WatchlistBackup: Codable {
         self.episodeProgress = episodeProgress
         self.episodeHistory = episodeHistory
         self.movieHistory = movieHistory
+        self.importedWorkRatings = importedWorkRatings
         self.customLists = customLists
         self.customListItems = customListItems
         self.premiereReminders = premiereReminders
@@ -113,6 +116,7 @@ struct WatchlistBackup: Codable {
         guard Set(library.map(\.stableID)).count == library.count,
               Set(episodeProgress.map(\.stableID)).count == episodeProgress.count,
               Set(episodeHistory.map(\.id)).count == episodeHistory.count,
+              Set((importedWorkRatings ?? []).map(\.stableID)).count == (importedWorkRatings ?? []).count,
               listIDs.count == customLists.count,
               Set(customListItems.map(\.stableID)).count == customListItems.count,
               Set(premiereReminders.map(\.stableID)).count == premiereReminders.count else {
@@ -231,6 +235,34 @@ struct MovieHistoryRecord: Codable {
     }
 }
 
+struct ImportedWorkRatingRecord: Codable {
+    let stableID: String
+    let kind: String
+    let tmdbID: Int
+    let seriesID: Int?
+    let seasonNumber: Int?
+    let episodeNumber: Int?
+    let title: String
+    let score: Double
+    let review: String?
+    let isSpoiler: Bool
+    let createdAt: Date?
+
+    init(_ value: ImportedWorkRating) {
+        stableID = value.stableID
+        kind = value.kind
+        tmdbID = value.tmdbID
+        seriesID = value.seriesID
+        seasonNumber = value.seasonNumber
+        episodeNumber = value.episodeNumber
+        title = value.title
+        score = value.score
+        review = value.review
+        isSpoiler = value.isSpoiler
+        createdAt = value.createdAt
+    }
+}
+
 struct CustomListRecord: Codable {
     let id: String
     let name: String
@@ -337,6 +369,7 @@ enum WatchlistBackupService {
             episodeProgress: try context.fetch(FetchDescriptor<EpisodeProgress>()).map(EpisodeProgressRecord.init),
             episodeHistory: try context.fetch(FetchDescriptor<EpisodeWatchEvent>()).map(EpisodeHistoryRecord.init),
             movieHistory: try context.fetch(FetchDescriptor<MovieWatchEvent>()).map(MovieHistoryRecord.init),
+            importedWorkRatings: try context.fetch(FetchDescriptor<ImportedWorkRating>()).map(ImportedWorkRatingRecord.init),
             customLists: try context.fetch(FetchDescriptor<CustomList>()).map(CustomListRecord.init),
             customListItems: try context.fetch(FetchDescriptor<CustomListItem>()).map(CustomListItemRecord.init),
             premiereReminders: try context.fetch(FetchDescriptor<PremiereReminder>()).map(PremiereReminderRecord.init)
