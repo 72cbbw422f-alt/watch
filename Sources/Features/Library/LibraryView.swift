@@ -9,7 +9,7 @@ private enum LibrarySortOrder {
 
 struct LibraryView: View {
     @Query(sort: \LibraryEntry.dateAdded, order: .reverse) private var entries: [LibraryEntry]
-    @Query private var episodeProgress: [EpisodeProgress]
+    @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgress: [EpisodeProgress]
     @State private var selectedStatus: LibraryStatus?
     @State private var favoritesOnly = false
     @State private var searchText = ""
