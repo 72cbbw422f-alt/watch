@@ -214,7 +214,10 @@ actor SeenrImportDatabase {
         // Do not fetch every record merely because its optional backdrop is absent:
         // that can multiply requests across a large imported collection.
         let entries = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
-            .filter { $0.posterPath == nil }
+            .filter {
+                guard let posterPath = $0.posterPath else { return true }
+                return posterPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            }
         let total = entries.count
         guard total > 0 else {
             await progress(0, 0, 0)
