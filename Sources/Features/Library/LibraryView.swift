@@ -482,6 +482,8 @@ private struct LibraryRow: View {
             AsyncImage(url: url) { phase in
                 if let image = phase.image {
                     image.resizable().scaledToFill()
+                } else if phase.error != nil {
+                    posterFailurePlaceholder
                 } else {
                     posterPlaceholder
                 }
@@ -502,6 +504,22 @@ private struct LibraryRow: View {
             }
             .frame(width: 57, height: 82)
     }
+
+    private var posterFailurePlaceholder: some View {
+        RoundedRectangle(cornerRadius: 9)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay {
+                VStack(spacing: 4) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .font(.system(size: 13, weight: .medium))
+                    Text("Bildfel")
+                        .font(.system(size: 7, weight: .medium))
+                }
+                .foregroundStyle(WatchlistColor.mutedText)
+            }
+            .frame(width: 57, height: 82)
+            .accessibilityLabel("Affischen kunde inte laddas")
+    }
 }
 
 private struct LibraryPosterTile: View {
@@ -520,6 +538,8 @@ private struct LibraryPosterTile: View {
                         AsyncImage(url: url) { phase in
                             if let image = phase.image {
                                 image.resizable().scaledToFill()
+                            } else if phase.error != nil {
+                                posterFailurePlaceholder
                             } else {
                                 placeholder
                             }
@@ -652,6 +672,21 @@ private struct LibraryPosterTile: View {
                     .font(.system(size: 22, weight: .light))
                     .foregroundStyle(WatchlistColor.mutedText)
             }
+    }
+
+    private var posterFailurePlaceholder: some View {
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay {
+                VStack(spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .font(.system(size: 19, weight: .medium))
+                    Text("Bildfel")
+                        .font(.system(size: 9, weight: .medium))
+                }
+                .foregroundStyle(WatchlistColor.mutedText)
+            }
+            .accessibilityLabel("Affischen kunde inte laddas")
     }
 }
 
