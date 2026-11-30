@@ -6,51 +6,61 @@ struct AppRootView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            Group {
+            NavigationStack {
                 if visitedTabs.contains(0) {
-                    NavigationStack {
-                        HomeView(onExplore: { select(1) }, onCalendar: { select(4) })
-                    }
+                    HomeView(onExplore: { select(1) }, onCalendar: { select(4) })
+                } else {
+                    Color.clear
                 }
             }
             .tag(0)
             .tabItem { Label("Hem", systemImage: "house.fill") }
 
-            Group {
+            NavigationStack {
                 if visitedTabs.contains(1) {
-                    NavigationStack { DiscoverView() }
+                    DiscoverView()
+                } else {
+                    Color.clear
                 }
             }
             .tag(1)
             .tabItem { Label("Upptäck", systemImage: "sparkle.magnifyingglass") }
 
-            Group {
+            NavigationStack {
                 if visitedTabs.contains(2) {
-                    NavigationStack { ProgressDashboardView() }
+                    ProgressDashboardView()
+                } else {
+                    Color.clear
                 }
             }
             .tag(2)
             .tabItem { Label("Progress", systemImage: "play.circle.fill") }
 
-            Group {
+            NavigationStack {
                 if visitedTabs.contains(3) {
-                    NavigationStack { LibraryView() }
+                    LibraryView()
+                } else {
+                    Color.clear
                 }
             }
             .tag(3)
             .tabItem { Label("Bibliotek", systemImage: "books.vertical.fill") }
 
-            Group {
+            NavigationStack {
                 if visitedTabs.contains(4) {
-                    NavigationStack { PremiereCalendarView() }
+                    PremiereCalendarView()
+                } else {
+                    Color.clear
                 }
             }
             .tag(4)
             .tabItem { Label("Premiärer", systemImage: "calendar.badge.clock") }
 
-            Group {
+            NavigationStack {
                 if visitedTabs.contains(5) {
-                    NavigationStack { BackupSettingsView() }
+                    BackupSettingsView()
+                } else {
+                    Color.clear
                 }
             }
             .tag(5)
