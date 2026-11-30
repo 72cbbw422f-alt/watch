@@ -128,7 +128,7 @@ actor SeenrImportDatabase {
             state.watchedAt = record.watchedAt
             modelContext.insert(state)
             pendingSaves += 1
-            if pendingSaves >= 250 { try await checkpoint() }
+            if pendingSaves >= 2_000 { try await checkpoint() }
         }
 
         for record in episodeEvents {
@@ -140,7 +140,7 @@ actor SeenrImportDatabase {
                 episodeTitle: record.title, watchedAt: record.watchedAt, source: "seenr-import"
             ))
             pendingSaves += 1
-            if pendingSaves >= 250 { try await checkpoint() }
+            if pendingSaves >= 2_000 { try await checkpoint() }
         }
 
         for record in movieEvents {
@@ -151,7 +151,7 @@ actor SeenrImportDatabase {
                 posterPath: nil, watchedAt: record.watchedAt, source: "seenr-import"
             ))
             pendingSaves += 1
-            if pendingSaves >= 250 { try await checkpoint() }
+            if pendingSaves >= 2_000 { try await checkpoint() }
         }
 
         for rating in ratings {
@@ -164,7 +164,7 @@ actor SeenrImportDatabase {
                 review: rating.review, isSpoiler: rating.isSpoiler, createdAt: rating.createdAt
             ))
             pendingSaves += 1
-            if pendingSaves >= 250 { try await checkpoint() }
+            if pendingSaves >= 2_000 { try await checkpoint() }
         }
 
         if pendingSaves > 0 { try await checkpoint() }
@@ -213,9 +213,9 @@ actor SeenrImportDatabase {
 
         func applyPendingUpdates() throws {
             guard !pendingUpdates.isEmpty else { return }
-            let updatesByID = Dictionary(uniqueKeysWithValues: pendingUpdates.map { ($0.stableID, $0) })
-            for entry in entries {
-                guard let metadata = updatesByID[entry.stableID], !metadata.failed else { continue }
+            let entriesByID = Dictionary(uniqueKeysWithValues: entries.map { ($0.stableID, $0) })
+            for metadata in pendingUpdates where !metadata.failed {
+                guard let entry = entriesByID[metadata.stableID] else { continue }
                 if !metadata.title.isEmpty { entry.title = metadata.title }
                 if !metadata.overview.isEmpty { entry.overview = metadata.overview }
                 if let poster = metadata.posterPath { entry.posterPath = poster }
@@ -276,7 +276,7 @@ actor SeenrImportDatabase {
                 if result.failed { failed += 1 }
                 pendingUpdates.append(result)
 
-                if pendingUpdates.count >= 40 {
+                if pendingUpdates.count >= 100 {
                     do {
                         try applyPendingUpdates()
                     } catch {
