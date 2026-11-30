@@ -50,7 +50,7 @@ struct AppRootView: View {
             }
             .tag(5)
             .tabItem {
-                Label("More", systemImage: "ellipsis")
+                Label("Profil", systemImage: "person.crop.circle")
             }
         }
         .tint(WatchlistColor.accent)
