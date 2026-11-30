@@ -403,9 +403,10 @@ struct HomeView: View {
 
         let client = TMDBConfiguration.makeClient()
         let seeds = series.map { (stableID: $0.stableID, tmdbID: $0.tmdbID) }
-        let watchedKeys = Set(episodeProgressEntries.filter(\.isWatched).map {
-            "\($0.seriesID):\($0.seasonNumber):\($0.episodeNumber)"
-        })
+        // Use the exact stable ID format consumed by TVEpisodeSelection.
+        // A delimiter-based key here previously never matched "tv-{id}-s{n}-e{n}",
+        // causing Up Next to repeatedly suggest S01:E01 even when it was watched.
+        let watchedKeys = Set(episodeProgressEntries.lazy.filter(\.isWatched).map(\.stableID))
         var results: [String: TVEpisode] = [:]
         let maximumConcurrentSeries = 3
 
