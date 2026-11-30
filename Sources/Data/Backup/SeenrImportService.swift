@@ -228,6 +228,8 @@ actor SeenrImportDatabase {
             pendingUpdates.removeAll(keepingCapacity: true)
         }
 
+        var persistenceError: Error?
+
         await withTaskGroup(of: MetadataUpdate.self) { group in
             func addRequest(at index: Int) {
                 let request = requests[index]
@@ -278,6 +280,7 @@ actor SeenrImportDatabase {
                     do {
                         try applyPendingUpdates()
                     } catch {
+                        persistenceError = error
                         group.cancelAll()
                         break
                     }
@@ -294,6 +297,10 @@ actor SeenrImportDatabase {
                     nextIndex += 1
                 }
             }
+        }
+
+        if let persistenceError {
+            throw persistenceError
         }
 
         try applyPendingUpdates()
