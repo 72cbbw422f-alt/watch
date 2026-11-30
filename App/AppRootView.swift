@@ -2,58 +2,69 @@ import SwiftUI
 
 struct AppRootView: View {
     @State private var selectedTab = 0
+    @State private var visitedTabs: Set<Int> = [0]
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            NavigationStack {
-                HomeView(onExplore: { selectedTab = 1 }, onCalendar: { selectedTab = 4 })
+            Group {
+                if visitedTabs.contains(0) {
+                    NavigationStack {
+                        HomeView(onExplore: { select(1) }, onCalendar: { select(4) })
+                    }
+                }
             }
             .tag(0)
-            .tabItem {
-                Label("Hem", systemImage: "house.fill")
-            }
+            .tabItem { Label("Hem", systemImage: "house.fill") }
 
-            NavigationStack {
-                DiscoverView()
+            Group {
+                if visitedTabs.contains(1) {
+                    NavigationStack { DiscoverView() }
+                }
             }
             .tag(1)
-            .tabItem {
-                Label("Upptäck", systemImage: "sparkle.magnifyingglass")
-            }
+            .tabItem { Label("Upptäck", systemImage: "sparkle.magnifyingglass") }
 
-            NavigationStack {
-                ProgressDashboardView()
+            Group {
+                if visitedTabs.contains(2) {
+                    NavigationStack { ProgressDashboardView() }
+                }
             }
             .tag(2)
-            .tabItem {
-                Label("Progress", systemImage: "play.circle.fill")
-            }
+            .tabItem { Label("Progress", systemImage: "play.circle.fill") }
 
-            NavigationStack {
-                LibraryView()
+            Group {
+                if visitedTabs.contains(3) {
+                    NavigationStack { LibraryView() }
+                }
             }
             .tag(3)
-            .tabItem {
-                Label("Bibliotek", systemImage: "books.vertical.fill")
-            }
+            .tabItem { Label("Bibliotek", systemImage: "books.vertical.fill") }
 
-            NavigationStack {
-                PremiereCalendarView()
+            Group {
+                if visitedTabs.contains(4) {
+                    NavigationStack { PremiereCalendarView() }
+                }
             }
             .tag(4)
-            .tabItem {
-                Label("Premiärer", systemImage: "calendar.badge.clock")
-            }
+            .tabItem { Label("Premiärer", systemImage: "calendar.badge.clock") }
 
-            NavigationStack {
-                BackupSettingsView()
+            Group {
+                if visitedTabs.contains(5) {
+                    NavigationStack { BackupSettingsView() }
+                }
             }
             .tag(5)
-            .tabItem {
-                Label("Profil", systemImage: "person.crop.circle")
-            }
+            .tabItem { Label("Profil", systemImage: "person.crop.circle") }
         }
         .tint(WatchlistColor.accent)
+        .onChange(of: selectedTab) { _, newValue in
+            visitedTabs.insert(newValue)
+        }
+    }
+
+    private func select(_ tab: Int) {
+        visitedTabs.insert(tab)
+        selectedTab = tab
     }
 }
 
@@ -67,7 +78,7 @@ struct SimpleFeatureView: View {
             WatchlistColor.background.ignoresSafeArea()
             VStack(spacing: 14) {
                 Image(systemName: symbol)
-                    .font(.system(size: 34, weight: .light))
+                    .font(.system(size: 34, weight: .light, design: .rounded))
                     .foregroundStyle(WatchlistColor.accent)
                 Text(title)
                     .font(.system(size: 30, weight: .bold, design: .rounded))
