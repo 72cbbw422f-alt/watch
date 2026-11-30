@@ -43,10 +43,13 @@ struct HomeView: View {
             .map(\.stableID)
             .sorted()
             .joined(separator: "|")
-        let watchedCount = episodeProgressEntries.reduce(into: 0) { count, progress in
-            if progress.isWatched { count += 1 }
+        var watchedCount = 0
+        var latestProgressChange: TimeInterval = 0
+        for progress in episodeProgressEntries {
+            if progress.isWatched { watchedCount += 1 }
+            latestProgressChange = max(latestProgressChange, progress.dateUpdated.timeIntervalSince1970)
         }
-        return "\(activeSeries)#progress:\(episodeProgressEntries.count):\(watchedCount)"
+        return "\(activeSeries)#progress:\(episodeProgressEntries.count):\(watchedCount):\(latestProgressChange)"
     }
 
     private var recommendationSeedKey: String {
