@@ -130,12 +130,39 @@ actor TMDBClient: MediaSearching {
         return allowed(moviePage.results + seriesPage.results).sorted { $0.voteAverage > $1.voteAverage }
     }
 
-    /// Fetches the canonical localized title metadata, including artwork, by TMDB ID.
+    /// Fetches localized metadata first, then falls back to TMDB's English
+    /// record when the localized response has no poster. Some catalogue entries
+    /// have no artwork attached to the Swedish localization even though TMDB
+    /// has a poster in another language.
     func details(for item: MediaItem) async throws -> MediaItem {
-        try await fetch(
-            path: "/\(item.kind.tmdbPath)/\(item.id)",
+        let path = "/\(item.kind.tmdbPath)/\(item.id)"
+        let localized = try await fetch(
+            path: path,
             as: MediaItem.self,
             queryItems: [URLQueryItem(name: "language", value: "sv-SE")]
+        )
+
+        let hasPoster = localized.posterPath?
+            .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+        guard !hasPoster else { return localized }
+
+        let fallback = try await fetch(
+            path: path,
+            as: MediaItem.self,
+            queryItems: [URLQueryItem(name: "language", value: "en-US")]
+        )
+
+        return MediaItem(
+            id: item.id,
+            kind: item.kind,
+            title: localized.title.isEmpty ? fallback.title : localized.title,
+            overview: localized.overview.isEmpty ? fallback.overview : localized.overview,
+            posterPath: fallback.posterPath ?? localized.posterPath,
+            backdropPath: localized.backdropPath ?? fallback.backdropPath,
+            releaseDate: localized.releaseDate ?? fallback.releaseDate,
+            voteAverage: localized.voteAverage > 0 ? localized.voteAverage : fallback.voteAverage,
+            originalLanguage: localized.originalLanguage ?? fallback.originalLanguage,
+            isAdult: localized.isAdult || fallback.isAdult
         )
     }
 
