@@ -53,7 +53,7 @@ actor SeenrImportDatabase {
     /// yield to the UI instead of holding the main actor for one long transaction.
     func merge(
         _ payload: SeenrImportPayload,
-        progress: @MainActor (Int, Int, String) -> Void
+        progress: @MainActor (Int, Int, String) -> Void = { _, _, _ in }
     ) async throws -> SeenrImportPreview {
         // Read the existing store once. The previous implementation called preview()
         // here and then fetched the same five tables again before inserting anything.
