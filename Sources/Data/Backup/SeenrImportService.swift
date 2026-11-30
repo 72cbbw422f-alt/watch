@@ -16,7 +16,7 @@ struct SeenrImportPreview {
 actor SeenrImportDatabase {
     func preview(_ payload: SeenrImportPayload) throws -> SeenrImportPreview {
         let library = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
-        let existingEpisodeProgress = try modelContext.fetch(FetchDescriptor<EpisodeProgress>())
+        let progress = try modelContext.fetch(FetchDescriptor<EpisodeProgress>())
         let episodeHistory = try modelContext.fetch(FetchDescriptor<EpisodeWatchEvent>())
         let movieHistory = try modelContext.fetch(FetchDescriptor<MovieWatchEvent>())
         let importedRatings = try modelContext.fetch(FetchDescriptor<ImportedWorkRating>())
@@ -58,7 +58,7 @@ actor SeenrImportDatabase {
         // Read the existing store once. The previous implementation called preview()
         // here and then fetched the same five tables again before inserting anything.
         let library = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
-        let progress = try modelContext.fetch(FetchDescriptor<EpisodeProgress>())
+        let existingEpisodeProgress = try modelContext.fetch(FetchDescriptor<EpisodeProgress>())
         let episodeHistory = try modelContext.fetch(FetchDescriptor<EpisodeWatchEvent>())
         let movieHistory = try modelContext.fetch(FetchDescriptor<MovieWatchEvent>())
         let importedRatings = try modelContext.fetch(FetchDescriptor<ImportedWorkRating>())
