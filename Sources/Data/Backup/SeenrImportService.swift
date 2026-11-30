@@ -96,6 +96,7 @@ actor SeenrImportDatabase {
         let totalWork = titleRecords.count + episodeCandidates.count + episodeEvents.count + movieEvents.count + ratings.count
         var processedWork = 0
         var pendingSaves = 0
+        var currentStage = "Förbereder importen…"
 
         func advanceProgress() async {
             processedWork += 1
@@ -103,7 +104,6 @@ actor SeenrImportDatabase {
                 await progress(processedWork, totalWork, currentStage)
             }
         }
-        var currentStage = "Förbereder importen…"
 
         func checkpoint() async throws {
             try modelContext.save()
