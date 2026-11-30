@@ -64,7 +64,7 @@ struct MediaDetailView: View {
             GeometryReader { geometry in
                 ScrollViewReader { scrollProxy in
                     ScrollView(.vertical, showsIndicators: false) {
-                        VStack(alignment: .leading, spacing: 29) {
+                        LazyVStack(alignment: .leading, spacing: 29) {
                     artworkHeader
                     detailSectionNavigation { section in
                         withAnimation(.easeInOut(duration: 0.35)) {
@@ -74,6 +74,7 @@ struct MediaDetailView: View {
                     libraryActions
                         .id("detail-overview")
                     watchProvidersSection
+                        .task { await loadWatchProviders() }
                     movieHistorySection
                     PersonalReviewSection(
                         rating: libraryEntry?.personalRating,
@@ -111,18 +112,23 @@ struct MediaDetailView: View {
                         .padding(.horizontal, 20)
                     }
                     trailersSection
+                        .task { await loadVideos() }
                         .id("detail-trailers")
                     tmdbReviewsSection
+                        .task { await loadReviews() }
                         .id("detail-reviews")
                     castSection
+                        .task { await loadCredits() }
                         .id("detail-cast")
                     productionCreditsSection
                         .id("detail-crew")
                     upNextSection
                     televisionSeasonsSection
+                        .task { await loadTelevisionSeasons() }
                         .id("detail-episodes")
                     importedWorkRatingsSection
                     similarTitlesSection
+                        .task { await loadSimilarTitles() }
                         .id("detail-similar")
                     sourceNote
                         }
@@ -142,23 +148,9 @@ struct MediaDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(false)
         .task(id: item.stableID) {
-            // Imported Seenr records contain TMDB IDs but may not contain artwork.
-            // Hydrate the saved record from TMDB when its detail page is opened.
+            // Only hydrate the saved record on initial presentation.
+            // The remaining detail sections load when their lazy rows enter view.
             await refreshSavedMetadata()
-            guard !Task.isCancelled else { return }
-            // Keep the detail screen responsive on large imported libraries and
-            // avoid launching six TMDB requests at the same instant.
-            await loadTelevisionSeasons()
-            guard !Task.isCancelled else { return }
-            await loadWatchProviders()
-            guard !Task.isCancelled else { return }
-            await loadCredits()
-            guard !Task.isCancelled else { return }
-            await loadVideos()
-            guard !Task.isCancelled else { return }
-            await loadReviews()
-            guard !Task.isCancelled else { return }
-            await loadSimilarTitles()
         }
         .alert("Kunde inte spara ändringen", isPresented: Binding(
             get: { persistenceError != nil },
