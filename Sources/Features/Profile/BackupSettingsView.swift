@@ -120,7 +120,7 @@ struct BackupSettingsView: View {
                                 total: Double(max(importProgressTotal, 1))
                             )
                             .tint(WatchlistColor.accent)
-                            Text("\(importProgress) av \(importProgressTotal) poster behandlade")
+                            Text("\(importProgress) av \(importProgressTotal) poster och händelser behandlade")
                                 .font(.system(size: 10, design: .rounded).monospacedDigit())
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         }
