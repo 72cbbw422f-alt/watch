@@ -403,8 +403,8 @@ struct HomeView: View {
 
         let client = TMDBConfiguration.makeClient()
         let seeds = series.map { (stableID: $0.stableID, tmdbID: $0.tmdbID) }
-        let watchedKeys = Set(episodeProgressEntries.filter(\\.isWatched).map {
-            "\\($0.seriesID):\\($0.seasonNumber):\\($0.episodeNumber)"
+        let watchedKeys = Set(episodeProgressEntries.filter(\.isWatched).map {
+            "\($0.seriesID):\($0.seasonNumber):\($0.episodeNumber)"
         })
         var results: [String: TVEpisode] = [:]
         let maximumConcurrentSeries = 3
