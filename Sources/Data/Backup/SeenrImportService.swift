@@ -130,7 +130,7 @@ actor SeenrImportDatabase {
             entry.personalNotes = record.review ?? ""
             modelContext.insert(entry)
             pendingSaves += 1
-            if pendingSaves >= 2_000 { try await checkpoint() }
+            if pendingSaves >= 250 { try await checkpoint() }
         }
 
         currentStage = "Importerar avsnittsprogress"
@@ -147,7 +147,7 @@ actor SeenrImportDatabase {
             state.watchedAt = record.watchedAt
             modelContext.insert(state)
             pendingSaves += 1
-            if pendingSaves >= 2_000 { try await checkpoint() }
+            if pendingSaves >= 250 { try await checkpoint() }
         }
 
         currentStage = "Importerar avsnittshistorik"
@@ -162,7 +162,7 @@ actor SeenrImportDatabase {
                 episodeTitle: record.title, watchedAt: record.watchedAt, source: "seenr-import"
             ))
             pendingSaves += 1
-            if pendingSaves >= 2_000 { try await checkpoint() }
+            if pendingSaves >= 250 { try await checkpoint() }
         }
 
         currentStage = "Importerar filmhistorik"
@@ -176,7 +176,7 @@ actor SeenrImportDatabase {
                 posterPath: nil, watchedAt: record.watchedAt, source: "seenr-import"
             ))
             pendingSaves += 1
-            if pendingSaves >= 2_000 { try await checkpoint() }
+            if pendingSaves >= 250 { try await checkpoint() }
         }
 
         currentStage = "Importerar betyg"
@@ -192,7 +192,7 @@ actor SeenrImportDatabase {
                 review: rating.review, isSpoiler: rating.isSpoiler, createdAt: rating.createdAt
             ))
             pendingSaves += 1
-            if pendingSaves >= 2_000 { try await checkpoint() }
+            if pendingSaves >= 250 { try await checkpoint() }
         }
 
         if pendingSaves > 0 { try await checkpoint() }
