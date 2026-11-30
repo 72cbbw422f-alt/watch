@@ -41,8 +41,22 @@ struct ProgressDashboardView: View {
         }
     }
 
+    private var latestWatchedEpisodeBySeries: [Int: EpisodeProgress] {
+        episodeProgress.reduce(into: [:]) { latest, progress in
+            guard progress.isWatched else { return }
+            if let current = latest[progress.seriesID] {
+                let currentDate = current.watchedAt ?? current.dateUpdated
+                let candidateDate = progress.watchedAt ?? progress.dateUpdated
+                if candidateDate > currentDate { latest[progress.seriesID] = progress }
+            } else {
+                latest[progress.seriesID] = progress
+            }
+        }
+    }
+
     var body: some View {
         let watchedCounts = watchedEpisodeCountsBySeries
+        let latestWatched = latestWatchedEpisodeBySeries
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
@@ -59,7 +73,8 @@ struct ProgressDashboardView: View {
                                 NavigationLink(value: entry.mediaItem) {
                                     ProgressSeriesRow(
                                         entry: entry,
-                                        watchedCount: watchedCounts[entry.tmdbID, default: 0]
+                                        watchedCount: watchedCounts[entry.tmdbID, default: 0],
+                                        latestWatchedEpisode: latestWatched[entry.tmdbID]
                                     )
                                 }
                                 .buttonStyle(.plain)
@@ -241,6 +256,7 @@ private enum ProgressFilter: String, CaseIterable, Identifiable {
 private struct ProgressSeriesRow: View {
     let entry: LibraryEntry
     let watchedCount: Int
+    let latestWatchedEpisode: EpisodeProgress?
 
     private var total: Int? { entry.episodeTotalCount }
 
@@ -283,8 +299,20 @@ private struct ProgressSeriesRow: View {
                     Text("\(watchedCount) av \(total) avsnitt · \(Int(fraction * 100)) %")
                         .font(.system(size: 10, weight: .medium, design: .rounded))
                         .foregroundStyle(WatchlistColor.secondaryText)
+                } else if watchedCount > 0 {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("\(watchedCount) sedda avsnitt")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(WatchlistColor.secondaryText)
+                        if let latestWatchedEpisode {
+                            Text("Senast: S\(String(format: "%02d", latestWatchedEpisode.seasonNumber)):E\(String(format: "%02d", latestWatchedEpisode.episodeNumber)) · \(latestWatchedEpisode.episodeTitle)")
+                                .font(.system(size: 9, weight: .semibold))
+                                .foregroundStyle(WatchlistColor.accent)
+                                .lineLimit(1)
+                        }
+                    }
                 } else {
-                    Text(watchedCount == 0 ? "Ingen avsnittsprogress registrerad" : "\(watchedCount) avsnitt markerade som sedda")
+                    Text("Ingen avsnittsprogress registrerad")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(WatchlistColor.secondaryText)
                 }
