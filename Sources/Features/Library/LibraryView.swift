@@ -29,10 +29,10 @@ struct LibraryView: View {
         }
         switch sortOrder {
         case .recentlyAdded:
-            return matching.sorted {
-                if $0.dateAdded != $1.dateAdded { return $0.dateAdded > $1.dateAdded }
-                return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
-            }
+            // The SwiftData query already delivers entries newest-first.
+            // Filtering preserves that order, so sorting the full result again
+            // only adds an unnecessary O(n log n) pass after every view update.
+            return matching
         case .title:
             return matching.sorted {
                 let comparison = $0.title.localizedCaseInsensitiveCompare($1.title)
