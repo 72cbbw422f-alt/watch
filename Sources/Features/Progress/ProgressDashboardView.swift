@@ -3,7 +3,7 @@ import SwiftData
 
 struct ProgressDashboardView: View {
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
-    @Query private var episodeProgress: [EpisodeProgress]
+    @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgress: [EpisodeProgress]
     @State private var selectedFilter = ProgressFilter.watching
     @State private var searchText = ""
     @State private var sortByTitle = false
