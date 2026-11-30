@@ -793,25 +793,50 @@ struct MediaDetailView: View {
 
     @ViewBuilder
     private var productionCreditsSection: some View {
-        if !productionCrew.isEmpty {
-            VStack(alignment: .leading, spacing: 13) {
-                HStack {
+        Group {
+            if isLoadingCredits && productionCrew.isEmpty {
+                VStack(alignment: .leading, spacing: 12) {
                     sectionLabel("BAKOM KAMERAN")
-                    Spacer()
-                    Text("\(productionCrew.count) personer")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(WatchlistColor.mutedText)
+                    ProgressView()
+                        .tint(WatchlistColor.accent)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
                 }
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 13) {
-                        ForEach(productionCrew, id: \.identity) { member in
-                            castMemberCard(member.asCastMember)
+                .padding(.horizontal, 20)
+            } else if !productionCrew.isEmpty {
+                VStack(alignment: .leading, spacing: 13) {
+                    HStack {
+                        sectionLabel("BAKOM KAMERAN")
+                        Spacer()
+                        Text("\(productionCrew.count) personer")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(WatchlistColor.mutedText)
+                    }
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(alignment: .top, spacing: 13) {
+                            ForEach(productionCrew, id: \.identity) { member in
+                                castMemberCard(member.asCastMember)
+                            }
                         }
                     }
                 }
+                .padding(.horizontal, 20)
+            } else if let creditsError {
+                VStack(alignment: .leading, spacing: 8) {
+                    sectionLabel("BAKOM KAMERAN")
+                    Text(creditsError)
+                        .font(.system(size: 11))
+                        .foregroundStyle(WatchlistColor.secondaryText)
+                    Button("Försök igen") {
+                        Task { await loadCredits() }
+                    }
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(WatchlistColor.accent)
+                }
+                .padding(.horizontal, 20)
             }
-            .padding(.horizontal, 20)
         }
+        .task { await loadCredits() }
     }
 
     private func castMemberCard(_ member: TMDBCastMember) -> some View {
