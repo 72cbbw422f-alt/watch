@@ -55,21 +55,43 @@ struct ProgressDashboardView: View {
     }
 
     var body: some View {
+        // Derive each library collection once per render. The former computed-view
+        // properties repeatedly filtered and sorted the same SwiftData query results.
+        let series = entries.filter { $0.mediaKind == "tv" || $0.mediaKind == "television" }
+        let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let matching = series.filter { entry in
+            let matchesStatus: Bool
+            switch selectedFilter {
+            case .watching: matchesStatus = entry.status == .watching
+            case .planned: matchesStatus = entry.status == .wantToWatch
+            case .watched: matchesStatus = entry.status == .watched
+            }
+            return matchesStatus && (term.isEmpty || entry.title.localizedCaseInsensitiveContains(term))
+        }
+        let visibleEntries = matching.sorted {
+            sortByTitle
+                ? $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
+                : $0.dateUpdated > $1.dateUpdated
+        }
+        let watchingCount = series.filter { $0.status == .watching }.count
+        let plannedCount = series.filter { $0.status == .wantToWatch }.count
+        let watchedCount = series.filter { $0.status == .watched }.count
+        let watchedEpisodeTotal = episodeProgress.reduce(0) { $0 + ($1.isWatched ? 1 : 0) }
         let watchedCounts = watchedEpisodeCountsBySeries
         let latestWatched = latestWatchedEpisodeBySeries
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 22) {
-                    header
-                    summary
-                    filterBar
-                    listControls
-                    if filteredEntries.isEmpty {
+                    header(seriesCount: series.count)
+                    summary(watching: watchingCount, watchedEpisodes: watchedEpisodeTotal, planned: plannedCount)
+                    filterBar(watching: watchingCount, planned: plannedCount, watched: watchedCount)
+                    listControls(count: visibleEntries.count)
+                    if visibleEntries.isEmpty {
                         emptyState
                     } else {
                         LazyVStack(spacing: 17) {
-                            ForEach(filteredEntries) { entry in
+                            ForEach(visibleEntries) { entry in
                                 NavigationLink(value: entry.mediaItem) {
                                     ProgressSeriesRow(
                                         entry: entry,
@@ -94,7 +116,7 @@ struct ProgressDashboardView: View {
         .toolbar(.hidden, for: .navigationBar)
     }
 
-    private var header: some View {
+    private func header(seriesCount: Int) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text("DIN TITTNING")
                 .font(.system(size: 9, weight: .bold))
@@ -105,7 +127,7 @@ struct ProgressDashboardView: View {
                 .tracking(-0.8)
                 .foregroundStyle(WatchlistColor.primaryText)
             HStack {
-                Text("\(seriesEntries.count) serier i biblioteket")
+                Text("\(seriesCount) serier i biblioteket")
                     .font(.system(size: 12))
                     .foregroundStyle(WatchlistColor.secondaryText)
                 Spacer()
@@ -130,13 +152,13 @@ struct ProgressDashboardView: View {
         .padding(.horizontal, 20)
     }
 
-    private var summary: some View {
+    private func summary(watching: Int, watchedEpisodes: Int, planned: Int) -> some View {
         HStack(spacing: 0) {
-            metric(value: seriesEntries.filter { $0.status == .watching }.count, label: "PÅGÅR")
+            metric(value: watching, label: "PÅGÅR")
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 34)
-            metric(value: watchedEpisodeCount, label: "SEDDA AVSNITT")
+            metric(value: watchedEpisodes, label: "SEDDA AVSNITT")
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 34)
-            metric(value: seriesEntries.filter { $0.status == .wantToWatch }.count, label: "PLANERADE")
+            metric(value: planned, label: "PLANERADE")
         }
         .padding(.vertical, 15)
         .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 15))
@@ -159,9 +181,9 @@ struct ProgressDashboardView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private var listControls: some View {
+    private func listControls(count: Int) -> some View {
         HStack {
-            Text("\(filteredEntries.count) SERIER")
+            Text("\(count) SERIER")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1)
                 .foregroundStyle(WatchlistColor.mutedText)
@@ -186,7 +208,7 @@ struct ProgressDashboardView: View {
         .padding(.horizontal, 20)
     }
 
-    private var filterBar: some View {
+    private func filterBar(watching: Int, planned: Int, watched: Int) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(ProgressFilter.allCases) { filter in
@@ -195,7 +217,7 @@ struct ProgressDashboardView: View {
                     } label: {
                         HStack(spacing: 6) {
                             Text(filter.title)
-                            Text("\(count(for: filter))")
+                            Text("\(count(for: filter, watching: watching, planned: planned, watched: watched))")
                                 .foregroundStyle(selectedFilter == filter ? WatchlistColor.primaryText.opacity(0.75) : WatchlistColor.mutedText)
                         }
                         .font(.system(size: 11, weight: .semibold))
@@ -212,14 +234,12 @@ struct ProgressDashboardView: View {
         }
     }
 
-    private func count(for filter: ProgressFilter) -> Int {
-        seriesEntries.filter {
-            switch filter {
-            case .watching: $0.status == .watching
-            case .planned: $0.status == .wantToWatch
-            case .watched: $0.status == .watched
-            }
-        }.count
+    private func count(for filter: ProgressFilter, watching: Int, planned: Int, watched: Int) -> Int {
+        switch filter {
+        case .watching: watching
+        case .planned: planned
+        case .watched: watched
+        }
     }
 
     private var emptyState: some View {
