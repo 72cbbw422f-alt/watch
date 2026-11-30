@@ -26,11 +26,11 @@ actor SeenrImportDatabase {
         let existingMovieEvents = Set(movieHistory.map(\.id))
         let existingRatingIDs = Set(importedRatings.map(\.stableID))
 
-        let incomingTitles = (payload.shows + payload.movies).filter { mappedStatus($0.status) != nil }
+        let incomingTitles = (payload.shows + payload.movies).filter { Self.mappedStatus($0.status) != nil }
         let titleIDs = incomingTitles.map { "\($0.kind)-\($0.tmdbID)" }
-        let episodes = episodeProgressCandidates(payload)
-        let episodeEvents = episodeEventCandidates(payload)
-        let movieEvents = movieEventCandidates(payload)
+        let episodes = Self.episodeProgressCandidates(payload)
+        let episodeEvents = Self.episodeEventCandidates(payload)
+        let movieEvents = Self.movieEventCandidates(payload)
 
         return SeenrImportPreview(
             newTitles: Set(titleIDs).subtracting(existingTitles).count,
@@ -42,9 +42,9 @@ actor SeenrImportDatabase {
             }.count,
             newEpisodeHistory: episodeEvents.filter { !existingEpisodeEvents.contains($0.id) }.count,
             newMovieHistory: movieEvents.filter { !existingMovieEvents.contains($0.id) }.count,
-            newImportedRatings: Set(ratingCandidates(payload).map(\.stableID)).subtracting(existingRatingIDs).count,
+            newImportedRatings: Set(Self.ratingCandidates(payload).map(\.stableID)).subtracting(existingRatingIDs).count,
             skippedTitles: payload.shows.count + payload.movies.count - incomingTitles.count,
-            warnings: payload.warnings + unknownStatusWarnings(payload) + incompleteWatchHistoryWarnings(payload)
+            warnings: payload.warnings + Self.unknownStatusWarnings(payload) + Self.incompleteWatchHistoryWarnings(payload)
         )
     }
 
@@ -69,12 +69,12 @@ actor SeenrImportDatabase {
         // Build each import candidate collection once and reuse it for both the
         // preview summary and insertion pass.
         let titleRecords = payload.shows + payload.movies
-        let incomingTitles = titleRecords.filter { mappedStatus($0.status) != nil }
+        let incomingTitles = titleRecords.filter { Self.mappedStatus($0.status) != nil }
         let titleCandidates = incomingTitles.map { "\($0.kind)-\($0.tmdbID)" }
-        let episodeCandidates = episodeProgressCandidates(payload)
-        let episodeEvents = episodeEventCandidates(payload)
-        let movieEvents = movieEventCandidates(payload)
-        let ratings = ratingCandidates(payload)
+        let episodeCandidates = Self.episodeProgressCandidates(payload)
+        let episodeEvents = Self.episodeEventCandidates(payload)
+        let movieEvents = Self.movieEventCandidates(payload)
+        let ratings = Self.ratingCandidates(payload)
 
         let summary = SeenrImportPreview(
             newTitles: Set(titleCandidates).subtracting(titleIDs).count,
@@ -88,7 +88,7 @@ actor SeenrImportDatabase {
             newMovieHistory: movieEvents.filter { !movieEventIDs.contains($0.id) }.count,
             newImportedRatings: Set(ratings.map(\.stableID)).subtracting(ratingIDs).count,
             skippedTitles: titleRecords.count - incomingTitles.count,
-            warnings: payload.warnings + unknownStatusWarnings(payload) + incompleteWatchHistoryWarnings(payload)
+            warnings: payload.warnings + Self.unknownStatusWarnings(payload) + Self.incompleteWatchHistoryWarnings(payload)
         )
         var pendingSaves = 0
 
@@ -100,7 +100,7 @@ actor SeenrImportDatabase {
 
         for record in titleRecords {
             try Task.checkCancellation()
-            guard let status = mappedStatus(record.status) else { continue }
+            guard let status = Self.mappedStatus(record.status) else { continue }
             let stableID = "\(record.kind)-\(record.tmdbID)"
             guard titleIDs.insert(stableID).inserted else { continue }
             let kind: MediaKind = record.kind == "television" ? .television : .movie
@@ -187,7 +187,7 @@ actor SeenrImportDatabase {
             }
         let total = entries.count
         guard total > 0 else {
-            progress(0, 0, 0)
+            await progress(0, 0, 0)
             return (0, 0, 0)
         }
 
@@ -212,7 +212,7 @@ actor SeenrImportDatabase {
 
             if (index + 1).isMultiple(of: 20) || index == total - 1 {
                 try modelContext.save()
-                progress(index + 1, total, failed)
+                await progress(index + 1, total, failed)
             }
 
             // Keep the request rate conservative for long imports.
@@ -393,7 +393,7 @@ actor SeenrImportDatabase {
     }
 
     private static func unknownStatusWarnings(_ payload: SeenrImportPayload) -> [String] {
-        let unknown = Set((payload.shows + payload.movies).map(\.status).filter { mappedStatus($0) == nil })
+        let unknown = Set((payload.shows + payload.movies).map(\.status).filter { Self.mappedStatus($0) == nil })
         return unknown.sorted().map { "Statusen '\($0)' känns inte igen och titlar med den statusen hoppas över." }
     }
 
