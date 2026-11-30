@@ -71,4 +71,40 @@ final class MediaItemTests: XCTestCase {
 
         XCTAssertNil(item.posterURL)
     }
+
+    func testWhitespacePosterPathProducesNoURL() {
+        let item = MediaItem(
+            id: 2,
+            kind: .movie,
+            title: "Whitespace poster",
+            overview: "",
+            posterPath: "   \\n  "
+        )
+
+        XCTAssertNil(item.posterURL)
+    }
+
+    func testPosterPathWithoutLeadingSlashProducesNoURL() {
+        let item = MediaItem(
+            id: 3,
+            kind: .movie,
+            title: "Malformed poster",
+            overview: "",
+            posterPath: "poster.jpg"
+        )
+
+        XCTAssertNil(item.posterURL)
+    }
+
+    func testPosterPathWithSurroundingWhitespaceIsNormalized() {
+        let item = MediaItem(
+            id: 4,
+            kind: .movie,
+            title: "Padded poster",
+            overview: "",
+            posterPath: "  /poster.jpg  "
+        )
+
+        XCTAssertEqual(item.posterURL?.absoluteString, "https://image.tmdb.org/t/p/w500/poster.jpg")
+    }
 }
