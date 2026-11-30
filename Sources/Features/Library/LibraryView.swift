@@ -67,26 +67,16 @@ struct LibraryView: View {
         return watchedEpisodeCountsBySeries[entry.tmdbID, default: 0]
     }
 
-    private var watchedCount: Int {
-        entries.filter { $0.status == .watched }.count
-    }
-
-    private var watchingCount: Int {
-        entries.filter { $0.status == .watching }.count
-    }
-
-    private var favoriteCount: Int {
-        entries.filter(\.isFavorite).count
-    }
-
     var body: some View {
-        // Reuse the filtered and sorted collection and watched-count index for
-        // both grid and list layouts. Avoid rebuilding the full index per row.
+        // Compute expensive collection transforms once per render and reuse them
+        // throughout the library screen.
         let visibleEntries = filteredEntries
         let watchedCounts = watchedEpisodeCountsBySeries
-        let visibleWatchedCount = watchedCount
-        let visibleWatchingCount = watchingCount
-        let visibleFavoriteCount = favoriteCount
+        let collectionCounts = entries.reduce(into: (watched: 0, watching: 0, favorites: 0)) { counts, entry in
+            if entry.status == .watched { counts.watched += 1 }
+            if entry.status == .watching { counts.watching += 1 }
+            if entry.isFavorite { counts.favorites += 1 }
+        }
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
@@ -118,8 +108,8 @@ struct LibraryView: View {
                     }
                     .buttonStyle(.plain)
                     .padding(.horizontal, 18)
-                    collectionStats(watched: visibleWatchedCount, watching: visibleWatchingCount, favorites: visibleFavoriteCount)
-                    mediaKindFilters
+                    collectionStats(watched: collectionCounts.watched, watching: collectionCounts.watching, favorites: collectionCounts.favorites)
+                    mediaKindFilters(resultCount: visibleEntries.count)
                     statusFilters
                     if visibleEntries.isEmpty {
                         if entries.isEmpty {
@@ -301,13 +291,13 @@ struct LibraryView: View {
         .frame(maxWidth: .infinity)
     }
 
-    private var mediaKindFilters: some View {
+    private func mediaKindFilters(resultCount: Int) -> some View {
         HStack(spacing: 8) {
             kindChip("Allt", kind: .all)
             kindChip("Filmer", kind: .movies)
             kindChip("Serier", kind: .series)
             Spacer(minLength: 0)
-            Text("\(filteredEntries.count) TITLAR")
+            Text("\(resultCount) TITLAR")
                 .font(.system(size: 8, weight: .bold))
                 .tracking(0.9)
                 .foregroundStyle(WatchlistColor.mutedText)
