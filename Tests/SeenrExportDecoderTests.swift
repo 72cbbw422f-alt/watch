@@ -574,7 +574,7 @@ final class SeenrExportDecoderTests: XCTestCase {
             CustomListItem.self, PremiereReminder.self,
             configurations: configuration
         )
-        let preview = try SeenrImportService.preview(payload, in: ModelContext(container))
+        let preview = try await SeenrImportService.preview(payload, in: ModelContext(container))
 
         XCTAssertFalse(preview.warnings.contains { $0.contains("antal visningar") })
     }
