@@ -42,6 +42,7 @@ struct ProgressDashboardView: View {
     }
 
     var body: some View {
+        let watchedCounts = watchedEpisodeCountsBySeries
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
@@ -58,7 +59,7 @@ struct ProgressDashboardView: View {
                                 NavigationLink(value: entry.mediaItem) {
                                     ProgressSeriesRow(
                                         entry: entry,
-                                        watchedCount: watchedEpisodeCountsBySeries[entry.tmdbID, default: 0]
+                                        watchedCount: watchedCounts[entry.tmdbID, default: 0]
                                     )
                                 }
                                 .buttonStyle(.plain)
