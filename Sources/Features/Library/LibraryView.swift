@@ -19,6 +19,9 @@ struct LibraryView: View {
     @State private var usesPosterGrid = true
     @State private var selectedKind: LibraryKindFilter = .all
     @State private var displayedLimit = 90
+    @State private var hasAttemptedArtworkRepair = false
+    @State private var isRepairingArtwork = false
+    @State private var artworkRepairMessage: String?
 
     private var filteredEntries: [LibraryEntry] {
         let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -185,6 +188,33 @@ struct LibraryView: View {
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(for: MediaItem.self) { item in
             MediaDetailView(item: item)
+        }
+        .task {
+            await hydrateMissingArtworkIfNeeded()
+        }
+        .alert("Omslag kunde inte hämtas", isPresented: Binding(
+            get: { artworkRepairMessage != nil },
+            set: { if !$0 { artworkRepairMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) { artworkRepairMessage = nil }
+        } message: {
+            Text(artworkRepairMessage ?? "Ett oväntat fel uppstod.")
+        }
+    }
+
+    @MainActor
+    private func hydrateMissingArtworkIfNeeded() async {
+        guard !hasAttemptedArtworkRepair else { return }
+        hasAttemptedArtworkRepair = true
+        guard TMDBConfiguration.isConfigured else { return }
+        guard entries.contains(where: { $0.mediaItem.posterURL == nil }) else { return }
+
+        isRepairingArtwork = true
+        defer { isRepairingArtwork = false }
+        do {
+            _ = try await SeenrImportService.hydrateMissingMetadata(in: modelContext) { _, _, _ in }
+        } catch {
+            artworkRepairMessage = error.localizedDescription
         }
     }
 
