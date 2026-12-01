@@ -146,10 +146,10 @@ actor TMDBClient: MediaSearching {
             value?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
         }
 
-        // A localized record can contain a poster but still lack a backdrop,
-        // or contain whitespace-only paths. Fetch the fallback whenever either
-        // artwork field is missing, then merge each field independently.
-        guard !hasValue(localized.posterPath) || !hasValue(localized.backdropPath) else {
+        // A localized record can contain artwork but still lack a backdrop or
+        // overview, or contain whitespace-only paths. Fetch the fallback
+        // whenever key display metadata is missing, then merge fields independently.
+        guard !hasValue(localized.posterPath) || !hasValue(localized.backdropPath) || !hasValue(localized.overview) else {
             return localized
         }
 
