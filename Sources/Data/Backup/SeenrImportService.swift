@@ -212,7 +212,10 @@ actor SeenrImportDatabase {
         let allEntries = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
         let entries = allEntries.filter {
             guard let posterPath = $0.posterPath else { return true }
-            return posterPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            let normalizedPath = posterPath.trimmingCharacters(in: .whitespacesAndNewlines)
+            // MediaItem.posterURL only accepts TMDB-relative paths. Rehydrate
+            // malformed non-empty legacy values as well as nil/blank values.
+            return normalizedPath.isEmpty || !normalizedPath.hasPrefix("/")
         }
         let total = entries.count
         guard total > 0 else {
