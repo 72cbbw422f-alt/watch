@@ -29,6 +29,7 @@ struct MediaDetailView: View {
     @State private var productionCrew: [TMDBCrewMember] = []
     @State private var selectedCastMember: TMDBCastMember?
     @State private var isLoadingCredits = false
+    @State private var hasLoadedCredits = false
     @State private var creditsError: String?
     @State private var isLoadingSimilar = false
     @State private var tmdbVideos: [TMDBVideo] = []
@@ -119,7 +120,6 @@ struct MediaDetailView: View {
                         .task { await loadReviews() }
                         .id("detail-reviews")
                     castSection
-                        .task { await loadCredits() }
                         .id("detail-cast")
                     productionCreditsSection
                         .id("detail-crew")
@@ -149,9 +149,10 @@ struct MediaDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(false)
         .task(id: item.stableID) {
-            // Only hydrate the saved record on initial presentation.
-            // The remaining detail sections load when their lazy rows enter view.
+            // Load shared credits at presentation time: both cast and production
+            // sections live in a LazyVStack and must not depend on scrolling.
             await refreshSavedMetadata()
+            await loadCredits()
         }
         .alert("Kunde inte spara ändringen", isPresented: Binding(
             get: { persistenceError != nil },
@@ -829,9 +830,16 @@ struct MediaDetailView: View {
                     .foregroundStyle(WatchlistColor.accent)
                 }
                 .padding(.horizontal, 20)
+            } else if hasLoadedCredits {
+                VStack(alignment: .leading, spacing: 8) {
+                    sectionLabel("BAKOM KAMERAN")
+                    Text("Ingen produktionsinformation finns tillgänglig för den här titeln.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(WatchlistColor.secondaryText)
+                }
+                .padding(.horizontal, 20)
             }
         }
-        .task { await loadCredits() }
     }
 
     private func castMemberCard(_ member: TMDBCastMember) -> some View {
@@ -884,7 +892,7 @@ struct MediaDetailView: View {
 
     @MainActor
     private func loadCredits() async {
-        guard !isLoadingCredits else { return }
+        guard !isLoadingCredits, !hasLoadedCredits else { return }
         isLoadingCredits = true
         creditsError = nil
         defer { isLoadingCredits = false }
@@ -904,6 +912,7 @@ struct MediaDetailView: View {
                     if !result.contains(where: { $0.identity == member.identity }) { result.append(member) }
                 }
                 .prefix(16).map { $0 }
+            hasLoadedCredits = true
         } catch {
             creditsError = "Rollistan kunde inte hämtas just nu."
         }
