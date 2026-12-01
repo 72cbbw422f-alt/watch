@@ -5,6 +5,7 @@ import NukeUI
 struct ProgressDashboardView: View {
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgress: [EpisodeProgress]
+    @Query(sort: \EpisodeWatchEvent.watchedAt, order: .reverse) private var episodeWatchEvents: [EpisodeWatchEvent]
     @State private var selectedFilter = ProgressFilter.watching
     @State private var searchText = ""
     @State private var sortByTitle = false
@@ -30,29 +31,32 @@ struct ProgressDashboardView: View {
         return matching.sorted { $0.dateUpdated > $1.dateUpdated }
     }
 
-    private var watchedEpisodeCount: Int {
-        episodeProgress.filter(\.isWatched).count
-    }
-
+    // The immutable event log is the source of truth for viewing history.
+    // EpisodeProgress remains a fallback for older/manual records.
     private var watchedEpisodeCountsBySeries: [Int: Int] {
-        episodeProgress.reduce(into: [:]) { counts, progress in
-            if progress.isWatched {
-                counts[progress.seriesID, default: 0] += 1
+        var unique = Set<String>()
+        var counts: [Int: Int] = [:]
+        for event in episodeWatchEvents {
+            if unique.insert(event.episodeStableID).inserted {
+                counts[event.seriesID, default: 0] += 1
             }
         }
+        for progress in episodeProgress where unique.insert(progress.stableID).inserted {
+            counts[progress.seriesID, default: 0] += 1
+        }
+        return counts
     }
 
-    private var latestWatchedEpisodeBySeries: [Int: EpisodeProgress] {
-        episodeProgress.reduce(into: [:]) { latest, progress in
-            guard progress.isWatched else { return }
-            if let current = latest[progress.seriesID] {
-                let currentDate = current.watchedAt ?? current.dateUpdated
-                let candidateDate = progress.watchedAt ?? progress.dateUpdated
-                if candidateDate > currentDate { latest[progress.seriesID] = progress }
-            } else {
-                latest[progress.seriesID] = progress
-            }
+    private var latestWatchedEpisodeBySeries: [Int: EpisodeWatchEvent] {
+        var latest: [Int: EpisodeWatchEvent] = [:]
+        for event in episodeWatchEvents where latest[event.seriesID] == nil {
+            latest[event.seriesID] = event
         }
+        return latest
+    }
+
+    private var watchedEpisodeTotal: Int {
+        Set(episodeWatchEvents.map(\.episodeStableID) + episodeProgress.map(\.stableID)).count
     }
 
     var body: some View {
@@ -77,7 +81,7 @@ struct ProgressDashboardView: View {
         let watchingCount = series.filter { $0.status == .watching }.count
         let plannedCount = series.filter { $0.status == .wantToWatch }.count
         let watchedCount = series.filter { $0.status == .watched }.count
-        let watchedEpisodeTotal = episodeProgress.reduce(0) { $0 + ($1.isWatched ? 1 : 0) }
+        let watchedEpisodeTotal = self.watchedEpisodeTotal
         let watchedCounts = watchedEpisodeCountsBySeries
         let latestWatched = latestWatchedEpisodeBySeries
         ZStack {
@@ -277,7 +281,7 @@ private enum ProgressFilter: String, CaseIterable, Identifiable {
 private struct ProgressSeriesRow: View {
     let entry: LibraryEntry
     let watchedCount: Int
-    let latestWatchedEpisode: EpisodeProgress?
+    let latestWatchedEpisode: EpisodeWatchEvent?
 
     private var total: Int? { entry.episodeTotalCount }
 
