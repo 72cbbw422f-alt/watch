@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 import NukeUI
 
-private enum LibrarySortOrder {
+private enum LibrarySortOrder: Equatable {
     case recentlyAdded
     case title
     case highestRated
@@ -17,6 +17,7 @@ struct LibraryView: View {
     @State private var sortOrder = LibrarySortOrder.recentlyAdded
     @State private var usesPosterGrid = true
     @State private var selectedKind: LibraryKindFilter = .all
+    @State private var displayedLimit = 90
 
     private var filteredEntries: [LibraryEntry] {
         let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -72,6 +73,7 @@ struct LibraryView: View {
         // Compute expensive collection transforms once per render and reuse them
         // throughout the library screen.
         let visibleEntries = filteredEntries
+        let displayedEntries = Array(visibleEntries.prefix(displayedLimit))
         let watchedCounts = watchedEpisodeCountsBySeries
         let collectionCounts = entries.reduce(into: (watched: 0, watching: 0, favorites: 0)) { counts, entry in
             if entry.status == .watched { counts.watched += 1 }
@@ -120,7 +122,7 @@ struct LibraryView: View {
                         }
                     } else if usesPosterGrid {
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], alignment: .leading, spacing: 18) {
-                            ForEach(visibleEntries) { entry in
+                            ForEach(displayedEntries) { entry in
                                 NavigationLink(value: entry.mediaItem) {
                                     LibraryPosterTile(entry: entry, watchedEpisodeCount: watchedCounts[entry.tmdbID, default: 0])
                                 }
@@ -139,11 +141,36 @@ struct LibraryView: View {
                         }
                         .padding(.horizontal, 18)
                     }
+
+                    if displayedEntries.count < visibleEntries.count {
+                        Button {
+                            displayedLimit = min(displayedLimit + 90, visibleEntries.count)
+                        } label: {
+                            HStack(spacing: 8) {
+                                Text("Visa fler")
+                                Text("·")
+                                Text("\(visibleEntries.count - displayedEntries.count) kvar")
+                                    .foregroundStyle(WatchlistColor.mutedText)
+                            }
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(WatchlistColor.accent)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 15)
+                            .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 12))
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal, 18)
+                    }
                 }
                 .padding(.top, 22)
                 .padding(.bottom, 42)
             }
         }
+        .onChange(of: searchText) { _, _ in displayedLimit = 90 }
+        .onChange(of: selectedStatus) { _, _ in displayedLimit = 90 }
+        .onChange(of: favoritesOnly) { _, _ in displayedLimit = 90 }
+        .onChange(of: selectedKind) { _, _ in displayedLimit = 90 }
+        .onChange(of: sortOrder) { _, _ in displayedLimit = 90 }
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(for: MediaItem.self) { item in
             MediaDetailView(item: item)
@@ -692,7 +719,7 @@ private struct LibraryPosterTile: View {
 }
 
 
-private enum LibraryKindFilter {
+private enum LibraryKindFilter: Equatable {
     case all
     case movies
     case series
