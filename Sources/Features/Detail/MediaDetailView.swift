@@ -983,7 +983,15 @@ struct MediaDetailView: View {
     }
 
     private var libraryEntry: LibraryEntry? {
-        libraryEntries.first { $0.stableID == item.stableID }
+        // The query already scopes entries to this TMDB identity. Older Seenr
+        // imports can still carry the legacy "tv-<id>" stable ID, so comparing
+        // only against the modern "television-<id>" ID loses the saved record.
+        libraryEntries.first {
+            $0.tmdbID == item.id
+                && (item.kind == .movie
+                    ? $0.mediaKind == "movie"
+                    : $0.mediaKind == "tv" || $0.mediaKind == "television")
+        }
     }
 
     private var libraryActions: some View {
