@@ -204,15 +204,18 @@ struct LibraryView: View {
 
     @MainActor
     private func hydrateMissingArtworkIfNeeded() async {
-        guard !hasAttemptedArtworkRepair else { return }
-        hasAttemptedArtworkRepair = true
-        guard TMDBConfiguration.isConfigured else { return }
-        guard entries.contains(where: { $0.mediaItem.posterURL == nil }) else { return }
+        guard !hasAttemptedArtworkRepair, TMDBConfiguration.isConfigured else { return }
+        guard entries.contains(where: { $0.mediaItem.posterURL == nil }) else {
+            hasAttemptedArtworkRepair = true
+            return
+        }
 
         isRepairingArtwork = true
         defer { isRepairingArtwork = false }
         do {
-            _ = try await SeenrImportService.hydrateMissingMetadata(in: modelContext) { _, _, _ in }
+            let result = try await SeenrImportService.hydrateMissingMetadata(in: modelContext) { _, _, _ in }
+            // Retry on a later appearance if any title could not be resolved.
+            hasAttemptedArtworkRepair = result.failed == 0
         } catch {
             artworkRepairMessage = error.localizedDescription
         }
