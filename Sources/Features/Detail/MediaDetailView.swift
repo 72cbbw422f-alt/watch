@@ -1863,7 +1863,11 @@ struct MediaDetailView: View {
     @MainActor
     private func refreshSavedMetadata() async {
         guard let entry = libraryEntry,
-              entry.posterPath == nil || entry.backdropPath == nil || entry.overview.isEmpty,
+              (
+                  entry.posterPath?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false
+                  || entry.backdropPath?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false
+                  || entry.overview.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+              ),
               TMDBConfiguration.isConfigured else { return }
         do {
             let metadata = try await TMDBConfiguration.makeClient().details(for: item)
