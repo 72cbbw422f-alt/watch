@@ -53,7 +53,7 @@ final class LibraryEntry {
     var mediaItem: MediaItem {
         MediaItem(
             id: tmdbID,
-            kind: MediaKind(rawValue: mediaKind) ?? .movie,
+            kind: mediaKind == "tv" ? .television : (MediaKind(rawValue: mediaKind) ?? .movie),
             title: title,
             overview: overview,
             posterPath: posterPath,
