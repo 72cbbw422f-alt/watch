@@ -32,6 +32,7 @@ struct MediaDetailView: View {
     @State private var hasLoadedCredits = false
     @State private var creditsError: String?
     @State private var isLoadingSimilar = false
+    @State private var hasLoadedSimilar = false
     @State private var tmdbVideos: [TMDBVideo] = []
     @State private var isLoadingVideos = false
     @State private var videosError: String?
@@ -472,7 +473,7 @@ struct MediaDetailView: View {
 
     @MainActor
     private func loadWatchProviders() async {
-        guard !isLoadingWatchProviders else { return }
+        guard !isLoadingWatchProviders, !hasLoadedWatchProviders else { return }
         guard TMDBConfiguration.isConfigured else {
             watchProvidersError = "Lägg till din TMDB-token för att visa streamingtjänster."
             return
@@ -561,7 +562,7 @@ struct MediaDetailView: View {
 
     @MainActor
     private func loadVideos() async {
-        guard !isLoadingVideos else { return }
+        guard !isLoadingVideos, !hasLoadedVideos else { return }
         guard TMDBConfiguration.isConfigured else {
             videosError = "Lägg till din TMDB-token för att visa trailers."
             return
@@ -710,7 +711,7 @@ struct MediaDetailView: View {
 
     @MainActor
     private func loadReviews() async {
-        guard !isLoadingReviews else { return }
+        guard !isLoadingReviews, !hasLoadedReviews else { return }
         guard TMDBConfiguration.isConfigured else {
             reviewsError = "Lägg till din TMDB-token för att läsa recensioner."
             return
@@ -951,6 +952,7 @@ struct MediaDetailView: View {
 
     @MainActor
     private func loadSimilarTitles() async {
+        guard !isLoadingSimilar, !hasLoadedSimilar else { return }
         isLoadingSimilar = true
         defer { isLoadingSimilar = false }
         do {
@@ -959,8 +961,10 @@ struct MediaDetailView: View {
             similarItems = results.filter {
                 $0.id > 0 && !savedIDs.contains($0.stableID)
             }
+            hasLoadedSimilar = true
         } catch {
             similarItems = []
+            hasLoadedSimilar = true
         }
     }
 
