@@ -57,6 +57,7 @@ struct MediaDetailView: View {
         _episodeProgressEntries = Query(filter: #Predicate<EpisodeProgress> { $0.seriesID == mediaID })
         _movieWatchEvents = Query(filter: #Predicate<MovieWatchEvent> { $0.tmdbID == mediaID })
         _importedWorkRatings = Query(filter: #Predicate<ImportedWorkRating> { $0.seriesID == mediaID })
+        _customListItems = Query(filter: #Predicate<CustomListItem> { $0.mediaStableID == stableID })
     }
 
     var body: some View {
