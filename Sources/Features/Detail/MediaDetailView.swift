@@ -149,10 +149,11 @@ struct MediaDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(false)
         .task(id: item.stableID) {
-            // Load shared credits at presentation time: both cast and production
-            // sections live in a LazyVStack and must not depend on scrolling.
-            await refreshSavedMetadata()
+            // Refresh imported metadata without delaying the initial credits request.
+            // Both operations suspend during network I/O and can progress concurrently.
+            async let metadataRefresh: Void = refreshSavedMetadata()
             await loadCredits()
+            await metadataRefresh
         }
         .alert("Kunde inte spara ändringen", isPresented: Binding(
             get: { persistenceError != nil },
