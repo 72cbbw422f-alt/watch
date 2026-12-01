@@ -42,7 +42,7 @@ actor SeenrImportDatabase {
             }.count,
             newEpisodeHistory: episodeEvents.filter { !existingEpisodeEvents.contains($0.id) }.count,
             newMovieHistory: movieEvents.filter { !existingMovieEvents.contains($0.id) }.count,
-            newImportedRatings: Set(Self.ratingCandidates(payload).map(\.stableID)).subtracting(existingRatingIDs).count,
+            newImportedRatings: Set(ratings.map(\.stableID)).subtracting(existingRatingIDs).count,
             skippedTitles: payload.shows.count + payload.movies.count - incomingTitles.count,
             warnings: payload.warnings + Self.unknownStatusWarnings(payload) + Self.incompleteWatchHistoryWarnings(payload)
         )
