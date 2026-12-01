@@ -1870,7 +1870,7 @@ struct MediaDetailView: View {
     private func refreshSavedMetadata() async {
         guard let entry = libraryEntry,
               (
-                  entry.posterPath?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false
+                  entry.posterPath?.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("/") != true
                   || entry.backdropPath?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty != false
                   || entry.overview.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
               ),
