@@ -5,6 +5,7 @@ struct TMDBSettingsView: View {
     @State private var isConfigured = false
     @State private var feedback: String?
     @State private var feedbackIsError = false
+    @State private var isCheckingToken = false
 
     var body: some View {
         ZStack {
@@ -62,7 +63,12 @@ struct TMDBSettingsView: View {
                     }
 
                     Button(action: saveToken) {
-                        Text("Spara och anslut")
+                        HStack(spacing: 8) {
+                            if isCheckingToken {
+                                ProgressView().tint(WatchlistColor.background)
+                            }
+                            Text(isCheckingToken ? "Kontrollerar token…" : "Spara och anslut")
+                        }
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(WatchlistColor.background)
                             .frame(maxWidth: .infinity)
@@ -70,7 +76,7 @@ struct TMDBSettingsView: View {
                             .background(WatchlistColor.accent, in: RoundedRectangle(cornerRadius: 12))
                     }
                     .buttonStyle(.plain)
-                    .disabled(token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isCheckingToken)
 
                     if isConfigured {
                         Button(role: .destructive, action: removeToken) {
@@ -112,15 +118,32 @@ struct TMDBSettingsView: View {
     }
 
     private func saveToken() {
-        guard TMDBTokenStore.save(token) else {
-            feedback = "Token kunde inte sparas. Kontrollera värdet och försök igen."
-            feedbackIsError = true
-            return
+        let candidate = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !candidate.isEmpty, !isCheckingToken else { return }
+        isCheckingToken = true
+        feedback = nil
+
+        Task {
+            do {
+                // Verify the token against TMDB before replacing a working
+                // credential in the Keychain.
+                try await TMDBClient(accessToken: candidate).validateAccessToken()
+                guard TMDBTokenStore.save(candidate) else {
+                    feedback = "TMDB godkände token, men den kunde inte sparas i nyckelringen."
+                    feedbackIsError = true
+                    isCheckingToken = false
+                    return
+                }
+                token = ""
+                isConfigured = true
+                feedback = "Anslutningen är verifierad och token är sparad."
+                feedbackIsError = false
+            } catch {
+                feedback = "Anslutningen kunde inte verifieras: \\(error.localizedDescription)"
+                feedbackIsError = true
+            }
+            isCheckingToken = false
         }
-        token = ""
-        isConfigured = true
-        feedback = "Token sparad säkert. Gå till Upptäck och prova en sökning."
-        feedbackIsError = false
     }
 
     private func removeToken() {
