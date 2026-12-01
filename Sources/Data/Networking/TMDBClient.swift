@@ -35,6 +35,10 @@ actor TMDBClient: MediaSearching {
         self.session = session
     }
 
+    func validateAccessToken() async throws {
+        _ = try await fetch(path: "/configuration", as: TMDBAPIConfiguration.self, queryItems: [])
+    }
+
     func searchMovies(query: String) async throws -> [MediaItem] {
         try await search(query: query, kind: .movie)
     }
@@ -670,3 +674,6 @@ struct TMDBPersonCredit: Decodable, Identifiable, Sendable {
         return URL(string: "https://image.tmdb.org/t/p/w185\(posterPath)")
     }
 }
+
+
+private struct TMDBAPIConfiguration: Decodable, Sendable {}
