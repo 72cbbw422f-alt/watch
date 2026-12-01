@@ -61,7 +61,7 @@ struct MediaDetailView: View {
             _libraryEntries = Query(filter: #Predicate<LibraryEntry> {
                 $0.tmdbID == mediaID && ($0.mediaKind == "tv" || $0.mediaKind == "television")
             })
-            let legacyStableID = "tv-\\(mediaID)"
+            let legacyStableID = "tv-\(mediaID)"
             _customListItems = Query(filter: #Predicate<CustomListItem> {
                 $0.mediaStableID == stableID || $0.mediaStableID == legacyStableID
             })
