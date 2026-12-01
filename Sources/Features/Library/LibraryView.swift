@@ -132,7 +132,7 @@ struct LibraryView: View {
                         .padding(.horizontal, 18)
                     } else {
                         LazyVStack(spacing: 11) {
-                            ForEach(visibleEntries) { entry in
+                            ForEach(displayedEntries) { entry in
                                 NavigationLink(value: entry.mediaItem) {
                                     LibraryRow(entry: entry, watchedEpisodeCount: watchedCounts[entry.tmdbID, default: 0])
                                 }
