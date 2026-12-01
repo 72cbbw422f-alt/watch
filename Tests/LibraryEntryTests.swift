@@ -74,6 +74,13 @@ final class LibraryEntryTests: XCTestCase {
         XCTAssertEqual(entry.status, .wantToWatch)
     }
 
+    func testLegacyTVMediaKindMapsToTelevisionForMetadataRequests() {
+        let entry = LibraryEntry(item: makeItem(id: 1396, kind: .television))
+        entry.mediaKind = "tv"
+
+        XCTAssertEqual(entry.mediaItem.kind, .television)
+    }
+
     func testMediaItemRoundTripPreservesCatalogueFields() {
         let original = makeItem(id: 1396, kind: .television)
         let entry = LibraryEntry(item: original, status: .watched)
