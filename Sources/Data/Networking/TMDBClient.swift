@@ -142,9 +142,16 @@ actor TMDBClient: MediaSearching {
             queryItems: [URLQueryItem(name: "language", value: "sv-SE")]
         )
 
-        let hasPoster = localized.posterPath?
-            .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
-        guard !hasPoster else { return localized }
+        func hasValue(_ value: String?) -> Bool {
+            value?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+        }
+
+        // A localized record can contain a poster but still lack a backdrop,
+        // or contain whitespace-only paths. Fetch the fallback whenever either
+        // artwork field is missing, then merge each field independently.
+        guard !hasValue(localized.posterPath) || !hasValue(localized.backdropPath) else {
+            return localized
+        }
 
         let fallback = try await fetch(
             path: path,
@@ -155,11 +162,11 @@ actor TMDBClient: MediaSearching {
         return MediaItem(
             id: item.id,
             kind: item.kind,
-            title: localized.title.isEmpty ? fallback.title : localized.title,
-            overview: localized.overview.isEmpty ? fallback.overview : localized.overview,
-            posterPath: fallback.posterPath ?? localized.posterPath,
-            backdropPath: localized.backdropPath ?? fallback.backdropPath,
-            releaseDate: localized.releaseDate ?? fallback.releaseDate,
+            title: hasValue(localized.title) ? localized.title : fallback.title,
+            overview: hasValue(localized.overview) ? localized.overview : fallback.overview,
+            posterPath: hasValue(localized.posterPath) ? localized.posterPath : fallback.posterPath,
+            backdropPath: hasValue(localized.backdropPath) ? localized.backdropPath : fallback.backdropPath,
+            releaseDate: hasValue(localized.releaseDate) ? localized.releaseDate : fallback.releaseDate,
             voteAverage: localized.voteAverage > 0 ? localized.voteAverage : fallback.voteAverage,
             originalLanguage: localized.originalLanguage ?? fallback.originalLanguage,
             isAdult: localized.isAdult || fallback.isAdult
