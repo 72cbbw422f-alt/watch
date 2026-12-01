@@ -29,8 +29,16 @@ struct EpisodeHistoryView: View {
     @State private var pendingRewatchCleanup: ViewingHistoryRow?
     @State private var historyError: String?
 
+    init() {
+        // History only needs series titles. Avoid loading every movie in a large
+        // library just to build the episode-name lookup table.
+        _entries = Query(filter: #Predicate<LibraryEntry> {
+            $0.mediaKind == "tv" || $0.mediaKind == "television"
+        })
+    }
+
     private var seriesNames: [Int: String] {
-        Dictionary(entries.filter { $0.mediaKind == "tv" || $0.mediaKind == "television" }.map {
+        Dictionary(entries.map {
             ($0.tmdbID, $0.title)
         }, uniquingKeysWith: { first, _ in first })
     }
