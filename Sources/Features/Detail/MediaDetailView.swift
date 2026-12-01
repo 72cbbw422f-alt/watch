@@ -54,11 +54,26 @@ struct MediaDetailView: View {
         self.item = item
         let stableID = item.stableID
         let mediaID = item.id
-        _libraryEntries = Query(filter: #Predicate<LibraryEntry> { $0.stableID == stableID })
+        if item.kind == .television {
+            // Older Seenr imports used "tv-<id>" while current MediaItem IDs use
+            // "television-<id>". Match the persisted media record by TMDB identity
+            // so metadata repair and detail actions still find legacy entries.
+            _libraryEntries = Query(filter: #Predicate<LibraryEntry> {
+                $0.tmdbID == mediaID && ($0.mediaKind == "tv" || $0.mediaKind == "television")
+            })
+            let legacyStableID = "tv-\\(mediaID)"
+            _customListItems = Query(filter: #Predicate<CustomListItem> {
+                $0.mediaStableID == stableID || $0.mediaStableID == legacyStableID
+            })
+        } else {
+            _libraryEntries = Query(filter: #Predicate<LibraryEntry> {
+                $0.tmdbID == mediaID && $0.mediaKind == "movie"
+            })
+            _customListItems = Query(filter: #Predicate<CustomListItem> { $0.mediaStableID == stableID })
+        }
         _episodeProgressEntries = Query(filter: #Predicate<EpisodeProgress> { $0.seriesID == mediaID })
         _movieWatchEvents = Query(filter: #Predicate<MovieWatchEvent> { $0.tmdbID == mediaID })
         _importedWorkRatings = Query(filter: #Predicate<ImportedWorkRating> { $0.seriesID == mediaID })
-        _customListItems = Query(filter: #Predicate<CustomListItem> { $0.mediaStableID == stableID })
     }
 
     var body: some View {
