@@ -9,6 +9,7 @@ private enum LibrarySortOrder: Equatable {
 }
 
 struct LibraryView: View {
+    @Environment(\.modelContext) private var modelContext
     @Query(sort: \LibraryEntry.dateAdded, order: .reverse) private var entries: [LibraryEntry]
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgress: [EpisodeProgress]
     @Query(sort: \EpisodeWatchEvent.watchedAt, order: .reverse) private var episodeWatchEvents: [EpisodeWatchEvent]
