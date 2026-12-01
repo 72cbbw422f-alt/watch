@@ -15,22 +15,22 @@ struct SeenrImportPreview {
 @ModelActor
 actor SeenrImportDatabase {
     func preview(_ payload: SeenrImportPayload) throws -> SeenrImportPreview {
-        let library = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
-        let progress = try modelContext.fetch(FetchDescriptor<EpisodeProgress>())
-        let episodeHistory = try modelContext.fetch(FetchDescriptor<EpisodeWatchEvent>())
-        let movieHistory = try modelContext.fetch(FetchDescriptor<MovieWatchEvent>())
-        let importedRatings = try modelContext.fetch(FetchDescriptor<ImportedWorkRating>())
-        let existingTitles = Set(library.map(\.stableID))
-        let existingProgress = Set(progress.map(\.stableID))
-        let existingEpisodeEvents = Set(episodeHistory.map(\.id))
-        let existingMovieEvents = Set(movieHistory.map(\.id))
-        let existingRatingIDs = Set(importedRatings.map(\.stableID))
-
         let incomingTitles = (payload.shows + payload.movies).filter { Self.mappedStatus($0.status) != nil }
-        let titleIDs = incomingTitles.map { "\($0.kind)-\($0.tmdbID)" }
+        let titleIDs = Array(Set(incomingTitles.map { "\($0.kind)-\($0.tmdbID)" }))
         let episodes = Self.episodeProgressCandidates(payload)
         let episodeEvents = Self.episodeEventCandidates(payload)
         let movieEvents = Self.movieEventCandidates(payload)
+        let ratings = Self.ratingCandidates(payload)
+
+        // Query only IDs present in this import. Fetching every row in five tables
+        // made even the preview scale with the user's entire library.
+        let existingTitles = try fetchLibraryIDs(titleIDs)
+        let existingProgress = try fetchProgressIDs(Array(Set(episodes.map {
+            EpisodeProgress.makeStableID(seriesID: $0.seriesID, seasonNumber: $0.season, episodeNumber: $0.number)
+        })))
+        let existingEpisodeEvents = try fetchEpisodeEventIDs(Array(Set(episodeEvents.map(\.id))))
+        let existingMovieEvents = try fetchMovieEventIDs(Array(Set(movieEvents.map(\.id))))
+        let existingRatingIDs = try fetchRatingIDs(Array(Set(ratings.map(\.stableID))))
 
         return SeenrImportPreview(
             newTitles: Set(titleIDs).subtracting(existingTitles).count,
@@ -55,29 +55,23 @@ actor SeenrImportDatabase {
         _ payload: SeenrImportPayload,
         progress: @MainActor (Int, Int, String) -> Void = { _, _, _ in }
     ) async throws -> SeenrImportPreview {
-        // Read the existing store once. The previous implementation called preview()
-        // here and then fetched the same five tables again before inserting anything.
-        let library = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
-        let existingEpisodeProgress = try modelContext.fetch(FetchDescriptor<EpisodeProgress>())
-        let episodeHistory = try modelContext.fetch(FetchDescriptor<EpisodeWatchEvent>())
-        let movieHistory = try modelContext.fetch(FetchDescriptor<MovieWatchEvent>())
-        let importedRatings = try modelContext.fetch(FetchDescriptor<ImportedWorkRating>())
-
-        var titleIDs = Set(library.map(\.stableID))
-        var progressIDs = Set(existingEpisodeProgress.map(\.stableID))
-        var episodeEventIDs = Set(episodeHistory.map(\.id))
-        var movieEventIDs = Set(movieHistory.map(\.id))
-        var ratingIDs = Set(importedRatings.map(\.stableID))
-
-        // Build each import candidate collection once and reuse it for both the
-        // preview summary and insertion pass.
+        // Build import candidates before touching SwiftData. Existing rows are
+        // fetched by candidate IDs only, rather than loading every record in each table.
         let titleRecords = payload.shows + payload.movies
         let incomingTitles = titleRecords.filter { Self.mappedStatus($0.status) != nil }
-        let titleCandidates = incomingTitles.map { "\($0.kind)-\($0.tmdbID)" }
+        let titleCandidates = Array(Set(incomingTitles.map { "\($0.kind)-\($0.tmdbID)" }))
         let episodeCandidates = Self.episodeProgressCandidates(payload)
         let episodeEvents = Self.episodeEventCandidates(payload)
         let movieEvents = Self.movieEventCandidates(payload)
         let ratings = Self.ratingCandidates(payload)
+
+        var titleIDs = try fetchLibraryIDs(titleCandidates)
+        var progressIDs = try fetchProgressIDs(Array(Set(episodeCandidates.map {
+            EpisodeProgress.makeStableID(seriesID: $0.seriesID, seasonNumber: $0.season, episodeNumber: $0.number)
+        })))
+        var episodeEventIDs = try fetchEpisodeEventIDs(Array(Set(episodeEvents.map(\.id))))
+        var movieEventIDs = try fetchMovieEventIDs(Array(Set(movieEvents.map(\.id))))
+        var ratingIDs = try fetchRatingIDs(Array(Set(ratings.map(\.stableID))))
 
         let summary = SeenrImportPreview(
             newTitles: Set(titleCandidates).subtracting(titleIDs).count,
@@ -346,6 +340,63 @@ actor SeenrImportDatabase {
         return (updated, failed, total)
     }
 
+    // SwiftData predicates are evaluated by the persistent store. Keep each
+    // IN-query bounded so very large exports do not create oversized predicates.
+    private func fetchLibraryIDs(_ ids: [String]) throws -> Set<String> {
+        var found = Set<String>()
+        for batch in ids.chunked(into: 400) {
+            let descriptor = FetchDescriptor<LibraryEntry>(
+                predicate: #Predicate { batch.contains($0.stableID) }
+            )
+            found.formUnion(try modelContext.fetch(descriptor).map(\.stableID))
+        }
+        return found
+    }
+
+    private func fetchProgressIDs(_ ids: [String]) throws -> Set<String> {
+        var found = Set<String>()
+        for batch in ids.chunked(into: 400) {
+            let descriptor = FetchDescriptor<EpisodeProgress>(
+                predicate: #Predicate { batch.contains($0.stableID) }
+            )
+            found.formUnion(try modelContext.fetch(descriptor).map(\.stableID))
+        }
+        return found
+    }
+
+    private func fetchEpisodeEventIDs(_ ids: [UUID]) throws -> Set<UUID> {
+        var found = Set<UUID>()
+        for batch in ids.chunked(into: 400) {
+            let descriptor = FetchDescriptor<EpisodeWatchEvent>(
+                predicate: #Predicate { batch.contains($0.id) }
+            )
+            found.formUnion(try modelContext.fetch(descriptor).map(\.id))
+        }
+        return found
+    }
+
+    private func fetchMovieEventIDs(_ ids: [UUID]) throws -> Set<UUID> {
+        var found = Set<UUID>()
+        for batch in ids.chunked(into: 400) {
+            let descriptor = FetchDescriptor<MovieWatchEvent>(
+                predicate: #Predicate { batch.contains($0.id) }
+            )
+            found.formUnion(try modelContext.fetch(descriptor).map(\.id))
+        }
+        return found
+    }
+
+    private func fetchRatingIDs(_ ids: [String]) throws -> Set<String> {
+        var found = Set<String>()
+        for batch in ids.chunked(into: 400) {
+            let descriptor = FetchDescriptor<ImportedWorkRating>(
+                predicate: #Predicate { batch.contains($0.stableID) }
+            )
+            found.formUnion(try modelContext.fetch(descriptor).map(\.stableID))
+        }
+        return found
+    }
+
     private struct RatingCandidate {
         let stableID: String
         let kind: String
@@ -593,5 +644,14 @@ enum SeenrImportService {
     ) async throws -> (updated: Int, failed: Int, total: Int) {
         let database = SeenrImportDatabase(modelContainer: context.container)
         return try await database.hydrateMissingMetadata(progress: progress)
+    }
+}
+
+private extension Array {
+    func chunked(into size: Int) -> [[Element]] {
+        guard size > 0, !isEmpty else { return [] }
+        return stride(from: 0, to: count, by: size).map { start in
+            Array(self[start..<Swift.min(start + size, count)])
+        }
     }
 }
