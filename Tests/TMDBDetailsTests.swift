@@ -8,7 +8,7 @@ final class TMDBDetailsTests: XCTestCase {
         {
           "id": 550,
           "title": "Fight Club",
-          "overview": "Svensk beskrivning",
+          "overview": "   ",
           "poster_path": "/poster-sv.jpg",
           "backdrop_path": "   ",
           "release_date": "1999-10-15",
@@ -41,6 +41,7 @@ final class TMDBDetailsTests: XCTestCase {
         XCTAssertEqual(result.title, "Fight Club")
         XCTAssertEqual(result.posterPath, "/poster-sv.jpg")
         XCTAssertEqual(result.backdropPath, "/backdrop-en.jpg")
+        XCTAssertEqual(result.overview, "English overview")
         XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["sv-SE", "en-US"])
     }
 }
