@@ -207,14 +207,13 @@ actor SeenrImportDatabase {
         // Posters are the essential artwork shown throughout the library.
         // Do not fetch every record merely because its optional backdrop is absent:
         // that can multiply requests across a large imported collection.
-        let missingPosterDescriptor = FetchDescriptor<LibraryEntry>(
-            predicate: #Predicate { $0.posterPath == nil || $0.posterPath == "" }
-        )
-        let entries = try modelContext.fetch(missingPosterDescriptor)
-            .filter {
-                guard let posterPath = $0.posterPath else { return true }
-                return posterPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            }
+        // Fetch once, then normalize in Swift. A SwiftData predicate for nil/empty
+        // misses whitespace-only legacy values even though they are visually empty.
+        let allEntries = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
+        let entries = allEntries.filter {
+            guard let posterPath = $0.posterPath else { return true }
+            return posterPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
         let total = entries.count
         guard total > 0 else {
             await progress(0, 0, 0)
