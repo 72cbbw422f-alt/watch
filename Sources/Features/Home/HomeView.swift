@@ -37,23 +37,23 @@ struct HomeView: View {
     }
 
     private var continueWatchingSeedKey: String {
-        // Keep the task identity compact. Serializing and sorting thousands of
-        // imported episode rows on every HomeView render caused avoidable UI work.
+        // The task only needs to restart when the followed-series set or the
+        // number of watched episode records changes. Scanning every episode and
+        // calculating a latest timestamp on every SwiftUI render caused UI stalls
+        // with large Seenr imports.
         let activeSeries = followedSeriesEntries
             .map(\.stableID)
             .sorted()
             .joined(separator: "|")
-        var watchedCount = 0
-        var latestProgressChange: TimeInterval = 0
-        for progress in episodeProgressEntries {
-            if progress.isWatched { watchedCount += 1 }
-            latestProgressChange = max(latestProgressChange, progress.dateUpdated.timeIntervalSince1970)
-        }
-        return "\(activeSeries)#progress:\(episodeProgressEntries.count):\(watchedCount):\(latestProgressChange)"
+        return "\(activeSeries)#progress:\(episodeProgressEntries.count)"
     }
 
     private var recommendationSeedKey: String {
-        libraryEntries
+        // Library entries are already sorted by dateUpdated. Use the latest
+        // update and the small recommendation shortlist as the task identity;
+        // serializing and sorting every saved ID here was O(n log n) per render.
+        let latestLibraryUpdate = libraryEntries.first?.dateUpdated.timeIntervalSince1970 ?? 0
+        let preferred = libraryEntries
             .filter { $0.isFavorite || ($0.personalRating ?? 0) >= 8 }
             .sorted {
                 let firstScore = ($0.isFavorite ? 100 : 0) + ($0.personalRating ?? 0)
@@ -64,8 +64,7 @@ struct HomeView: View {
             .prefix(3)
             .map { "\($0.stableID):\($0.isFavorite):\($0.personalRating ?? 0):\($0.dateUpdated.timeIntervalSince1970)" }
             .joined(separator: "|")
-        + "#saved:"
-        + libraryEntries.map(\.stableID).sorted().joined(separator: "|")
+        return "\(libraryEntries.count)#updated:\(latestLibraryUpdate)#\(preferred)"
     }
 
     private var visibleTrendingItems: [MediaItem] {
