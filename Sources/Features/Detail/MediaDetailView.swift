@@ -122,6 +122,7 @@ struct MediaDetailView: View {
                         .task { await loadReviews() }
                         .id("detail-reviews")
                     castSection
+                        .task { await loadCredits() }
                         .id("detail-cast")
                     productionCreditsSection
                         .id("detail-crew")
@@ -151,11 +152,9 @@ struct MediaDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(false)
         .task(id: item.stableID) {
-            // Refresh imported metadata without delaying the initial credits request.
-            // Both operations suspend during network I/O and can progress concurrently.
-            async let metadataRefresh: Void = refreshSavedMetadata()
-            await loadCredits()
-            await metadataRefresh
+            // Keep the first render focused on the title itself. Credits are loaded
+            // only when the cast section approaches the viewport.
+            await refreshSavedMetadata()
         }
         .alert("Kunde inte spara ändringen", isPresented: Binding(
             get: { persistenceError != nil },
