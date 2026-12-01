@@ -11,6 +11,7 @@ private enum LibrarySortOrder: Equatable {
 struct LibraryView: View {
     @Query(sort: \LibraryEntry.dateAdded, order: .reverse) private var entries: [LibraryEntry]
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgress: [EpisodeProgress]
+    @Query(sort: \\EpisodeWatchEvent.watchedAt, order: .reverse) private var episodeWatchEvents: [EpisodeWatchEvent]
     @State private var selectedStatus: LibraryStatus?
     @State private var favoritesOnly = false
     @State private var searchText = ""
@@ -58,10 +59,20 @@ struct LibraryView: View {
     }
 
     private var watchedEpisodeCountsBySeries: [Int: Int] {
-        episodeProgress.reduce(into: [:]) { counts, progress in
-            guard progress.isWatched else { return }
+        // Use the immutable viewing log as the primary source so counts match
+        // Progress and History. EpisodeProgress remains a fallback for older
+        // records that predate the event log.
+        var seenEpisodes = Set<String>()
+        var counts: [Int: Int] = [:]
+        for event in episodeWatchEvents {
+            if seenEpisodes.insert(event.episodeStableID).inserted {
+                counts[event.seriesID, default: 0] += 1
+            }
+        }
+        for progress in episodeProgress where seenEpisodes.insert(progress.stableID).inserted {
             counts[progress.seriesID, default: 0] += 1
         }
+        return counts
     }
 
     private func watchedEpisodeCount(for entry: LibraryEntry) -> Int {
