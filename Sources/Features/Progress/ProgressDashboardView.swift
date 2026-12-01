@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import NukeUI
 
 struct ProgressDashboardView: View {
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
@@ -362,9 +363,12 @@ private struct ProgressSeriesRow: View {
     private var poster: some View {
         Group {
             if let url = entry.mediaItem.posterURL {
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image { image.resizable().scaledToFill() }
-                    else { placeholder }
+                LazyImage(url: url) { state in
+                    if let image = state.image {
+                        image.resizable().scaledToFill()
+                    } else {
+                        placeholder
+                    }
                 }
             } else {
                 placeholder
