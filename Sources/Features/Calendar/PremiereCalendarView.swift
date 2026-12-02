@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import NukeUI
 
 struct PremiereCalendarView: View {
     @State private var events: [PremiereEvent] = []
@@ -464,8 +465,8 @@ private struct PremiereCalendarRow: View {
 
             Group {
                 if let url = event.item.posterURL {
-                    AsyncImage(url: url) { phase in
-                        if let image = phase.image {
+                    LazyImage(url: url) { state in
+                        if let image = state.image {
                             image.resizable().scaledToFill()
                         } else {
                             posterPlaceholder
