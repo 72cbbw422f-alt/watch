@@ -441,3 +441,12 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - För affischer i biblioteket och Upptäck har beteendet ändrats till `onDisappear(.lowerPriority)`. En bildförfrågan som lämnar skärmen får därmed mycket låg prioritet i stället för att avbrytas direkt, vilket kan minska avbrutna och omstartade hämtningar vid snabb scrollning.
 - Ändringen är avgränsad till de två mest affischtäta listvyerna. Den behöver CI-verifieras och därefter mätas på fysisk iPhone; den kan öka antalet samtidiga lågprioriterade förfrågningar och betraktas inte som bevisad prestandaförbättring ännu.
 - Kodcommits: 98363201, 49984a6b.
+
+
+## Bildhämtning och rättvis omslagsreparation – 2026-12-02
+
+- CI passerade simulatorbygge och enhetstester för de senaste bildhämtningarna i commits `9a452480`, `acc2af1c`, `98363201`, `49984a6b` och `7ee20af3` (runs `46876402407`, `46876422160`, `46876693779`, `46876703566` och `46876730257`). Detta är inte fysisk enhetstestning.
+- Omslagsreparationen returnerar nu stabila ID:n för poster vars TMDB-hämtning misslyckades och kan exkludera dessa från nästa begränsade batch.
+- Biblioteket sparar tillfälligt misslyckade ID:n lokalt och hoppar över dem vid kommande biblioteksbesök, så att andra saknade omslag får möjlighet att repareras. När inga ej tidigare försökta poster återstår nollställs listan, så att misslyckade poster kan provas igen vid en senare omgång.
+- Reparationen är fortsatt begränsad till högst 24 poster per biblioteksbesök och en batch per besök. Ingen fullständig bakgrundsskanning startas.
+- Kodcommits: `7be2f33f`, `cd8a4918`. CI-verifiering inväntas. Ingen IPA har byggts och fysisk iPhone-testning återstår.
