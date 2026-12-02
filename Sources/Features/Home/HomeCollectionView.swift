@@ -1,5 +1,6 @@
 import SwiftUI
 import NukeUI
+import Nuke
 
 enum HomeCollection: String, Identifiable {
     case trending
