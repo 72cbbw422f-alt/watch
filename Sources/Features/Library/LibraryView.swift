@@ -22,6 +22,7 @@ struct LibraryView: View {
     @State private var selectedKind: LibraryKindFilter = .all
     @State private var displayedLimit = 90
     @State private var hasAttemptedArtworkRepair = false
+    @AppStorage("watchlist.artworkRepairDeferredStableIDs") private var deferredArtworkRepairIDs = ""
     @State private var isRepairingArtwork = false
     @State private var artworkRepairMessage: String?
     @State private var watchedEpisodeCountsBySeries: [Int: Int] = [:]
@@ -229,12 +230,25 @@ struct LibraryView: View {
         do {
             // Repair only a small batch during library entry. A full-catalog
             // TMDB sweep here can delay first use and compete with poster loading.
+            let deferredIDs = Set(deferredArtworkRepairIDs.split(separator: "\\n").map(String.init))
             let result = try await SeenrImportService.hydrateMissingMetadata(
                 in: modelContext,
-                maximumEntries: 24
+                maximumEntries: 24,
+                excludingStableIDs: deferredIDs
             ) { _, _, _ in }
-            // A later appearance can continue with the next batch.
-            hasAttemptedArtworkRepair = result.failed == 0
+
+            if result.total == 0 {
+                // Every remaining missing poster has already failed in this
+                // repair cycle. Clear the cooldown so the next library visit
+                // can retry them instead of permanently skipping them.
+                deferredArtworkRepairIDs = ""
+            } else if !result.failedStableIDs.isEmpty {
+                let updatedDeferredIDs = deferredIDs.union(result.failedStableIDs)
+                deferredArtworkRepairIDs = updatedDeferredIDs.sorted().joined(separator: "\\n")
+            }
+            // One bounded batch per library visit. Failed titles are deferred
+            // while later missing titles get their turn on subsequent visits.
+            hasAttemptedArtworkRepair = true
         } catch {
             artworkRepairMessage = error.localizedDescription
         }
