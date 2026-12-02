@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import NukeUI
+import Nuke
 
 struct CustomListsView: View {
     @Environment(\.modelContext) private var modelContext
