@@ -1011,8 +1011,8 @@ private struct LibraryHomePoster: View {
                     } else {
                         placeholder
                     }
-                    .processors([ImageProcessors.Resize(size: CGSize(width: 192, height: 264), contentMode: .aspectFill)])
                 }
+                .processors([ImageProcessors.Resize(size: CGSize(width: 192, height: 264), contentMode: .aspectFill)])
             } else {
                 placeholder
             }
