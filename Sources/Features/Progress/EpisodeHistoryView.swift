@@ -90,6 +90,13 @@ struct EpisodeHistoryView: View {
     }
 
     var body: some View {
+        // Build lookup tables once per view update. Filtering the complete event
+        // arrays separately for every history row scales poorly after large imports.
+        let episodeRewatchCounts = Dictionary(grouping: events, by: \.episodeStableID)
+            .mapValues { max($0.count - 1, 0) }
+        let movieRewatchCounts = Dictionary(grouping: movieEvents, by: \.tmdbID)
+            .mapValues { max($0.count - 1, 0) }
+
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             if events.isEmpty && movieEvents.isEmpty {
@@ -135,11 +142,16 @@ struct EpisodeHistoryView: View {
                                     } label: {
                                         Label("Ta bort visning", systemImage: "trash")
                                     }
-                                    if additionalViewingCount(for: row) > 0 {
+                                    let additionalCount = additionalViewingCount(
+                                        for: row,
+                                        episodeCounts: episodeRewatchCounts,
+                                        movieCounts: movieRewatchCounts
+                                    )
+                                    if additionalCount > 0 {
                                         Button(role: .destructive) {
                                             pendingRewatchCleanup = row
                                         } label: {
-                                            Label("Rensa omtittningar (\(additionalViewingCount(for: row)))", systemImage: "arrow.uturn.backward")
+                                            Label("Rensa omtittningar (\(additionalCount))", systemImage: "arrow.uturn.backward")
                                         }
                                     }
                                 }
@@ -197,12 +209,16 @@ struct EpisodeHistoryView: View {
         }
     }
 
-    private func additionalViewingCount(for row: ViewingHistoryRow) -> Int {
+    private func additionalViewingCount(
+        for row: ViewingHistoryRow,
+        episodeCounts: [String: Int],
+        movieCounts: [Int: Int]
+    ) -> Int {
         if let event = row.movieEvent {
-            return max(movieEvents.filter { $0.tmdbID == event.tmdbID }.count - 1, 0)
+            return movieCounts[event.tmdbID, default: 0]
         }
         if let event = row.episodeEvent {
-            return max(events.filter { $0.episodeStableID == event.episodeStableID }.count - 1, 0)
+            return episodeCounts[event.episodeStableID, default: 0]
         }
         return 0
     }
