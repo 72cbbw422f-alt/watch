@@ -266,8 +266,8 @@ struct HomeView: View {
                 GeometryReader { proxy in
                     Group {
                         if let url = item.backdropURL {
-                            AsyncImage(url: url) { phase in
-                                if let image = phase.image {
+                            LazyImage(url: url) { state in
+                                if let image = state.image {
                                     image.resizable()
                                         .scaledToFill()
                                         .frame(width: proxy.size.width, height: proxy.size.height)
@@ -1126,16 +1126,11 @@ private struct MediaPosterTile: View {
     @ViewBuilder
     private var posterArtwork: some View {
         if let url = item.posterURL {
-            AsyncImage(url: url) { phase in
-                switch phase {
-                case .success(let image):
+            LazyImage(url: url) { state in
+                if let image = state.image {
                     image.resizable().scaledToFill()
-                case .empty:
+                } else {
                     placeholder.overlay { ProgressView().tint(.white.opacity(0.7)) }
-                case .failure:
-                    placeholder
-                @unknown default:
-                    placeholder
                 }
             }
             .frame(width: 132, height: 184)
