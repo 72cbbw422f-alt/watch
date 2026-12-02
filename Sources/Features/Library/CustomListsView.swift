@@ -122,8 +122,11 @@ struct CustomListsView: View {
     }
 
     private func listRow(_ list: CustomList) -> some View {
-        let count = memberships.filter { $0.listID == list.id }.count
-        let previews = memberships.filter { $0.listID == list.id }.sorted { $0.dateAdded < $1.dateAdded }.prefix(3)
+        let listItems = memberships
+            .filter { $0.listID == list.id }
+            .sorted { $0.dateAdded < $1.dateAdded }
+        let count = listItems.count
+        let previews = listItems.prefix(3)
         return HStack(spacing: 13) {
             HStack(spacing: -15) {
                 ForEach(Array(previews)) { entry in
