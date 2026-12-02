@@ -407,3 +407,13 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - `SeenrImportService.hydrateMissingMetadata` behåller obegränsat standardbeteende för andra framtida anrop; begränsningen är explicit för bibliotekets automatiska bakgrundsreparation.
 - Syftet är att minska nätverksbelastning och konkurrens med synlig affischinläsning vid första öppning. Faktisk enhetsprestanda måste fortfarande verifieras.
 - Kodcommits: 50c938b9, 9d2e919d. CI inväntas.
+
+## Bildpipeline och listvyer – prestandaarbete 2026-12-02
+
+- Samtliga tidigare AsyncImage-användningar i appens SwiftUI-vyer har ersatts med NukeUI LazyImage, så affischer och porträtt använder appens gemensamma bildpipeline.
+- Upptäcktsvyn gör en gemensam SwiftData-uppslagning av biblioteksposter och skickar matchad post till respektive affischkort i stället för att varje kort utför en egen @Query.
+- Automatisk omslagsreparation vid biblioteksöppning är begränsad till 24 poster per tillfälle för att minska konkurrensen med synliga bildförfrågningar.
+- Egna listor återanvänder nu en enda filtrerad och sorterad medlemslista per rad för både antal och omslagsförhandsvisning, i stället för två fullständiga filtreringar.
+- iOS Simulator-build och enhetstester passerade för bildpipelineändringarna fram till commit b35474a3 (run 46858217282). Den senaste optimeringen av egna listor är incheckad separat och inväntar egen CI-körning.
+- Detta är kod- och CI-verifiering. Laddningstid, minnestryck och scrollflyt måste fortfarande mätas på fysisk enhet innan prestandan kan betraktas som bekräftad.
+- Ingen ny IPA har byggts eller skickats för användartest i detta steg.
