@@ -433,3 +433,11 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Samma nedskalning har även lagts till för startsidans hero/affischer samt detaljsidans bakgrund, affisch, rollporträtt, avsnittsbilder och relaterade affischer. Dessa ändringar är ännu inte verifierade av CI.
 - Egna listor grupperar nu medlemskap per list-ID en gång per vyuppdatering i stället för att filtrera hela medlemslistan separat för varje lista.
 - Ingen slutsats om verklig enhetsprestanda får dras från simulatorbygget. Test på fysisk iPhone krävs fortfarande för att bedöma scrollning, minnestryck och omslagens laddningstid.
+
+
+## Bildhämtning vid snabb scrollning – 2026-12-02
+
+- NukeUI 12.8:s källkod har verifierats: `LazyImage` avbryter som standard en pågående bildhämtning när vyn försvinner ur hierarkin (`onDisappear(.cancel)`).
+- För affischer i biblioteket och Upptäck har beteendet ändrats till `onDisappear(.lowerPriority)`. En bildförfrågan som lämnar skärmen får därmed mycket låg prioritet i stället för att avbrytas direkt, vilket kan minska avbrutna och omstartade hämtningar vid snabb scrollning.
+- Ändringen är avgränsad till de två mest affischtäta listvyerna. Den behöver CI-verifieras och därefter mätas på fysisk iPhone; den kan öka antalet samtidiga lågprioriterade förfrågningar och betraktas inte som bevisad prestandaförbättring ännu.
+- Kodcommits: 98363201, 49984a6b.
