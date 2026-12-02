@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import NukeUI
 
 struct HomeView: View {
     let onExplore: () -> Void
@@ -1002,8 +1003,8 @@ private struct LibraryHomePoster: View {
     var body: some View {
         Group {
             if let url = entry.mediaItem.posterURL {
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image {
+                LazyImage(url: url) { state in
+                    if let image = state.image {
                         image.resizable().scaledToFill()
                     } else {
                         placeholder
