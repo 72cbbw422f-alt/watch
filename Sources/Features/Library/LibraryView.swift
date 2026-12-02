@@ -242,7 +242,7 @@ struct LibraryView: View {
                 // repair cycle. Clear the cooldown so the next library visit
                 // can retry them instead of permanently skipping them.
                 deferredArtworkRepairIDs = ""
-            } else if !result.failedStableIDs.isEmpty {
+            } else if !result.deferredStableIDs.isEmpty {
                 let updatedDeferredIDs = deferredIDs.union(result.failedStableIDs)
                 deferredArtworkRepairIDs = updatedDeferredIDs.sorted().joined(separator: "\n")
             }
