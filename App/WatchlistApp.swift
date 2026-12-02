@@ -4,8 +4,9 @@ import SwiftData
 @main
 struct WatchlistApp: App {
     init() {
-        // AsyncImage uses URLSession's shared URL cache. Keep artwork available
-        // between screens and launches instead of repeatedly downloading posters.
+        // Nuke's shared pipeline uses URLSession's shared URL cache by default.
+        // Keep artwork available between screens and launches instead of repeatedly
+        // downloading posters. All poster views use NukeUI's LazyImage pipeline.
         URLCache.shared = URLCache(
             memoryCapacity: 80 * 1024 * 1024,
             diskCapacity: 250 * 1024 * 1024,
