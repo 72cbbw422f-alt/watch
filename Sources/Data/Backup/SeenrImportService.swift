@@ -658,11 +658,13 @@ enum SeenrImportService {
     static func hydrateMissingMetadata(
         in context: ModelContext,
         maximumEntries: Int? = nil,
+        excludingStableIDs: Set<String> = [],
         progress: @MainActor @escaping (Int, Int, Int) -> Void
-    ) async throws -> (updated: Int, failed: Int, total: Int) {
+    ) async throws -> (updated: Int, failed: Int, total: Int, failedStableIDs: [String]) {
         let database = SeenrImportDatabase(modelContainer: context.container)
         return try await database.hydrateMissingMetadata(
             maximumEntries: maximumEntries,
+            excludingStableIDs: excludingStableIDs,
             progress: progress
         )
     }
