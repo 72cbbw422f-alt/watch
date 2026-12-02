@@ -398,3 +398,12 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Kodcommits: `bcfeae9a`, `e40c6c96`, `ba8812b4`. Testcommits: `2c9cf71a`, `1d0e26f9`.
 - Samtliga fem iOS Build-körningar passerade simulatorbygge och enhetstester: `46247289591`, `46247300149`, `46247347860`, `46247358892` och `46247370016`.
 - Detta är CI-verifiering. Seenr-importen är fortsatt under bredare integritetsgranskning och är inte ännu godkänd för användartest.
+
+
+## Bibliotek – begränsad automatisk omslagsreparation 2026-12-02
+
+- Automatisk reparation vid öppning av biblioteket begränsas till högst 24 titlar per tillfälle i stället för att starta TMDB-anrop för hela den saknade omslagsmängden.
+- Urvalet prioriterar senast tillagda titlar. En senare visning av biblioteket kan fortsätta med nästa batch.
+- `SeenrImportService.hydrateMissingMetadata` behåller obegränsat standardbeteende för andra framtida anrop; begränsningen är explicit för bibliotekets automatiska bakgrundsreparation.
+- Syftet är att minska nätverksbelastning och konkurrens med synlig affischinläsning vid första öppning. Faktisk enhetsprestanda måste fortfarande verifieras.
+- Kodcommits: 50c938b9, 9d2e919d. CI inväntas.
