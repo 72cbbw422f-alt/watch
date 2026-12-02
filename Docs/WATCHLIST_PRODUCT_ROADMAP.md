@@ -417,3 +417,11 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - iOS Simulator-build och enhetstester passerade för bildpipelineändringarna fram till commit b35474a3 (run 46858217282). Den senaste optimeringen av egna listor är incheckad separat och inväntar egen CI-körning.
 - Detta är kod- och CI-verifiering. Laddningstid, minnestryck och scrollflyt måste fortfarande mätas på fysisk enhet innan prestandan kan betraktas som bekräftad.
 - Ingen ny IPA har byggts eller skickats för användartest i detta steg.
+
+## Fördröjd reparation och affischnedskalning – 2026-12-02
+
+- Bibliotekets automatiska omslagsreparation väntar nu 1,5 sekund efter att vyn öppnats. Avsikten är att ge de första synliga affischförfrågningarna förtur innan bakgrundsreparationen startar.
+- Bibliotekets affischbilder begärs nu via Nuke med en Resize-processor på 360 × 520 pixlar före visning. Det minskar risken att stora originalbilder behöver avkodas fullt ut för små kort.
+- Simulatorbygget och enhetstesterna passerade för listoptimeringen i commit 32a4dd7a (run 46866437823). Fördröjningen och nedskalningen har separata CI-körningar pågående/köade.
+- Nedskalningen är för närvarande avgränsad till bibliotekets affischer. Övriga affischytor ska flyttas över först efter verifierad kompilering och kontroll av Nuke-processorernas beteende.
+- Minnestryck och faktisk scrollprestanda kan inte fastställas från simulator-CI; fysisk enhetstestning återstår.
