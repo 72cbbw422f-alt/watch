@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import NukeUI
+import Nuke
 
 private enum LibrarySortOrder: Equatable {
     case recentlyAdded
@@ -578,6 +579,7 @@ private struct LibraryRow: View {
                     posterPlaceholder
                 }
             }
+            .processors([ImageProcessors.Resize(size: CGSize(width: 360, height: 520), contentMode: .aspectFill)])
             .frame(width: 57, height: 82)
             .clipShape(RoundedRectangle(cornerRadius: 9))
         } else {
@@ -634,6 +636,7 @@ private struct LibraryPosterTile: View {
                                 placeholder
                             }
                         }
+                        .processors([ImageProcessors.Resize(size: CGSize(width: 360, height: 520), contentMode: .aspectFill)])
                     } else {
                         placeholder
                     }
