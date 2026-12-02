@@ -201,7 +201,7 @@ actor SeenrImportDatabase {
         maximumEntries: Int? = nil,
         excludingStableIDs: Set<String> = [],
         progress: @MainActor (Int, Int, Int) -> Void
-    ) async throws -> (updated: Int, failed: Int, total: Int, failedStableIDs: [String]) {
+    ) async throws -> (updated: Int, failed: Int, total: Int, deferredStableIDs: [String]) {
         guard TMDBConfiguration.isConfigured else {
             throw TMDBError.missingAccessToken
         }
@@ -252,7 +252,7 @@ actor SeenrImportDatabase {
         var completed = 0
         var updated = 0
         var failed = 0
-        var failedStableIDs: [String] = []
+        var deferredStableIDs: [String] = []
         var pendingUpdates: [MetadataUpdate] = []
         // Build this index once. Rebuilding it for every 100 completed requests
         // made large imports increasingly expensive (O(entries × batches)).
@@ -321,7 +321,12 @@ actor SeenrImportDatabase {
                 completed += 1
                 if result.failed {
                     failed += 1
-                    failedStableIDs.append(result.stableID)
+                    deferredStableIDs.append(result.stableID)
+                } else if result.posterPath == nil {
+                    // A successful TMDB response can legitimately have no poster.
+                    // Keep its other metadata, but defer another artwork attempt so
+                    // posterless titles cannot monopolize every bounded repair batch.
+                    deferredStableIDs.append(result.stableID)
                 }
                 pendingUpdates.append(result)
 
@@ -354,7 +359,7 @@ actor SeenrImportDatabase {
         }
 
         try applyPendingUpdates()
-        return (updated, failed, total, failedStableIDs)
+        return (updated, failed, total, deferredStableIDs)
     }
 
     // SwiftData predicates are evaluated by the persistent store. Keep each
@@ -660,7 +665,7 @@ enum SeenrImportService {
         maximumEntries: Int? = nil,
         excludingStableIDs: Set<String> = [],
         progress: @MainActor @escaping (Int, Int, Int) -> Void
-    ) async throws -> (updated: Int, failed: Int, total: Int, failedStableIDs: [String]) {
+    ) async throws -> (updated: Int, failed: Int, total: Int, deferredStableIDs: [String]) {
         let database = SeenrImportDatabase(modelContainer: context.container)
         return try await database.hydrateMissingMetadata(
             maximumEntries: maximumEntries,
