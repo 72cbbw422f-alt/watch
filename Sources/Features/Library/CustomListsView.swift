@@ -11,6 +11,8 @@ struct CustomListsView: View {
     @State private var errorMessage: String?
 
     var body: some View {
+        let membershipsByListID = Dictionary(grouping: memberships, by: \.listID)
+
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView {
@@ -62,7 +64,7 @@ struct CustomListsView: View {
                                 NavigationLink {
                                     CustomListDetailView(list: list)
                                 } label: {
-                                    listRow(list)
+                                    listRow(list, memberships: membershipsByListID[list.id] ?? [])
                                 }
                                 .buttonStyle(.plain)
                                 .contextMenu {
@@ -121,10 +123,8 @@ struct CustomListsView: View {
         }
     }
 
-    private func listRow(_ list: CustomList) -> some View {
-        let listItems = memberships
-            .filter { $0.listID == list.id }
-            .sorted { $0.dateAdded < $1.dateAdded }
+    private func listRow(_ list: CustomList, memberships listMemberships: [CustomListItem]) -> some View {
+        let listItems = listMemberships.sorted { $0.dateAdded < $1.dateAdded }
         let count = listItems.count
         let previews = listItems.prefix(3)
         return HStack(spacing: 13) {
