@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import NukeUI
 
 struct DiscoverView: View {
     @State private var query = ""
@@ -401,13 +402,10 @@ private struct MediaSearchRow: View {
     @ViewBuilder
     private var poster: some View {
         if let url = item.posterURL {
-            AsyncImage(url: url) { phase in
-                switch phase {
-                case .success(let image):
+            LazyImage(url: url) { state in
+                if let image = state.image {
                     image.resizable().scaledToFill()
-                case .empty, .failure:
-                    posterPlaceholder
-                @unknown default:
+                } else {
                     posterPlaceholder
                 }
             }
@@ -443,8 +441,8 @@ private struct DiscoverPosterTile: View {
         VStack(alignment: .leading, spacing: 7) {
             Group {
                 if let url = item.posterURL {
-                    AsyncImage(url: url) { phase in
-                        if let image = phase.image {
+                    LazyImage(url: url) { state in
+                        if let image = state.image {
                             image.resizable().scaledToFill()
                         } else {
                             placeholder
