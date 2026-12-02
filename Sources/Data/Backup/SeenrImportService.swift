@@ -199,8 +199,9 @@ actor SeenrImportDatabase {
     /// and are committed in moderate batches to avoid repeated UI query invalidations.
     func hydrateMissingMetadata(
         maximumEntries: Int? = nil,
+        excludingStableIDs: Set<String> = [],
         progress: @MainActor (Int, Int, Int) -> Void
-    ) async throws -> (updated: Int, failed: Int, total: Int) {
+    ) async throws -> (updated: Int, failed: Int, total: Int, failedStableIDs: [String]) {
         guard TMDBConfiguration.isConfigured else {
             throw TMDBError.missingAccessToken
         }
@@ -217,7 +218,11 @@ actor SeenrImportDatabase {
             // MediaItem.posterURL only accepts TMDB-relative paths. Rehydrate
             // malformed non-empty legacy values as well as nil/blank values.
             return normalizedPath.isEmpty || !normalizedPath.hasPrefix("/")
-        }.sorted { $0.dateAdded > $1.dateAdded }
+        }.filter { !excludingStableIDs.contains($0.stableID) }
+            .sorted {
+                if $0.dateAdded != $1.dateAdded { return $0.dateAdded > $1.dateAdded }
+                return $0.stableID < $1.stableID
+            }
 
         // Library auto-repair can be deliberately bounded so opening a large
         // collection never fans out into hundreds of TMDB detail requests.
@@ -226,7 +231,7 @@ actor SeenrImportDatabase {
         let total = entries.count
         guard total > 0 else {
             await progress(0, 0, 0)
-            return (0, 0, 0)
+            return (0, 0, 0, [])
         }
 
         struct MetadataUpdate: Sendable {
@@ -247,6 +252,7 @@ actor SeenrImportDatabase {
         var completed = 0
         var updated = 0
         var failed = 0
+        var failedStableIDs: [String] = []
         var pendingUpdates: [MetadataUpdate] = []
         // Build this index once. Rebuilding it for every 100 completed requests
         // made large imports increasingly expensive (O(entries × batches)).
@@ -313,7 +319,10 @@ actor SeenrImportDatabase {
                 }
 
                 completed += 1
-                if result.failed { failed += 1 }
+                if result.failed {
+                    failed += 1
+                    failedStableIDs.append(result.stableID)
+                }
                 pendingUpdates.append(result)
 
                 if pendingUpdates.count >= 25 {
@@ -345,7 +354,7 @@ actor SeenrImportDatabase {
         }
 
         try applyPendingUpdates()
-        return (updated, failed, total)
+        return (updated, failed, total, failedStableIDs)
     }
 
     // SwiftData predicates are evaluated by the persistent store. Keep each
