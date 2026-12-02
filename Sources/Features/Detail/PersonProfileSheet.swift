@@ -1,4 +1,5 @@
 import SwiftUI
+import NukeUI
 
 struct PersonProfileSheet: View {
     let member: TMDBCastMember
@@ -103,8 +104,8 @@ struct PersonProfileSheet: View {
         HStack(alignment: .top, spacing: 16) {
             Group {
                 if let url = details?.profileURL ?? member.profileURL {
-                    AsyncImage(url: url) { phase in
-                        if let image = phase.image {
+                    LazyImage(url: url) { state in
+                        if let image = state.image {
                             image.resizable().scaledToFill()
                         } else {
                             portraitPlaceholder
@@ -142,8 +143,8 @@ struct PersonProfileSheet: View {
         VStack(alignment: .leading, spacing: 5) {
             Group {
                 if let url = credit.posterURL {
-                    AsyncImage(url: url) { phase in
-                        if let image = phase.image { image.resizable().scaledToFill() }
+                    LazyImage(url: url) { state in
+                        if let image = state.image { image.resizable().scaledToFill() }
                         else { posterPlaceholder }
                     }
                 } else { posterPlaceholder }
