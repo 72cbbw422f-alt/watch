@@ -580,6 +580,7 @@ private struct LibraryRow: View {
                 }
             }
             .processors([ImageProcessors.Resize(size: CGSize(width: 360, height: 520), contentMode: .aspectFill)])
+            .onDisappear(.lowerPriority)
             .frame(width: 57, height: 82)
             .clipShape(RoundedRectangle(cornerRadius: 9))
         } else {
@@ -637,6 +638,7 @@ private struct LibraryPosterTile: View {
                             }
                         }
                         .processors([ImageProcessors.Resize(size: CGSize(width: 360, height: 520), contentMode: .aspectFill)])
+            .onDisappear(.lowerPriority)
                     } else {
                         placeholder
                     }
