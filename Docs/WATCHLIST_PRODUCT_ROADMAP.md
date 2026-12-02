@@ -450,3 +450,10 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Biblioteket sparar tillfälligt misslyckade ID:n lokalt och hoppar över dem vid kommande biblioteksbesök, så att andra saknade omslag får möjlighet att repareras. När inga ej tidigare försökta poster återstår nollställs listan, så att misslyckade poster kan provas igen vid en senare omgång.
 - Reparationen är fortsatt begränsad till högst 24 poster per biblioteksbesök och en batch per besök. Ingen fullständig bakgrundsskanning startas.
 - Kodcommits: `7be2f33f`, `cd8a4918`. CI-verifiering inväntas. Ingen IPA har byggts och fysisk iPhone-testning återstår.
+
+
+### Korrigering av omslagsreparationens service-wrapper – 2026-12-02
+
+- Den första CI-körningen för dokumentationscommiten `2417bd17` misslyckades eftersom dokumentationsändringen utlöstes samtidigt som den nya service-signaturen ännu inte hade vidarekopplats genom den statiska wrappern. Kompilatorn rapporterade extra argument och saknat progress-argument i `LibraryView.swift`.
+- Wrappern vidarebefordrar nu både `excludingStableIDs` och den utökade resultattypen. Radbrytningstecknet i den lokala listan över uppskjutna ID:n har också korrigerats.
+- Korrigerande commits: `c218abb6`, `e405b51e`. CI-körningar `46886322280` och `46886343725` inväntas.
