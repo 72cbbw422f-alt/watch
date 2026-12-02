@@ -425,3 +425,11 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Simulatorbygget och enhetstesterna passerade för listoptimeringen i commit 32a4dd7a (run 46866437823). Fördröjningen och nedskalningen har separata CI-körningar pågående/köade.
 - Nedskalningen är för närvarande avgränsad till bibliotekets affischer. Övriga affischytor ska flyttas över först efter verifierad kompilering och kontroll av Nuke-processorernas beteende.
 - Minnestryck och faktisk scrollprestanda kan inte fastställas från simulator-CI; fysisk enhetstestning återstår.
+
+## Bildprestanda – 2026-12-02
+
+- NukeUI används konsekvent för affisch- och bildhämtning; bibliotekets affischer har verifierad nedskalning med Nuke Resize-processorn i simulatorbygge och enhetstester.
+- Resize-processorer har därefter lagts till i Upptäck, startsidans samlingsvy, egna listor och premiärkalender. De första CI-körningarna misslyckades eftersom de berörda filerna saknade explicit `import Nuke`; importen är nu tillagd. Den korrigerade CI-körningen för kalendern och senare ändringar inväntas.
+- Samma nedskalning har även lagts till för startsidans hero/affischer samt detaljsidans bakgrund, affisch, rollporträtt, avsnittsbilder och relaterade affischer. Dessa ändringar är ännu inte verifierade av CI.
+- Egna listor grupperar nu medlemskap per list-ID en gång per vyuppdatering i stället för att filtrera hela medlemslistan separat för varje lista.
+- Ingen slutsats om verklig enhetsprestanda får dras från simulatorbygget. Test på fysisk iPhone krävs fortfarande för att bedöma scrollning, minnestryck och omslagens laddningstid.
