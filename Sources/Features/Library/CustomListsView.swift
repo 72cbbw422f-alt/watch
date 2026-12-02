@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import NukeUI
 
 struct CustomListsView: View {
     @Environment(\.modelContext) private var modelContext
@@ -128,8 +129,8 @@ struct CustomListsView: View {
                 ForEach(Array(previews)) { entry in
                     Group {
                         if let url = entry.mediaItem.posterURL {
-                            AsyncImage(url: url) { phase in
-                                if let image = phase.image {
+                            LazyImage(url: url) { state in
+                                if let image = state.image {
                                     image.resizable().scaledToFill()
                                 } else {
                                     previewPlaceholder(entry)
@@ -365,8 +366,8 @@ private struct CustomListDetailView: View {
     @ViewBuilder
     private func listPoster(_ entry: CustomListItem) -> some View {
         if let url = entry.mediaItem.posterURL {
-            AsyncImage(url: url) { phase in
-                if let image = phase.image {
+            LazyImage(url: url) { state in
+                if let image = state.image {
                     image.resizable().scaledToFill()
                 } else {
                     posterPlaceholder(entry)
