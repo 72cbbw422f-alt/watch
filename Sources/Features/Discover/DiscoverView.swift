@@ -422,6 +422,7 @@ private struct MediaSearchRow: View {
                 }
             }
             .processors([ImageProcessors.Resize(size: CGSize(width: 192, height: 282), contentMode: .aspectFill)])
+            .onDisappear(.lowerPriority)
             .frame(width: 64, height: 94)
             .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         } else {
@@ -458,6 +459,7 @@ private struct DiscoverPosterTile: View {
                         }
                     }
                     .processors([ImageProcessors.Resize(size: CGSize(width: 378, height: 552), contentMode: .aspectFill)])
+            .onDisappear(.lowerPriority)
                 } else {
                     placeholder
                 }
