@@ -23,6 +23,7 @@ struct LibraryView: View {
     @State private var hasAttemptedArtworkRepair = false
     @State private var isRepairingArtwork = false
     @State private var artworkRepairMessage: String?
+    @State private var watchedEpisodeCountsBySeries: [Int: Int] = [:]
 
     private var filteredEntries: [LibraryEntry] {
         let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -60,23 +61,6 @@ struct LibraryView: View {
                 }
             }
         }
-    }
-
-    private var watchedEpisodeCountsBySeries: [Int: Int] {
-        // Use the immutable viewing log as the primary source so counts match
-        // Progress and History. EpisodeProgress remains a fallback for older
-        // records that predate the event log.
-        var seenEpisodes = Set<String>()
-        var counts: [Int: Int] = [:]
-        for event in episodeWatchEvents {
-            if seenEpisodes.insert(event.episodeStableID).inserted {
-                counts[event.seriesID, default: 0] += 1
-            }
-        }
-        for progress in episodeProgress where seenEpisodes.insert(progress.stableID).inserted {
-            counts[progress.seriesID, default: 0] += 1
-        }
-        return counts
     }
 
     private func watchedEpisodeCount(for entry: LibraryEntry) -> Int {
@@ -190,6 +174,9 @@ struct LibraryView: View {
         .navigationDestination(for: MediaItem.self) { item in
             MediaDetailView(item: item)
         }
+        .task(id: "\(episodeWatchEvents.count)-\(episodeProgress.count)") {
+            rebuildWatchedEpisodeCounts()
+        }
         .task {
             await hydrateMissingArtworkIfNeeded()
         }
@@ -201,6 +188,23 @@ struct LibraryView: View {
         } message: {
             Text(artworkRepairMessage ?? "Ett oväntat fel uppstod.")
         }
+    }
+
+    private func rebuildWatchedEpisodeCounts() {
+        // The event log can be large after a Seenr import. Rebuild the lookup
+        // only when the number of source records changes, not on every SwiftUI
+        // body evaluation caused by scrolling, image loading or selection.
+        var seenEpisodes = Set<String>()
+        var counts: [Int: Int] = [:]
+        for event in episodeWatchEvents {
+            if seenEpisodes.insert(event.episodeStableID).inserted {
+                counts[event.seriesID, default: 0] += 1
+            }
+        }
+        for progress in episodeProgress where seenEpisodes.insert(progress.stableID).inserted {
+            counts[progress.seriesID, default: 0] += 1
+        }
+        watchedEpisodeCountsBySeries = counts
     }
 
     @MainActor
