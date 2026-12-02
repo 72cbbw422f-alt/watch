@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import NukeUI
+import Nuke
 
 struct PremiereCalendarView: View {
     @State private var events: [PremiereEvent] = []
