@@ -14,13 +14,19 @@ struct DiscoverView: View {
     @State private var trendingError: String?
     @State private var trendingRequestID = UUID()
     @FocusState private var searchFocused: Bool
+    @Query private var libraryEntries: [LibraryEntry]
 
     private var visibleTrendingItems: [MediaItem] {
         trendingItems.filter { $0.kind == selectedKind }
     }
 
     var body: some View {
-        ZStack {
+        let savedEntriesByStableID = Dictionary(
+            libraryEntries.map { ($0.stableID, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+
+        return ZStack {
             WatchlistColor.background.ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
@@ -245,7 +251,10 @@ struct DiscoverView: View {
                     HStack(alignment: .top, spacing: 14) {
                         ForEach(visibleTrendingItems.prefix(20)) { item in
                             NavigationLink(value: item) {
-                                DiscoverPosterTile(item: item)
+                                DiscoverPosterTile(
+                                    item: item,
+                                    savedEntry: savedEntriesByStableID[item.stableID]
+                                )
                             }
                             .buttonStyle(.plain)
                         }
@@ -429,13 +438,9 @@ private struct MediaSearchRow: View {
  
 private struct DiscoverPosterTile: View {
     let item: MediaItem
+    let savedEntry: LibraryEntry?
 
     @Environment(\.modelContext) private var modelContext
-    @Query private var libraryEntries: [LibraryEntry]
-
-    private var savedEntry: LibraryEntry? {
-        libraryEntries.first { $0.stableID == item.stableID }
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
