@@ -139,6 +139,7 @@ struct CustomListsView: View {
                                     previewPlaceholder(entry)
                                 }
                             }
+                            .processors([ImageProcessors.Resize(size: CGSize(width: 126, height: 180), contentMode: .aspectFill)])
                         } else {
                             previewPlaceholder(entry)
                         }
@@ -376,6 +377,7 @@ private struct CustomListDetailView: View {
                     posterPlaceholder(entry)
                 }
             }
+            .processors([ImageProcessors.Resize(size: CGSize(width: 144, height: 204), contentMode: .aspectFill)])
             .frame(width: 48, height: 68)
             .clipShape(RoundedRectangle(cornerRadius: 7))
         } else {
