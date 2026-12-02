@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import NukeUI
+import Nuke
 
 struct HomeView: View {
     let onExplore: () -> Void
@@ -276,6 +277,7 @@ struct HomeView: View {
                                     heroFallback
                                 }
                             }
+                            .processors([ImageProcessors.Resize(size: CGSize(width: 1170, height: 660), contentMode: .aspectFill)])
                         } else {
                             heroFallback
                         }
@@ -1010,6 +1012,7 @@ private struct LibraryHomePoster: View {
                         placeholder
                     }
                 }
+                .processors([ImageProcessors.Resize(size: CGSize(width: 360, height: 520), contentMode: .aspectFill)])
             } else {
                 placeholder
             }
@@ -1049,6 +1052,7 @@ private struct MediaPosterTile: View {
                     .foregroundStyle(.white.opacity(0.9))
                     .padding(11)
             }
+            .processors([ImageProcessors.Resize(size: CGSize(width: 396, height: 552), contentMode: .aspectFill)])
             .frame(width: 132, height: 184)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(.white.opacity(0.10), lineWidth: 1))
