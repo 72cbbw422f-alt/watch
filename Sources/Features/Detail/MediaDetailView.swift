@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import NukeUI
+import Nuke
 import WebKit
 
 struct MediaDetailView: View {
@@ -231,6 +232,7 @@ struct MediaDetailView: View {
                                 backdropPlaceholder
                             }
                         }
+                        .processors([ImageProcessors.Resize(size: CGSize(width: 1170, height: 780), contentMode: .aspectFill)])
                     } else {
                         backdropPlaceholder
                     }
@@ -326,6 +328,7 @@ struct MediaDetailView: View {
                     posterPlaceholder
                 }
             }
+            .processors([ImageProcessors.Resize(size: CGSize(width: 378, height: 564), contentMode: .aspectFill)])
             .frame(width: 126, height: 188)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
@@ -873,6 +876,7 @@ struct MediaDetailView: View {
                             castPortraitPlaceholder
                         }
                     }
+                    .processors([ImageProcessors.Resize(size: CGSize(width: 276, height: 336), contentMode: .aspectFill)])
                 } else {
                     castPortraitPlaceholder
                 }
@@ -1674,6 +1678,7 @@ struct MediaDetailView: View {
                 episodeStillPlaceholder
             }
         }
+        .processors([ImageProcessors.Resize(size: CGSize(width: 312, height: 186), contentMode: .aspectFill)])
         .frame(width: 104, height: 62)
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
@@ -2093,6 +2098,7 @@ private struct SimilarTitleTile: View {
                 } else {
                     placeholder
                 }
+                .processors([ImageProcessors.Resize(size: CGSize(width: 336, height: 474), contentMode: .aspectFill)])
             }
             .frame(width: 112, height: 158)
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
