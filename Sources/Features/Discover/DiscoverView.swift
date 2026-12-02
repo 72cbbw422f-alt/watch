@@ -16,17 +16,19 @@ struct DiscoverView: View {
     @FocusState private var searchFocused: Bool
     @Query private var libraryEntries: [LibraryEntry]
 
+    private var savedEntriesByStableID: [String: LibraryEntry] {
+        Dictionary(
+            libraryEntries.map { ($0.stableID, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+    }
+
     private var visibleTrendingItems: [MediaItem] {
         trendingItems.filter { $0.kind == selectedKind }
     }
 
     var body: some View {
-        let savedEntriesByStableID = Dictionary(
-            libraryEntries.map { ($0.stableID, $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
-
-        return ZStack {
+        ZStack {
             WatchlistColor.background.ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
