@@ -2,6 +2,12 @@ import SwiftUI
 import SwiftData
 import NukeUI
 
+private struct ViewingSummary {
+    let total: Int
+    let countsBySeries: [Int: Int]
+    let latestBySeries: [Int: EpisodeWatchEvent]
+}
+
 struct ProgressDashboardView: View {
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgress: [EpisodeProgress]
@@ -31,32 +37,31 @@ struct ProgressDashboardView: View {
         return matching.sorted { $0.dateUpdated > $1.dateUpdated }
     }
 
-    // The immutable event log is the source of truth for viewing history.
-    // EpisodeProgress remains a fallback for older/manual records.
-    private var watchedEpisodeCountsBySeries: [Int: Int] {
-        var unique = Set<String>()
-        var counts: [Int: Int] = [:]
+    // Build all progress lookups in one pass over each source collection.
+    // The immutable event log is authoritative; EpisodeProgress fills legacy gaps.
+    private func makeViewingSummary() -> ViewingSummary {
+        var uniqueEpisodeIDs = Set<String>()
+        var countsBySeries: [Int: Int] = [:]
+        var latestBySeries: [Int: EpisodeWatchEvent] = [:]
+
         for event in episodeWatchEvents {
-            if unique.insert(event.episodeStableID).inserted {
-                counts[event.seriesID, default: 0] += 1
+            if latestBySeries[event.seriesID] == nil {
+                latestBySeries[event.seriesID] = event
+            }
+            if uniqueEpisodeIDs.insert(event.episodeStableID).inserted {
+                countsBySeries[event.seriesID, default: 0] += 1
             }
         }
-        for progress in episodeProgress where unique.insert(progress.stableID).inserted {
-            counts[progress.seriesID, default: 0] += 1
-        }
-        return counts
-    }
 
-    private var latestWatchedEpisodeBySeries: [Int: EpisodeWatchEvent] {
-        var latest: [Int: EpisodeWatchEvent] = [:]
-        for event in episodeWatchEvents where latest[event.seriesID] == nil {
-            latest[event.seriesID] = event
+        for progress in episodeProgress where uniqueEpisodeIDs.insert(progress.stableID).inserted {
+            countsBySeries[progress.seriesID, default: 0] += 1
         }
-        return latest
-    }
 
-    private var watchedEpisodeTotal: Int {
-        Set(episodeWatchEvents.map(\.episodeStableID) + episodeProgress.map(\.stableID)).count
+        return ViewingSummary(
+            total: uniqueEpisodeIDs.count,
+            countsBySeries: countsBySeries,
+            latestBySeries: latestBySeries
+        )
     }
 
     var body: some View {
@@ -81,15 +86,15 @@ struct ProgressDashboardView: View {
         let watchingCount = series.filter { $0.status == .watching }.count
         let plannedCount = series.filter { $0.status == .wantToWatch }.count
         let watchedCount = series.filter { $0.status == .watched }.count
-        let watchedEpisodeTotal = self.watchedEpisodeTotal
-        let watchedCounts = watchedEpisodeCountsBySeries
-        let latestWatched = latestWatchedEpisodeBySeries
+        let viewingSummary = makeViewingSummary()
+        let watchedCounts = viewingSummary.countsBySeries
+        let latestWatched = viewingSummary.latestBySeries
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 22) {
                     header(seriesCount: series.count)
-                    summary(watching: watchingCount, watchedEpisodes: watchedEpisodeTotal, planned: plannedCount)
+                    summary(watching: watchingCount, watchedEpisodes: viewingSummary.total, planned: plannedCount)
                     filterBar(watching: watchingCount, planned: plannedCount, watched: watchedCount)
                     listControls(count: visibleEntries.count)
                     if visibleEntries.isEmpty {
