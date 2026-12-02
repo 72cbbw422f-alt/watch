@@ -1012,7 +1012,7 @@ private struct LibraryHomePoster: View {
                         placeholder
                     }
                 }
-                .processors([ImageProcessors.Resize(size: CGSize(width: 360, height: 520), contentMode: .aspectFill)])
+                .processors([ImageProcessors.Resize(size: CGSize(width: 192, height: 264), contentMode: .aspectFill)])
             } else {
                 placeholder
             }
@@ -1052,7 +1052,6 @@ private struct MediaPosterTile: View {
                     .foregroundStyle(.white.opacity(0.9))
                     .padding(11)
             }
-            .processors([ImageProcessors.Resize(size: CGSize(width: 396, height: 552), contentMode: .aspectFill)])
             .frame(width: 132, height: 184)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(.white.opacity(0.10), lineWidth: 1))
@@ -1137,6 +1136,7 @@ private struct MediaPosterTile: View {
                     placeholder.overlay { ProgressView().tint(.white.opacity(0.7)) }
                 }
             }
+            .processors([ImageProcessors.Resize(size: CGSize(width: 396, height: 552), contentMode: .aspectFill)])
             .frame(width: 132, height: 184)
             .clipped()
         } else {
