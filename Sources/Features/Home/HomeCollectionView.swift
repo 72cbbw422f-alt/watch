@@ -156,6 +156,7 @@ private struct CollectionPosterCard: View {
                                 placeholder
                             }
                         }
+                        .processors([ImageProcessors.Resize(size: CGSize(width: 336, height: 492), contentMode: .aspectFill)])
                     } else { placeholder }
                 }
                 .frame(width: 112, height: 164).clipped()
