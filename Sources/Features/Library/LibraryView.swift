@@ -178,6 +178,14 @@ struct LibraryView: View {
             rebuildWatchedEpisodeCounts()
         }
         .task {
+            // Let the first visible poster requests start before background
+            // metadata repair competes for the same network and decode budget.
+            do {
+                try await Task.sleep(for: .seconds(1.5))
+            } catch {
+                return
+            }
+            guard !Task.isCancelled else { return }
             await hydrateMissingArtworkIfNeeded()
         }
         .alert("Omslag kunde inte hämtas", isPresented: Binding(
