@@ -1,4 +1,5 @@
 import SwiftUI
+import NukeUI
 
 enum HomeCollection: String, Identifiable {
     case trending
@@ -148,9 +149,12 @@ private struct CollectionPosterCard: View {
             ZStack(alignment: .bottomLeading) {
                 Group {
                     if let url = item.posterURL {
-                        AsyncImage(url: url) { phase in
-                            if let image = phase.image { image.resizable().scaledToFill() }
-                            else { placeholder }
+                        LazyImage(url: url) { state in
+                            if let image = state.image {
+                                image.resizable().scaledToFill()
+                            } else {
+                                placeholder
+                            }
                         }
                     } else { placeholder }
                 }
