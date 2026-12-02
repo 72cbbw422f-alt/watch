@@ -218,8 +218,13 @@ struct LibraryView: View {
         isRepairingArtwork = true
         defer { isRepairingArtwork = false }
         do {
-            let result = try await SeenrImportService.hydrateMissingMetadata(in: modelContext) { _, _, _ in }
-            // Retry on a later appearance if any title could not be resolved.
+            // Repair only a small batch during library entry. A full-catalog
+            // TMDB sweep here can delay first use and compete with poster loading.
+            let result = try await SeenrImportService.hydrateMissingMetadata(
+                in: modelContext,
+                maximumEntries: 24
+            ) { _, _, _ in }
+            // A later appearance can continue with the next batch.
             hasAttemptedArtworkRepair = result.failed == 0
         } catch {
             artworkRepairMessage = error.localizedDescription
