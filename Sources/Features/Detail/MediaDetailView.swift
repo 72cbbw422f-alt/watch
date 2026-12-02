@@ -1674,11 +1674,11 @@ struct MediaDetailView: View {
                     if let image = state.image { image.resizable().scaledToFill() }
                     else { episodeStillPlaceholder }
                 }
+                .processors([ImageProcessors.Resize(size: CGSize(width: 312, height: 186), contentMode: .aspectFill)])
             } else {
                 episodeStillPlaceholder
             }
         }
-        .processors([ImageProcessors.Resize(size: CGSize(width: 312, height: 186), contentMode: .aspectFill)])
         .frame(width: 104, height: 62)
         .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
@@ -2095,10 +2095,10 @@ private struct SimilarTitleTile: View {
                             placeholder
                         }
                     }
+                    .processors([ImageProcessors.Resize(size: CGSize(width: 336, height: 474), contentMode: .aspectFill)])
                 } else {
                     placeholder
                 }
-                .processors([ImageProcessors.Resize(size: CGSize(width: 336, height: 474), contentMode: .aspectFill)])
             }
             .frame(width: 112, height: 158)
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
