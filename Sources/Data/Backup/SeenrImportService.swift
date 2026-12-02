@@ -198,6 +198,7 @@ actor SeenrImportDatabase {
     /// TMDB requests run with bounded concurrency; SwiftData writes remain actor-isolated
     /// and are committed in moderate batches to avoid repeated UI query invalidations.
     func hydrateMissingMetadata(
+        maximumEntries: Int? = nil,
         progress: @MainActor (Int, Int, Int) -> Void
     ) async throws -> (updated: Int, failed: Int, total: Int) {
         guard TMDBConfiguration.isConfigured else {
@@ -210,13 +211,18 @@ actor SeenrImportDatabase {
         // Fetch once, then normalize in Swift. A SwiftData predicate for nil/empty
         // misses whitespace-only legacy values even though they are visually empty.
         let allEntries = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
-        let entries = allEntries.filter {
+        let missingArtwork = allEntries.filter {
             guard let posterPath = $0.posterPath else { return true }
             let normalizedPath = posterPath.trimmingCharacters(in: .whitespacesAndNewlines)
             // MediaItem.posterURL only accepts TMDB-relative paths. Rehydrate
             // malformed non-empty legacy values as well as nil/blank values.
             return normalizedPath.isEmpty || !normalizedPath.hasPrefix("/")
-        }
+        }.sorted { $0.dateAdded > $1.dateAdded }
+
+        // Library auto-repair can be deliberately bounded so opening a large
+        // collection never fans out into hundreds of TMDB detail requests.
+        // Unbounded callers retain the previous full-repair behaviour.
+        let entries = maximumEntries.map { Array(missingArtwork.prefix(max(0, $0))) } ?? missingArtwork
         let total = entries.count
         guard total > 0 else {
             await progress(0, 0, 0)
