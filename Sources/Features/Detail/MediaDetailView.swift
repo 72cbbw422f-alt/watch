@@ -1574,7 +1574,15 @@ struct MediaDetailView: View {
     }
 
     private func seasonRow(_ season: TVSeason) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        // Build one identity lookup for this season row. The episode list can
+        // contain dozens of rows, so avoid scanning SwiftData for every cell.
+        let watchedEpisodeIDs = Set(
+            episodeProgressEntries.lazy
+                .filter { $0.seriesID == item.id && $0.isWatched }
+                .map(\\.stableID)
+        )
+
+        return VStack(alignment: .leading, spacing: 0) {
             Button {
                 Task { await toggleSeason(season) }
             } label: {
@@ -1583,7 +1591,7 @@ struct MediaDetailView: View {
                         Text(season.displayName)
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text(seasonProgressLabel(for: season))
+                        Text(seasonProgressLabel(for: season, watchedEpisodeIDs: watchedEpisodeIDs))
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }
@@ -1605,7 +1613,7 @@ struct MediaDetailView: View {
             if expandedSeason == season.seasonNumber {
                 if let episodes = episodesBySeason[season.seasonNumber] {
                     HStack(spacing: 10) {
-                        Text("\(episodes.filter { isEpisodeWatched($0) }.count) av \(episodes.count) sedda")
+                        Text("\(episodes.filter { watchedEpisodeIDs.contains(EpisodeProgress.makeStableID(seriesID: item.id, seasonNumber: $0.seasonNumber, episodeNumber: $0.episodeNumber)) }.count) av \(episodes.count) sedda")
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(WatchlistColor.secondaryText)
                         Spacer()
@@ -1630,7 +1638,7 @@ struct MediaDetailView: View {
 
                     VStack(spacing: 0) {
                         ForEach(episodes) { episode in
-                            episodeRow(episode)
+                            episodeRow(episode, watchedEpisodeIDs: watchedEpisodeIDs)
                             if episode.id != episodes.last?.id {
                                 Rectangle()
                                     .fill(WatchlistColor.hairline)
@@ -1695,10 +1703,10 @@ struct MediaDetailView: View {
         }
     }
 
-    private func episodeRow(_ episode: TVEpisode) -> some View {
+    private func episodeRow(_ episode: TVEpisode, watchedEpisodeIDs: Set<String>) -> some View {
         // Resolve the persisted watched state once per row render instead of
         // repeating the same linear SwiftData-array lookup for each control.
-        let isWatched = isEpisodeWatched(episode)
+        let episodeStableID = EpisodeProgress.makeStableID(seriesID: item.id, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)\n        let isWatched = watchedEpisodeIDs.contains(episodeStableID)
 
         return HStack(alignment: .top, spacing: 11) {
             episodeStill(episode)
@@ -1828,9 +1836,10 @@ struct MediaDetailView: View {
         }
     }
 
-    private func seasonProgressLabel(for season: TVSeason) -> String {
-        let watched = episodeProgressEntries.filter {
-            $0.seriesID == item.id && $0.seasonNumber == season.seasonNumber && $0.isWatched
+    private func seasonProgressLabel(for season: TVSeason, watchedEpisodeIDs: Set<String>) -> String {
+        let watched = watchedEpisodeIDs.filter { stableID in
+            // Stable IDs encode the series, season and episode identity.
+            stableID.hasPrefix("\\(item.id)-\\(season.seasonNumber)-")
         }.count
         return watched == 0
             ? "\(season.episodeCount) avsnitt"
