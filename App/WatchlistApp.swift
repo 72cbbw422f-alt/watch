@@ -1,17 +1,22 @@
 import SwiftUI
 import SwiftData
+import Nuke
 
 @main
 struct WatchlistApp: App {
     init() {
-        // Nuke's shared pipeline uses URLSession's shared URL cache by default.
-        // Keep artwork available between screens and launches instead of repeatedly
-        // downloading posters. All poster views use NukeUI's LazyImage pipeline.
-        URLCache.shared = URLCache(
-            memoryCapacity: 80 * 1024 * 1024,
-            diskCapacity: 250 * 1024 * 1024,
-            diskPath: "watchlist-artwork"
+        // Use an explicit persistent artwork cache. Nuke's default URL cache is
+        // separate from URLCache.shared, so configuring the latter does not
+        // change the cache used by LazyImage.
+        var imageConfiguration = ImagePipeline.Configuration.withDataCache(
+            name: "watchlist-artwork",
+            sizeLimit: 250 * 1024 * 1024
         )
+
+        // Keep image bursts from competing too aggressively with scrolling,
+        // SwiftUI layout and other network work.
+        imageConfiguration.dataLoadingQueue.maxConcurrentOperationCount = 4
+        ImagePipeline.shared = ImagePipeline(configuration: imageConfiguration)
     }
 
     var body: some Scene {
