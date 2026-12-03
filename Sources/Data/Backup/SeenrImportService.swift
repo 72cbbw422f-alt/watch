@@ -322,10 +322,10 @@ actor SeenrImportDatabase {
                 if result.failed {
                     failed += 1
                     deferredStableIDs.append(result.stableID)
-                } else if result.posterPath == nil {
-                    // A successful TMDB response can legitimately have no poster.
-                    // Keep its other metadata, but defer another artwork attempt so
-                    // posterless titles cannot monopolize every bounded repair batch.
+                } else if result.posterPath?.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("/") != true {
+                    // A successful TMDB response can legitimately have no poster,
+                    // or still return a malformed path. Keep other metadata, but
+                    // defer the entry so it cannot monopolize every repair batch.
                     deferredStableIDs.append(result.stableID)
                 }
                 pendingUpdates.append(result)
