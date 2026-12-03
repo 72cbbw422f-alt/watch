@@ -114,6 +114,7 @@ struct PersonProfileSheet: View {
                         }
                     }
                     .processors([ImageProcessors.Resize(size: CGSize(width: 336, height: 426), contentMode: .aspectFill)])
+            .onDisappear(.cancel)
                 } else {
                     portraitPlaceholder
                 }
@@ -151,6 +152,7 @@ struct PersonProfileSheet: View {
                         else { posterPlaceholder }
                     }
                     .processors([ImageProcessors.Resize(size: CGSize(width: 330, height: 435), contentMode: .aspectFill)])
+            .onDisappear(.cancel)
                 } else { posterPlaceholder }
             }
             .frame(height: 145)
