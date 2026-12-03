@@ -78,6 +78,17 @@ struct MediaDetailView: View {
     }
 
     var body: some View {
+        // Prepare the watched-state indexes once for the whole detail screen,
+        // not once for every season row.
+        let watchedEntries = episodeProgressEntries.filter {
+            $0.seriesID == item.id && $0.isWatched
+        }
+        let watchedEpisodeIDs = Set(watchedEntries.map { $0.stableID })
+        let watchedCountsBySeason = Dictionary(
+            grouping: watchedEntries,
+            by: { $0.seasonNumber }
+        ).mapValues { $0.count }
+
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
 
@@ -143,7 +154,7 @@ struct MediaDetailView: View {
                     productionCreditsSection
                         .id("detail-crew")
                     upNextSection
-                    televisionSeasonsSection
+                    televisionSeasonsSection(watchedEpisodeIDs: watchedEpisodeIDs, watchedCountsBySeason: watchedCountsBySeason)
                         .task { await loadTelevisionSeasons() }
                         .id("detail-episodes")
                     importedWorkRatingsSection
@@ -1513,13 +1524,13 @@ struct MediaDetailView: View {
     }
 
     @ViewBuilder
-    private var televisionSeasonsSection: some View {
+    private func televisionSeasonsSection(watchedEpisodeIDs: Set<String>, watchedCountsBySeason: [Int: Int]) -> some View {
         if item.kind == .television {
             VStack(alignment: .leading, spacing: 13) {
                 sectionLabel("SÄSONGER OCH AVSNITT")
 
                 if !televisionSeasons.isEmpty {
-                    seriesProgressSummary
+                    seriesProgressSummary(watchedCount: watchedEpisodeIDs.count)
                 }
 
                 if isLoadingSeasons && televisionSeasons.isEmpty {
@@ -1536,7 +1547,7 @@ struct MediaDetailView: View {
                         .foregroundStyle(WatchlistColor.secondaryText)
                 } else {
                     ForEach(televisionSeasons) { season in
-                        seasonRow(season)
+                        seasonRow(season, watchedEpisodeIDs: watchedEpisodeIDs, watchedCount: watchedCountsBySeason[season.seasonNumber, default: 0])
                     }
                 }
             }
@@ -1546,11 +1557,9 @@ struct MediaDetailView: View {
         }
     }
 
-    private var seriesProgressSummary: some View {
+    private func seriesProgressSummary(watchedCount: Int) -> some View {
         let totalEpisodes = televisionSeasons.reduce(0) { $0 + $1.episodeCount }
-        let watchedEpisodes = episodeProgressEntries.filter {
-            $0.seriesID == item.id && $0.isWatched
-        }.count
+        let watchedEpisodes = watchedCount
         let progress = totalEpisodes > 0
             ? Double(watchedEpisodes) / Double(totalEpisodes)
             : 0
@@ -1573,18 +1582,11 @@ struct MediaDetailView: View {
         .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
     }
 
-    private func seasonRow(_ season: TVSeason) -> some View {
-        // Build one identity lookup and one season count for this section.
-        let watchedEntries = episodeProgressEntries.filter {
-            $0.seriesID == item.id && $0.isWatched
-        }
-        let watchedEpisodeIDs = Set(watchedEntries.map { $0.stableID })
-        let watchedCountForSeason = watchedEntries.reduce(into: 0) { count, entry in
-            if entry.seasonNumber == season.seasonNumber {
-                count += 1
-            }
-        }
-
+    private func seasonRow(
+        _ season: TVSeason,
+        watchedEpisodeIDs: Set<String>,
+        watchedCount: Int
+    ) -> some View {
         return VStack(alignment: .leading, spacing: 0) {
             Button {
                 Task { await toggleSeason(season) }
@@ -1594,7 +1596,7 @@ struct MediaDetailView: View {
                         Text(season.displayName)
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text(seasonProgressLabel(for: season, watchedCount: watchedCountForSeason))
+                        Text(seasonProgressLabel(for: season, watchedCount: watchedCount))
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }
