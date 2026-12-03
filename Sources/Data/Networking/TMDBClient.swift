@@ -150,10 +150,17 @@ actor TMDBClient: MediaSearching {
             value?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
         }
 
-        // A localized record can contain artwork but still lack a backdrop or
-        // overview, or contain whitespace-only paths. Fetch the fallback
-        // whenever key display metadata is missing, then merge fields independently.
-        guard !hasValue(localized.posterPath) || !hasValue(localized.backdropPath) || !hasValue(localized.overview) else {
+        func hasValidArtworkPath(_ value: String?) -> Bool {
+            guard let value else { return false }
+            return value.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("/")
+        }
+
+        // A localized record can contain a non-empty but malformed poster path.
+        // Validate it like MediaItem.posterURL does before treating artwork as
+        // complete; otherwise a broken path survives refresh and stays invisible.
+        guard !hasValidArtworkPath(localized.posterPath)
+                || !hasValue(localized.backdropPath)
+                || !hasValue(localized.overview) else {
             return localized
         }
 
@@ -168,7 +175,7 @@ actor TMDBClient: MediaSearching {
             kind: item.kind,
             title: hasValue(localized.title) ? localized.title : fallback.title,
             overview: hasValue(localized.overview) ? localized.overview : fallback.overview,
-            posterPath: hasValue(localized.posterPath) ? localized.posterPath : fallback.posterPath,
+            posterPath: hasValidArtworkPath(localized.posterPath) ? localized.posterPath : fallback.posterPath,
             backdropPath: hasValue(localized.backdropPath) ? localized.backdropPath : fallback.backdropPath,
             releaseDate: hasValue(localized.releaseDate) ? localized.releaseDate : fallback.releaseDate,
             voteAverage: localized.voteAverage > 0 ? localized.voteAverage : fallback.voteAverage,
