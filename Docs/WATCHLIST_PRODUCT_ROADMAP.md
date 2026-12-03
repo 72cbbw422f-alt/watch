@@ -466,3 +466,10 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Biblioteket använder samma `deferredStableIDs`-fält som service-resultatet och sparar dessa ID:n lokalt för att låta andra poster få plats i efterföljande batchar.
 - Korrigerande kodcommit: `5fed8eab`. Föregående två commits `557c2e9e` och `e5cb6c91` innehöll en kvarvarande gammal tuple-referens och misslyckades därför i CI; den är korrigerad i `5fed8eab`.
 - Verifieringen gäller simulatorbygge och enhetstester. Ingen fysisk iPhone-mätning eller IPA-testning har genomförts.
+
+
+## Bibliotek – avlastad hämtning av avsnittshistorik 2026-12-03
+
+- Biblioteket använder avsnittshistoriken enbart för att räkna unika sedda avsnitt per serie. Tidsordningen används inte i den beräkningen.
+- SwiftData-frågan för `EpisodeWatchEvent` hämtar därför historiken utan onödig sortering på `watchedAt`. Det undviker att sortera hela historiktabellen innan den aggregeras.
+- Kodcommit: `70ae5723`. CI-verifiering inväntas; effekten på verklig laddningstid och scrollning måste mätas på fysisk iPhone.
