@@ -29,30 +29,41 @@ struct LibraryView: View {
     @State private var artworkRepairMessage: String?
     @State private var watchedEpisodeCountsBySeries: [Int: Int] = [:]
 
-    private var filteredEntries: [LibraryEntry] {
+    private func makeLibrarySnapshot() -> (visibleEntries: [LibraryEntry], watched: Int, watching: Int, favorites: Int) {
         let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let matching = entries.filter { entry in
-            (selectedStatus == nil || entry.status == selectedStatus)
+        var matching: [LibraryEntry] = []
+        var watchedCount = 0
+        var watchingCount = 0
+        var favoriteCount = 0
+
+        // Collect the screen's filtered rows and summary counters in one pass.
+        for entry in entries {
+            if entry.status == .watched { watchedCount += 1 }
+            if entry.status == .watching { watchingCount += 1 }
+            if entry.isFavorite { favoriteCount += 1 }
+
+            let matches = (selectedStatus == nil || entry.status == selectedStatus)
                 && (selectedKind == .all || (selectedKind == .movies ? entry.mediaKind == "movie" : entry.mediaKind == "tv" || entry.mediaKind == "television"))
                 && (!favoritesOnly || entry.isFavorite)
                 && (term.isEmpty ||
                     entry.title.localizedCaseInsensitiveContains(term) ||
                     entry.personalNotes.localizedCaseInsensitiveContains(term))
+            if matches { matching.append(entry) }
         }
+
         switch sortOrder {
         case .recentlyAdded:
             // The SwiftData query already delivers entries newest-first.
-            // Filtering preserves that order, so sorting the full result again
-            // only adds an unnecessary O(n log n) pass after every view update.
-            return matching
+            // Filtering preserves that order, so no additional sort is needed.
+            break
         case .title:
-            return matching.sorted {
+            matching.sort {
                 let comparison = $0.title.localizedCaseInsensitiveCompare($1.title)
                 if comparison != .orderedSame { return comparison == .orderedAscending }
                 return $0.dateAdded > $1.dateAdded
             }
         case .highestRated:
-            return matching.sorted {
+            matching.sort {
                 switch ($0.personalRating, $1.personalRating) {
                 case let (first?, second?) where first != second:
                     return first > second
@@ -65,6 +76,8 @@ struct LibraryView: View {
                 }
             }
         }
+
+        return (matching, watchedCount, watchingCount, favoriteCount)
     }
 
     private func watchedEpisodeCount(for entry: LibraryEntry) -> Int {
@@ -75,14 +88,10 @@ struct LibraryView: View {
     var body: some View {
         // Compute expensive collection transforms once per render and reuse them
         // throughout the library screen.
-        let visibleEntries = filteredEntries
+        let snapshot = makeLibrarySnapshot()
+        let visibleEntries = snapshot.visibleEntries
         let displayedEntries = Array(visibleEntries.prefix(displayedLimit))
         let watchedCounts = watchedEpisodeCountsBySeries
-        let collectionCounts = entries.reduce(into: (watched: 0, watching: 0, favorites: 0)) { counts, entry in
-            if entry.status == .watched { counts.watched += 1 }
-            if entry.status == .watching { counts.watching += 1 }
-            if entry.isFavorite { counts.favorites += 1 }
-        }
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
@@ -114,7 +123,7 @@ struct LibraryView: View {
                     }
                     .buttonStyle(.plain)
                     .padding(.horizontal, 18)
-                    collectionStats(watched: collectionCounts.watched, watching: collectionCounts.watching, favorites: collectionCounts.favorites)
+                    collectionStats(watched: snapshot.watched, watching: snapshot.watching, favorites: snapshot.favorites)
                     mediaKindFilters(resultCount: visibleEntries.count)
                     statusFilters
                     if visibleEntries.isEmpty {
