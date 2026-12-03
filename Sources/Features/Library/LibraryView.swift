@@ -243,7 +243,7 @@ struct LibraryView: View {
                 // can retry them instead of permanently skipping them.
                 deferredArtworkRepairIDs = ""
             } else if !result.deferredStableIDs.isEmpty {
-                let updatedDeferredIDs = deferredIDs.union(result.failedStableIDs)
+                let updatedDeferredIDs = deferredIDs.union(result.deferredStableIDs)
                 deferredArtworkRepairIDs = updatedDeferredIDs.sorted().joined(separator: "\n")
             }
             // One bounded batch per library visit. Failed titles are deferred
