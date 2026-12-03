@@ -391,7 +391,8 @@ struct HomeView: View {
         // Use the exact stable ID format consumed by TVEpisodeSelection.
         // A delimiter-based key here previously never matched "tv-{id}-s{n}-e{n}",
         // causing Up Next to repeatedly suggest S01:E01 even when it was watched.
-        let watchedKeys = Set(episodeProgressEntries.lazy.filter(\.isWatched).map(\.stableID))
+        // The SwiftData query already restricts this collection to watched episodes.
+        let watchedKeys = Set(episodeProgressEntries.lazy.map(\.stableID))
         var results: [String: TVEpisode] = [:]
         let maximumConcurrentSeries = 3
 
