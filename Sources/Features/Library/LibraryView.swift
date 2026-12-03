@@ -201,6 +201,12 @@ struct LibraryView: View {
             guard !Task.isCancelled else { return }
             await hydrateMissingArtworkIfNeeded()
         }
+        .onDisappear {
+            // A LibraryView can stay alive inside a tab/navigation container.
+            // Reset the per-visit guard so the next genuine visit can repair
+            // the next bounded batch instead of silently stopping after 24.
+            hasAttemptedArtworkRepair = false
+        }
         .alert("Omslag kunde inte hämtas", isPresented: Binding(
             get: { artworkRepairMessage != nil },
             set: { if !$0 { artworkRepairMessage = nil } }
