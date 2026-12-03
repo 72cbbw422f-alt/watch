@@ -1,5 +1,6 @@
 import SwiftUI
 import NukeUI
+import Nuke
 
 struct PersonProfileSheet: View {
     let member: TMDBCastMember
@@ -26,6 +27,7 @@ struct PersonProfileSheet: View {
     }
 
     var body: some View {
+        let creditsForDisplay = sortedCredits
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
@@ -64,17 +66,17 @@ struct PersonProfileSheet: View {
                             HStack {
                                 sectionLabel("FILMOGRAFI")
                                 Spacer()
-                                Text("\(sortedCredits.count) titlar")
+                                Text("\(creditsForDisplay.count) titlar")
                                     .font(.system(size: 10))
                                     .foregroundStyle(WatchlistColor.mutedText)
                             }
-                            if sortedCredits.isEmpty {
+                            if creditsForDisplay.isEmpty {
                                 Text("Ingen filmografi finns tillgänglig.")
                                     .font(.system(size: 12))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             } else {
                                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 105), spacing: 12)], alignment: .leading, spacing: 15) {
-                                    ForEach(sortedCredits, id: \.identity) { credit in
+                                    ForEach(creditsForDisplay, id: \.identity) { credit in
                                         creditTile(credit)
                                     }
                                 }
@@ -111,6 +113,7 @@ struct PersonProfileSheet: View {
                             portraitPlaceholder
                         }
                     }
+                    .processors([ImageProcessors.Resize(size: CGSize(width: 336, height: 426), contentMode: .aspectFill)])
                 } else {
                     portraitPlaceholder
                 }
@@ -147,6 +150,7 @@ struct PersonProfileSheet: View {
                         if let image = state.image { image.resizable().scaledToFill() }
                         else { posterPlaceholder }
                     }
+                    .processors([ImageProcessors.Resize(size: CGSize(width: 330, height: 435), contentMode: .aspectFill)])
                 } else { posterPlaceholder }
             }
             .frame(height: 145)
