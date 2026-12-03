@@ -1707,7 +1707,8 @@ struct MediaDetailView: View {
     private func episodeRow(_ episode: TVEpisode, watchedEpisodeIDs: Set<String>) -> some View {
         // Resolve the persisted watched state once per row render instead of
         // repeating the same linear SwiftData-array lookup for each control.
-        let episodeStableID = EpisodeProgress.makeStableID(seriesID: item.id, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)\n        let isWatched = watchedEpisodeIDs.contains(episodeStableID)
+        let episodeStableID = EpisodeProgress.makeStableID(seriesID: item.id, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
+        let isWatched = watchedEpisodeIDs.contains(episodeStableID)
 
         return HStack(alignment: .top, spacing: 11) {
             episodeStill(episode)
