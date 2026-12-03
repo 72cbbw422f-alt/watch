@@ -458,9 +458,11 @@ struct HomeView: View {
     }
 
     private var continueWatching: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            sectionHeading("Fortsätt titta", eyebrow: "DIN RESA", trailing: "\(inProgressEntries.count) PÅGÅR")
-            if inProgressEntries.isEmpty {
+        // Reuse one filtered snapshot for the count, empty state and carousel.
+        let entries = inProgressEntries
+        return VStack(alignment: .leading, spacing: 14) {
+            sectionHeading("Fortsätt titta", eyebrow: "DIN RESA", trailing: "\(entries.count) PÅGÅR")
+            if entries.isEmpty {
                 HStack(spacing: 12) {
                     Image(systemName: "play.circle")
                         .font(.system(size: 21, weight: .light))
@@ -484,7 +486,7 @@ struct HomeView: View {
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
-                        ForEach(inProgressEntries.prefix(8)) { entry in
+                        ForEach(entries.prefix(8)) { entry in
                             NavigationLink(value: entry.mediaItem) {
                                 ContinueWatchingCard(
                                     entry: entry,
@@ -821,9 +823,12 @@ struct HomeView: View {
     }
 
     private var comingSoon: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            sectionHeading("Din lista", eyebrow: "SPARAT FÖR SENARE", trailing: "\(savedForLaterEntries.count) SPARADE")
-            if savedForLaterEntries.isEmpty {
+        // Filtering and sorting the saved-for-later subset once avoids repeating
+        // the full library scan for the section heading and empty-state check.
+        let entries = savedForLaterEntries
+        return VStack(alignment: .leading, spacing: 14) {
+            sectionHeading("Din lista", eyebrow: "SPARAT FÖR SENARE", trailing: "\(entries.count) SPARADE")
+            if entries.isEmpty {
                 HStack(spacing: 12) {
                     Image(systemName: "bookmark")
                         .font(.system(size: 16, weight: .medium))
