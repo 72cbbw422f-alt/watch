@@ -39,34 +39,20 @@ struct HomeView: View {
     }
 
     private var continueWatchingSeedKey: String {
-        // The task only needs to restart when the followed-series set or the
-        // number of watched episode records changes. Scanning every episode and
-        // calculating a latest timestamp on every SwiftUI render caused UI stalls
-        // with large Seenr imports.
-        let activeSeries = followedSeriesEntries
-            .map(\.stableID)
-            .sorted()
-            .joined(separator: "|")
-        return "\(activeSeries)#progress:\(episodeProgressEntries.count)"
+        // Library entries are already sorted by dateUpdated. A count + latest
+        // update token is enough to invalidate the async task without rebuilding
+        // and sorting every followed-series ID on each SwiftUI render.
+        let latestLibraryUpdate = libraryEntries.first?.dateUpdated.timeIntervalSince1970 ?? 0
+        return "\(libraryEntries.count)#updated:\(latestLibraryUpdate)#progress:\(episodeProgressEntries.count)"
     }
 
     private var recommendationSeedKey: String {
-        // Library entries are already sorted by dateUpdated. Use the latest
-        // update and the small recommendation shortlist as the task identity;
-        // serializing and sorting every saved ID here was O(n log n) per render.
+        // Recommendations are refreshed when the library's latest update or
+        // size changes. The recommendation loader evaluates favorites and
+        // ratings when it runs; sorting the entire library to build a task ID
+        // on every body evaluation was unnecessary O(n log n) work.
         let latestLibraryUpdate = libraryEntries.first?.dateUpdated.timeIntervalSince1970 ?? 0
-        let preferred = libraryEntries
-            .filter { $0.isFavorite || ($0.personalRating ?? 0) >= 8 }
-            .sorted {
-                let firstScore = ($0.isFavorite ? 100 : 0) + ($0.personalRating ?? 0)
-                let secondScore = ($1.isFavorite ? 100 : 0) + ($1.personalRating ?? 0)
-                if firstScore != secondScore { return firstScore > secondScore }
-                return $0.dateUpdated > $1.dateUpdated
-            }
-            .prefix(3)
-            .map { "\($0.stableID):\($0.isFavorite):\($0.personalRating ?? 0):\($0.dateUpdated.timeIntervalSince1970)" }
-            .joined(separator: "|")
-        return "\(libraryEntries.count)#updated:\(latestLibraryUpdate)#\(preferred)"
+        return "\(libraryEntries.count)#updated:\(latestLibraryUpdate)"
     }
 
     private var visibleTrendingItems: [MediaItem] {
