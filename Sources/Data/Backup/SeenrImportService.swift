@@ -264,7 +264,12 @@ actor SeenrImportDatabase {
                 guard let entry = entriesByID[metadata.stableID] else { continue }
                 if !metadata.title.isEmpty { entry.title = metadata.title }
                 if !metadata.overview.isEmpty { entry.overview = metadata.overview }
-                if let poster = metadata.posterPath { entry.posterPath = poster }
+                // Every entry in this repair batch had a missing or malformed
+                // poster path. Replace it with a valid TMDB path or clear the bad
+                // legacy value so the UI and the next repair cycle see it as missing.
+                entry.posterPath = metadata.posterPath?.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("/") == true
+                    ? metadata.posterPath
+                    : nil
                 if let backdrop = metadata.backdropPath { entry.backdropPath = backdrop }
                 if let date = metadata.releaseDate { entry.releaseDate = date }
                 if metadata.voteAverage > 0 { entry.voteAverage = metadata.voteAverage }
