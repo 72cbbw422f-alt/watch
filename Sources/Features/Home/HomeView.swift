@@ -201,11 +201,12 @@ struct HomeView: View {
     }
 
     private var featured: some View {
-        Group {
-            if !featuredItems.isEmpty {
+        let items = featuredItems
+        return Group {
+            if !items.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
-                        ForEach(featuredItems, id: \.stableID) { item in
+                        ForEach(items, id: \.stableID) { item in
                             featuredCard(for: item)
                                 .containerRelativeFrame(.horizontal) { width, _ in width - 40 }
                         }
