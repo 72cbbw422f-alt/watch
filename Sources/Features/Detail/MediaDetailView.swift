@@ -244,6 +244,7 @@ struct MediaDetailView: View {
                             }
                         }
                         .processors([ImageProcessors.Resize(size: CGSize(width: 1170, height: 780), contentMode: .aspectFill)])
+            .onDisappear(.cancel)
                     } else {
                         backdropPlaceholder
                     }
@@ -340,6 +341,7 @@ struct MediaDetailView: View {
                 }
             }
             .processors([ImageProcessors.Resize(size: CGSize(width: 378, height: 564), contentMode: .aspectFill)])
+            .onDisappear(.cancel)
             .frame(width: 126, height: 188)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
@@ -467,6 +469,7 @@ struct MediaDetailView: View {
                                                 providerLogoPlaceholder
                                             }
                                         }
+                                        .onDisappear(.cancel)
                                     } else {
                                         providerLogoPlaceholder
                                     }
@@ -888,6 +891,7 @@ struct MediaDetailView: View {
                         }
                     }
                     .processors([ImageProcessors.Resize(size: CGSize(width: 276, height: 336), contentMode: .aspectFill)])
+            .onDisappear(.cancel)
                 } else {
                     castPortraitPlaceholder
                 }
@@ -1691,6 +1695,7 @@ struct MediaDetailView: View {
                     size: CGSize(width: 312, height: 186),
                     contentMode: .aspectFill
                 )])
+            .onDisappear(.cancel)
             } else {
                 episodeStillPlaceholder
             }
@@ -2121,6 +2126,7 @@ private struct SimilarTitleTile: View {
                         size: CGSize(width: 336, height: 474),
                         contentMode: .aspectFill
                     )])
+            .onDisappear(.cancel)
                 } else {
                     placeholder
                 }
