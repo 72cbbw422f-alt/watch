@@ -13,7 +13,9 @@ struct LibraryView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \LibraryEntry.dateAdded, order: .reverse) private var entries: [LibraryEntry]
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgress: [EpisodeProgress]
-    @Query(sort: \EpisodeWatchEvent.watchedAt, order: .reverse) private var episodeWatchEvents: [EpisodeWatchEvent]
+    // The library only needs distinct episode identities per series; sorting the entire
+    // immutable history by timestamp adds persistent-store work without changing counts.
+    @Query private var episodeWatchEvents: [EpisodeWatchEvent]
     @State private var selectedStatus: LibraryStatus?
     @State private var favoritesOnly = false
     @State private var searchText = ""
