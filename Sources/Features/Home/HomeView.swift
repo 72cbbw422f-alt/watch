@@ -65,41 +65,37 @@ struct HomeView: View {
 
     private let filters = ["Alla", "Filmer", "Serier"]
 
-    private var savedStableIDs: Set<String> { Set(libraryEntries.map(\.stableID)) }
-
-    private var tonightItems: [MediaItem] {
-        // A short, immediate shortlist; the remaining titles can populate the mixed shelf.
-        var seen = Set(personalRecommendations.map(\.stableID))
-        if let featuredID = trendingItems.first?.stableID {
-            seen.insert(featuredID)
-        }
-        return trendingItems.filter {
-            seen.insert($0.stableID).inserted && !savedStableIDs.contains($0.stableID)
-        }.prefix(8).map { $0 }
-    }
-
-    private var hiddenGems: [MediaItem] {
+    private func makeHomeShelves() -> (tonight: [MediaItem], mix: [MediaItem], hiddenGems: [MediaItem]) {
+        // Build the saved-ID index once, then reuse it across all three shelves.
+        let savedIDs = Set(libraryEntries.map(\.stableID))
+        let recommendationIDs = Set(personalRecommendations.map(\.stableID))
         let trendingIDs = Set(trendingItems.map(\.stableID))
-        return hiddenGemItems
-            .filter { !savedStableIDs.contains($0.stableID) && !trendingIDs.contains($0.stableID) }
+        let featuredID = trendingItems.first?.stableID
+
+        var tonightSeen = recommendationIDs
+        if let featuredID { tonightSeen.insert(featuredID) }
+        let tonight = trendingItems.filter {
+            tonightSeen.insert($0.stableID).inserted && !savedIDs.contains($0.stableID)
+        }.prefix(8).map { $0 }
+
+        let hidden = hiddenGemItems
+            .filter { !savedIDs.contains($0.stableID) && !trendingIDs.contains($0.stableID) }
             .prefix(10)
             .map { $0 }
-    }
 
-    private var watchlistMix: [MediaItem] {
-        // Fill this shelf with titles not already shown in the hero or adjacent shelves.
-        var seen = Set(tonightItems.map(\.stableID))
-        seen.formUnion(personalRecommendations.map(\.stableID))
-        seen.formUnion(hiddenGems.map(\.stableID))
-        if let featuredID = trendingItems.first?.stableID {
-            seen.insert(featuredID)
-        }
-        return trendingItems.filter {
-            seen.insert($0.stableID).inserted && !savedStableIDs.contains($0.stableID)
+        var mixSeen = Set(tonight.map(\.stableID))
+        mixSeen.formUnion(recommendationIDs)
+        mixSeen.formUnion(hidden.map(\.stableID))
+        if let featuredID { mixSeen.insert(featuredID) }
+        let mix = trendingItems.filter {
+            mixSeen.insert($0.stableID).inserted && !savedIDs.contains($0.stableID)
         }.prefix(12).map { $0 }
+
+        return (tonight, mix, hidden)
     }
 
     var body: some View {
+        let shelves = makeHomeShelves()
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
 
@@ -110,10 +106,10 @@ struct HomeView: View {
                         featured
                         homeUpNext
                         recommendations
-                        tonightPicks
+                        tonightPicks(items: shelves.tonight)
                         continueWatching
-                        watchlistMixSection
-                        hiddenGemsSection
+                        watchlistMixSection(items: shelves.mix)
+                        hiddenGemsSection(items: shelves.hiddenGems)
                         quickFilters
                         trending
                         popularSection
@@ -503,30 +499,30 @@ struct HomeView: View {
         .padding(.horizontal, 20)
     }
 
-    private var tonightPicks: some View {
+    private func tonightPicks(items: [MediaItem]) -> some View {
         posterCarousel(
             title: "Ikväll kanske?",
             eyebrow: "NÅGOT ATT SE",
             trailing: "För dig",
-            items: tonightItems
+            items: items
         )
     }
 
-    private var watchlistMixSection: some View {
+    private func watchlistMixSection(items: [MediaItem]) -> some View {
         posterCarousel(
             title: "Watchlist Mix",
             eyebrow: "DIN PERSONLIGA MIX",
             trailing: "Blandat",
-            items: watchlistMix
+            items: items
         )
     }
 
-    private var hiddenGemsSection: some View {
+    private func hiddenGemsSection(items: [MediaItem]) -> some View {
         posterCarousel(
             title: "Dolda pärlor",
             eyebrow: "HÖGA BETYG · VÄRDA ATT UPPTÄCKA",
             trailing: "Upptäck",
-            items: hiddenGems,
+            items: items,
             collection: .hiddenGems
         )
     }
