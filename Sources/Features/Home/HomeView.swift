@@ -853,7 +853,7 @@ struct HomeView: View {
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 13) {
-                        ForEach(Array(savedForLaterEntries.prefix(12).enumerated()), id: \.element.stableID) { index, entry in
+                        ForEach(Array(entries.prefix(12).enumerated()), id: \.element.stableID) { index, entry in
                             NavigationLink(value: entry.mediaItem) {
                                 MediaPosterTile(item: entry.mediaItem, rank: index + 1)
                             }
