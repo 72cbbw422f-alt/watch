@@ -1696,7 +1696,11 @@ struct MediaDetailView: View {
     }
 
     private func episodeRow(_ episode: TVEpisode) -> some View {
-        HStack(alignment: .top, spacing: 11) {
+        // Resolve the persisted watched state once per row render instead of
+        // repeating the same linear SwiftData-array lookup for each control.
+        let isWatched = isEpisodeWatched(episode)
+
+        return HStack(alignment: .top, spacing: 11) {
             episodeStill(episode)
 
             VStack(alignment: .leading, spacing: 4) {
@@ -1728,16 +1732,16 @@ struct MediaDetailView: View {
             Button {
                 toggleEpisodeProgress(episode)
             } label: {
-                Image(systemName: isEpisodeWatched(episode) ? "checkmark.circle.fill" : "circle")
+                Image(systemName: isWatched ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 20, weight: .regular))
-                    .foregroundStyle(isEpisodeWatched(episode) ? WatchlistColor.accent : WatchlistColor.mutedText)
+                    .foregroundStyle(isWatched ? WatchlistColor.accent : WatchlistColor.mutedText)
                     .frame(width: 34, height: 34)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(isEpisodeWatched(episode) ? "Markera som ej sedd" : "Markera som sedd")
+            .accessibilityLabel(isWatched ? "Markera som ej sedd" : "Markera som sedd")
             .contextMenu {
-                if isEpisodeWatched(episode) {
+                if isWatched {
                     Button {
                         registerEpisodeRewatch(episode)
                     } label: {
