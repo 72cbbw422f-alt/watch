@@ -1674,6 +1674,10 @@ struct MediaDetailView: View {
                     if let image = state.image { image.resizable().scaledToFill() }
                     else { episodeStillPlaceholder }
                 }
+                .processors([ImageProcessors.Resize(
+                    size: CGSize(width: 312, height: 186),
+                    contentMode: .aspectFill
+                )])
             } else {
                 episodeStillPlaceholder
             }
@@ -2094,6 +2098,10 @@ private struct SimilarTitleTile: View {
                             placeholder
                         }
                     }
+                    .processors([ImageProcessors.Resize(
+                        size: CGSize(width: 336, height: 474),
+                        contentMode: .aspectFill
+                    )])
                 } else {
                     placeholder
                 }
