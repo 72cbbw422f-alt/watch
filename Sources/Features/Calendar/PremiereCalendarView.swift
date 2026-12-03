@@ -474,6 +474,7 @@ private struct PremiereCalendarRow: View {
                         }
                     }
                     .processors([ImageProcessors.Resize(size: CGSize(width: 126, height: 180), contentMode: .aspectFill)])
+            .onDisappear(.cancel)
                 } else {
                     posterPlaceholder
                 }
