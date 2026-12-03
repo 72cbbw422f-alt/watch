@@ -1574,13 +1574,14 @@ struct MediaDetailView: View {
     }
 
     private func seasonRow(_ season: TVSeason) -> some View {
-        // Build one identity lookup for this season row. The episode list can
-        // contain dozens of rows, so avoid scanning SwiftData for every cell.
-        let watchedEpisodeIDs = Set(
-            episodeProgressEntries.lazy
-                .filter { $0.seriesID == item.id && $0.isWatched }
-                .map(\\.stableID)
-        )
+        // Build one identity lookup and one season count for this section.
+        let watchedEntries = episodeProgressEntries.filter {
+            $0.seriesID == item.id && $0.isWatched
+        }
+        let watchedEpisodeIDs = Set(watchedEntries.map { $0.stableID })
+        let watchedCountForSeason = watchedEntries.filter {
+            $0.seasonNumber == season.seasonNumber
+        }.count
 
         return VStack(alignment: .leading, spacing: 0) {
             Button {
@@ -1591,7 +1592,7 @@ struct MediaDetailView: View {
                         Text(season.displayName)
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text(seasonProgressLabel(for: season, watchedEpisodeIDs: watchedEpisodeIDs))
+                        Text(seasonProgressLabel(for: season, watchedCount: watchedCountForSeason))
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }
@@ -1836,14 +1837,10 @@ struct MediaDetailView: View {
         }
     }
 
-    private func seasonProgressLabel(for season: TVSeason, watchedEpisodeIDs: Set<String>) -> String {
-        let watched = watchedEpisodeIDs.filter { stableID in
-            // Stable IDs encode the series, season and episode identity.
-            stableID.hasPrefix("\\(item.id)-\\(season.seasonNumber)-")
-        }.count
-        return watched == 0
+    private func seasonProgressLabel(for season: TVSeason, watchedCount: Int) -> String {
+        watchedCount == 0
             ? "\(season.episodeCount) avsnitt"
-            : "\(season.episodeCount) avsnitt · \(watched) sedda"
+            : "\(season.episodeCount) avsnitt · \(watchedCount) sedda"
     }
 
     private func isEpisodeWatched(_ episode: TVEpisode) -> Bool {
