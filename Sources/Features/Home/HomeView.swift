@@ -695,9 +695,9 @@ struct HomeView: View {
                 let discoveryItems = visibleTrendingItems.filter { $0.stableID != trendingItems.first?.stableID }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 13) {
-                        ForEach(discoveryItems.prefix(12), id: \.stableID) { item in
+                        ForEach(Array(discoveryItems.prefix(12).enumerated()), id: \.element.stableID) { index, item in
                             NavigationLink(value: item) {
-                                MediaPosterTile(item: item, rank: (discoveryItems.firstIndex(of: item) ?? 0) + 2)
+                                MediaPosterTile(item: item, rank: index + 2)
                             }
                             .buttonStyle(.plain)
                         }
