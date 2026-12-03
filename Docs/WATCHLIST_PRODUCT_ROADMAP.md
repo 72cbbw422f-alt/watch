@@ -457,3 +457,12 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Den första CI-körningen för dokumentationscommiten `2417bd17` misslyckades eftersom dokumentationsändringen utlöstes samtidigt som den nya service-signaturen ännu inte hade vidarekopplats genom den statiska wrappern. Kompilatorn rapporterade extra argument och saknat progress-argument i `LibraryView.swift`.
 - Wrappern vidarebefordrar nu både `excludingStableIDs` och den utökade resultattypen. Radbrytningstecknet i den lokala listan över uppskjutna ID:n har också korrigerats.
 - Korrigerande commits: `c218abb6`, `e405b51e`. CI-körningar `46886322280` och `46886343725` inväntas.
+
+
+## Rättvis omslagsreparation – verifierad 2026-12-03
+
+- CI för commit `5fed8eab` passerade både simulatorbygge och enhetstester (run `47050356490`).
+- Resultatet från metadatahämtningen skiljer nu mellan nätverksfel och lyckad TMDB-respons utan affisch. Båda typerna av poster skjuts upp från nästa batch, men annan metadata från en lyckad respons sparas fortfarande.
+- Biblioteket använder samma `deferredStableIDs`-fält som service-resultatet och sparar dessa ID:n lokalt för att låta andra poster få plats i efterföljande batchar.
+- Korrigerande kodcommit: `5fed8eab`. Föregående två commits `557c2e9e` och `e5cb6c91` innehöll en kvarvarande gammal tuple-referens och misslyckades därför i CI; den är korrigerad i `5fed8eab`.
+- Verifieringen gäller simulatorbygge och enhetstester. Ingen fysisk iPhone-mätning eller IPA-testning har genomförts.
