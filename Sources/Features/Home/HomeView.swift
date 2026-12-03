@@ -261,6 +261,7 @@ struct HomeView: View {
                                 }
                             }
                             .processors([ImageProcessors.Resize(size: CGSize(width: 1170, height: 660), contentMode: .aspectFill)])
+            .onDisappear(.cancel)
                         } else {
                             heroFallback
                         }
@@ -1002,6 +1003,7 @@ private struct LibraryHomePoster: View {
                     }
                 }
                 .processors([ImageProcessors.Resize(size: CGSize(width: 192, height: 264), contentMode: .aspectFill)])
+            .onDisappear(.cancel)
             } else {
                 placeholder
             }
@@ -1126,6 +1128,7 @@ private struct MediaPosterTile: View {
                 }
             }
             .processors([ImageProcessors.Resize(size: CGSize(width: 396, height: 552), contentMode: .aspectFill)])
+            .onDisappear(.cancel)
             .frame(width: 132, height: 184)
             .clipped()
         } else {
