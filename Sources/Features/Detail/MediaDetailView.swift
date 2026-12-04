@@ -50,6 +50,8 @@ struct MediaDetailView: View {
     @State private var isLoadingWatchProviders = false
     @State private var watchProvidersError: String?
     @State private var hasLoadedWatchProviders = false
+    @State private var optimisticWatchedStates: [String: Bool] = [:]
+    @State private var pendingEpisodeWrites: Set<String> = []
 
     init(item: MediaItem) {
         self.item = item
@@ -1748,7 +1750,7 @@ struct MediaDetailView: View {
             seasonNumber: episode.seasonNumber,
             episodeNumber: episode.episodeNumber
         )
-        let isWatched = watchedEpisodeIDs.contains(episodeStableID)
+        let isWatched = optimisticWatchedStates[episodeStableID] ?? watchedEpisodeIDs.contains(episodeStableID)
 
         return HStack(alignment: .top, spacing: 11) {
             episodeStill(episode)
@@ -1894,55 +1896,31 @@ struct MediaDetailView: View {
     }
 
     private func toggleEpisodeProgress(_ episode: TVEpisode) {
-        let id = EpisodeProgress.makeStableID(
+        let stableID = EpisodeProgress.makeStableID(
             seriesID: item.id,
             seasonNumber: episode.seasonNumber,
             episodeNumber: episode.episodeNumber
         )
-        let existingProgress = episodeProgressEntries.first { $0.stableID == id }
-        let previousWatched = existingProgress?.isWatched
-        let previousWatchedAt = existingProgress?.watchedAt
-        let previousUpdatedAt = existingProgress?.dateUpdated
-        let shouldMarkWatched = !(existingProgress?.isWatched ?? false)
-        let progress = existingProgress ?? EpisodeProgress(
-            seriesID: item.id,
-            episode: episode,
-            isWatched: true
-        )
-        let event = shouldMarkWatched
-            ? EpisodeWatchEvent(seriesID: item.id, episode: episode)
-            : nil
+        guard pendingEpisodeWrites.insert(stableID).inserted else { return }
 
-        if existingProgress == nil {
-            modelContext.insert(progress)
-        } else {
-            progress.setWatched(shouldMarkWatched)
-        }
-        if let event {
-            modelContext.insert(event)
-        }
+        let currentlyWatched = optimisticWatchedStates[stableID]
+            ?? episodeProgressEntries.first(where: { $0.stableID == stableID })?.isWatched
+            ?? false
+        let targetWatched = !currentlyWatched
 
-        do {
-            try modelContext.save()
-            persistenceError = nil
-        } catch {
-            let saveError = error.localizedDescription
-            if let event {
-                modelContext.delete(event)
-            }
-            if let previousWatched, let previousUpdatedAt {
-                progress.isWatched = previousWatched
-                progress.watchedAt = previousWatchedAt
-                progress.dateUpdated = previousUpdatedAt
-            } else {
-                modelContext.delete(progress)
-            }
+        // Update the row immediately. Persistence runs on a dedicated SwiftData
+        // model actor so a disk save cannot block the scrolling/detail UI.
+        optimisticWatchedStates[stableID] = targetWatched
 
+        Task { @MainActor in
+            defer { pendingEpisodeWrites.remove(stableID) }
             do {
-                try modelContext.save()
-                persistenceError = saveError
+                let writer = EpisodeProgressWriter(modelContainer: modelContext.container)
+                try await writer.setWatched(targetWatched, seriesID: item.id, episode: episode)
+                persistenceError = nil
             } catch {
-                persistenceError = "Avsnittsstatusen kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
+                optimisticWatchedStates[stableID] = currentlyWatched
+                persistenceError = error.localizedDescription
             }
         }
     }
