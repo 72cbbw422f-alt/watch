@@ -375,6 +375,8 @@ private struct ProgressSeriesRow: View {
                 LazyImage(url: url) { state in
                     if let image = state.image {
                         image.resizable().scaledToFill()
+                    } else if state.error != nil {
+                        artworkLoadFailurePlaceholder
                     } else {
                         placeholder
                     }
@@ -385,6 +387,16 @@ private struct ProgressSeriesRow: View {
         }
         .frame(width: 78, height: 112)
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    private var artworkLoadFailurePlaceholder: some View {
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay {
+                Image(systemName: "photo.badge.exclamationmark")
+                    .font(.system(size: 18, weight: .light))
+                    .foregroundStyle(WatchlistColor.mutedText)
+            }
     }
 
     private var placeholder: some View {
