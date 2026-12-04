@@ -15,7 +15,9 @@ struct WatchlistApp: App {
 
         // Keep image bursts from competing too aggressively with scrolling,
         // SwiftUI layout and other network work.
-        imageConfiguration.dataLoadingQueue.maxConcurrentOperationCount = 4
+        imageConfiguration.dataLoadingQueue.maxConcurrentOperationCount = 2
+        imageConfiguration.imageDecodingQueue.maxConcurrentOperationCount = 2
+        imageConfiguration.imageProcessingQueue.maxConcurrentOperationCount = 2
         ImagePipeline.shared = ImagePipeline(configuration: imageConfiguration)
     }
 
