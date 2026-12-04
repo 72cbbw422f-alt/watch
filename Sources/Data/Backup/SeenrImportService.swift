@@ -269,7 +269,10 @@ actor SeenrImportDatabase {
                 // poster path. Replace it with a valid TMDB path or clear the bad
                 // legacy value so the UI and the next repair cycle see it as missing.
                 entry.posterPath = TMDBArtworkPath.normalized(metadata.posterPath)
-                entry.backdropPath = TMDBArtworkPath.normalized(metadata.backdropPath)
+                entry.backdropPath = TMDBArtworkPath.repaired(
+                    existing: entry.backdropPath,
+                    replacement: metadata.backdropPath
+                )
                 if let date = metadata.releaseDate { entry.releaseDate = date }
                 if metadata.voteAverage > 0 { entry.voteAverage = metadata.voteAverage }
                 updated += 1
