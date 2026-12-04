@@ -1,5 +1,34 @@
 import Foundation
 
+/// Validates and normalizes TMDB's relative artwork paths before they are
+/// persisted or used to construct an image URL.
+enum TMDBArtworkPath {
+    static func normalized(_ value: String?) -> String? {
+        guard let value else { return nil }
+        let path = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard path.hasPrefix("/"),
+              !path.hasPrefix("//"),
+              !path.contains("\\"),
+              !path.unicodeScalars.contains(where: CharacterSet.whitespacesAndNewlines.contains),
+              let components = URLComponents(string: path),
+              components.scheme == nil,
+              components.host == nil,
+              components.query == nil,
+              components.fragment == nil else {
+            return nil
+        }
+
+        let segments = components.path.split(separator: "/")
+        guard !segments.isEmpty,
+              !segments.contains("."),
+              !segments.contains(".."),
+              URL(string: "https://image.tmdb.org/t/p/w500\(path)") != nil else {
+            return nil
+        }
+        return path
+    }
+}
+
 enum MediaKind: String, Codable, CaseIterable, Sendable {
     case movie
     case television
@@ -48,9 +77,7 @@ struct MediaItem: Identifiable, Codable, Hashable, Sendable {
     }
 
     private func imageURL(path: String?, size: String) -> URL? {
-        guard let path else { return nil }
-        let normalizedPath = path.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !normalizedPath.isEmpty, normalizedPath.hasPrefix("/") else { return nil }
+        guard let normalizedPath = TMDBArtworkPath.normalized(path) else { return nil }
         return URL(string: "https://image.tmdb.org/t/p/\(size)\(normalizedPath)")
     }
 
