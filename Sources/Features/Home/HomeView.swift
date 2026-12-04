@@ -600,7 +600,7 @@ struct HomeView: View {
                             HStack(alignment: .top, spacing: 13) {
                                 ForEach(Array(personalRecommendations.enumerated()), id: \.element.stableID) { index, item in
                                     NavigationLink(value: item) {
-                                        MediaPosterTile(item: item, rank: index + 1, savedEntry: libraryEntriesByStableID[item.stableID])
+                                        MediaPosterTile(item: item, rank: index + 1, savedEntry: entriesByStableID[item.stableID])
                                     }
                                     .buttonStyle(.plain)
                                 }
@@ -694,7 +694,8 @@ struct HomeView: View {
     }
 
     private var trending: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let entriesByStableID = libraryEntriesByStableID
+        return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .bottom) {
                 sectionHeading("Trendande", eyebrow: "TRENDAR GLOBALT", trailing: "Den här veckan")
                 Button("Visa alla") { selectedCollection = .trending }
