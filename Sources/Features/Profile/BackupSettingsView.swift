@@ -54,7 +54,7 @@ struct BackupSettingsView: View {
                                 Text("Film- och seriedatabas")
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
-                                Text(TMDBConfiguration.isConfigured ? "TMDB är anslutet" : "Anslut TMDB för att aktivera sökningen")
+                                Text(TMDBConfiguration.isConfigured ? "TMDB-token finns sparad" : "Anslut TMDB för att aktivera sökningen")
                                     .font(.system(size: 10))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             }
