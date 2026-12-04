@@ -239,6 +239,8 @@ struct MediaDetailView: View {
                                     .scaledToFill()
                                     .frame(width: proxy.size.width, height: proxy.size.height)
                                     .clipped()
+                            } else if state.error != nil {
+                                artworkLoadFailurePlaceholder
                             } else {
                                 backdropPlaceholder
                             }
@@ -336,6 +338,8 @@ struct MediaDetailView: View {
             LazyImage(url: url) { state in
                 if let image = state.image {
                     image.resizable().scaledToFill()
+                } else if state.error != nil {
+                    artworkLoadFailurePlaceholder
                 } else {
                     posterPlaceholder
                 }
@@ -349,6 +353,22 @@ struct MediaDetailView: View {
         } else {
             posterPlaceholder
         }
+    }
+
+    private var artworkLoadFailurePlaceholder: some View {
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay {
+                VStack(spacing: 5) {
+                    Image(systemName: "photo.badge.exclamationmark")
+                        .font(.system(size: 19, weight: .light))
+                    Text("Bilden kunde inte laddas")
+                        .font(.system(size: 8, weight: .medium))
+                        .multilineTextAlignment(.center)
+                }
+                .foregroundStyle(WatchlistColor.mutedText)
+                .padding(6)
+            }
     }
 
     private var posterPlaceholder: some View {
@@ -1688,6 +1708,7 @@ struct MediaDetailView: View {
             if let url = TMDBArtworkPath.url(for: episode.stillPath, size: "w300") {
                 LazyImage(url: url) { state in
                     if let image = state.image { image.resizable().scaledToFill() }
+                    else if state.error != nil { artworkLoadFailurePlaceholder }
                     else { episodeStillPlaceholder }
                 }
                 .processors([ImageProcessors.Resize(
@@ -2117,6 +2138,8 @@ private struct SimilarTitleTile: View {
                     LazyImage(url: url) { state in
                         if let image = state.image {
                             image.resizable().scaledToFill()
+                        } else if state.error != nil {
+                            artworkLoadFailurePlaceholder
                         } else {
                             placeholder
                         }
