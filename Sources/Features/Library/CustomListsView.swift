@@ -402,6 +402,17 @@ private struct CustomListDetailView: View {
         }
     }
 
+    private var artworkLoadFailurePlaceholder: some View {
+        RoundedRectangle(cornerRadius: 7, style: .continuous)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay {
+                Image(systemName: "photo.badge.exclamationmark")
+                    .font(.system(size: 14, weight: .light))
+                    .foregroundStyle(WatchlistColor.mutedText)
+            }
+            .frame(width: 48, height: 68)
+    }
+
     private func posterPlaceholder(_ entry: CustomListItem) -> some View {
         RoundedRectangle(cornerRadius: 7)
             .fill(WatchlistColor.surfaceElevated)
