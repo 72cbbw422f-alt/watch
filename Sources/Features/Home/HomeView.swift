@@ -27,10 +27,13 @@ struct HomeView: View {
         var inProgress: [LibraryEntry] = []
         var followedSeries: [LibraryEntry] = []
         var savedForLater: [LibraryEntry] = []
+        var savedIDs = Set<String>()
 
         // One pass over SwiftData's date-updated collection supplies all home
-        // shelves. Keep the saved-for-later ordering based on dateAdded.
+        // shelves and the saved-title lookup. Keep saved-for-later ordering
+        // based on dateAdded.
         for entry in libraryEntries {
+            savedIDs.insert(entry.stableID)
             if entry.status == .watching {
                 inProgress.append(entry)
             }
@@ -43,9 +46,6 @@ struct HomeView: View {
             }
         }
         savedForLater.sort { $0.dateAdded > $1.dateAdded }
-        // Reuse this index when building recommendation shelves; otherwise the
-        // home screen walks the same SwiftData collection again just for IDs.
-        let savedIDs = Set(libraryEntries.map(\.stableID))
         return (inProgress, followedSeries, savedForLater, savedIDs)
     }
 
