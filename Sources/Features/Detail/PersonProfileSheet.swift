@@ -109,6 +109,8 @@ struct PersonProfileSheet: View {
                     LazyImage(url: url) { state in
                         if let image = state.image {
                             image.resizable().scaledToFill()
+                        } else if state.error != nil {
+                            artworkLoadFailurePlaceholder
                         } else {
                             portraitPlaceholder
                         }
@@ -133,6 +135,16 @@ struct PersonProfileSheet: View {
         }
     }
 
+    private var artworkLoadFailurePlaceholder: some View {
+        RoundedRectangle(cornerRadius: 9, style: .continuous)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay {
+                Image(systemName: "photo.badge.exclamationmark")
+                    .font(.system(size: 16, weight: .light))
+                    .foregroundStyle(WatchlistColor.mutedText)
+            }
+    }
+
     private var portraitPlaceholder: some View {
         RoundedRectangle(cornerRadius: 14)
             .fill(WatchlistColor.surfaceElevated)
@@ -149,6 +161,7 @@ struct PersonProfileSheet: View {
                 if let url = credit.posterURL {
                     LazyImage(url: url) { state in
                         if let image = state.image { image.resizable().scaledToFill() }
+                        else if state.error != nil { artworkLoadFailurePlaceholder }
                         else { posterPlaceholder }
                     }
                     .processors([ImageProcessors.Resize(size: CGSize(width: 330, height: 435), contentMode: .aspectFill)])
