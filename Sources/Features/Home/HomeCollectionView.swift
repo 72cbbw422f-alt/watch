@@ -153,6 +153,8 @@ private struct CollectionPosterCard: View {
                         LazyImage(url: url) { state in
                             if let image = state.image {
                                 image.resizable().scaledToFill()
+                            } else if state.error != nil {
+                                artworkLoadFailurePlaceholder
                             } else {
                                 placeholder
                             }
@@ -182,6 +184,16 @@ private struct CollectionPosterCard: View {
                 .foregroundStyle(WatchlistColor.secondaryText)
         }
         .frame(width: 112, alignment: .leading)
+    }
+
+    private var artworkLoadFailurePlaceholder: some View {
+        RoundedRectangle(cornerRadius: 9, style: .continuous)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay {
+                Image(systemName: "photo.badge.exclamationmark")
+                    .font(.system(size: 16, weight: .light))
+                    .foregroundStyle(WatchlistColor.mutedText)
+            }
     }
 
     private var placeholder: some View {
