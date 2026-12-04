@@ -19,6 +19,7 @@ struct LibraryView: View {
     @State private var selectedStatus: LibraryStatus?
     @State private var favoritesOnly = false
     @State private var searchText = ""
+    @State private var appliedSearchText = ""
     @State private var sortOrder = LibrarySortOrder.recentlyAdded
     @State private var usesPosterGrid = true
     @State private var selectedKind: LibraryKindFilter = .all
@@ -30,7 +31,7 @@ struct LibraryView: View {
     @State private var watchedEpisodeCountsBySeries: [Int: Int] = [:]
 
     private func makeLibrarySnapshot() -> (visibleEntries: [LibraryEntry], watched: Int, watching: Int, favorites: Int) {
-        let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let term = appliedSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
         var matching: [LibraryEntry] = []
         var watchedCount = 0
         var watchingCount = 0
@@ -178,7 +179,18 @@ struct LibraryView: View {
                 .padding(.bottom, 42)
             }
         }
-        .onChange(of: searchText) { _, _ in displayedLimit = 90 }
+        .task(id: searchText) {
+            // Avoid rescanning the entire SwiftData collection for every
+            // keystroke. Apply the search after a short pause in typing.
+            do {
+                try await Task.sleep(for: .milliseconds(250))
+            } catch {
+                return
+            }
+            guard !Task.isCancelled else { return }
+            appliedSearchText = searchText
+            displayedLimit = 90
+        }
         .onChange(of: selectedStatus) { _, _ in displayedLimit = 90 }
         .onChange(of: favoritesOnly) { _, _ in displayedLimit = 90 }
         .onChange(of: selectedKind) { _, _ in displayedLimit = 90 }
