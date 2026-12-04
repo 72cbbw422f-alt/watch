@@ -120,6 +120,37 @@ final class MediaItemTests: XCTestCase {
         XCTAssertEqual(item.backdropURL?.absoluteString, "https://image.tmdb.org/t/p/w1280/backdrop.jpg")
     }
 
+
+    func testArtworkPathValidatorNormalizesValidRelativePath() {
+        XCTAssertEqual(TMDBArtworkPath.normalized("  /poster.jpg  "), "/poster.jpg")
+    }
+
+    func testArtworkPathValidatorRejectsFullURL() {
+        XCTAssertNil(TMDBArtworkPath.normalized("https://image.tmdb.org/t/p/w500/poster.jpg"))
+    }
+
+    func testArtworkPathValidatorRejectsPathWithoutLeadingSlash() {
+        XCTAssertNil(TMDBArtworkPath.normalized("poster.jpg"))
+    }
+
+    func testArtworkPathValidatorRejectsSchemeRelativeURL() {
+        XCTAssertNil(TMDBArtworkPath.normalized("//image.tmdb.org/poster.jpg"))
+    }
+
+    func testArtworkPathValidatorRejectsQueryAndFragment() {
+        XCTAssertNil(TMDBArtworkPath.normalized("/poster.jpg?size=500"))
+        XCTAssertNil(TMDBArtworkPath.normalized("/poster.jpg#fragment"))
+    }
+
+    func testArtworkPathValidatorRejectsTraversalSegments() {
+        XCTAssertNil(TMDBArtworkPath.normalized("/../poster.jpg"))
+        XCTAssertNil(TMDBArtworkPath.normalized("/folder/../poster.jpg"))
+    }
+
+    func testArtworkPathValidatorRejectsEmbeddedWhitespace() {
+        XCTAssertNil(TMDBArtworkPath.normalized("/poster image.jpg"))
+    }
+
     func testPosterPathWithSurroundingWhitespaceIsNormalized() {
         let item = MediaItem(
             id: 4,
