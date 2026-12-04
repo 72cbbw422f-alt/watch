@@ -125,6 +125,20 @@ final class MediaItemTests: XCTestCase {
         XCTAssertEqual(TMDBArtworkPath.normalized("  /poster.jpg  "), "/poster.jpg")
     }
 
+    func testArtworkURLBuildsEpisodeStillURLFromValidPath() {
+        XCTAssertEqual(
+            TMDBArtworkPath.url(for: "/episode-still.jpg", size: "w300")?.absoluteString,
+            "https://image.tmdb.org/t/p/w300/episode-still.jpg"
+        )
+    }
+
+    func testArtworkURLRejectsMalformedEpisodeStillPaths() {
+        for path in ["/still.jpg?x=1", "/../still.jpg", "https://example.com/still.jpg", "//example.com/still.jpg"] {
+            XCTAssertNil(TMDBArtworkPath.url(for: path, size: "w300"), "Expected invalid path to be rejected: \\(path)")
+        }
+        XCTAssertNil(TMDBArtworkPath.url(for: nil, size: "w300"))
+    }
+
     func testArtworkPathValidatorRejectsFullURL() {
         XCTAssertNil(TMDBArtworkPath.normalized("https://image.tmdb.org/t/p/w500/poster.jpg"))
     }
