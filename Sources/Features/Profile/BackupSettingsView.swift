@@ -375,9 +375,10 @@ struct BackupSettingsView: View {
                     let existingIDs = Set(deferredArtworkRepairIDs.split(separator: "\n").map(String.init))
                     deferredArtworkRepairIDs = existingIDs.union(result.deferredStableIDs).sorted().joined(separator: "\n")
                 }
+                let failureDetail = result.firstFailure.map { " Första felet från TMDB: \($0)" } ?? ""
                 metadataHydrationStatus = result.total == 0
                     ? "Alla titlar har redan giltiga omslag."
-                    : "Första omgången klar: \(result.updated) av \(result.total) titlar uppdaterade. Resterande titlar hämtas stegvis när biblioteket reparerar saknade omslag. Misslyckade uppslag: \(result.failed)."
+                    : "Första omgången klar: \(result.updated) av \(result.total) titlar uppdaterade. Resterande titlar hämtas stegvis när biblioteket reparerar saknade omslag. Misslyckade uppslag: \(result.failed).\(failureDetail)"
             } catch {
                 metadataHydrationStatus = "Kunde inte komplettera metadata: \(error.localizedDescription)"
             }
