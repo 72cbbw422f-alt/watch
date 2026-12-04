@@ -201,7 +201,7 @@ actor SeenrImportDatabase {
         maximumEntries: Int? = nil,
         excludingStableIDs: Set<String> = [],
         progress: @MainActor (Int, Int, Int) -> Void
-    ) async throws -> (updated: Int, failed: Int, total: Int, deferredStableIDs: [String]) {
+    ) async throws -> (updated: Int, failed: Int, total: Int, deferredStableIDs: [String], firstFailure: String?) {
         guard TMDBConfiguration.isConfigured else {
             throw TMDBError.missingAccessToken
         }
@@ -232,7 +232,7 @@ actor SeenrImportDatabase {
         let total = entries.count
         guard total > 0 else {
             await progress(0, 0, 0)
-            return (0, 0, 0, [])
+            return (0, 0, 0, [], nil)
         }
 
         struct MetadataUpdate: Sendable {
@@ -244,6 +244,7 @@ actor SeenrImportDatabase {
             let releaseDate: String?
             let voteAverage: Double
             let failed: Bool
+            let failureReason: String?
         }
 
         let requests = entries.map { (stableID: $0.stableID, item: $0.mediaItem) }
@@ -254,6 +255,7 @@ actor SeenrImportDatabase {
         var updated = 0
         var failed = 0
         var deferredStableIDs: [String] = []
+        var firstFailure: String?
         var pendingUpdates: [MetadataUpdate] = []
         // Build this index once. Rebuilding it for every 100 completed requests
         // made large imports increasingly expensive (O(entries × batches)).
@@ -297,7 +299,8 @@ actor SeenrImportDatabase {
                             backdropPath: metadata.backdropPath,
                             releaseDate: metadata.releaseDate,
                             voteAverage: metadata.voteAverage,
-                            failed: false
+                            failed: false,
+                            failureReason: nil
                         )
                     } catch {
                         return MetadataUpdate(
@@ -308,7 +311,8 @@ actor SeenrImportDatabase {
                             backdropPath: nil,
                             releaseDate: nil,
                             voteAverage: 0,
-                            failed: true
+                            failed: true,
+                            failureReason: error.localizedDescription
                         )
                     }
                 }
@@ -366,7 +370,7 @@ actor SeenrImportDatabase {
         }
 
         try applyPendingUpdates()
-        return (updated, failed, total, deferredStableIDs)
+        return (updated, failed, total, deferredStableIDs, firstFailure)
     }
 
     // SwiftData predicates are evaluated by the persistent store. Keep each
