@@ -557,6 +557,7 @@ struct HomeView: View {
 
     @ViewBuilder
     private func posterCarousel(title: String, eyebrow: String, trailing: String, items: [MediaItem], collection: HomeCollection? = nil) -> some View {
+        let entriesByStableID = libraryEntriesByStableID
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .bottom, spacing: 8) {
@@ -572,7 +573,7 @@ struct HomeView: View {
                     HStack(alignment: .top, spacing: 13) {
                         ForEach(Array(items.enumerated()), id: \.element.stableID) { index, item in
                             NavigationLink(value: item) {
-                                MediaPosterTile(item: item, rank: index + 1, savedEntry: libraryEntriesByStableID[item.stableID])
+                                MediaPosterTile(item: item, rank: index + 1, savedEntry: entriesByStableID[item.stableID])
                             }
                             .buttonStyle(.plain)
                         }
@@ -584,7 +585,8 @@ struct HomeView: View {
     }
 
     private var recommendations: some View {
-        Group {
+        let entriesByStableID = libraryEntriesByStableID
+        return Group {
             if isLoadingRecommendations || !personalRecommendations.isEmpty {
                 VStack(alignment: .leading, spacing: 14) {
                     sectionHeading("Utvalt för dig", eyebrow: "BYGGT FRÅN DITT BIBLIOTEK", trailing: "Personligt")
@@ -723,7 +725,7 @@ struct HomeView: View {
                     HStack(alignment: .top, spacing: 13) {
                         ForEach(Array(discoveryItems.prefix(12).enumerated()), id: \.element.stableID) { index, item in
                             NavigationLink(value: item) {
-                                MediaPosterTile(item: item, rank: index + 2, savedEntry: libraryEntriesByStableID[item.stableID])
+                                MediaPosterTile(item: item, rank: index + 2, savedEntry: entriesByStableID[item.stableID])
                             }
                             .buttonStyle(.plain)
                         }
