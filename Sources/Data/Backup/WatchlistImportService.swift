@@ -210,7 +210,7 @@ actor WatchlistImportDatabase {
 @MainActor
 enum WatchlistImportService {
     static func reminderIDsToSchedule(from backup: WatchlistBackup, existingReminderIDs: Set<String>) -> Set<String> {
-        Set(backup.premiereReminders.map(\\.stableID)).subtracting(existingReminderIDs)
+        Set(backup.premiereReminders.map(\.stableID)).subtracting(existingReminderIDs)
     }
 
     static func preview(_ backup: WatchlistBackup, in context: ModelContext) async throws -> WatchlistImportPreview {
