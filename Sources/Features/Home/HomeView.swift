@@ -876,7 +876,7 @@ struct HomeView: View {
                     HStack(alignment: .top, spacing: 13) {
                         ForEach(Array(entries.prefix(12).enumerated()), id: \.element.stableID) { index, entry in
                             NavigationLink(value: entry.mediaItem) {
-                                MediaPosterTile(item: entry.mediaItem, rank: index + 1)
+                                MediaPosterTile(item: entry.mediaItem, rank: index + 1, savedEntry: entry)
                             }
                             .buttonStyle(.plain)
                         }
