@@ -960,11 +960,14 @@ struct MediaDetailView: View {
             let result = try await TMDBConfiguration.makeClient().credits(for: item)
             castMembers = result.cast.sorted { $0.order < $1.order }.prefix(20).map { $0 }
             let preferredJobs = ["Director", "Writer", "Screenplay", "Story", "Creator", "Executive Producer"]
+            let preferredJobRanks = Dictionary(
+                uniqueKeysWithValues: preferredJobs.enumerated().map { ($0.element, $0.offset) }
+            )
             productionCrew = result.crew
-                .filter { preferredJobs.contains($0.job) }
+                .filter { preferredJobRanks[$0.job] != nil }
                 .sorted { lhs, rhs in
-                    let leftRank = preferredJobs.firstIndex(of: lhs.job) ?? preferredJobs.count
-                    let rightRank = preferredJobs.firstIndex(of: rhs.job) ?? preferredJobs.count
+                    let leftRank = preferredJobRanks[lhs.job] ?? preferredJobs.count
+                    let rightRank = preferredJobRanks[rhs.job] ?? preferredJobs.count
                     if leftRank != rightRank { return leftRank < rightRank }
                     return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
                 }
