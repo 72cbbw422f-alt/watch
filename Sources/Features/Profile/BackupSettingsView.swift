@@ -364,10 +364,15 @@ struct BackupSettingsView: View {
         Task { @MainActor in
             defer { isHydratingMetadata = false }
             do {
-                let result = try await SeenrImportService.hydrateMissingMetadata(in: modelContext) { completed, total, failed in
-                    metadataHydrationStatus = "Behandlat \(completed) av \(total) titlar. Misslyckade uppslag: \(failed)."
+                let result = try await SeenrImportService.hydrateMissingMetadata(
+                    in: modelContext,
+                    maximumEntries: 40
+                ) { completed, total, failed in
+                    metadataHydrationStatus = "Hämtar omslag: \(completed) av \(total). Misslyckade uppslag: \(failed)."
                 }
-                metadataHydrationStatus = "Klart: \(result.updated) titlar uppdaterade av \(result.total). Misslyckade uppslag: \(result.failed)."
+                metadataHydrationStatus = result.total == 0
+                    ? "Alla titlar har redan giltiga omslag."
+                    : "Första omgången klar: \(result.updated) av \(result.total) titlar uppdaterade. Resterande titlar hämtas stegvis när biblioteket reparerar saknade omslag. Misslyckade uppslag: \(result.failed)."
             } catch {
                 metadataHydrationStatus = "Kunde inte komplettera metadata: \(error.localizedDescription)"
             }
