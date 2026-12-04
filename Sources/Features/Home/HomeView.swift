@@ -565,9 +565,9 @@ struct HomeView: View {
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 13) {
-                        ForEach(items, id: \.stableID) { item in
+                        ForEach(Array(items.enumerated()), id: \.element.stableID) { index, item in
                             NavigationLink(value: item) {
-                                MediaPosterTile(item: item, rank: (items.firstIndex(of: item) ?? 0) + 1)
+                                MediaPosterTile(item: item, rank: index + 1)
                             }
                             .buttonStyle(.plain)
                         }
@@ -591,9 +591,9 @@ struct HomeView: View {
                     } else {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(alignment: .top, spacing: 13) {
-                                ForEach(personalRecommendations, id: \.stableID) { item in
+                                ForEach(Array(personalRecommendations.enumerated()), id: \.element.stableID) { index, item in
                                     NavigationLink(value: item) {
-                                        MediaPosterTile(item: item, rank: (personalRecommendations.firstIndex(of: item) ?? 0) + 1)
+                                        MediaPosterTile(item: item, rank: index + 1)
                                     }
                                     .buttonStyle(.plain)
                                 }
