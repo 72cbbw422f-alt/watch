@@ -96,6 +96,30 @@ final class MediaItemTests: XCTestCase {
         XCTAssertNil(item.posterURL)
     }
 
+    func testPosterPathWithFullURLInsteadOfRelativePathProducesNoURL() {
+        let item = MediaItem(
+            id: 5,
+            kind: .movie,
+            title: "Malformed URL",
+            overview: "",
+            posterPath: "https://image.tmdb.org/t/p/w500/poster.jpg"
+        )
+
+        XCTAssertNil(item.posterURL)
+    }
+
+    func testBackdropPathWithSurroundingWhitespaceIsNormalized() {
+        let item = MediaItem(
+            id: 6,
+            kind: .movie,
+            title: "Padded backdrop",
+            overview: "",
+            backdropPath: "  /backdrop.jpg  "
+        )
+
+        XCTAssertEqual(item.backdropURL?.absoluteString, "https://image.tmdb.org/t/p/w1280/backdrop.jpg")
+    }
+
     func testPosterPathWithSurroundingWhitespaceIsNormalized() {
         let item = MediaItem(
             id: 4,
