@@ -23,19 +23,27 @@ struct HomeView: View {
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var libraryEntries: [LibraryEntry]
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgressEntries: [EpisodeProgress]
 
-    private var inProgressEntries: [LibraryEntry] { libraryEntries.filter { $0.status == .watching } }
+    private func makeHomeLibrarySnapshot() -> (inProgress: [LibraryEntry], followedSeries: [LibraryEntry], savedForLater: [LibraryEntry]) {
+        var inProgress: [LibraryEntry] = []
+        var followedSeries: [LibraryEntry] = []
+        var savedForLater: [LibraryEntry] = []
 
-    private var followedSeriesEntries: [LibraryEntry] {
-        libraryEntries.filter {
-            $0.mediaKind == MediaKind.television.rawValue &&
-            ($0.status == .watching || $0.status == .monitoring)
+        // One pass over SwiftData's date-updated collection supplies all home
+        // shelves. Keep the saved-for-later ordering based on dateAdded.
+        for entry in libraryEntries {
+            if entry.status == .watching {
+                inProgress.append(entry)
+            }
+            if entry.mediaKind == MediaKind.television.rawValue &&
+                (entry.status == .watching || entry.status == .monitoring) {
+                followedSeries.append(entry)
+            }
+            if entry.status == .wantToWatch || entry.status == .monitoring {
+                savedForLater.append(entry)
+            }
         }
-    }
-
-    private var savedForLaterEntries: [LibraryEntry] {
-        libraryEntries
-            .filter { $0.status == .wantToWatch || $0.status == .monitoring }
-            .sorted { $0.dateAdded > $1.dateAdded }
+        savedForLater.sort { $0.dateAdded > $1.dateAdded }
+        return (inProgress, followedSeries, savedForLater)
     }
 
     private var continueWatchingSeedKey: String {
@@ -96,6 +104,7 @@ struct HomeView: View {
 
     var body: some View {
         let shelves = makeHomeShelves()
+        let librarySnapshot = makeHomeLibrarySnapshot()
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
 
@@ -104,17 +113,17 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 30) {
                         header
                         featured
-                        homeUpNext
+                        homeUpNext(entries: librarySnapshot.followedSeries)
                         recommendations
                         tonightPicks(items: shelves.tonight)
-                        continueWatching
+                        continueWatching(entries: librarySnapshot.inProgress)
                         watchlistMixSection(items: shelves.mix)
                         hiddenGemsSection(items: shelves.hiddenGems)
                         quickFilters
                         trending
                         popularSection
                         premieres
-                        comingSoon
+                        comingSoon(entries: librarySnapshot.savedForLater)
                     }
                     .frame(width: geometry.size.width, alignment: .leading)
                     .padding(.top, 16)
@@ -357,8 +366,8 @@ struct HomeView: View {
         .padding(.horizontal, 20)
     }
 
-    private var homeUpNext: some View {
-        let entries = followedSeriesEntries.filter {
+    private func homeUpNext(entries followedSeries: [LibraryEntry]) -> some View {
+        let entries = followedSeries.filter {
             continueWatchingNextEpisodes[$0.stableID] != nil
         }
 
@@ -468,10 +477,8 @@ struct HomeView: View {
         continueWatchingNextEpisodes = results
     }
 
-    private var continueWatching: some View {
-        // Reuse one filtered snapshot for the count, empty state and carousel.
-        let entries = inProgressEntries
-        return VStack(alignment: .leading, spacing: 14) {
+    private func continueWatching(entries: [LibraryEntry]) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
             sectionHeading("Fortsätt titta", eyebrow: "DIN RESA", trailing: "\(entries.count) PÅGÅR")
             if entries.isEmpty {
                 HStack(spacing: 12) {
@@ -833,11 +840,8 @@ struct HomeView: View {
         .padding(.horizontal, 20)
     }
 
-    private var comingSoon: some View {
-        // Filtering and sorting the saved-for-later subset once avoids repeating
-        // the full library scan for the section heading and empty-state check.
-        let entries = savedForLaterEntries
-        return VStack(alignment: .leading, spacing: 14) {
+    private func comingSoon(entries: [LibraryEntry]) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
             sectionHeading("Din lista", eyebrow: "SPARAT FÖR SENARE", trailing: "\(entries.count) SPARADE")
             if entries.isEmpty {
                 HStack(spacing: 12) {
