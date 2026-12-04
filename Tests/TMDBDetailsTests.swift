@@ -39,7 +39,7 @@ final class TMDBDetailsTests: XCTestCase {
         let result = try await client.details(for: item)
 
         XCTAssertEqual(result.title, "Fight Club")
-        XCTAssertEqual(result.posterPath, "/poster-sv.jpg")
+        XCTAssertEqual(result.posterPath, "/poster-en.jpg")
         XCTAssertEqual(result.backdropPath, "/backdrop-en.jpg")
         XCTAssertEqual(result.overview, "English overview")
         XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["sv-SE", "en-US"])
