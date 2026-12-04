@@ -28,6 +28,12 @@ enum TMDBArtworkPath {
         return path
     }
 
+    /// Builds a TMDB image URL only from a validated relative artwork path.
+    static func url(for value: String?, size: String) -> URL? {
+        guard let path = normalized(value) else { return nil }
+        return URL(string: "https://image.tmdb.org/t/p/\\(size)\\(path)")
+    }
+
     /// Prefer a newly fetched valid path, but never erase valid saved artwork
     /// merely because a metadata response omitted that optional image.
     static func repaired(existing: String?, replacement: String?) -> String? {
