@@ -212,11 +212,13 @@ actor SeenrImportDatabase {
         // Fetch once, then normalize in Swift. A SwiftData predicate for nil/empty
         // misses whitespace-only legacy values even though they are visually empty.
         let allEntries = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
-        let missingArtwork = allEntries.filter {
-            guard let posterPath = $0.posterPath else { return true }
-            // Use the same strict validation as TMDB fallback and persistence;
-            // malformed legacy paths must be eligible for repair as well.
-            return TMDBArtworkPath.normalized(posterPath) == nil
+        let missingArtwork = allEntries.filter { entry in
+            let posterIsInvalid = TMDBArtworkPath.normalized(entry.posterPath) == nil
+            // A missing backdrop is optional, but a stored malformed backdrop
+            // should be repaired instead of being carried forward indefinitely.
+            let backdropIsMalformed = entry.backdropPath != nil
+                && TMDBArtworkPath.normalized(entry.backdropPath) == nil
+            return posterIsInvalid || backdropIsMalformed
         }.filter { !excludingStableIDs.contains($0.stableID) }
             .sorted {
                 if $0.dateAdded != $1.dateAdded { return $0.dateAdded > $1.dateAdded }
