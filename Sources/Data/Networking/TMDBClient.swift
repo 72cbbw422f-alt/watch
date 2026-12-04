@@ -47,7 +47,7 @@ enum TMDBArtworkPath {
         guard !segments.isEmpty,
               !segments.contains("."),
               !segments.contains(".."),
-              URL(string: "https://image.tmdb.org/t/p/w500\\(path)") != nil else {
+              URL(string: "https://image.tmdb.org/t/p/w500\(path)") != nil else {
             return nil
         }
         return path
