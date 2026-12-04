@@ -164,6 +164,24 @@ final class MediaItemTests: XCTestCase {
         }
     }
 
+    func testArtworkRepairPreservesValidExistingBackdropWhenReplacementIsMissing() {
+        XCTAssertEqual(
+            TMDBArtworkPath.repaired(existing: "/saved-backdrop.jpg", replacement: nil),
+            "/saved-backdrop.jpg"
+        )
+    }
+
+    func testArtworkRepairReplacesValidBackdropWhenReplacementExists() {
+        XCTAssertEqual(
+            TMDBArtworkPath.repaired(existing: "/old-backdrop.jpg", replacement: "/new-backdrop.jpg"),
+            "/new-backdrop.jpg"
+        )
+    }
+
+    func testArtworkRepairClearsMalformedBackdropWhenReplacementIsMissing() {
+        XCTAssertNil(TMDBArtworkPath.repaired(existing: "/bad backdrop.jpg", replacement: nil))
+    }
+
     func testBackdropURLRejectsMalformedStoredPath() {
         let item = MediaItem(
             id: 8,
