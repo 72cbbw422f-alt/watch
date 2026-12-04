@@ -32,13 +32,13 @@ actor WatchlistImportDatabase {
     func preview(_ backup: WatchlistBackup) throws -> WatchlistImportPreview {
         try backup.validate()
         let library = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
-        let episodeStates = try context.fetch(FetchDescriptor<EpisodeProgress>())
-        let history = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
-        let movieHistory = try context.fetch(FetchDescriptor<MovieWatchEvent>())
-        let importedRatings = try context.fetch(FetchDescriptor<ImportedWorkRating>())
-        let lists = try context.fetch(FetchDescriptor<CustomList>())
-        let listItems = try context.fetch(FetchDescriptor<CustomListItem>())
-        let reminders = try context.fetch(FetchDescriptor<PremiereReminder>())
+        let episodeStates = try modelContext.fetch(FetchDescriptor<EpisodeProgress>())
+        let history = try modelContext.fetch(FetchDescriptor<EpisodeWatchEvent>())
+        let movieHistory = try modelContext.fetch(FetchDescriptor<MovieWatchEvent>())
+        let importedRatings = try modelContext.fetch(FetchDescriptor<ImportedWorkRating>())
+        let lists = try modelContext.fetch(FetchDescriptor<CustomList>())
+        let listItems = try modelContext.fetch(FetchDescriptor<CustomListItem>())
+        let reminders = try modelContext.fetch(FetchDescriptor<PremiereReminder>())
 
         let existingLibrary = Set(library.map(\.stableID))
         let incomingLibrary = Set(backup.library.map(\.stableID))
@@ -68,14 +68,14 @@ actor WatchlistImportDatabase {
     func merge(_ backup: WatchlistBackup) throws -> WatchlistImportPreview {
         let summary = try preview(backup)
         try modelContext.transaction {
-        let library = try context.fetch(FetchDescriptor<LibraryEntry>())
-        let states = try context.fetch(FetchDescriptor<EpisodeProgress>())
-        let history = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
-        let movieHistory = try context.fetch(FetchDescriptor<MovieWatchEvent>())
-        let importedRatings = try context.fetch(FetchDescriptor<ImportedWorkRating>())
-        let lists = try context.fetch(FetchDescriptor<CustomList>())
-        let listItems = try context.fetch(FetchDescriptor<CustomListItem>())
-        let reminders = try context.fetch(FetchDescriptor<PremiereReminder>())
+        let library = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
+        let states = try modelContext.fetch(FetchDescriptor<EpisodeProgress>())
+        let history = try modelContext.fetch(FetchDescriptor<EpisodeWatchEvent>())
+        let movieHistory = try modelContext.fetch(FetchDescriptor<MovieWatchEvent>())
+        let importedRatings = try modelContext.fetch(FetchDescriptor<ImportedWorkRating>())
+        let lists = try modelContext.fetch(FetchDescriptor<CustomList>())
+        let listItems = try modelContext.fetch(FetchDescriptor<CustomListItem>())
+        let reminders = try modelContext.fetch(FetchDescriptor<PremiereReminder>())
 
         let libraryByID = Dictionary(library.map { ($0.stableID, $0) }, uniquingKeysWith: { first, _ in first })
         let stateIDs = Set(states.map(\.stableID))
@@ -125,7 +125,7 @@ actor WatchlistImportDatabase {
             let state = EpisodeProgress(seriesID: record.seriesID, episode: episode, isWatched: record.isWatched)
             state.watchedAt = record.watchedAt
             state.dateUpdated = record.dateUpdated
-            context.insert(state)
+            modelContext.insert(state)
         }
 
         for record in backup.episodeHistory where !historyIDs.contains(record.id) {
@@ -139,11 +139,11 @@ actor WatchlistImportDatabase {
                 watchedAt: record.watchedAt,
                 source: record.sourceRawValue
             )
-            context.insert(event)
+            modelContext.insert(event)
         }
 
         for record in (backup.movieHistory ?? []) where !movieHistoryIDs.contains(record.id) {
-            context.insert(MovieWatchEvent(
+            modelContext.insert(MovieWatchEvent(
                 id: record.id,
                 tmdbID: record.tmdbID,
                 title: record.title,
@@ -154,7 +154,7 @@ actor WatchlistImportDatabase {
         }
 
         for record in (backup.importedWorkRatings ?? []) where !importedRatingIDs.contains(record.stableID) {
-            context.insert(ImportedWorkRating(
+            modelContext.insert(ImportedWorkRating(
                 stableID: record.stableID, kind: record.kind, tmdbID: record.tmdbID,
                 seriesID: record.seriesID, seasonNumber: record.seasonNumber,
                 episodeNumber: record.episodeNumber, title: record.title, score: record.score,
@@ -164,7 +164,7 @@ actor WatchlistImportDatabase {
 
         for record in backup.customLists where !listIDs.contains(record.id) {
             let list = CustomList(id: record.id, name: record.name, createdAt: record.createdAt, updatedAt: record.updatedAt)
-            context.insert(list)
+            modelContext.insert(list)
         }
 
         let allListIDs = Set(lists.map(\.id)).union(backup.customLists.map(\.id))
@@ -184,7 +184,7 @@ actor WatchlistImportDatabase {
             )
             let membership = CustomListItem(listID: record.listID, item: item)
             membership.dateAdded = record.dateAdded
-            context.insert(membership)
+            modelContext.insert(membership)
         }
 
         for record in backup.premiereReminders where !reminderIDs.contains(record.stableID) {
@@ -198,7 +198,7 @@ actor WatchlistImportDatabase {
                 notificationID: record.notificationID,
                 dateCreated: record.dateCreated
             )
-            context.insert(reminder)
+            modelContext.insert(reminder)
         }
 
         }
