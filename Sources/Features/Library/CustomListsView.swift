@@ -258,13 +258,19 @@ struct CustomListsView: View {
 private struct CustomListDetailView: View {
     let list: CustomList
     @Environment(\.modelContext) private var modelContext
-    @Query private var allMemberships: [CustomListItem]
+    @Query private var entries: [CustomListItem]
     @State private var errorMessage: String?
     @State private var showingRename = false
     @State private var renamedListName = ""
 
-    private var entries: [CustomListItem] {
-        allMemberships.filter { $0.listID == list.id }.sorted { $0.dateAdded > $1.dateAdded }
+    init(list: CustomList) {
+        self.list = list
+        let listID = list.id
+        _entries = Query(
+            filter: #Predicate<CustomListItem> { $0.listID == listID },
+            sort: \CustomListItem.dateAdded,
+            order: .reverse
+        )
     }
 
     var body: some View {
