@@ -417,6 +417,8 @@ private struct MediaSearchRow: View {
             LazyImage(url: url) { state in
                 if let image = state.image {
                     image.resizable().scaledToFill()
+                } else if state.error != nil {
+                    posterFailurePlaceholder
                 } else {
                     posterPlaceholder
                 }
@@ -436,6 +438,20 @@ private struct MediaSearchRow: View {
             .overlay {
                 Image(systemName: item.kind == .movie ? "film" : "tv")
                     .foregroundStyle(WatchlistColor.mutedText)
+            }
+            .frame(width: 64, height: 94)
+    }
+
+    private var posterFailurePlaceholder: some View {
+        RoundedRectangle(cornerRadius: 9, style: .continuous)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay {
+                VStack(spacing: 4) {
+                    Image(systemName: "photo.badge.exclamationmark")
+                    Text("Omslag saknas")
+                        .font(.system(size: 7, weight: .medium))
+                }
+                .foregroundStyle(WatchlistColor.mutedText)
             }
             .frame(width: 64, height: 94)
     }
