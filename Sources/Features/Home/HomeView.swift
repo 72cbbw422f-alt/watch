@@ -23,7 +23,7 @@ struct HomeView: View {
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var libraryEntries: [LibraryEntry]
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgressEntries: [EpisodeProgress]
 
-    private func makeHomeLibrarySnapshot() -> (inProgress: [LibraryEntry], followedSeries: [LibraryEntry], savedForLater: [LibraryEntry]) {
+    private func makeHomeLibrarySnapshot() -> (inProgress: [LibraryEntry], followedSeries: [LibraryEntry], savedForLater: [LibraryEntry], savedIDs: Set<String>) {
         var inProgress: [LibraryEntry] = []
         var followedSeries: [LibraryEntry] = []
         var savedForLater: [LibraryEntry] = []
@@ -43,7 +43,10 @@ struct HomeView: View {
             }
         }
         savedForLater.sort { $0.dateAdded > $1.dateAdded }
-        return (inProgress, followedSeries, savedForLater)
+        // Reuse this index when building recommendation shelves; otherwise the
+        // home screen walks the same SwiftData collection again just for IDs.
+        let savedIDs = Set(libraryEntries.map(\.stableID))
+        return (inProgress, followedSeries, savedForLater, savedIDs)
     }
 
     private var continueWatchingSeedKey: String {
@@ -73,9 +76,7 @@ struct HomeView: View {
 
     private let filters = ["Alla", "Filmer", "Serier"]
 
-    private func makeHomeShelves() -> (tonight: [MediaItem], mix: [MediaItem], hiddenGems: [MediaItem]) {
-        // Build the saved-ID index once, then reuse it across all three shelves.
-        let savedIDs = Set(libraryEntries.map(\.stableID))
+    private func makeHomeShelves(savedIDs: Set<String>) -> (tonight: [MediaItem], mix: [MediaItem], hiddenGems: [MediaItem]) {
         let recommendationIDs = Set(personalRecommendations.map(\.stableID))
         let trendingIDs = Set(trendingItems.map(\.stableID))
         let featuredID = trendingItems.first?.stableID
@@ -103,8 +104,8 @@ struct HomeView: View {
     }
 
     var body: some View {
-        let shelves = makeHomeShelves()
         let librarySnapshot = makeHomeLibrarySnapshot()
+        let shelves = makeHomeShelves(savedIDs: librarySnapshot.savedIDs)
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
 
