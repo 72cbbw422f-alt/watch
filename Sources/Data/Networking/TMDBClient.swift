@@ -383,7 +383,22 @@ actor TMDBClient: MediaSearching {
     }
 
     private func allowed(_ items: [MediaItem]) -> [MediaItem] {
-        items.filter(\.isAllowedForDiscovery)
+        items
+            .filter(\.isAllowedForDiscovery)
+            .map { item in
+                MediaItem(
+                    id: item.id,
+                    kind: item.kind,
+                    title: item.title,
+                    overview: item.overview,
+                    posterPath: TMDBArtworkPath.normalized(item.posterPath),
+                    backdropPath: TMDBArtworkPath.normalized(item.backdropPath),
+                    releaseDate: item.releaseDate,
+                    voteAverage: item.voteAverage,
+                    originalLanguage: item.originalLanguage,
+                    isAdult: item.isAdult
+                )
+            }
     }
 
     private func search(query: String, kind: MediaKind) async throws -> [MediaItem] {
