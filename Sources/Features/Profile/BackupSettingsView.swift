@@ -23,6 +23,7 @@ struct BackupSettingsView: View {
     @State private var importedSummary: String?
     @State private var metadataHydrationStatus: String?
     @State private var isHydratingMetadata = false
+    @AppStorage("watchlist.artworkRepairDeferredStableIDs") private var deferredArtworkRepairIDs = ""
 
     var body: some View {
         ZStack {
@@ -369,6 +370,10 @@ struct BackupSettingsView: View {
                     maximumEntries: 40
                 ) { completed, total, failed in
                     metadataHydrationStatus = "Hämtar omslag: \(completed) av \(total). Misslyckade uppslag: \(failed)."
+                }
+                if !result.deferredStableIDs.isEmpty {
+                    let existingIDs = Set(deferredArtworkRepairIDs.split(separator: "\n").map(String.init))
+                    deferredArtworkRepairIDs = existingIDs.union(result.deferredStableIDs).sorted().joined(separator: "\n")
                 }
                 metadataHydrationStatus = result.total == 0
                     ? "Alla titlar har redan giltiga omslag."
