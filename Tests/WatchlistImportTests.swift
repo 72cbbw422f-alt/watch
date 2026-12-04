@@ -132,7 +132,7 @@ final class WatchlistImportTests: XCTestCase {
             customListItems: [], premiereReminders: []
         )
 
-        let preview = try WatchlistImportService.preview(backup, in: context)
+        let preview = try await WatchlistImportService.preview(backup, in: context)
         XCTAssertEqual(preview.localOnlyLibraryItems, 1)
 
         _ = try await WatchlistImportService.merge(backup, into: context)
@@ -302,7 +302,7 @@ final class WatchlistImportTests: XCTestCase {
             premiereReminders: [PremiereReminderRecord(reminder)]
         )
 
-        let summary = try WatchlistImportService.merge(backup, into: context)
+        let summary = try await WatchlistImportService.merge(backup, into: context)
 
         XCTAssertEqual(summary.newEpisodeStates, 1)
         XCTAssertEqual(summary.newHistoryEvents, 1)
