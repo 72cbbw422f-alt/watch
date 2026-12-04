@@ -685,7 +685,7 @@ private struct LibraryPosterTile: View {
                                 placeholder
                             }
                         }
-                        .processors([ImageProcessors.Resize(size: CGSize(width: 360, height: 520), contentMode: .aspectFill)])
+                        .processors([ImageProcessors.Resize(size: CGSize(width: 240, height: 360), contentMode: .aspectFill)])
             .onDisappear(.cancel)
                     } else {
                         placeholder
