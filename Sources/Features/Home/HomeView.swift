@@ -23,6 +23,11 @@ struct HomeView: View {
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var libraryEntries: [LibraryEntry]
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgressEntries: [EpisodeProgress]
 
+    // Build one lookup in the parent instead of letting every poster tile fetch the entire library.
+    private var libraryEntriesByStableID: [String: LibraryEntry] {
+        Dictionary(uniqueKeysWithValues: libraryEntries.map { ($0.stableID, $0) })
+    }
+
     private func makeHomeLibrarySnapshot() -> (inProgress: [LibraryEntry], followedSeries: [LibraryEntry], savedForLater: [LibraryEntry], savedIDs: Set<String>) {
         var inProgress: [LibraryEntry] = []
         var followedSeries: [LibraryEntry] = []
@@ -567,7 +572,7 @@ struct HomeView: View {
                     HStack(alignment: .top, spacing: 13) {
                         ForEach(Array(items.enumerated()), id: \.element.stableID) { index, item in
                             NavigationLink(value: item) {
-                                MediaPosterTile(item: item, rank: index + 1)
+                                MediaPosterTile(item: item, rank: index + 1, savedEntry: libraryEntriesByStableID[item.stableID])
                             }
                             .buttonStyle(.plain)
                         }
@@ -593,7 +598,7 @@ struct HomeView: View {
                             HStack(alignment: .top, spacing: 13) {
                                 ForEach(Array(personalRecommendations.enumerated()), id: \.element.stableID) { index, item in
                                     NavigationLink(value: item) {
-                                        MediaPosterTile(item: item, rank: index + 1)
+                                        MediaPosterTile(item: item, rank: index + 1, savedEntry: libraryEntriesByStableID[item.stableID])
                                     }
                                     .buttonStyle(.plain)
                                 }
@@ -718,7 +723,7 @@ struct HomeView: View {
                     HStack(alignment: .top, spacing: 13) {
                         ForEach(Array(discoveryItems.prefix(12).enumerated()), id: \.element.stableID) { index, item in
                             NavigationLink(value: item) {
-                                MediaPosterTile(item: item, rank: index + 2)
+                                MediaPosterTile(item: item, rank: index + 2, savedEntry: libraryEntriesByStableID[item.stableID])
                             }
                             .buttonStyle(.plain)
                         }
@@ -1054,13 +1059,9 @@ private struct LibraryHomePoster: View {
 private struct MediaPosterTile: View {
     let item: MediaItem
     let rank: Int
+    let savedEntry: LibraryEntry?
 
     @Environment(\.modelContext) private var modelContext
-    @Query private var libraryEntries: [LibraryEntry]
-
-    private var savedEntry: LibraryEntry? {
-        libraryEntries.first { $0.stableID == item.stableID }
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
