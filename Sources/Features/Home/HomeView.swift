@@ -1036,16 +1036,6 @@ private struct LibraryHomePoster: View {
             }
     }
 
-    private var artworkLoadFailurePlaceholder: some View {
-        RoundedRectangle(cornerRadius: 9, style: .continuous)
-            .fill(WatchlistColor.surfaceElevated)
-            .overlay {
-                Image(systemName: "photo.badge.exclamationmark")
-                    .font(.system(size: 16, weight: .light))
-                    .foregroundStyle(WatchlistColor.mutedText)
-            }
-    }
-
     private var placeholder: some View {
         RoundedRectangle(cornerRadius: 8)
             .fill(WatchlistColor.surfaceElevated)
@@ -1170,6 +1160,17 @@ private struct MediaPosterTile: View {
         } else {
             placeholder
         }
+    }
+
+    private var artworkLoadFailurePlaceholder: some View {
+        RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay {
+                Image(systemName: "photo.badge.exclamationmark")
+                    .font(.system(size: 30, weight: .light))
+                    .foregroundStyle(WatchlistColor.mutedText)
+            }
+            .frame(width: 132, height: 184)
     }
 
     private var placeholder: some View {
