@@ -332,6 +332,9 @@ actor SeenrImportDatabase {
                 completed += 1
                 if result.failed {
                     failed += 1
+                    if firstFailure == nil {
+                        firstFailure = result.failureReason
+                    }
                     deferredStableIDs.append(result.stableID)
                 } else if TMDBArtworkPath.normalized(result.posterPath) == nil {
                     // A successful TMDB response can legitimately have no poster,
