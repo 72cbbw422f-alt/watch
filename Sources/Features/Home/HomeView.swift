@@ -400,7 +400,7 @@ struct HomeView: View {
 
     @MainActor
     private func loadContinueWatchingEpisodes() async {
-        let series = followedSeriesEntries
+        let series = makeHomeLibrarySnapshot().followedSeries
         let requestID = UUID()
         continueWatchingRequestID = requestID
         guard TMDBConfiguration.isConfigured, !series.isEmpty else {
