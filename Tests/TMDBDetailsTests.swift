@@ -3,13 +3,13 @@ import XCTest
 @testable import WATCHLIST
 
 final class TMDBDetailsTests: XCTestCase {
-    func testDetailsUsesEnglishArtworkWhenLocalizedBackdropIsMissing() async throws {
+    func testDetailsUsesEnglishFallbackWhenLocalizedPosterIsMissing() async throws {
         let localized = """
         {
           "id": 550,
           "title": "Fight Club",
           "overview": "   ",
-          "poster_path": "/poster-sv.jpg",
+          "poster_path": "   ",
           "backdrop_path": "   ",
           "release_date": "1999-10-15",
           "vote_average": 8.4
@@ -44,6 +44,36 @@ final class TMDBDetailsTests: XCTestCase {
         XCTAssertEqual(result.overview, "English overview")
         XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["sv-SE", "en-US"])
     }
+    
+    func testDetailsDoesNotFetchFallbackOnlyForMissingBackdrop() async throws {
+        let localized = """
+        {
+          "id": 550,
+          "title": "Fight Club",
+          "overview": "Svensk beskrivning",
+          "poster_path": "/poster-sv.jpg",
+          "backdrop_path": null,
+          "release_date": "1999-10-15",
+          "vote_average": 8.4
+        }
+        """.data(using: .utf8)!
+
+        DetailsStubURLProtocol.responses = [localized]
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [DetailsStubURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+
+        let client = TMDBClient(accessToken: "test-token", session: session)
+        let item = MediaItem(id: 550, kind: .movie, title: "Fight Club", overview: "")
+        let result = try await client.details(for: item)
+
+        XCTAssertEqual(result.posterPath, "/poster-sv.jpg")
+        XCTAssertNil(result.backdropPath)
+        XCTAssertEqual(result.overview, "Svensk beskrivning")
+        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["sv-SE"])
+    }
+
 }
 
 private final class DetailsStubURLProtocol: URLProtocol {
