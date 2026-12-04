@@ -159,7 +159,7 @@ actor TMDBClient: MediaSearching {
         // Validate it like MediaItem.posterURL does before treating artwork as
         // complete; otherwise a broken path survives refresh and stays invisible.
         guard !hasValidArtworkPath(localized.posterPath)
-                || !hasValue(localized.backdropPath)
+                || !hasValidArtworkPath(localized.backdropPath)
                 || !hasValue(localized.overview) else {
             return localized
         }
@@ -176,7 +176,7 @@ actor TMDBClient: MediaSearching {
             title: hasValue(localized.title) ? localized.title : fallback.title,
             overview: hasValue(localized.overview) ? localized.overview : fallback.overview,
             posterPath: hasValidArtworkPath(localized.posterPath) ? localized.posterPath : fallback.posterPath,
-            backdropPath: hasValue(localized.backdropPath) ? localized.backdropPath : fallback.backdropPath,
+            backdropPath: hasValidArtworkPath(localized.backdropPath) ? localized.backdropPath : fallback.backdropPath,
             releaseDate: hasValue(localized.releaseDate) ? localized.releaseDate : fallback.releaseDate,
             voteAverage: localized.voteAverage > 0 ? localized.voteAverage : fallback.voteAverage,
             originalLanguage: localized.originalLanguage ?? fallback.originalLanguage,
