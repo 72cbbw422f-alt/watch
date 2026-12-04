@@ -237,7 +237,10 @@ struct LibraryView: View {
     @MainActor
     private func hydrateMissingArtworkIfNeeded() async {
         guard !hasAttemptedArtworkRepair, TMDBConfiguration.isConfigured else { return }
-        guard entries.contains(where: { $0.mediaItem.posterURL == nil }) else {
+        guard entries.contains(where: { entry in
+            entry.mediaItem.posterURL == nil
+                || (entry.backdropPath != nil && entry.mediaItem.backdropURL == nil)
+        }) else {
             hasAttemptedArtworkRepair = true
             return
         }
