@@ -222,8 +222,8 @@ actor SeenrImportDatabase {
             while candidates.count < limit {
                 var descriptor = FetchDescriptor<LibraryEntry>(
                     sortBy: [
-                        SortDescriptor(\\LibraryEntry.dateAdded, order: .reverse),
-                        SortDescriptor(\\LibraryEntry.stableID)
+                        SortDescriptor(\LibraryEntry.dateAdded, order: .reverse),
+                        SortDescriptor(\LibraryEntry.stableID)
                     ]
                 )
                 descriptor.fetchLimit = batchSize
