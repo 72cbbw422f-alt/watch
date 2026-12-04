@@ -151,6 +151,31 @@ final class MediaItemTests: XCTestCase {
         XCTAssertNil(TMDBArtworkPath.normalized("/poster image.jpg"))
     }
 
+    func testPosterURLRejectsQueryAndTraversalPaths() {
+        for path in ["/poster.jpg?size=500", "/../poster.jpg", "/folder/../poster.jpg", "//other-host/poster.jpg"] {
+            let item = MediaItem(
+                id: 7,
+                kind: .movie,
+                title: "Invalid artwork",
+                overview: "",
+                posterPath: path
+            )
+            XCTAssertNil(item.posterURL, "Expected invalid path to be rejected: \(path)")
+        }
+    }
+
+    func testBackdropURLRejectsMalformedStoredPath() {
+        let item = MediaItem(
+            id: 8,
+            kind: .movie,
+            title: "Invalid backdrop",
+            overview: "",
+            backdropPath: "/backdrop.jpg#fragment"
+        )
+
+        XCTAssertNil(item.backdropURL)
+    }
+
     func testPosterPathWithSurroundingWhitespaceIsNormalized() {
         let item = MediaItem(
             id: 4,
