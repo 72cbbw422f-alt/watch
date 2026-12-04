@@ -267,10 +267,8 @@ actor SeenrImportDatabase {
                 // Every entry in this repair batch had a missing or malformed
                 // poster path. Replace it with a valid TMDB path or clear the bad
                 // legacy value so the UI and the next repair cycle see it as missing.
-                entry.posterPath = metadata.posterPath?.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("/") == true
-                    ? metadata.posterPath
-                    : nil
-                if let backdrop = metadata.backdropPath { entry.backdropPath = backdrop }
+                entry.posterPath = TMDBArtworkPath.normalized(metadata.posterPath)
+                entry.backdropPath = TMDBArtworkPath.normalized(metadata.backdropPath)
                 if let date = metadata.releaseDate { entry.releaseDate = date }
                 if metadata.voteAverage > 0 { entry.voteAverage = metadata.voteAverage }
                 updated += 1
@@ -327,7 +325,7 @@ actor SeenrImportDatabase {
                 if result.failed {
                     failed += 1
                     deferredStableIDs.append(result.stableID)
-                } else if result.posterPath?.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("/") != true {
+                } else if TMDBArtworkPath.normalized(result.posterPath) == nil {
                     // A successful TMDB response can legitimately have no poster,
                     // or still return a malformed path. Keep other metadata, but
                     // defer the entry so it cannot monopolize every repair batch.
