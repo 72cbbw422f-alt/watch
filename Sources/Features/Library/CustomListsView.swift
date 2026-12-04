@@ -136,6 +136,8 @@ struct CustomListsView: View {
                             LazyImage(url: url) { state in
                                 if let image = state.image {
                                     image.resizable().scaledToFill()
+                                } else if state.error != nil {
+                                    artworkLoadFailurePlaceholder
                                 } else {
                                     previewPlaceholder(entry)
                                 }
@@ -179,6 +181,16 @@ struct CustomListsView: View {
     }
 
     @ViewBuilder
+    private var artworkLoadFailurePlaceholder: some View {
+        RoundedRectangle(cornerRadius: 9, style: .continuous)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay {
+                Image(systemName: "photo.badge.exclamationmark")
+                    .font(.system(size: 16, weight: .light))
+                    .foregroundStyle(WatchlistColor.mutedText)
+            }
+    }
+
     private func previewPlaceholder(_ entry: CustomListItem) -> some View {
         RoundedRectangle(cornerRadius: 7, style: .continuous)
             .fill(WatchlistColor.surfaceElevated)
@@ -375,6 +387,8 @@ private struct CustomListDetailView: View {
             LazyImage(url: url) { state in
                 if let image = state.image {
                     image.resizable().scaledToFill()
+                } else if state.error != nil {
+                    artworkLoadFailurePlaceholder
                 } else {
                     posterPlaceholder(entry)
                 }
