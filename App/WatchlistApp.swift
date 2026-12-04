@@ -8,7 +8,7 @@ struct WatchlistApp: App {
         // Use an explicit persistent artwork cache. Nuke's default URL cache is
         // separate from URLCache.shared, so configuring the latter does not
         // change the cache used by LazyImage.
-        var imageConfiguration = ImagePipeline.Configuration.withDataCache(
+        let imageConfiguration = ImagePipeline.Configuration.withDataCache(
             name: "watchlist-artwork",
             sizeLimit: 250 * 1024 * 1024
         )
