@@ -27,6 +27,12 @@ enum TMDBArtworkPath {
         }
         return path
     }
+
+    /// Prefer a newly fetched valid path, but never erase valid saved artwork
+    /// merely because a metadata response omitted that optional image.
+    static func repaired(existing: String?, replacement: String?) -> String? {
+        normalized(replacement) ?? normalized(existing)
+    }
 }
 
 enum MediaKind: String, Codable, CaseIterable, Sendable {
