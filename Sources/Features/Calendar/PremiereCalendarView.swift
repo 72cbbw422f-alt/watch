@@ -469,6 +469,8 @@ private struct PremiereCalendarRow: View {
                     LazyImage(url: url) { state in
                         if let image = state.image {
                             image.resizable().scaledToFill()
+                        } else if state.error != nil {
+                            artworkLoadFailurePlaceholder
                         } else {
                             posterPlaceholder
                         }
@@ -500,6 +502,16 @@ private struct PremiereCalendarRow: View {
             Spacer(minLength: 0)
         }
         .padding(.vertical, 5)
+    }
+
+    private var artworkLoadFailurePlaceholder: some View {
+        RoundedRectangle(cornerRadius: 9, style: .continuous)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay {
+                Image(systemName: "photo.badge.exclamationmark")
+                    .font(.system(size: 16, weight: .light))
+                    .foregroundStyle(WatchlistColor.mutedText)
+            }
     }
 
     private var posterPlaceholder: some View {
