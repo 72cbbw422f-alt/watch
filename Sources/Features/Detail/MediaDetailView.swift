@@ -1685,8 +1685,7 @@ struct MediaDetailView: View {
 
     private func episodeStill(_ episode: TVEpisode) -> some View {
         Group {
-            if let path = episode.stillPath, !path.isEmpty,
-               let url = URL(string: "https://image.tmdb.org/t/p/w300\(path)") {
+            if let url = TMDBArtworkPath.url(for: episode.stillPath, size: "w300") {
                 LazyImage(url: url) { state in
                     if let image = state.image { image.resizable().scaledToFill() }
                     else { episodeStillPlaceholder }
