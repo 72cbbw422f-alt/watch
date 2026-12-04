@@ -150,12 +150,12 @@ actor TMDBClient: MediaSearching {
             value?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
         }
 
-        // A localized record can contain a non-empty but malformed poster path.
-        // Validate it like MediaItem.posterURL does before treating artwork as
-        // complete; otherwise a broken path survives refresh and stays invisible.
-        guard TMDBArtworkPath.normalized(localized.posterPath) == nil
-                || TMDBArtworkPath.normalized(localized.backdropPath) == nil
-                || !hasValue(localized.overview) else {
+        // Poster artwork is the required asset for imported library rows.
+        // Do not make a second network request just because an optional backdrop
+        // or overview is absent: many valid TMDB titles have no backdrop, and
+        // repeating that lookup across a large import makes artwork hydration
+        // needlessly slow.
+        guard TMDBArtworkPath.normalized(localized.posterPath) == nil else {
             return localized
         }
 
