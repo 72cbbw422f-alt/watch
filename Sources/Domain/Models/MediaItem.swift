@@ -89,8 +89,7 @@ struct MediaItem: Identifiable, Codable, Hashable, Sendable {
     }
 
     private func imageURL(path: String?, size: String) -> URL? {
-        guard let normalizedPath = TMDBArtworkPath.normalized(path) else { return nil }
-        return URL(string: "https://image.tmdb.org/t/p/\(size)\(normalizedPath)")
+        TMDBArtworkPath.url(for: path, size: size)
     }
 
     enum CodingKeys: String, CodingKey {
