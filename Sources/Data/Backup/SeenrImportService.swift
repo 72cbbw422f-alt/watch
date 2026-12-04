@@ -214,10 +214,9 @@ actor SeenrImportDatabase {
         let allEntries = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
         let missingArtwork = allEntries.filter {
             guard let posterPath = $0.posterPath else { return true }
-            let normalizedPath = posterPath.trimmingCharacters(in: .whitespacesAndNewlines)
-            // MediaItem.posterURL only accepts TMDB-relative paths. Rehydrate
-            // malformed non-empty legacy values as well as nil/blank values.
-            return normalizedPath.isEmpty || !normalizedPath.hasPrefix("/")
+            // Use the same strict validation as TMDB fallback and persistence;
+            // malformed legacy paths must be eligible for repair as well.
+            return TMDBArtworkPath.normalized(posterPath) == nil
         }.filter { !excludingStableIDs.contains($0.stableID) }
             .sorted {
                 if $0.dateAdded != $1.dateAdded { return $0.dateAdded > $1.dateAdded }
