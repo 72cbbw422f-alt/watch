@@ -25,35 +25,6 @@ protocol MediaSearching: Sendable {
     func searchTelevision(query: String) async throws -> [MediaItem]
 }
 
-/// Validates and normalizes TMDB's relative artwork paths before they are
-/// persisted or used to decide that an artwork record is complete.
-enum TMDBArtworkPath {
-    static func normalized(_ value: String?) -> String? {
-        guard let value else { return nil }
-        let path = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard path.hasPrefix("/"),
-              !path.hasPrefix("//"),
-              !path.contains("\\"),
-              !path.unicodeScalars.contains(where: CharacterSet.whitespacesAndNewlines.contains),
-              let components = URLComponents(string: path),
-              components.scheme == nil,
-              components.host == nil,
-              components.query == nil,
-              components.fragment == nil else {
-            return nil
-        }
-
-        let segments = components.path.split(separator: "/")
-        guard !segments.isEmpty,
-              !segments.contains("."),
-              !segments.contains(".."),
-              URL(string: "https://image.tmdb.org/t/p/w500\(path)") != nil else {
-            return nil
-        }
-        return path
-    }
-}
-
 actor TMDBClient: MediaSearching {
     private let accessToken: String
     private let session: URLSession
