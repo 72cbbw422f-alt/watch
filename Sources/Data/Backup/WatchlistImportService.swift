@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-struct WatchlistImportPreview {
+struct WatchlistImportPreview: Sendable {
     let newLibraryItems: Int
     let matchingLibraryItems: Int
     let localOnlyLibraryItems: Int
@@ -26,16 +26,12 @@ enum WatchlistImportError: LocalizedError {
     }
 }
 
-@MainActor
-enum WatchlistImportService {
+@ModelActor
+actor WatchlistImportDatabase {
     /// Returns only reminder identities absent from the local store before an additive import.
-    static func reminderIDsToSchedule(from backup: WatchlistBackup, existingReminderIDs: Set<String>) -> Set<String> {
-        Set(backup.premiereReminders.map(\.stableID)).subtracting(existingReminderIDs)
-    }
-
-    static func preview(_ backup: WatchlistBackup, in context: ModelContext) throws -> WatchlistImportPreview {
+    func preview(_ backup: WatchlistBackup) throws -> WatchlistImportPreview {
         try backup.validate()
-        let library = try context.fetch(FetchDescriptor<LibraryEntry>())
+        let library = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
         let episodeStates = try context.fetch(FetchDescriptor<EpisodeProgress>())
         let history = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
         let movieHistory = try context.fetch(FetchDescriptor<MovieWatchEvent>())
@@ -69,9 +65,9 @@ enum WatchlistImportService {
     }
 
     /// Merge is additive: existing local records are never overwritten or deleted.
-    static func merge(_ backup: WatchlistBackup, into context: ModelContext) throws -> WatchlistImportPreview {
-        let summary = try preview(backup, in: context)
-        try context.transaction {
+    func merge(_ backup: WatchlistBackup) throws -> WatchlistImportPreview {
+        let summary = try preview(backup)
+        try modelContext.transaction {
         let library = try context.fetch(FetchDescriptor<LibraryEntry>())
         let states = try context.fetch(FetchDescriptor<EpisodeProgress>())
         let history = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
@@ -111,7 +107,7 @@ enum WatchlistImportService {
             entry.nextEpisodeTitle = record.nextEpisodeTitle
             entry.nextEpisodeCode = record.nextEpisodeCode
             entry.nextEpisodeAirDate = record.nextEpisodeAirDate
-            context.insert(entry)
+            modelContext.insert(entry)
         }
 
         for record in backup.episodeProgress where !stateIDs.contains(record.stableID) {
@@ -207,5 +203,23 @@ enum WatchlistImportService {
 
         }
         return summary
+    }
+}
+
+
+@MainActor
+enum WatchlistImportService {
+    static func reminderIDsToSchedule(from backup: WatchlistBackup, existingReminderIDs: Set<String>) -> Set<String> {
+        Set(backup.premiereReminders.map(\\.stableID)).subtracting(existingReminderIDs)
+    }
+
+    static func preview(_ backup: WatchlistBackup, in context: ModelContext) async throws -> WatchlistImportPreview {
+        let database = WatchlistImportDatabase(modelContainer: context.container)
+        return try await database.preview(backup)
+    }
+
+    static func merge(_ backup: WatchlistBackup, into context: ModelContext) async throws -> WatchlistImportPreview {
+        let database = WatchlistImportDatabase(modelContainer: context.container)
+        return try await database.merge(backup)
     }
 }
