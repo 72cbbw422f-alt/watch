@@ -207,28 +207,56 @@ actor SeenrImportDatabase {
         }
 
         // Posters are the essential artwork shown throughout the library.
-        // Do not fetch every record merely because its optional backdrop is absent:
-        // that can multiply requests across a large imported collection.
-        // Fetch once, then normalize in Swift. A SwiftData predicate for nil/empty
-        // misses whitespace-only legacy values even though they are visually empty.
-        let allEntries = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
-        let missingArtwork = allEntries.filter { entry in
-            let posterIsInvalid = TMDBArtworkPath.normalized(entry.posterPath) == nil
-            // A missing backdrop is optional, but a stored malformed backdrop
-            // should be repaired instead of being carried forward indefinitely.
-            let backdropIsMalformed = entry.backdropPath != nil
-                && TMDBArtworkPath.normalized(entry.backdropPath) == nil
-            return posterIsInvalid || backdropIsMalformed
-        }.filter { !excludingStableIDs.contains($0.stableID) }
-            .sorted {
-                if $0.dateAdded != $1.dateAdded { return $0.dateAdded > $1.dateAdded }
-                return $0.stableID < $1.stableID
-            }
+        // For bounded background repairs, scan in date order and stop as soon
+        // as the requested number of candidates is found. This avoids loading
+        // the entire SwiftData library just to repair (for example) 24 titles.
+        // Keep the full scan for explicit unbounded repairs, and normalize in
+        // Swift so whitespace-only legacy paths are still detected.
+        let entries: [LibraryEntry]
+        if let maximumEntries {
+            let limit = max(0, maximumEntries)
+            var candidates: [LibraryEntry] = []
+            let batchSize = 250
+            var offset = 0
 
-        // Library auto-repair can be deliberately bounded so opening a large
-        // collection never fans out into hundreds of TMDB detail requests.
-        // Unbounded callers retain the previous full-repair behaviour.
-        let entries = maximumEntries.map { Array(missingArtwork.prefix(max(0, $0))) } ?? missingArtwork
+            while candidates.count < limit {
+                var descriptor = FetchDescriptor<LibraryEntry>(
+                    sortBy: [
+                        SortDescriptor(\\LibraryEntry.dateAdded, order: .reverse),
+                        SortDescriptor(\\LibraryEntry.stableID)
+                    ]
+                )
+                descriptor.fetchLimit = batchSize
+                descriptor.fetchOffset = offset
+                let batch = try modelContext.fetch(descriptor)
+                guard !batch.isEmpty else { break }
+
+                for entry in batch where !excludingStableIDs.contains(entry.stableID) {
+                    let posterIsInvalid = TMDBArtworkPath.normalized(entry.posterPath) == nil
+                    let backdropIsMalformed = entry.backdropPath != nil
+                        && TMDBArtworkPath.normalized(entry.backdropPath) == nil
+                    if posterIsInvalid || backdropIsMalformed {
+                        candidates.append(entry)
+                        if candidates.count == limit { break }
+                    }
+                }
+                offset += batch.count
+            }
+            entries = candidates
+        } else {
+            let allEntries = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
+            entries = allEntries.filter { entry in
+                let posterIsInvalid = TMDBArtworkPath.normalized(entry.posterPath) == nil
+                let backdropIsMalformed = entry.backdropPath != nil
+                    && TMDBArtworkPath.normalized(entry.backdropPath) == nil
+                return posterIsInvalid || backdropIsMalformed
+            }.filter { !excludingStableIDs.contains($0.stableID) }
+                .sorted {
+                    if $0.dateAdded != $1.dateAdded { return $0.dateAdded > $1.dateAdded }
+                    return $0.stableID < $1.stableID
+                }
+        }
+
         let total = entries.count
         guard total > 0 else {
             await progress(0, 0, 0)
