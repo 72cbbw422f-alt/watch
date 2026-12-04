@@ -485,6 +485,8 @@ struct MediaDetailView: View {
                                         LazyImage(url: logoURL) { state in
                                             if let image = state.image {
                                                 image.resizable().scaledToFit()
+                                            } else if state.error != nil {
+                                                artworkLoadFailurePlaceholder
                                             } else {
                                                 providerLogoPlaceholder
                                             }
@@ -906,6 +908,8 @@ struct MediaDetailView: View {
                     LazyImage(url: url) { state in
                         if let image = state.image {
                             image.resizable().scaledToFill()
+                        } else if state.error != nil {
+                            artworkLoadFailurePlaceholder
                         } else {
                             castPortraitPlaceholder
                         }
