@@ -565,8 +565,7 @@ struct TMDBCastMember: Decodable, Identifiable, Sendable {
     }
 
     var profileURL: URL? {
-        guard let profilePath, !profilePath.isEmpty else { return nil }
-        return URL(string: "https://image.tmdb.org/t/p/w185\(profilePath)")
+        TMDBArtworkPath.url(for: profilePath, size: "w185")
     }
 }
 
@@ -594,8 +593,7 @@ struct TMDBCrewMember: Decodable, Identifiable, Sendable {
         }
     }
     var profileURL: URL? {
-        guard let profilePath, !profilePath.isEmpty else { return nil }
-        return URL(string: "https://image.tmdb.org/t/p/w185\(profilePath)")
+        TMDBArtworkPath.url(for: profilePath, size: "w185")
     }
 
     var asCastMember: TMDBCastMember {
@@ -636,7 +634,7 @@ struct TMDBWatchProvider: Decodable, Identifiable, Sendable {
 
     var id: Int { providerID }
     var logoURL: URL? {
-        URL(string: "https://image.tmdb.org/t/p/w92\(logoPath)")
+        TMDBArtworkPath.url(for: logoPath, size: "w92")
     }
 }
 
@@ -656,8 +654,7 @@ struct TMDBPersonDetails: Decodable, Sendable {
     }
 
     var profileURL: URL? {
-        guard let profilePath, !profilePath.isEmpty else { return nil }
-        return URL(string: "https://image.tmdb.org/t/p/w500\(profilePath)")
+        TMDBArtworkPath.url(for: profilePath, size: "w500")
     }
 }
 
@@ -690,8 +687,7 @@ struct TMDBPersonCredit: Decodable, Identifiable, Sendable {
         return raw?.prefix(4).description
     }
     var posterURL: URL? {
-        guard let posterPath, !posterPath.isEmpty else { return nil }
-        return URL(string: "https://image.tmdb.org/t/p/w185\(posterPath)")
+        TMDBArtworkPath.url(for: posterPath, size: "w185")
     }
 }
 
