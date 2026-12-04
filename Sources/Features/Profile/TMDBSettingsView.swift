@@ -3,6 +3,7 @@ import SwiftUI
 struct TMDBSettingsView: View {
     @State private var token = ""
     @State private var isConfigured = false
+    @State private var isVerified = false
     @State private var feedback: String?
     @State private var feedbackIsError = false
     @State private var isCheckingToken = false
@@ -27,14 +28,14 @@ struct TMDBSettingsView: View {
                     }
 
                     HStack(spacing: 12) {
-                        Image(systemName: isConfigured ? "checkmark.seal.fill" : "link")
+                        Image(systemName: isVerified ? "checkmark.seal.fill" : (isConfigured ? "exclamationmark.circle" : "link"))
                             .font(.system(size: 19))
                             .foregroundStyle(isConfigured ? WatchlistColor.accent : WatchlistColor.secondaryText)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(isConfigured ? "TMDB är anslutet" : "Ingen anslutning ännu")
+                            Text(isVerified ? "TMDB-anslutningen är verifierad" : (isConfigured ? "Token finns sparad – ej verifierad" : "Ingen anslutning ännu"))
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(WatchlistColor.primaryText)
-                            Text(isConfigured ? "Åtkomsttoken finns sparad på den här enheten." : "Lägg till en läsbehörig API-token för att aktivera katalogen.")
+                            Text(isVerified ? "TMDB har godkänt token på den här enheten." : (isConfigured ? "En token finns i nyckelringen, men anslutningen har ännu inte testats." : "Lägg till en läsbehörig API-token för att aktivera katalogen."))
                                 .font(.system(size: 10))
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         }
@@ -42,6 +43,22 @@ struct TMDBSettingsView: View {
                     }
                     .padding(15)
                     .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
+
+                    if isConfigured {
+                        Button(action: verifySavedToken) {
+                            HStack(spacing: 8) {
+                                if isCheckingToken { ProgressView().tint(WatchlistColor.accent) }
+                                Text(isCheckingToken ? "Kontrollerar sparad token…" : "Testa sparad anslutning")
+                            }
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(WatchlistColor.accent)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 11)
+                            .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 12))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(isCheckingToken)
+                    }
 
                     VStack(alignment: .leading, spacing: 10) {
                         Text("API-ÅTKOMSTTOKEN")
@@ -136,10 +153,30 @@ struct TMDBSettingsView: View {
                 }
                 token = ""
                 isConfigured = true
+                isVerified = true
                 feedback = "Anslutningen är verifierad och token är sparad."
                 feedbackIsError = false
             } catch {
                 feedback = "Anslutningen kunde inte verifieras: \\(error.localizedDescription)"
+                feedbackIsError = true
+            }
+            isCheckingToken = false
+        }
+    }
+
+    private func verifySavedToken() {
+        guard isConfigured, !isCheckingToken else { return }
+        isCheckingToken = true
+        feedback = nil
+        Task {
+            do {
+                try await TMDBConfiguration.makeClient().validateAccessToken()
+                isVerified = true
+                feedback = "TMDB svarar och den sparade token är giltig."
+                feedbackIsError = false
+            } catch {
+                isVerified = false
+                feedback = "TMDB-anslutningen misslyckades: " + error.localizedDescription
                 feedbackIsError = true
             }
             isCheckingToken = false
@@ -153,6 +190,7 @@ struct TMDBSettingsView: View {
             return
         }
         isConfigured = false
+        isVerified = false
         token = ""
         feedback = "TMDB är frånkopplat."
         feedbackIsError = false
