@@ -62,7 +62,7 @@ final class WatchlistImportTests: XCTestCase {
         XCTAssertTrue(ids.isEmpty)
     }
 
-    func testPreviewCountsNewAndMatchingLibraryRecords() throws {
+    func testPreviewCountsNewAndMatchingLibraryRecords() async throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
             EpisodeWatchEvent.self, MovieWatchEvent.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
@@ -80,14 +80,14 @@ final class WatchlistImportTests: XCTestCase {
             customListItems: [], premiereReminders: []
         )
 
-        let preview = try WatchlistImportService.preview(backup, in: context)
+        let preview = try await WatchlistImportService.preview(backup, in: context)
 
         XCTAssertEqual(preview.newLibraryItems, 1)
         XCTAssertEqual(preview.matchingLibraryItems, 1)
         XCTAssertEqual(preview.localOnlyLibraryItems, 0)
     }
 
-    func testMergeAddsNewItemsWithoutOverwritingExistingItems() throws {
+    func testMergeAddsNewItemsWithoutOverwritingExistingItems() async throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
             EpisodeWatchEvent.self, MovieWatchEvent.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
@@ -107,7 +107,7 @@ final class WatchlistImportTests: XCTestCase {
             customListItems: [], premiereReminders: []
         )
 
-        let summary = try WatchlistImportService.merge(backup, into: context)
+        let summary = try await WatchlistImportService.merge(backup, into: context)
         let saved = try context.fetch(FetchDescriptor<LibraryEntry>())
 
         XCTAssertEqual(summary.newLibraryItems, 1)
@@ -117,7 +117,7 @@ final class WatchlistImportTests: XCTestCase {
         XCTAssertNotNil(saved.first(where: { $0.stableID == "movie-2" }))
     }
 
-    func testPreviewCountsLocalOnlyItemsAndMergePreservesThem() throws {
+    func testPreviewCountsLocalOnlyItemsAndMergePreservesThem() async throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
             EpisodeWatchEvent.self, MovieWatchEvent.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
@@ -135,14 +135,14 @@ final class WatchlistImportTests: XCTestCase {
         let preview = try WatchlistImportService.preview(backup, in: context)
         XCTAssertEqual(preview.localOnlyLibraryItems, 1)
 
-        _ = try WatchlistImportService.merge(backup, into: context)
+        _ = try await WatchlistImportService.merge(backup, into: context)
         let saved = try context.fetch(FetchDescriptor<LibraryEntry>())
         XCTAssertEqual(saved.count, 2)
         XCTAssertNotNil(saved.first(where: { $0.stableID == "movie-10" }))
         XCTAssertNotNil(saved.first(where: { $0.stableID == "movie-11" }))
     }
 
-    func testInvalidBackupIsRejectedBeforeAnyRecordsAreInserted() throws {
+    func testInvalidBackupIsRejectedBeforeAnyRecordsAreInserted() async throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
             EpisodeWatchEvent.self, MovieWatchEvent.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
@@ -170,13 +170,18 @@ final class WatchlistImportTests: XCTestCase {
         decoder.dateDecodingStrategy = .iso8601
         let tamperedBackup = try decoder.decode(WatchlistBackup.self, from: Data(tamperedJSON.utf8))
 
-        XCTAssertThrowsError(try WatchlistImportService.merge(tamperedBackup, into: context))
+        do {
+            _ = try await WatchlistImportService.merge(tamperedBackup, into: context)
+            XCTFail("Expected invalid backup to be rejected")
+        } catch {
+            // Expected validation failure.
+        }
         XCTAssertTrue(try context.fetch(FetchDescriptor<LibraryEntry>()).isEmpty)
         XCTAssertTrue(try context.fetch(FetchDescriptor<CustomList>()).isEmpty)
         XCTAssertTrue(try context.fetch(FetchDescriptor<CustomListItem>()).isEmpty)
     }
 
-    func testRepeatedImportIsIdempotent() throws {
+    func testRepeatedImportIsIdempotent() async throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
             EpisodeWatchEvent.self, MovieWatchEvent.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
@@ -218,8 +223,8 @@ final class WatchlistImportTests: XCTestCase {
             customLists: [], customListItems: [], premiereReminders: []
         )
 
-        let first = try WatchlistImportService.merge(backup, into: context)
-        let second = try WatchlistImportService.merge(backup, into: context)
+        let first = try await WatchlistImportService.merge(backup, into: context)
+        let second = try await WatchlistImportService.merge(backup, into: context)
         let saved = try context.fetch(FetchDescriptor<LibraryEntry>())
         let savedProgress = try context.fetch(FetchDescriptor<EpisodeProgress>())
         let savedEpisodeEvents = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
@@ -242,7 +247,7 @@ final class WatchlistImportTests: XCTestCase {
         XCTAssertEqual(savedMovieEvents.first?.id, movieEvent.id)
     }
 
-    func testMergeRestoresEpisodeProgressHistoryListsAndReminders() throws {
+    func testMergeRestoresEpisodeProgressHistoryListsAndReminders() async throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
             EpisodeWatchEvent.self, MovieWatchEvent.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
