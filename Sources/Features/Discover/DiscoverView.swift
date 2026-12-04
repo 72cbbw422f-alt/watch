@@ -197,7 +197,11 @@ struct DiscoverView: View {
     }
 
     private var discoveryLanding: some View {
-        VStack(alignment: .leading, spacing: 22) {
+        // Build the SwiftData lookup once for this landing view. Keeping this
+        // computed property inside the poster ForEach rebuilt the full map
+        // separately for each visible trending title.
+        let savedEntriesByStableID = self.savedEntriesByStableID
+        return VStack(alignment: .leading, spacing: 22) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("JUST NU")
