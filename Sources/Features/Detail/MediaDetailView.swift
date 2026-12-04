@@ -1932,8 +1932,8 @@ struct MediaDetailView: View {
             let metadata = try await TMDBConfiguration.makeClient().details(for: item)
             entry.title = metadata.title
             entry.overview = metadata.overview
-            entry.posterPath = metadata.posterPath
-            entry.backdropPath = metadata.backdropPath
+            entry.posterPath = TMDBArtworkPath.repaired(existing: entry.posterPath, replacement: metadata.posterPath)
+            entry.backdropPath = TMDBArtworkPath.repaired(existing: entry.backdropPath, replacement: metadata.backdropPath)
             entry.releaseDate = metadata.releaseDate
             entry.voteAverage = metadata.voteAverage
             try modelContext.save()
