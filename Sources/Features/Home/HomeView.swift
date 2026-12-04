@@ -256,6 +256,8 @@ struct HomeView: View {
                                         .scaledToFill()
                                         .frame(width: proxy.size.width, height: proxy.size.height)
                                         .clipped()
+                                } else if state.error != nil {
+                                    artworkLoadFailurePlaceholder
                                 } else {
                                     heroFallback
                                 }
@@ -312,6 +314,16 @@ struct HomeView: View {
             .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
         }
         .buttonStyle(.plain)
+    }
+
+    private var artworkLoadFailurePlaceholder: some View {
+        RoundedRectangle(cornerRadius: 9, style: .continuous)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay {
+                Image(systemName: "photo.badge.exclamationmark")
+                    .font(.system(size: 16, weight: .light))
+                    .foregroundStyle(WatchlistColor.mutedText)
+            }
     }
 
     private var heroFallback: some View {
@@ -998,6 +1010,8 @@ private struct LibraryHomePoster: View {
                 LazyImage(url: url) { state in
                     if let image = state.image {
                         image.resizable().scaledToFill()
+                    } else if state.error != nil {
+                        artworkLoadFailurePlaceholder
                     } else {
                         placeholder
                     }
@@ -1010,6 +1024,26 @@ private struct LibraryHomePoster: View {
         }
         .frame(width: width, height: height)
         .clipShape(RoundedRectangle(cornerRadius: 9))
+    }
+
+    private var artworkLoadFailurePlaceholder: some View {
+        RoundedRectangle(cornerRadius: 9, style: .continuous)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay {
+                Image(systemName: "photo.badge.exclamationmark")
+                    .font(.system(size: 16, weight: .light))
+                    .foregroundStyle(WatchlistColor.mutedText)
+            }
+    }
+
+    private var artworkLoadFailurePlaceholder: some View {
+        RoundedRectangle(cornerRadius: 9, style: .continuous)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay {
+                Image(systemName: "photo.badge.exclamationmark")
+                    .font(.system(size: 16, weight: .light))
+                    .foregroundStyle(WatchlistColor.mutedText)
+            }
     }
 
     private var placeholder: some View {
@@ -1123,6 +1157,8 @@ private struct MediaPosterTile: View {
             LazyImage(url: url) { state in
                 if let image = state.image {
                     image.resizable().scaledToFill()
+                } else if state.error != nil {
+                    artworkLoadFailurePlaceholder
                 } else {
                     placeholder.overlay { ProgressView().tint(.white.opacity(0.7)) }
                 }
