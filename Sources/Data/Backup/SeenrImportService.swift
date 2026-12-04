@@ -676,7 +676,7 @@ enum SeenrImportService {
         maximumEntries: Int? = nil,
         excludingStableIDs: Set<String> = [],
         progress: @MainActor @escaping (Int, Int, Int) -> Void
-    ) async throws -> (updated: Int, failed: Int, total: Int, deferredStableIDs: [String]) {
+    ) async throws -> (updated: Int, failed: Int, total: Int, deferredStableIDs: [String], firstFailure: String?) {
         let database = SeenrImportDatabase(modelContainer: context.container)
         return try await database.hydrateMissingMetadata(
             maximumEntries: maximumEntries,
