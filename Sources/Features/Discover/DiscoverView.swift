@@ -454,6 +454,8 @@ private struct DiscoverPosterTile: View {
                     LazyImage(url: url) { state in
                         if let image = state.image {
                             image.resizable().scaledToFill()
+                        } else if state.error != nil {
+                            artworkFailurePlaceholder
                         } else {
                             placeholder
                         }
@@ -526,6 +528,20 @@ private struct DiscoverPosterTile: View {
                 Image(systemName: item.kind == .movie ? "film" : "tv")
                     .font(.system(size: 22, weight: .light))
                     .foregroundStyle(WatchlistColor.mutedText)
+            }
+    }
+
+    private var artworkFailurePlaceholder: some View {
+        RoundedRectangle(cornerRadius: 11, style: .continuous)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay {
+                VStack(spacing: 6) {
+                    Image(systemName: "photo.badge.exclamationmark")
+                        .font(.system(size: 20, weight: .light))
+                    Text("Omslag saknas")
+                        .font(.system(size: 8, weight: .medium))
+                }
+                .foregroundStyle(WatchlistColor.mutedText)
             }
     }
 }
