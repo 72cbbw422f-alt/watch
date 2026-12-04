@@ -1646,7 +1646,7 @@ struct MediaDetailView: View {
             if expandedSeason == season.seasonNumber {
                 if let episodes = episodesBySeason[season.seasonNumber] {
                     HStack(spacing: 10) {
-                        Text("\(episodes.filter { watchedEpisodeIDs.contains(EpisodeProgress.makeStableID(seriesID: item.id, seasonNumber: $0.seasonNumber, episodeNumber: $0.episodeNumber)) }.count) av \(episodes.count) sedda")
+                        Text("\(watchedCount) av \(episodes.count) sedda")
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(WatchlistColor.secondaryText)
                         Spacer()
