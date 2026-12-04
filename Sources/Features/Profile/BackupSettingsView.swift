@@ -294,7 +294,7 @@ struct BackupSettingsView: View {
                         importPreview = nil
                     case .watchlistBackup(let data):
                         let backup = try WatchlistBackupService.decode(data)
-                        let preview = try WatchlistImportService.preview(backup, in: modelContext)
+                        let preview = try await WatchlistImportService.preview(backup, in: modelContext)
                         pendingImport = backup
                         importPreview = preview
                         pendingSeenr = nil
@@ -309,18 +309,22 @@ struct BackupSettingsView: View {
 
     private func performImport() {
         guard let pendingImport else { return }
-        do {
+        isMergingImport = true
+        Task { @MainActor in
+            defer { isMergingImport = false }
+            do {
             let existingReminderIDs = Set(try modelContext.fetch(FetchDescriptor<PremiereReminder>()).map(\.stableID))
             let reminderIDs = WatchlistImportService.reminderIDsToSchedule(
                 from: pendingImport,
                 existingReminderIDs: existingReminderIDs
             )
-            let summary = try WatchlistImportService.merge(pendingImport, into: modelContext)
+            let summary = try await WatchlistImportService.merge(pendingImport, into: modelContext)
             self.pendingImport = nil
             importPreview = nil
             importedSummary = "Import klar. \(summary.newLibraryItems) nya titlar och \(summary.newHistoryEvents + summary.newMovieHistoryEvents) historikhändelser har lagts till. Befintliga poster behölls."
-            restoreImportedNotifications(withIDs: reminderIDs)
-        } catch { errorMessage = error.localizedDescription }
+                restoreImportedNotifications(withIDs: reminderIDs)
+            } catch { errorMessage = error.localizedDescription }
+        }
     }
 
 
