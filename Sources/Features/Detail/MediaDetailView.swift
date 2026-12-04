@@ -2173,6 +2173,22 @@ private struct SimilarTitleTile: View {
         .frame(width: 112, alignment: .leading)
     }
 
+    private var artworkLoadFailurePlaceholder: some View {
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay {
+                VStack(spacing: 5) {
+                    Image(systemName: "photo.badge.exclamationmark")
+                        .font(.system(size: 19, weight: .light))
+                    Text("Bilden kunde inte laddas")
+                        .font(.system(size: 8, weight: .medium))
+                        .multilineTextAlignment(.center)
+                }
+                .foregroundStyle(WatchlistColor.mutedText)
+                .padding(6)
+            }
+    }
+
     private var placeholder: some View {
         RoundedRectangle(cornerRadius: 10, style: .continuous)
             .fill(WatchlistColor.surfaceElevated)
