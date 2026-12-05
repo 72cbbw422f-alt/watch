@@ -110,6 +110,7 @@ struct MediaDetailView: View {
                     libraryActions
                         .id("detail-overview")
                     titleMetadataSection
+                        .task { await loadTitleDetails() }
                     castSection
                         .task { await loadCredits() }
                         .id("detail-cast")
