@@ -73,7 +73,7 @@ final class TMDBDetailsTests: XCTestCase {
         let item = MediaItem(id: 1396, kind: .television, title: "Breaking Bad", overview: "")
         let result = try await client.titleDetails(for: item)
 
-        XCTAssertEqual(result.genres.map(\\.name), ["Drama", "Crime"])
+        XCTAssertEqual(result.genres.map { $0.name }, ["Drama", "Crime"])
         XCTAssertEqual(result.displayRuntime, 47)
         XCTAssertEqual(result.numberOfSeasons, 5)
         XCTAssertEqual(result.numberOfEpisodes, 62)
