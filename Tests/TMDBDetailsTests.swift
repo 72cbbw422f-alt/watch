@@ -45,6 +45,45 @@ final class TMDBDetailsTests: XCTestCase {
         XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["sv-SE", "en-US"])
     }
     
+    func testTitleDetailsDecodesGenresRuntimeAndEpisodeCounts() async throws {
+        let payload = """
+        {
+          "id": 1396,
+          "genres": [
+            { "id": 18, "name": "Drama" },
+            { "id": 80, "name": "Crime" }
+          ],
+          "episode_run_time": [47, 52],
+          "number_of_seasons": 5,
+          "number_of_episodes": 62,
+          "vote_count": 14500,
+          "imdb_id": "tt0903747",
+          "tagline": "All hail the king.",
+          "status": "Ended"
+        }
+        """.data(using: .utf8)!
+
+        DetailsStubURLProtocol.responses = [payload]
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [DetailsStubURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+
+        let client = TMDBClient(accessToken: "test-token", session: session)
+        let item = MediaItem(id: 1396, kind: .television, title: "Breaking Bad", overview: "")
+        let result = try await client.titleDetails(for: item)
+
+        XCTAssertEqual(result.genres.map(\\.name), ["Drama", "Crime"])
+        XCTAssertEqual(result.displayRuntime, 47)
+        XCTAssertEqual(result.numberOfSeasons, 5)
+        XCTAssertEqual(result.numberOfEpisodes, 62)
+        XCTAssertEqual(result.voteCount, 14500)
+        XCTAssertEqual(result.imdbID, "tt0903747")
+        XCTAssertEqual(result.tagline, "All hail the king.")
+        XCTAssertEqual(result.status, "Ended")
+        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["sv-SE"])
+    }
+
     func testDetailsDoesNotFetchFallbackOnlyForMissingBackdrop() async throws {
         let localized = """
         {
