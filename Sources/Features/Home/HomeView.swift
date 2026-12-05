@@ -623,8 +623,14 @@ struct HomeView: View {
             if hasRecommendationSeeds || !personalRecommendations.isEmpty {
                 VStack(alignment: .leading, spacing: 14) {
                     sectionHeading("Utvalt för dig", eyebrow: "BYGGT FRÅN DITT BIBLIOTEK", trailing: "Personligt")
-                    if personalRecommendations.isEmpty {
+                    if personalRecommendations.isEmpty && isLoadingRecommendations {
                         recommendationLoadingPlaceholder
+                    } else if personalRecommendations.isEmpty {
+                        Text("Vi hittade inga nya rekommendationer just nu.")
+                            .font(.system(size: 11))
+                            .foregroundStyle(WatchlistColor.secondaryText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 20)
                     } else {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(alignment: .top, spacing: 13) {
