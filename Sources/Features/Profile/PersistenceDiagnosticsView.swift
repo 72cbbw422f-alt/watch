@@ -13,6 +13,10 @@ struct PersistenceDiagnosticsView: View {
     @State private var storeLocations: [String] = []
     @State private var fileInventory: [String] = []
     @State private var sqliteInspection: [String] = []
+    @State private var snapshotDocument: PersistenceSnapshotDocument?
+    @State private var isPreparingSnapshot = false
+    @State private var isExportingSnapshot = false
+    @State private var snapshotStatus: String?
 
     private struct DiagnosticRow: Identifiable {
         let name: String
@@ -130,6 +134,29 @@ struct PersistenceDiagnosticsView: View {
                                 .foregroundStyle(WatchlistColor.secondaryText)
                                 .textSelection(.enabled)
                         }
+                        Button(action: prepareDatabaseSnapshot) {
+                            HStack {
+                                if isPreparingSnapshot { ProgressView().tint(WatchlistColor.background) }
+                                Label(isPreparingSnapshot ? "Skapar skrivskyddad kopia…" : "Exportera databaskopia för felsökning",
+                                      systemImage: "externaldrive.badge.arrow.up")
+                            }
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(WatchlistColor.background)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(WatchlistColor.accent, in: RoundedRectangle(cornerRadius: 12))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(isPreparingSnapshot || storeLocations.isEmpty)
+                        if let snapshotStatus {
+                            Text(snapshotStatus)
+                                .font(.system(size: 10))
+                                .foregroundStyle(WatchlistColor.secondaryText)
+                                .textSelection(.enabled)
+                        }
+                        Text("Exporten skapar en separat, skrivskyddad SQLite-kopia av den aktiva databasen. Originaldatabasen ändras inte.")
+                            .font(.system(size: 9))
+                            .foregroundStyle(WatchlistColor.mutedText)
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -141,6 +168,42 @@ struct PersistenceDiagnosticsView: View {
         .navigationTitle("Lagringsdiagnostik")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: runCheck)
+        .fileExporter(
+            isPresented: $isExportingSnapshot,
+            document: snapshotDocument,
+            contentType: .data,
+            defaultFilename: "watchlist-store-snapshot.sqlite"
+        ) { result in
+            switch result {
+            case .success:
+                snapshotStatus = "Databaskopian har exporterats. Skicka filen hit för vidare analys."
+            case .failure(let error):
+                snapshotStatus = "Kunde inte exportera databaskopian: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func prepareDatabaseSnapshot() {
+        guard !isPreparingSnapshot,
+              let storeURL = modelContext.container.configurations.first?.url.standardizedFileURL else {
+            snapshotStatus = "Hittade ingen aktiv databas att kopiera."
+            return
+        }
+        isPreparingSnapshot = true
+        snapshotStatus = "Skapar en konsekvent SQLite-kopia. Originalet lämnas orört…"
+        Task {
+            do {
+                let data = try await Task.detached(priority: .userInitiated) {
+                    try Self.makeReadOnlySnapshot(at: storeURL)
+                }.value
+                snapshotDocument = PersistenceSnapshotDocument(data: data)
+                isExportingSnapshot = true
+                snapshotStatus = "Kopian är klar (\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))). Välj var den ska sparas."
+            } catch {
+                snapshotStatus = "Kunde inte skapa databaskopian: \(error.localizedDescription)"
+            }
+            isPreparingSnapshot = false
+        }
     }
 
     private func runCheck() {
@@ -194,6 +257,50 @@ struct PersistenceDiagnosticsView: View {
         }
         return output
     }
+    /// Creates a consistent SQLite snapshot through the backup API.
+    /// The source database is opened read-only; only a temporary destination is written.
+    private static func makeReadOnlySnapshot(at sourceURL: URL) throws -> Data {
+        var source: OpaquePointer?
+        let sourceFlags = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX
+        let sourceResult = sqlite3_open_v2(sourceURL.path, &source, sourceFlags, nil)
+        guard sourceResult == SQLITE_OK, let source else {
+            let message = source.map { String(cString: sqlite3_errmsg($0)) } ?? "Kunde inte öppna källdatabasen"
+            if let source { sqlite3_close(source) }
+            throw NSError(domain: "WatchlistDiagnostics", code: Int(sourceResult),
+                          userInfo: [NSLocalizedDescriptionKey: message])
+        }
+        defer { sqlite3_close(source) }
+
+        let destinationURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("watchlist-snapshot-\(UUID().uuidString).sqlite")
+        defer { try? FileManager.default.removeItem(at: destinationURL) }
+
+        var destination: OpaquePointer?
+        let destinationResult = sqlite3_open_v2(
+            destinationURL.path, &destination,
+            SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, nil
+        )
+        guard destinationResult == SQLITE_OK, let destination else {
+            let message = destination.map { String(cString: sqlite3_errmsg($0)) } ?? "Kunde inte skapa måldatabasen"
+            if let destination { sqlite3_close(destination) }
+            throw NSError(domain: "WatchlistDiagnostics", code: Int(destinationResult),
+                          userInfo: [NSLocalizedDescriptionKey: message])
+        }
+        defer { sqlite3_close(destination) }
+
+        guard let backup = sqlite3_backup_init(destination, "main", source, "main") else {
+            throw NSError(domain: "WatchlistDiagnostics", code: Int(sqlite3_errcode(destination)),
+                          userInfo: [NSLocalizedDescriptionKey: String(cString: sqlite3_errmsg(destination))])
+        }
+        let stepResult = sqlite3_backup_step(backup, -1)
+        let finishResult = sqlite3_backup_finish(backup)
+        guard stepResult == SQLITE_DONE, finishResult == SQLITE_OK else {
+            throw NSError(domain: "WatchlistDiagnostics", code: Int(finishResult),
+                          userInfo: [NSLocalizedDescriptionKey: "SQLite-kopieringen misslyckades (steg \(stepResult), avslut \(finishResult))."])
+        }
+        return try Data(contentsOf: destinationURL, options: [.mappedIfSafe])
+    }
+
     /// Opens the active SQLite store read-only and reports raw table row counts.
     /// This does not write, migrate, checkpoint, or alter the database.
     private static func inspectSQLite(at url: URL) -> [String] {
@@ -293,5 +400,23 @@ struct PersistenceDiagnosticsView: View {
                 error: "\(nsError.localizedDescription) [\(nsError.domain), kod \(nsError.code)]"
             )
         }
+    }
+}
+
+
+private struct PersistenceSnapshotDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.data] }
+    let data: Data
+
+    init(data: Data) {
+        self.data = data
+    }
+
+    init(configuration: ReadConfiguration) throws {
+        data = configuration.file.regularFileContents ?? Data()
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
     }
 }
