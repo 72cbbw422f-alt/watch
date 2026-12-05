@@ -39,3 +39,26 @@ jobs:
           fi
           echo "Running tests on simulator $DEVICE_ID"
           xcodebuild -project WATCHLIST.xcodeproj -scheme WATCHLIST -destination "platform=iOS Simulator,id=$DEVICE_ID" -destination-timeout 60 -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO test
+
+      - name: Archive unsigned iOS app
+        run: |
+          xcodebuild -project WATCHLIST.xcodeproj -scheme WATCHLIST \\
+            -destination 'generic/platform=iOS' \\
+            -archivePath "$RUNNER_TEMP/Watchlist.xcarchive" \\
+            CODE_SIGNING_ALLOWED=NO archive
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH="$RUNNER_TEMP/Watchlist.xcarchive/Products/Applications/WATCHLIST.app"
+          test -d "$APP_PATH"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/WATCHLIST.app"
+          (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qr "$GITHUB_WORKSPACE/Watchlist-unsigned.ipa" Payload)
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Watchlist-unsigned-IPA
+          path: Watchlist-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
