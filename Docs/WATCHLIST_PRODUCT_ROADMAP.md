@@ -492,3 +492,11 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Sektionen ”Utvalt för dig” visar nu affischformade skelettkort direkt när biblioteket innehåller favoriter eller personliga betyg på minst 8 och TMDB är konfigurerat. Den väntar inte på att `.task` ska hinna sätta laddningsflaggan innan sektionen får sin layout.
 - Laddningsytan använder samma kortbredd och affischhöjd som den färdiga posterkarusellen i stället för en liten fristående spinner. Syftet är att minska vertikala layoutskiften längre ned på startsidan.
 - Ändringen är kodad i commit `a9a0d440`. Simulatorbygge, enhetstester och fysisk iPhone-prestanda är ännu inte verifierade för denna commit.
+
+### Rekommendationshyllan – stabilt första laddningsläge 2026-12-05
+
+- Första laddningen skiljer nu mellan ”inte färdigladdat” och ”färdigladdat utan träffar”. Skelettkorten ligger kvar tills den första rekommendationshämtningen har avslutats, så att tomlägestexten inte visas tillfälligt innan `.task` har startat.
+- Flaggan sätts även när TMDB saknar konfiguration eller biblioteket saknar rekommendationsunderlag, så att laddningsläget inte blir permanent i dessa fall.
+- Kodcommit: `e566dd5e`.
+- Simulatorbygget och enhetstesterna körs i GitHub Actions run `47545539032`; slutresultat och IPA-paketering inväntas.
+- Ändringen är inte testad på fysisk iPhone.
