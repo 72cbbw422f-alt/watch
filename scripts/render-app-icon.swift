@@ -8,19 +8,39 @@ guard let image = NSImage(contentsOf: source) else {
     fatalError("Could not load Watchlist app icon SVG at \(source.path)")
 }
 
-var proposedRect = CGRect(origin: .zero, size: NSSize(width: 1024, height: 1024))
-guard let cgImage = image.cgImage(forProposedRect: &proposedRect, context: nil, hints: nil) else {
-    fatalError("Could not rasterize Watchlist app icon SVG")
+let targetSize = NSSize(width: 1024, height: 1024)
+let bitmap = NSBitmapImageRep(
+    bitmapDataPlanes: nil,
+    pixelsWide: 1024,
+    pixelsHigh: 1024,
+    bitsPerSample: 8,
+    samplesPerPixel: 4,
+    hasAlpha: true,
+    isPlanar: false,
+    colorSpaceName: .deviceRGB,
+    bytesPerRow: 0,
+    bitsPerPixel: 0
+)
+
+guard let bitmap else {
+    fatalError("Could not allocate 1024x1024 bitmap")
 }
 
-let bitmap = NSBitmapImageRep(
-    cgImage: cgImage,
-    pixelsWide: 1024,
-    pixelsHigh: 1024
-)
-bitmap.size = NSSize(width: 1024, height: 1024)
+NSGraphicsContext.saveGraphicsState()
+guard let context = NSGraphicsContext(bitmapImageRep: bitmap) else {
+    NSGraphicsContext.restoreGraphicsState()
+    fatalError("Could not create bitmap graphics context")
+}
+NSGraphicsContext.current = context
+context.imageInterpolation = .high
+image.draw(in: CGRect(origin: .zero, size: targetSize),
+           from: .zero,
+           operation: .copy,
+           fraction: 1.0)
+context.flushGraphics()
+NSGraphicsContext.restoreGraphicsState()
 
-guard let png = bitmap.representation(using: .png, properties: [:]) else {
+guard let png = bitmap.representation(using: NSBitmapImageRep.FileType.png, properties: [:]) else {
     fatalError("Could not encode Watchlist app icon PNG")
 }
 
@@ -28,5 +48,5 @@ try FileManager.default.createDirectory(
     at: destination.deletingLastPathComponent(),
     withIntermediateDirectories: true
 )
-try png.write(to: destination, options: .atomic)
+try png.write(to: destination, options: NSData.WritingOptions.atomic)
 print("Generated 1024x1024 Watchlist app icon at \(destination.path)")
