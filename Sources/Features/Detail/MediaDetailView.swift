@@ -118,6 +118,10 @@ struct MediaDetailView: View {
                         onNotesSave: updatePersonalNotes
                     )
                     .padding(.horizontal, 20)
+                    importedWorkRatingsSection
+                    tmdbReviewsSection
+                        .task { await loadReviews() }
+                        .id("detail-reviews")
                     addToCustomListSection
                     if item.kind == .television {
                         upNextSection
@@ -158,15 +162,11 @@ struct MediaDetailView: View {
                     trailersSection
                         .task { await loadVideos() }
                         .id("detail-trailers")
-                    tmdbReviewsSection
-                        .task { await loadReviews() }
-                        .id("detail-reviews")
                     castSection
                         .task { await loadCredits() }
                         .id("detail-cast")
                     productionCreditsSection
                         .id("detail-crew")
-                    importedWorkRatingsSection
                     similarTitlesSection
                         .task { await loadSimilarTitles() }
                         .id("detail-similar")
@@ -2058,6 +2058,15 @@ struct MediaDetailView: View {
                         }
                     }
                 }
+                if let date = formattedReleaseDate {
+                    HStack(spacing: 7) {
+                        Image(systemName: "calendar")
+                            .foregroundStyle(WatchlistColor.accent)
+                        Text(item.kind == .movie ? "Premiär \(date)" : "Första avsnittet \(date)")
+                            .foregroundStyle(WatchlistColor.secondaryText)
+                    }
+                    .font(.system(size: 10, weight: .medium))
+                }
                 if let tagline = titleDetails?.tagline, !tagline.isEmpty {
                     Text("“\(tagline)”")
                         .font(.system(size: 13, weight: .medium, design: .serif))
@@ -2072,6 +2081,18 @@ struct MediaDetailView: View {
             }
             .padding(.horizontal, 20)
         }
+    }
+
+    private var formattedReleaseDate: String? {
+        guard let rawDate = item.releaseDate, !rawDate.isEmpty else { return nil }
+        let input = DateFormatter()
+        input.locale = Locale(identifier: "en_US_POSIX")
+        input.dateFormat = "yyyy-MM-dd"
+        guard let date = input.date(from: rawDate) else { return nil }
+        let output = DateFormatter()
+        output.locale = Locale(identifier: "sv_SE")
+        output.dateStyle = .long
+        return output.string(from: date)
     }
 
     private func ratingSourceTile(name: String, score: String, caption: String, symbol: String) -> some View {
