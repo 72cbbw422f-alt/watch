@@ -54,7 +54,7 @@ final class WatchlistPersistenceTests: XCTestCase {
         XCTAssertEqual(entries.count, 1)
         XCTAssertEqual(entries.first?.tmdbID, 550)
         XCTAssertEqual(entries.first?.title, "Fight Club")
-        XCTAssertEqual(entries.first?.status, .watched)
+        XCTAssertEqual(entries.first?.status.rawValue, LibraryStatus.watched.rawValue)
     }
 
     func testSeparateSupportDirectoriesProduceSeparateStores() throws {
