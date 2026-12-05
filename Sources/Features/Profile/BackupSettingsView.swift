@@ -44,6 +44,31 @@ struct BackupSettingsView: View {
                     }
 
                     NavigationLink {
+                        PersistenceDiagnosticsView()
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "externaldrive.badge.checkmark")
+                                .font(.system(size: 18))
+                                .foregroundStyle(WatchlistColor.accent)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Lagringsdiagnostik")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(WatchlistColor.primaryText)
+                                Text("Kontrollera poster och aktiv databas – endast läsning")
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(WatchlistColor.secondaryText)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(WatchlistColor.mutedText)
+                        }
+                        .padding(15)
+                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
+                    }
+                    .buttonStyle(.plain)
+
+                    NavigationLink {
                         TMDBSettingsView()
                     } label: {
                         HStack(spacing: 12) {
