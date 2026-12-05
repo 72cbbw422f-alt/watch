@@ -8,6 +8,17 @@ struct PersonalReviewSection: View {
 
     @State private var draftNotes = ""
 
+    private var ratingDescription: String {
+        guard let rating else { return "Ditt personliga omdöme" }
+        switch rating {
+        case 1...2: return "Inte alls för mig"
+        case 3...4: return "Under förväntan"
+        case 5...6: return "Helt okej"
+        case 7...8: return "Riktigt bra"
+        default: return "En favorit! ✨"
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
             Text("MINA OMDÖMEN")
@@ -16,19 +27,32 @@ struct PersonalReviewSection: View {
                 .foregroundStyle(WatchlistColor.accent)
 
             VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text("Mitt betyg")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(WatchlistColor.primaryText)
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Mitt betyg")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(WatchlistColor.primaryText)
+                        Text(ratingDescription)
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(WatchlistColor.secondaryText)
+                    }
                     Spacer()
-                    if let rating {
-                        Text("\(rating)/10")
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                    VStack(spacing: 1) {
+                        Text(rating.map(String.init) ?? "—")
+                            .font(.system(size: 31, weight: .bold, design: .rounded))
+                            .contentTransition(.numericText())
                             .foregroundStyle(WatchlistColor.accent)
-                    } else {
-                        Text("Inte betygsatt")
-                            .font(.system(size: 11))
+                        Text("/ 10")
+                            .font(.system(size: 9, weight: .bold))
                             .foregroundStyle(WatchlistColor.mutedText)
+                    }
+                }
+
+                HStack(spacing: 4) {
+                    ForEach(1...10, id: \.self) { value in
+                        Capsule()
+                            .fill((rating ?? 0) >= value ? WatchlistColor.accent : WatchlistColor.surfaceElevated)
+                            .frame(height: 5)
                     }
                 }
 
