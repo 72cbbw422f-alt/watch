@@ -218,8 +218,8 @@ struct PersistenceDiagnosticsView: View {
         while sqlite3_step(statement) == SQLITE_ROW {
             guard let namePointer = sqlite3_column_text(statement, 0) else { continue }
             let tableName = String(cString: namePointer)
-            let safeName = tableName.replacingOccurrences(of: "\\\"", with: "\\\"\\\"")
-            let countSQL = "SELECT COUNT(*) FROM \\\"\(safeName)\\\""
+            let safeName = tableName.replacingOccurrences(of: "\"", with: "\"\"")
+            let countSQL = "SELECT COUNT(*) FROM \"\(safeName)\""
             var countStatement: OpaquePointer?
             let prepareResult = sqlite3_prepare_v2(database, countSQL, -1, &countStatement, nil)
             if prepareResult == SQLITE_OK, let countStatement {
