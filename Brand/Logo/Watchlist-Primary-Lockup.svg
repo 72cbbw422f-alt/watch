@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="520" viewBox="0 0 1800 520">
+<defs>
+ <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#F4F7FA"/><stop offset=".38" stop-color="#8295A9"/><stop offset=".62" stop-color="#E5EBF1"/><stop offset="1" stop-color="#66798D"/></linearGradient>
+ <linearGradient id="warm" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#A85B2A"/><stop offset=".5" stop-color="#F0A052"/><stop offset="1" stop-color="#A85B2A"/></linearGradient>
+ <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#123253"/><stop offset="1" stop-color="#061222"/></linearGradient>
+</defs>
+<rect width="1800" height="520" rx="36" fill="#071426"/>
+<g transform="translate(95 78)">
+ <rect x="36" y="52" width="170" height="265" rx="22" transform="rotate(-9 36 52)" fill="#0E2A46" stroke="url(#metal)" stroke-width="9"/>
+ <rect x="125" y="20" width="175" height="285" rx="22" transform="rotate(5 125 20)" fill="url(#navy)" stroke="url(#metal)" stroke-width="9"/>
+ <path d="M145 218 L183 135 L225 183 L269 105 L300 260 L145 278Z" fill="#244969"/>
+ <circle cx="252" cy="111" r="22" fill="#F2A35A"/>
+ <path d="M15 250 Q15 220 45 205 L142 165 L210 205 L300 192 Q335 190 350 220 L350 330 Q350 365 315 365 L50 365 Q15 365 15 330Z" fill="#0A1B2E" stroke="url(#metal)" stroke-width="12"/>
+ <path d="M210 258 H315 M205 294 H310 M200 330 H305" stroke="url(#warm)" stroke-width="10" stroke-linecap="round"/>
+</g>
+<text x="520" y="250" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="170" font-weight="600" letter-spacing="13" fill="url(#metal)">WATCHLIST</text>
+<rect x="530" y="300" width="1090" height="3" rx="2" fill="url(#warm)"/>
+<text x="1075" y="390" text-anchor="middle" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="42" font-weight="500" letter-spacing="12" fill="#D5DFE9">MOVIES  •  TV SHOWS  •  MY LIST</text>
+</svg>
