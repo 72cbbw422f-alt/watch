@@ -234,7 +234,51 @@ struct PersistenceDiagnosticsView: View {
             }
         }
         if output.count == 1 { output.append("Inga tabeller hittades") }
+
+        // Read-only SQLite page statistics can reveal free space left by deleted rows.
+        output.append("SQLite-sidstatistik:")
+        for pragma in ["page_count", "page_size", "freelist_count", "journal_mode"] {
+            if let value = readSingleValue(database, sql: "PRAGMA \\(pragma)") {
+                output.append("\\(pragma): \\(value)")
+            } else {
+                output.append("\\(pragma): kunde inte läsas")
+            }
+        }
+        if let integrity = readSingleValue(database, sql: "PRAGMA integrity_check") {
+            output.append("integrity_check: \\(integrity)")
+        }
+
+        // Z_PRIMARYKEY allocation values may show whether model rows existed previously.
+        output.append("SwiftData Z_PRIMARYKEY:")
+        var primaryStatement: OpaquePointer?
+        if sqlite3_prepare_v2(database, "SELECT * FROM Z_PRIMARYKEY ORDER BY Z_ENT", -1, &primaryStatement, nil) == SQLITE_OK,
+           let primaryStatement {
+            let columnCount = Int(sqlite3_column_count(primaryStatement))
+            let columnNames = (0..<columnCount).map { String(cString: sqlite3_column_name(primaryStatement, Int32($0))) }
+            output.append("Kolumner: " + columnNames.joined(separator: ", "))
+            while sqlite3_step(primaryStatement) == SQLITE_ROW {
+                let values = (0..<columnCount).map { index -> String in
+                    guard let value = sqlite3_column_text(primaryStatement, Int32(index)) else { return "NULL" }
+                    return String(cString: value)
+                }
+                output.append(values.joined(separator: " | "))
+            }
+            sqlite3_finalize(primaryStatement)
+        } else {
+            if let primaryStatement { sqlite3_finalize(primaryStatement) }
+            output.append("Kunde inte läsa Z_PRIMARYKEY")
+        }
         return output
+    }
+
+    private static func readSingleValue(_ database: OpaquePointer, sql: String) -> String? {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(database, sql, -1, &statement, nil) == SQLITE_OK,
+              let statement else { return nil }
+        defer { sqlite3_finalize(statement) }
+        guard sqlite3_step(statement) == SQLITE_ROW,
+              let value = sqlite3_column_text(statement, 0) else { return nil }
+        return String(cString: value)
     }
 
     private func check(_ name: String, operation: () throws -> Int) -> DiagnosticRow {
