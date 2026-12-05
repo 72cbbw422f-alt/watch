@@ -910,7 +910,17 @@ struct HomeView: View {
 
     private func comingSoon(entries: [LibraryEntry]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionHeading("Din lista", eyebrow: "SPARAT FÖR SENARE", trailing: "\(entries.count) SPARADE")
+            NavigationLink(destination: SavedForLaterCollectionView()) {
+                HStack(alignment: .bottom) {
+                    sectionHeading("Din lista", eyebrow: "SPARAT FÖR SENARE", trailing: "\(entries.count) SPARADE")
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(WatchlistColor.accent)
+                        .padding(.trailing, 20)
+                        .padding(.bottom, 8)
+                }
+            }
+            .buttonStyle(.plain)
             if entries.isEmpty {
                 HStack(spacing: 12) {
                     Image(systemName: "bookmark")
@@ -1269,5 +1279,86 @@ private struct PremiereRow: View {
                 .background(WatchlistColor.warmHighlight.opacity(0.10), in: Capsule())
         }
         .padding(.vertical, 14)
+    }
+}
+
+
+private struct SavedForLaterCollectionView: View {
+    @Query(sort: \\LibraryEntry.dateAdded, order: .reverse) private var libraryEntries: [LibraryEntry]
+
+    private var entries: [LibraryEntry] {
+        libraryEntries.filter { $0.status == .wantToWatch || $0.status == .monitoring }
+    }
+
+    var body: some View {
+        ZStack {
+            WatchlistColor.background.ignoresSafeArea()
+            if entries.isEmpty {
+                ContentUnavailableView(
+                    "Listan är tom",
+                    systemImage: "bookmark",
+                    description: Text("Titlar du sparar för senare visas här.")
+                )
+                .foregroundStyle(WatchlistColor.secondaryText)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 10) {
+                        ForEach(entries) { entry in
+                            NavigationLink(destination: MediaDetailView(item: entry.mediaItem)) {
+                                HStack(spacing: 13) {
+                                    Group {
+                                        if let url = entry.mediaItem.posterURL {
+                                            LazyImage(url: url) { state in
+                                                if let image = state.image {
+                                                    image.resizable().scaledToFill()
+                                                } else { posterPlaceholder }
+                                            }
+                                        } else { posterPlaceholder }
+                                    }
+                                    .frame(width: 66, height: 96)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        Text(entry.title)
+                                            .font(.system(size: 15, weight: .semibold))
+                                            .foregroundStyle(WatchlistColor.primaryText)
+                                            .lineLimit(2)
+                                        Text(entry.mediaKind == MediaKind.television.rawValue ? "SERIE" : "FILM")
+                                            .font(.system(size: 9, weight: .bold))
+                                            .tracking(1.2)
+                                            .foregroundStyle(WatchlistColor.accent)
+                                        if let date = entry.releaseDate, !date.isEmpty {
+                                            Text(String(date.prefix(4)))
+                                                .font(.system(size: 11))
+                                                .foregroundStyle(WatchlistColor.secondaryText)
+                                        }
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(WatchlistColor.mutedText)
+                                }
+                                .padding(11)
+                                .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(18)
+                }
+            }
+        }
+        .navigationTitle("Din lista")
+        .navigationBarTitleDisplayMode(.large)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+    }
+
+    private var posterPlaceholder: some View {
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay {
+                Image(systemName: "film")
+                    .foregroundStyle(WatchlistColor.mutedText)
+            }
     }
 }
