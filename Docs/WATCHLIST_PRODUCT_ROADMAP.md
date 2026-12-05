@@ -485,3 +485,10 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Senaste verifierade kodcommit: `e711fc73`. GitHub Actions run `47542234975` passerade simulatorbygge, enhetstester, arkivering och paketering av unsigned IPA.
 - Hero-förbättringen ingår i samma verifierade IPA. Den tidigare skärminspelningen visade ett skifte från introtext till hero-karusell efter laddning; fysisk iPhone-testning av den nya reserverade layouten återstår.
 - PR #2 är fortsatt draft och inte mergad. Ingen ändring har förts in i main.
+
+
+## Startsida – reserverad yta för personliga rekommendationer 2026-12-05
+
+- Sektionen ”Utvalt för dig” visar nu affischformade skelettkort direkt när biblioteket innehåller favoriter eller personliga betyg på minst 8 och TMDB är konfigurerat. Den väntar inte på att `.task` ska hinna sätta laddningsflaggan innan sektionen får sin layout.
+- Laddningsytan använder samma kortbredd och affischhöjd som den färdiga posterkarusellen i stället för en liten fristående spinner. Syftet är att minska vertikala layoutskiften längre ned på startsidan.
+- Ändringen är kodad i commit `a9a0d440`. Simulatorbygge, enhetstester och fysisk iPhone-prestanda är ännu inte verifierade för denna commit.
