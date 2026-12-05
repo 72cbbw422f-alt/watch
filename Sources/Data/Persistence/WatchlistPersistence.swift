@@ -48,6 +48,7 @@ enum WatchlistPersistence {
             schema: schema,
             url: storeURL,
             allowsSave: true,
+            groupContainer: .none,
             cloudKitDatabase: .none
         )
 
