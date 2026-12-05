@@ -142,6 +142,7 @@ struct PersistenceDiagnosticsView: View {
                                 .foregroundStyle(WatchlistColor.secondaryText)
                                 .textSelection(.enabled)
                         }
+                        #if DEBUG
                         Button(action: prepareDatabaseSnapshot) {
                             HStack {
                                 if isPreparingSnapshot { ProgressView().tint(WatchlistColor.background) }
@@ -165,6 +166,7 @@ struct PersistenceDiagnosticsView: View {
                         Text("Exporten skapar en separat, skrivskyddad SQLite-kopia av den aktiva databasen. Originaldatabasen ändras inte.")
                             .font(.system(size: 9))
                             .foregroundStyle(WatchlistColor.mutedText)
+                        #endif
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -176,6 +178,7 @@ struct PersistenceDiagnosticsView: View {
         .navigationTitle("Lagringsdiagnostik")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: runCheck)
+        #if DEBUG
         .fileExporter(
             isPresented: $isExportingSnapshot,
             document: snapshotDocument,
@@ -189,6 +192,7 @@ struct PersistenceDiagnosticsView: View {
                 snapshotStatus = "Kunde inte exportera databaskopian: \(error.localizedDescription)"
             }
         }
+        #endif
     }
 
     private func prepareDatabaseSnapshot() {
