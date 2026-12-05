@@ -18,6 +18,9 @@ struct MediaDetailView: View {
     @State private var isStatusPickerPresented = false
     @State private var pendingLibraryRemoval: LibraryEntry?
     @State private var titleDetails: TMDBTitleDetails?
+    @State private var mdblistRatings: [MDBListRating] = []
+    @State private var isLoadingMDBListRatings = false
+    @State private var mdblistRatingsError: String?
     @State private var isLoadingTitleDetails = false
     @State private var hasLoadedTitleDetails = false
     @State private var televisionSeasons: [TVSeason] = []
@@ -112,6 +115,8 @@ struct MediaDetailView: View {
                         .id("detail-overview")
                     titleMetadataSection
                         .task { await loadTitleDetails() }
+                    mdblistRatingsSection
+                        .task(id: item.stableID) { await loadMDBListRatings() }
                     castSection
                         .task { await loadCredits() }
                         .id("detail-cast")
@@ -2259,6 +2264,68 @@ struct MediaDetailView: View {
             }
         } catch {
             seasonEpisodeErrors[season.seasonNumber] = error.localizedDescription
+        }
+    }
+
+
+    private var mdblistRatingsSection: some View {
+        Group {
+            if MDBListConfiguration.isConfigured {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        sectionLabel("FLERA BETYGSKÄLLOR")
+                        Spacer()
+                        if isLoadingMDBListRatings {
+                            ProgressView().tint(DetailPalette.accent)
+                        }
+                    }
+                    if let mdblistRatingsError {
+                        Text(mdblistRatingsError)
+                            .font(.system(size: 10))
+                            .foregroundStyle(DetailPalette.mutedText)
+                    } else if mdblistRatings.isEmpty && !isLoadingMDBListRatings {
+                        Text("Inga externa betyg hittades för den här titeln.")
+                            .font(.system(size: 10))
+                            .foregroundStyle(DetailPalette.mutedText)
+                    }
+                    ForEach(mdblistRatings) { rating in
+                        HStack(spacing: 10) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(rating.displaySource)
+                                    .font(.system(size: 12, weight: .semibold))
+                                    .foregroundStyle(DetailPalette.primaryText)
+                                if let votes = rating.votes, votes > 0 {
+                                    Text("\(votes.formatted()) röster")
+                                        .font(.system(size: 9))
+                                        .foregroundStyle(DetailPalette.mutedText)
+                                }
+                            }
+                            Spacer()
+                            Text(rating.displayValue)
+                                .font(.system(size: 14, weight: .bold, design: .rounded))
+                                .foregroundStyle(DetailPalette.accent)
+                        }
+                        .padding(12)
+                        .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    Text("Betyg från MDBList och dess angivna externa källor.")
+                        .font(.system(size: 9))
+                        .foregroundStyle(DetailPalette.mutedText)
+                }
+                .padding(.horizontal, 20)
+            }
+        }
+    }
+
+    private func loadMDBListRatings() async {
+        guard MDBListConfiguration.isConfigured else { return }
+        isLoadingMDBListRatings = true
+        mdblistRatingsError = nil
+        defer { isLoadingMDBListRatings = false }
+        do {
+            mdblistRatings = try await MDBListConfiguration.makeClient().ratings(for: item)
+        } catch {
+            mdblistRatingsError = error.localizedDescription
         }
     }
 

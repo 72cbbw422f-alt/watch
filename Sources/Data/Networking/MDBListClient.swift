@@ -1,0 +1,94 @@
+import Foundation
+
+struct MDBListRating: Decodable, Identifiable, Sendable {
+    let source: String
+    let value: String?
+    let score: Double?
+    let votes: Int?
+    let url: String?
+
+    var id: String { source.lowercased() }
+    var displaySource: String {
+        switch source.lowercased() {
+        case "imdb": "IMDb"
+        case "tmdb": "TMDB"
+        case "trakt": "Trakt"
+        case "letterboxd": "Letterboxd"
+        case "metacritic": "Metacritic"
+        case "rottentomatoes": "Rotten Tomatoes"
+        case "myanimelist": "MyAnimeList"
+        default: source.capitalized
+        }
+    }
+    var displayValue: String {
+        if let value, !value.isEmpty { return value }
+        if let score { return String(format: "%.1f", score) }
+        return "—"
+    }
+
+    enum CodingKeys: String, CodingKey { case source, value, score, votes, url }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        source = try values.decode(String.self, forKey: .source)
+        if let string = try? values.decode(String.self, forKey: .value) {
+            value = string
+        } else if let number = try? values.decode(Double.self, forKey: .value) {
+            value = number.rounded() == number ? String(Int(number)) : String(number)
+        } else {
+            value = nil
+        }
+        score = try? values.decode(Double.self, forKey: .score)
+        votes = try? values.decode(Int.self, forKey: .votes)
+        url = try? values.decode(String.self, forKey: .url)
+    }
+}
+
+private struct MDBListRatingsResponse: Decodable, Sendable {
+    let ratings: [MDBListRating]
+}
+
+enum MDBListError: LocalizedError {
+    case missingAPIKey
+    case invalidResponse
+    case httpStatus(Int)
+
+    var errorDescription: String? {
+        switch self {
+        case .missingAPIKey: "MDBList API-nyckel saknas."
+        case .invalidResponse: "MDBList svarade med ett ogiltigt svar."
+        case .httpStatus(401): "MDBList avvisade API-nyckeln. Kontrollera den i inställningarna."
+        case .httpStatus(429): "MDBList-anropsgränsen är nådd. Försök igen senare."
+        case .httpStatus(let status): "MDBList returnerade HTTP-status \(status)."
+        }
+    }
+}
+
+actor MDBListClient {
+    private let apiKey: String
+    private let session: URLSession
+    private let baseURL = URL(string: "https://api.mdblist.com")!
+
+    init(apiKey: String, session: URLSession = .shared) {
+        self.apiKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.session = session
+    }
+
+    func ratings(for item: MediaItem) async throws -> [MDBListRating] {
+        guard !apiKey.isEmpty else { throw MDBListError.missingAPIKey }
+        let mediaType = item.kind == .movie ? "movie" : "show"
+        var components = URLComponents(url: baseURL.appending(path: "/tmdb/\(mediaType)/\(item.id)"), resolvingAgainstBaseURL: false)
+        components?.queryItems = [URLQueryItem(name: "apikey", value: apiKey)]
+        guard let url = components?.url else { throw MDBListError.invalidResponse }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 20
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw MDBListError.invalidResponse }
+        guard (200..<300).contains(http.statusCode) else { throw MDBListError.httpStatus(http.statusCode) }
+        let decoded = try JSONDecoder().decode(MDBListRatingsResponse.self, from: data)
+        return decoded.ratings.sorted { $0.source.localizedCaseInsensitiveCompare($1.source) == .orderedAscending }
+    }
+}

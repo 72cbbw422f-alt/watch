@@ -93,6 +93,32 @@ struct BackupSettingsView: View {
                     }
                     .buttonStyle(.plain)
 
+
+                    NavigationLink {
+                        MDBListSettingsView()
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "star.leadinghalf.filled")
+                                .font(.system(size: 18))
+                                .foregroundStyle(WatchlistColor.accent)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Flera betygskällor")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(WatchlistColor.primaryText)
+                                Text(MDBListConfiguration.isConfigured ? "MDBList-nyckel finns sparad" : "Anslut IMDb, Trakt, Letterboxd m.fl.")
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(WatchlistColor.secondaryText)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(WatchlistColor.mutedText)
+                        }
+                        .padding(15)
+                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
+                    }
+                    .buttonStyle(.plain)
+
                     VStack(alignment: .leading, spacing: 12) {
                         backupRow("Bibliotek", detail: "Status, favoriter, betyg och anteckningar")
                         backupRow("Avsnittsprogress", detail: "Vilka avsnitt som är markerade som sedda")
