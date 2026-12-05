@@ -375,9 +375,6 @@ private struct CustomListDetailView: View {
             }
             .presentationDetents([.medium])
         }
-        .navigationDestination(for: MediaItem.self) { item in
-            MediaDetailView(item: item)
-        }
         .alert("Kunde inte spara", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
