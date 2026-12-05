@@ -237,31 +237,41 @@ struct MediaDetailView: View {
                     .frame(width: proxy.size.width, height: proxy.size.height)
                     .clipped()
                 }
-                .frame(height: 340)
+                .frame(height: 390)
 
                 LinearGradient(
                     stops: [
-                        .init(color: .black.opacity(0.08), location: 0),
-                        .init(color: .black.opacity(0.10), location: 0.35),
-                        .init(color: .black.opacity(0.72), location: 0.72),
+                        .init(color: Color(hex: 0x0D1726).opacity(0.28), location: 0),
+                        .init(color: Color(hex: 0x101D2D).opacity(0.08), location: 0.30),
+                        .init(color: Color(hex: 0x101D2D).opacity(0.48), location: 0.58),
+                        .init(color: Color(hex: 0x0D1726).opacity(0.94), location: 0.86),
                         .init(color: DetailPalette.background, location: 1)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
                 )
 
-                VStack(alignment: .leading, spacing: 9) {
-                    Text(item.kind == .movie ? "FILM" : "ORIGINALSERIE")
-                        .font(.system(size: 9, weight: .heavy))
-                        .tracking(2.8)
-                        .foregroundStyle(DetailPalette.accent)
+                VStack(alignment: .leading, spacing: 11) {
+                    HStack(spacing: 7) {
+                        Image(systemName: "sparkle")
+                            .font(.system(size: 9, weight: .bold))
+                        Text(item.kind == .movie ? "UPPTÄCK FILMEN" : "UPPTÄCK SERIEN")
+                            .font(.system(size: 9, weight: .heavy))
+                            .tracking(2.4)
+                    }
+                    .foregroundStyle(DetailPalette.accent)
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 7)
+                    .background(.ultraThinMaterial.opacity(0.72), in: Capsule())
+                    .overlay(Capsule().stroke(.white.opacity(0.16), lineWidth: 1))
+
                     Text(item.title)
-                        .font(.system(size: 34, weight: .bold, design: .serif))
-                        .tracking(-0.9)
+                        .font(.system(size: 37, weight: .bold, design: .serif))
+                        .tracking(-1.0)
                         .foregroundStyle(.white)
                         .fixedSize(horizontal: false, vertical: true)
                         .lineLimit(3)
-                        .minimumScaleFactor(0.78)
+                        .minimumScaleFactor(0.76)
 
                     HStack(spacing: 8) {
                         if let year = item.releaseDate?.prefix(4), !year.isEmpty {
@@ -282,7 +292,7 @@ struct MediaDetailView: View {
                 .padding(.bottom, 24)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(height: 340)
+            .frame(height: 390)
             .clipped()
 
             HStack(alignment: .top, spacing: 15) {
