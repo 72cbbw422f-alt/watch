@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import SQLite3
 
 /// Read-only inspection of the active SwiftData context and its persistent store.
 /// This view deliberately performs fetchCount only; it never inserts, updates,
@@ -11,6 +12,7 @@ struct PersistenceDiagnosticsView: View {
     @State private var checkedAt: Date?
     @State private var storeLocations: [String] = []
     @State private var fileInventory: [String] = []
+    @State private var sqliteInspection: [String] = []
 
     private struct DiagnosticRow: Identifiable {
         let name: String
@@ -117,6 +119,17 @@ struct PersistenceDiagnosticsView: View {
                                 .foregroundStyle(WatchlistColor.secondaryText)
                                 .textSelection(.enabled)
                         }
+                        Divider().overlay(WatchlistColor.hairline)
+                        Text("RÅDATA I SQLITE (ENDAST LÄSNING)")
+                            .font(.system(size: 9, weight: .bold))
+                            .tracking(1.4)
+                            .foregroundStyle(WatchlistColor.accent)
+                        ForEach(Array(sqliteInspection.enumerated()), id: \.offset) { _, item in
+                            Text(item)
+                                .font(.system(size: 9, design: .monospaced))
+                                .foregroundStyle(WatchlistColor.secondaryText)
+                                .textSelection(.enabled)
+                        }
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -148,6 +161,7 @@ struct PersistenceDiagnosticsView: View {
             let storeURLs = context.container.configurations.map { $0.url.standardizedFileURL }
             storeLocations = storeURLs.map(\.path)
             fileInventory = Self.inspectStorageFiles(near: storeURLs)
+            sqliteInspection = storeURLs.flatMap { Self.inspectSQLite(at: $0) }
             checkedAt = .now
             isChecking = false
         }
@@ -180,6 +194,49 @@ struct PersistenceDiagnosticsView: View {
         }
         return output
     }
+    /// Opens the active SQLite store read-only and reports raw table row counts.
+    /// This does not write, migrate, checkpoint, or alter the database.
+    private static func inspectSQLite(at url: URL) -> [String] {
+        var database: OpaquePointer?
+        let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX
+        let openResult = sqlite3_open_v2(url.path, &database, flags, nil)
+        guard openResult == SQLITE_OK, let database else {
+            let message = database.map { String(cString: sqlite3_errmsg($0)) } ?? "Kunde inte öppna filen"
+            if let database { sqlite3_close(database) }
+            return ["SQLite kunde inte öppnas: \(message) (kod \(openResult))"]
+        }
+        defer { sqlite3_close(database) }
+
+        var statement: OpaquePointer?
+        let schemaSQL = "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
+        guard sqlite3_prepare_v2(database, schemaSQL, -1, &statement, nil) == SQLITE_OK, let statement else {
+            return ["Kunde inte läsa SQLite-tabellerna: \(String(cString: sqlite3_errmsg(database)))"]
+        }
+        defer { sqlite3_finalize(statement) }
+
+        var output = ["SQLite-tabeller:"]
+        while sqlite3_step(statement) == SQLITE_ROW {
+            guard let namePointer = sqlite3_column_text(statement, 0) else { continue }
+            let tableName = String(cString: namePointer)
+            let safeName = tableName.replacingOccurrences(of: "\\\"", with: "\\\"\\\"")
+            let countSQL = "SELECT COUNT(*) FROM \\\"\(safeName)\\\""
+            var countStatement: OpaquePointer?
+            let prepareResult = sqlite3_prepare_v2(database, countSQL, -1, &countStatement, nil)
+            if prepareResult == SQLITE_OK, let countStatement {
+                defer { sqlite3_finalize(countStatement) }
+                if sqlite3_step(countStatement) == SQLITE_ROW {
+                    output.append("\(tableName): \(sqlite3_column_int64(countStatement, 0))")
+                } else {
+                    output.append("\(tableName): kunde inte räkna rader")
+                }
+            } else {
+                output.append("\(tableName): kunde inte läsa (kod \(prepareResult))")
+            }
+        }
+        if output.count == 1 { output.append("Inga tabeller hittades") }
+        return output
+    }
+
     private func check(_ name: String, operation: () throws -> Int) -> DiagnosticRow {
         do {
             return DiagnosticRow(name: name, count: try operation(), error: nil)
