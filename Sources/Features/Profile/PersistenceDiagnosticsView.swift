@@ -223,7 +223,6 @@ struct PersistenceDiagnosticsView: View {
             var countStatement: OpaquePointer?
             let prepareResult = sqlite3_prepare_v2(database, countSQL, -1, &countStatement, nil)
             if prepareResult == SQLITE_OK, let countStatement {
-                defer { sqlite3_finalize(countStatement) }
                 let stepResult = sqlite3_step(countStatement)
                 if stepResult == SQLITE_ROW {
                     output.append("\(tableName): \(sqlite3_column_int64(countStatement, 0))")
