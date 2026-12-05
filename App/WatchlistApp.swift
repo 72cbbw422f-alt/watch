@@ -4,6 +4,8 @@ import Nuke
 
 @main
 struct WatchlistApp: App {
+    private let watchlistContainer: ModelContainer
+
     init() {
         // Use an explicit persistent artwork cache. Nuke's default URL cache is
         // separate from URLCache.shared, so configuring the latter does not
@@ -19,13 +21,19 @@ struct WatchlistApp: App {
         imageConfiguration.imageDecodingQueue.maxConcurrentOperationCount = 2
         imageConfiguration.imageProcessingQueue.maxConcurrentOperationCount = 2
         ImagePipeline.shared = ImagePipeline(configuration: imageConfiguration)
+
+        do {
+            watchlistContainer = try WatchlistPersistence.makeContainer()
+        } catch {
+            fatalError("Could not open Watchlist's private data store: \(error)")
+        }
     }
 
     var body: some Scene {
         WindowGroup {
             AppRootView()
                 .preferredColorScheme(.dark)
-                .modelContainer(for: [LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self, MovieWatchEvent.self, ImportedWorkRating.self, PremiereReminder.self, CustomList.self, CustomListItem.self])
+                .modelContainer(watchlistContainer)
         }
     }
 }
