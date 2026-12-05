@@ -2,18 +2,11 @@ import SwiftUI
 
 struct AppRootView: View {
     @State private var selectedTab = 0
-    @State private var openPremieresFromHome = false
 
     var body: some View {
         TabView(selection: $selectedTab) {
             NavigationStack {
-                HomeView(
-                    onExplore: { selectedTab = 1 },
-                    onCalendar: {
-                        openPremieresFromHome = true
-                        selectedTab = 4
-                    }
-                )
+                HomeView(onExplore: { selectedTab = 1 }, onCalendar: { selectedTab = 4 })
             }
             .tag(0)
             .tabItem {
@@ -45,7 +38,7 @@ struct AppRootView: View {
             }
 
             NavigationStack {
-                MoreView(openPremieres: $openPremieresFromHome)
+                MoreView()
             }
             .tag(4)
             .tabItem {

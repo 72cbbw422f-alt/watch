@@ -1,8 +1,6 @@
 import SwiftUI
 
 struct MoreView: View {
-    @Binding var openPremieres: Bool
-
     var body: some View {
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
@@ -57,9 +55,6 @@ struct MoreView: View {
                         .padding(.bottom, 24)
                 }
             }
-        }
-        .navigationDestination(isPresented: $openPremieres) {
-            PremiereCalendarView()
         }
         .toolbar(.hidden, for: .navigationBar)
     }
