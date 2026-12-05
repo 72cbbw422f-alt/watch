@@ -296,7 +296,7 @@ private struct CustomListDetailView: View {
                     } else {
                         LazyVStack(spacing: 10) {
                             ForEach(entries) { entry in
-                                NavigationLink(value: entry.mediaItem) {
+                                NavigationLink(destination: MediaDetailView(item: entry.mediaItem)) {
                                     HStack(spacing: 12) {
                                         listPoster(entry)
                                         VStack(alignment: .leading, spacing: 5) {
@@ -315,6 +315,7 @@ private struct CustomListDetailView: View {
                                     }
                                     .padding(10)
                                     .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 12))
+                                    .contentShape(RoundedRectangle(cornerRadius: 12))
                                 }
                                 .buttonStyle(.plain)
                                 .contextMenu {
