@@ -110,7 +110,9 @@ struct MediaDetailView: View {
                     libraryActions
                         .id("detail-overview")
                     titleMetadataSection
-                        .task { await loadTitleDetails() }
+                    castSection
+                        .task { await loadCredits() }
+                        .id("detail-cast")
                     PersonalReviewSection(
                         rating: libraryEntry?.personalRating,
                         notes: libraryEntry?.personalNotes ?? "",
@@ -132,39 +134,9 @@ struct MediaDetailView: View {
                     watchProvidersSection
                         .task { await loadWatchProviders() }
                     movieHistorySection
-                    if !item.overview.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack(spacing: 9) {
-                                RoundedRectangle(cornerRadius: 2)
-                                    .fill(WatchlistColor.accent)
-                                    .frame(width: 3, height: 17)
-                                sectionLabel("OM TITELN")
-                            }
-                            Text(item.overview)
-                                .font(.system(size: 14, weight: .regular))
-                                .foregroundStyle(WatchlistColor.secondaryText)
-                                .lineSpacing(6)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .padding(17)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(
-                            LinearGradient(
-                                colors: [WatchlistColor.surface, WatchlistColor.background],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            in: RoundedRectangle(cornerRadius: 17, style: .continuous)
-                        )
-                        .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
-                        .padding(.horizontal, 20)
-                    }
                     trailersSection
                         .task { await loadVideos() }
                         .id("detail-trailers")
-                    castSection
-                        .task { await loadCredits() }
-                        .id("detail-cast")
                     productionCreditsSection
                         .id("detail-crew")
                     similarTitlesSection
@@ -2018,79 +1990,124 @@ struct MediaDetailView: View {
 
     @ViewBuilder
     private var titleMetadataSection: some View {
-        if isLoadingTitleDetails || titleDetails != nil {
-            VStack(alignment: .leading, spacing: 13) {
-                HStack(spacing: 8) {
-                    sectionLabel("BETYG & FAKTA")
-                    Spacer()
+        VStack(alignment: .leading, spacing: 15) {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Betyg och fakta")
+                        .font(.system(size: 19, weight: .bold, design: .serif))
+                        .foregroundStyle(WatchlistColor.primaryText)
+                    Text("UNDERLAG FRÅN TMDB")
+                        .font(.system(size: 8, weight: .heavy))
+                        .tracking(1.6)
+                        .foregroundStyle(WatchlistColor.mutedText)
+                }
+                Spacer()
+                if isLoadingTitleDetails {
+                    ProgressView().tint(WatchlistColor.accent)
+                }
+            }
+
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("TMDB-BETYG")
+                        .font(.system(size: 8, weight: .heavy))
+                        .tracking(1.3)
+                        .foregroundStyle(WatchlistColor.secondaryText)
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(item.voteAverage > 0 ? String(format: "%.1f", item.voteAverage) : "—")
+                            .font(.system(size: 35, weight: .bold, design: .rounded))
+                            .foregroundStyle(WatchlistColor.accent)
+                        Text("/ 10")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(WatchlistColor.mutedText)
+                    }
+                    GeometryReader { proxy in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(WatchlistColor.surfaceElevated)
+                            Capsule().fill(WatchlistColor.accent)
+                                .frame(width: proxy.size.width * min(max(item.voteAverage / 10, 0), 1))
+                        }
+                    }
+                    .frame(height: 5)
                     if let count = titleDetails?.voteCount, count > 0 {
-                        Text("\(count.formatted()) RÖSTER PÅ TMDB")
-                            .font(.system(size: 9, weight: .semibold))
+                        Text("\(count.formatted()) röster")
+                            .font(.system(size: 9, weight: .medium))
                             .foregroundStyle(WatchlistColor.mutedText)
                     }
                 }
-                HStack(spacing: 10) {
-                    ratingSourceTile(
-                        name: "TMDB",
-                        score: item.voteAverage > 0 ? String(format: "%.1f", item.voteAverage) : "—",
-                        caption: "Av 10",
-                        symbol: "star.fill"
-                    )
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(15)
+                .background(WatchlistColor.surfaceElevated, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 11) {
                     if let runtime = titleDetails?.displayRuntime, runtime > 0 {
-                        ratingSourceTile(
-                            name: "LÄNGD",
-                            score: item.kind == .movie ? "\(runtime) min" : "\(runtime) min",
-                            caption: item.kind == .movie ? "Speltid" : "Per avsnitt",
-                            symbol: "clock.fill"
-                        )
+                        factLine(icon: "clock", title: item.kind == .movie ? "Speltid" : "Avsnittslängd", value: "\(runtime) min")
                     }
-                    if let seasons = titleDetails?.numberOfSeasons, item.kind == .television {
-                        ratingSourceTile(
-                            name: "SÄSONGER",
-                            score: "\(seasons)",
-                            caption: "\(titleDetails?.numberOfEpisodes ?? 0) avsnitt",
-                            symbol: "tv.fill"
-                        )
+                    if item.kind == .television, let seasons = titleDetails?.numberOfSeasons {
+                        factLine(icon: "rectangle.stack", title: "Säsonger", value: "\(seasons)")
+                        factLine(icon: "play.rectangle", title: "Avsnitt", value: "\(titleDetails?.numberOfEpisodes ?? 0)")
+                    }
+                    if let date = formattedReleaseDate {
+                        factLine(icon: "calendar", title: item.kind == .movie ? "Premiär" : "Startade", value: date)
+                    }
+                    if let status = titleDetails?.status, !status.isEmpty {
+                        factLine(icon: "dot.radiowaves.left.and.right", title: "Status", value: status)
                     }
                 }
-                if let genres = titleDetails?.genres, !genres.isEmpty {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 7) {
-                            ForEach(genres) { genre in
-                                Text(genre.name.uppercased())
-                                    .font(.system(size: 9, weight: .bold))
-                                    .tracking(0.6)
-                                    .foregroundStyle(WatchlistColor.primaryText)
-                                    .padding(.horizontal, 11)
-                                    .padding(.vertical, 8)
-                                    .background(WatchlistColor.surfaceElevated, in: Capsule())
-                                    .overlay(Capsule().stroke(WatchlistColor.hairline, lineWidth: 1))
-                            }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(13)
+                .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+
+            if let genres = titleDetails?.genres, !genres.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 7) {
+                        ForEach(genres) { genre in
+                            Text(genre.name.uppercased())
+                                .font(.system(size: 9, weight: .bold))
+                                .tracking(0.7)
+                                .foregroundStyle(WatchlistColor.primaryText)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 9)
+                                .background(WatchlistColor.surfaceElevated, in: Capsule())
+                                .overlay(Capsule().stroke(WatchlistColor.hairline, lineWidth: 1))
                         }
                     }
                 }
-                if let date = formattedReleaseDate {
-                    HStack(spacing: 7) {
-                        Image(systemName: "calendar")
-                            .foregroundStyle(WatchlistColor.accent)
-                        Text(item.kind == .movie ? "Premiär \(date)" : "Första avsnittet \(date)")
-                            .foregroundStyle(WatchlistColor.secondaryText)
-                    }
-                    .font(.system(size: 10, weight: .medium))
-                }
-                if let tagline = titleDetails?.tagline, !tagline.isEmpty {
-                    Text("“\(tagline)”")
-                        .font(.system(size: 13, weight: .medium, design: .serif))
-                        .italic()
-                        .foregroundStyle(WatchlistColor.secondaryText)
-                }
-                if let status = titleDetails?.status, !status.isEmpty {
-                    Text("Status: \(status)")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(WatchlistColor.mutedText)
-                }
             }
-            .padding(.horizontal, 20)
+
+            if let tagline = titleDetails?.tagline, !tagline.isEmpty {
+                Text("“\(tagline)”")
+                    .font(.system(size: 15, weight: .medium, design: .serif))
+                    .italic()
+                    .foregroundStyle(WatchlistColor.secondaryText)
+                    .padding(.leading, 13)
+                    .overlay(alignment: .leading) {
+                        RoundedRectangle(cornerRadius: 2).fill(WatchlistColor.accent).frame(width: 3)
+                    }
+            }
+        }
+        .padding(16)
+        .background(
+            LinearGradient(colors: [WatchlistColor.surface, WatchlistColor.background], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+        )
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
+        .padding(.horizontal, 20)
+        .task { await loadTitleDetails() }
+    }
+
+    private func factLine(icon: String, title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Label(title.uppercased(), systemImage: icon)
+                .font(.system(size: 7, weight: .heavy))
+                .tracking(0.6)
+                .foregroundStyle(WatchlistColor.mutedText)
+            Text(value)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(WatchlistColor.primaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
         }
     }
 
