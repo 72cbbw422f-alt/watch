@@ -548,3 +548,22 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Kodcommits: `0b15d4de`, `66ee1f03`, `3f7595b7`, `01c0aa25`, `4e0a4e7c`, `af2ddd88`.
 - GitHub Actions run `47554334595` har startats för den senaste samlade ändringen; simulatorbygge, tester och IPA-paketering inväntar resultat.
 - Fysisk iPhone-verifiering av den nya färgsättningen och de grafiska kontrollerna återstår.
+
+
+### Detaljsidan – premiumupplevelse och redaktionell riktning 2026-12-05
+
+**Produktmål:** Detaljsidan ska kännas välkomnande och levande redan vid första intrycket. Den ska upplevas som en filmupplevelse och ett personligt filmbibliotek, inte som en metadataformulärvy.
+
+**Referensstudie:** MUBI:s redaktionella presentation och filmcentrerade typografi, Apple TV:s stora bildspråk och tydliga primärhandlingar samt Letterboxds personliga betygs- och recensionskultur. Mobbin används som mönsterreferens för detaljskärmar i etablerade streamingappar. Referenserna ska inspirera interaktionsprinciper och hierarki, inte kopieras visuellt.
+
+**Låst visuell riktning för nästa designpass:**
+- Färg: djup midnattsblå bas, skiffer-/grafitgrå kort, ljusare dimblå/stålblå ytor och återhållsam isblå accent. Orange ska inte längre vara detaljsidans dominerande accent.
+- Hero: filmen ska vara huvudpersonen. Använd en mer genomarbetad bildkomposition med kontrollerad beskärning, mjuk färgtoning, tydlig titel, kort redaktionell introduktion och tydliga primär-/sekundärhandlingar. Undvik att affisch, fakta och titel konkurrerar om samma yta.
+- Välkomnande känsla: mer luft, mjukare övergång mellan hero och innehåll, subtila djup-/ljuseffekter och tydliga sektionstitlar. Undvik en lång rad likadana kort.
+- Innehållsordning: först titelns identitet och handlingar, därefter betyg/fakta, rollista och trailer; sedan personliga omdömen, streamingalternativ, recensioner och liknande titlar. TV-serier får en tydlig egen avsnitts-/säsongsupplevelse.
+- Personligt betyg ska vara visuellt och interaktivt. Biblioteksstatus ska vara en stor, tydlig och helt klickbar handling.
+- Rollista, trailers, recensioner och liknande titlar ska ha konsekventa laddnings-, innehålls-, tom- och fellägen; sektioner får inte försvinna för att en begäran ännu inte har startat.
+
+**Kvalitetskriterium:** Den första skärmen ska kännas färdig och inbjudande utan att användaren behöver scrolla för att förstå vilken film/serie det är eller vad nästa naturliga handling är. Hela sidan ska ha en sammanhängande visuell rytm och tydlig typografisk hierarki.
+
+Detta är produktens designriktning för nästa genomgripande detaljsidepass. Den ersätter inte fysisk iPhone-granskning; designen ska verifieras i faktisk enhetsstorlek innan den godkänns.
