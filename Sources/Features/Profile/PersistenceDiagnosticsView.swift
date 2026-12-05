@@ -10,6 +10,7 @@ struct PersistenceDiagnosticsView: View {
     @State private var isChecking = false
     @State private var checkedAt: Date?
     @State private var storeLocations: [String] = []
+    @State private var fileInventory: [String] = []
 
     private struct DiagnosticRow: Identifiable {
         let name: String
@@ -105,6 +106,17 @@ struct PersistenceDiagnosticsView: View {
                         Text("Appversion: \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "okänd") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "okänd"))")
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.secondaryText)
+                        Divider().overlay(WatchlistColor.hairline)
+                        Text("FILER I LAGRINGSOMRÅDENA")
+                            .font(.system(size: 9, weight: .bold))
+                            .tracking(1.4)
+                            .foregroundStyle(WatchlistColor.accent)
+                        ForEach(Array(fileInventory.enumerated()), id: \.offset) { _, item in
+                            Text(item)
+                                .font(.system(size: 9, design: .monospaced))
+                                .foregroundStyle(WatchlistColor.secondaryText)
+                                .textSelection(.enabled)
+                        }
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -133,12 +145,41 @@ struct PersistenceDiagnosticsView: View {
             rows.append(check("Listinnehåll · CustomListItem") { try context.fetchCount(FetchDescriptor<CustomListItem>()) })
             rows.append(check("Premiärpåminnelser · PremiereReminder") { try context.fetchCount(FetchDescriptor<PremiereReminder>()) })
             results = rows
-            storeLocations = context.container.configurations.map { $0.url.standardizedFileURL.path }
+            let storeURLs = context.container.configurations.map { $0.url.standardizedFileURL }
+            storeLocations = storeURLs.map(\.path)
+            fileInventory = Self.inspectStorageFiles(near: storeURLs)
             checkedAt = .now
             isChecking = false
         }
     }
 
+    private static func inspectStorageFiles(near storeURLs: [URL]) -> [String] {
+        let manager = FileManager.default
+        var directories = Set<URL>()
+        for storeURL in storeURLs { directories.insert(storeURL.deletingLastPathComponent()) }
+        if let appSupport = manager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first { directories.insert(appSupport) }
+        if let documents = manager.urls(for: .documentDirectory, in: .userDomainMask).first { directories.insert(documents) }
+        var output: [String] = []
+        for directory in directories.sorted(by: { $0.path < $1.path }) {
+            output.append("Mapp: " + directory.path)
+            guard let urls = try? manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey], options: [.skipsHiddenFiles]) else {
+                output.append("  Kunde inte läsa mappinnehållet")
+                continue
+            }
+            let candidates = urls.filter { url in
+                let name = url.lastPathComponent.lowercased()
+                return name.contains("default.store") || name.hasSuffix(".sqlite") || name.hasSuffix(".sqlite-wal") || name.hasSuffix(".sqlite-shm") || name.contains("swiftdata") || name.contains("watchlist")
+            }
+            if candidates.isEmpty { output.append("  Inga tydliga SwiftData-/SQLite-filer hittades") }
+            for url in candidates.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+                let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+                let size = values?.fileSize.map { String($0) + " byte" } ?? "storlek okänd"
+                let modified = values?.contentModificationDate?.formatted(date: .numeric, time: .standard) ?? "datum okänt"
+                output.append("  \(url.lastPathComponent) · \(size) · ändrad \(modified)")
+            }
+        }
+        return output
+    }
     private func check(_ name: String, operation: () throws -> Int) -> DiagnosticRow {
         do {
             return DiagnosticRow(name: name, count: try operation(), error: nil)
