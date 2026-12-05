@@ -238,96 +238,107 @@ struct MediaDetailView: View {
     }
 
     private var artworkHeader: some View {
-        ZStack(alignment: .bottomLeading) {
-            GeometryReader { proxy in
-                Group {
-                    if let url = item.backdropURL {
-                        LazyImage(url: url) { state in
-                            if let image = state.image {
-                                image.resizable()
-                                    .scaledToFill()
-                                    .frame(width: proxy.size.width, height: proxy.size.height)
-                                    .clipped()
-                            } else if state.error != nil {
-                                artworkLoadFailurePlaceholder
-                            } else {
-                                backdropPlaceholder
+        VStack(alignment: .leading, spacing: 0) {
+            ZStack(alignment: .bottomLeading) {
+                GeometryReader { proxy in
+                    Group {
+                        if let url = item.backdropURL {
+                            LazyImage(url: url) { state in
+                                if let image = state.image {
+                                    image.resizable().scaledToFill()
+                                        .frame(width: proxy.size.width, height: proxy.size.height)
+                                        .clipped()
+                                } else if state.error != nil {
+                                    artworkLoadFailurePlaceholder
+                                } else {
+                                    backdropPlaceholder
+                                }
                             }
+                            .processors([ImageProcessors.Resize(size: CGSize(width: 1170, height: 900), contentMode: .aspectFill)])
+                            .onDisappear(.cancel)
+                        } else {
+                            backdropPlaceholder
                         }
-                        .processors([ImageProcessors.Resize(size: CGSize(width: 1170, height: 780), contentMode: .aspectFill)])
-            .onDisappear(.cancel)
-                    } else {
-                        backdropPlaceholder
                     }
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .clipped()
                 }
-                .frame(width: proxy.size.width, height: proxy.size.height)
-                .clipped()
-            }
-            .frame(height: 462)
+                .frame(height: 390)
 
-            LinearGradient(
-                stops: [
-                    .init(color: .black.opacity(0.10), location: 0),
-                    .init(color: .black.opacity(0.12), location: 0.34),
-                    .init(color: .black.opacity(0.72), location: 0.68),
-                    .init(color: WatchlistColor.background, location: 1)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
+                LinearGradient(
+                    stops: [
+                        .init(color: .black.opacity(0.08), location: 0),
+                        .init(color: .black.opacity(0.10), location: 0.35),
+                        .init(color: .black.opacity(0.72), location: 0.72),
+                        .init(color: WatchlistColor.background, location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
 
-            VStack(alignment: .leading, spacing: 15) {
-                HStack(alignment: .bottom, spacing: 16) {
-                    poster
-                        .frame(width: 132, height: 198)
-                        .shadow(color: .black.opacity(0.5), radius: 22, y: 10)
+                VStack(alignment: .leading, spacing: 9) {
+                    Text(item.kind == .movie ? "FILM" : "ORIGINALSERIE")
+                        .font(.system(size: 9, weight: .heavy))
+                        .tracking(2.8)
+                        .foregroundStyle(WatchlistColor.accent)
+                    Text(item.title)
+                        .font(.system(size: 34, weight: .bold, design: .serif))
+                        .tracking(-0.9)
+                        .foregroundStyle(.white)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(3)
+                        .minimumScaleFactor(0.78)
 
-                    VStack(alignment: .leading, spacing: 9) {
-                        Text(item.kind == .movie ? "FILM" : "TV-SERIE")
-                            .font(.system(size: 9, weight: .heavy))
-                            .tracking(2.4)
-                            .foregroundStyle(WatchlistColor.accent)
-
-                        Text(item.title)
-                            .font(.system(size: 29, weight: .bold, design: .serif))
-                            .tracking(-0.65)
-                            .foregroundStyle(.white)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .lineLimit(4)
-                            .minimumScaleFactor(0.82)
-
+                    HStack(spacing: 8) {
+                        if let year = item.releaseDate?.prefix(4), !year.isEmpty {
+                            heroMetadataChip(String(year))
+                        }
+                        heroMetadataChip(item.kind == .movie ? "FILM" : "TV-SERIE")
                         if item.voteAverage > 0 {
-                            HStack(spacing: 6) {
-                                Image(systemName: "star.fill")
-                                    .foregroundStyle(WatchlistColor.accent)
-                                Text(String(format: "%.1f", item.voteAverage))
-                                    .foregroundStyle(.white)
-                                Text("TMDB")
-                                    .foregroundStyle(.white.opacity(0.55))
-                            }
-                            .font(.system(size: 11, weight: .bold))
+                            Label(String(format: "%.1f", item.voteAverage), systemImage: "star.fill")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 7)
+                                .background(.white.opacity(0.13), in: Capsule())
                         }
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .padding(.horizontal, 22)
+                .padding(.bottom, 24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(height: 390)
+            .clipped()
 
-                HStack(spacing: 8) {
-                    if let year = item.releaseDate?.prefix(4), !year.isEmpty {
-                        heroMetadataChip(String(year))
-                    }
-                    heroMetadataChip(item.kind == .movie ? "LÅNGFILM" : "SERIE")
-                    if item.voteAverage > 0 {
-                        heroMetadataChip("BETYG \(String(format: "%.1f", item.voteAverage))")
-                    }
+            HStack(alignment: .top, spacing: 15) {
+                poster
+                    .frame(width: 94, height: 141)
+                    .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 13).stroke(.white.opacity(0.12), lineWidth: 1))
+                    .shadow(color: .black.opacity(0.38), radius: 16, y: 7)
+                    .offset(y: -24)
+                    .padding(.bottom, -24)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(item.kind == .movie ? "FILMFAKTA" : "SERIEFAKTA")
+                        .font(.system(size: 9, weight: .heavy))
+                        .tracking(1.7)
+                        .foregroundStyle(WatchlistColor.accent)
+                    Text(item.overview.isEmpty ? "Upptäck mer om titeln, rollistan och var den finns att streama." : item.overview)
+                        .font(.system(size: 11, weight: .regular))
+                        .foregroundStyle(WatchlistColor.secondaryText)
+                        .lineLimit(4)
+                        .lineSpacing(3)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+                .padding(.top, 2)
+                Spacer(minLength: 0)
             }
             .padding(.horizontal, 22)
             .padding(.bottom, 8)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(height: 440)
-        .frame(maxWidth: .infinity)
-        .clipped()
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func heroMetadataChip(_ title: String) -> some View {
