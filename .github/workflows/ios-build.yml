@@ -42,9 +42,9 @@ jobs:
 
       - name: Archive unsigned iOS app
         run: |
-          xcodebuild -project WATCHLIST.xcodeproj -scheme WATCHLIST \\
-            -destination 'generic/platform=iOS' \\
-            -archivePath "$RUNNER_TEMP/Watchlist.xcarchive" \\
+          xcodebuild -project WATCHLIST.xcodeproj -scheme WATCHLIST \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Watchlist.xcarchive" \
             CODE_SIGNING_ALLOWED=NO archive
 
       - name: Package unsigned IPA
