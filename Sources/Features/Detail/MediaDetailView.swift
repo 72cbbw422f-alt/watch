@@ -2094,7 +2094,6 @@ struct MediaDetailView: View {
         )
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
         .padding(.horizontal, 20)
-        .task { await loadTitleDetails() }
     }
 
     private func factLine(icon: String, title: String, value: String) -> some View {
