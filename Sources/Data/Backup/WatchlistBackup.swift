@@ -377,19 +377,76 @@ enum WatchlistBackupError: LocalizedError {
     }
 }
 
+private struct WatchlistBackupReadError: LocalizedError {
+    let collectionName: String
+    let detail: String
+    let domain: String
+    let code: Int
+
+    var errorDescription: String? {
+        "Kunde inte läsa \(collectionName) vid säkerhetskopiering. \(detail) (\(domain), kod \(code)). Ingen data har ändrats."
+    }
+}
+
 enum WatchlistBackupService {
     static func makeBackup(from context: ModelContext, exportedAt: Date = .now) throws -> WatchlistBackup {
-        WatchlistBackup(
+        // Read each collection independently so a store failure identifies the
+        // exact entity that could not be fetched. This is read-only and never
+        // changes or repairs the persistent store.
+        let library = try readCollection("Bibliotek (LibraryEntry)") {
+            try context.fetch(FetchDescriptor<LibraryEntry>()).map(LibraryRecord.init)
+        }
+        let episodeProgress = try readCollection("Avsnittsprogress (EpisodeProgress)") {
+            try context.fetch(FetchDescriptor<EpisodeProgress>()).map(EpisodeProgressRecord.init)
+        }
+        let episodeHistory = try readCollection("Avsnittshistorik (EpisodeWatchEvent)") {
+            try context.fetch(FetchDescriptor<EpisodeWatchEvent>()).map(EpisodeHistoryRecord.init)
+        }
+        let movieHistory = try readCollection("Filmhistorik (MovieWatchEvent)") {
+            try context.fetch(FetchDescriptor<MovieWatchEvent>()).map(MovieHistoryRecord.init)
+        }
+        let importedWorkRatings = try readCollection("Importerade betyg (ImportedWorkRating)") {
+            try context.fetch(FetchDescriptor<ImportedWorkRating>()).map(ImportedWorkRatingRecord.init)
+        }
+        let customLists = try readCollection("Egna listor (CustomList)") {
+            try context.fetch(FetchDescriptor<CustomList>()).map(CustomListRecord.init)
+        }
+        let customListItems = try readCollection("Listinnehåll (CustomListItem)") {
+            try context.fetch(FetchDescriptor<CustomListItem>()).map(CustomListItemRecord.init)
+        }
+        let premiereReminders = try readCollection("Premiärpåminnelser (PremiereReminder)") {
+            try context.fetch(FetchDescriptor<PremiereReminder>()).map(PremiereReminderRecord.init)
+        }
+
+        return WatchlistBackup(
             exportedAt: exportedAt,
-            library: try context.fetch(FetchDescriptor<LibraryEntry>()).map(LibraryRecord.init),
-            episodeProgress: try context.fetch(FetchDescriptor<EpisodeProgress>()).map(EpisodeProgressRecord.init),
-            episodeHistory: try context.fetch(FetchDescriptor<EpisodeWatchEvent>()).map(EpisodeHistoryRecord.init),
-            movieHistory: try context.fetch(FetchDescriptor<MovieWatchEvent>()).map(MovieHistoryRecord.init),
-            importedWorkRatings: try context.fetch(FetchDescriptor<ImportedWorkRating>()).map(ImportedWorkRatingRecord.init),
-            customLists: try context.fetch(FetchDescriptor<CustomList>()).map(CustomListRecord.init),
-            customListItems: try context.fetch(FetchDescriptor<CustomListItem>()).map(CustomListItemRecord.init),
-            premiereReminders: try context.fetch(FetchDescriptor<PremiereReminder>()).map(PremiereReminderRecord.init)
+            library: library,
+            episodeProgress: episodeProgress,
+            episodeHistory: episodeHistory,
+            movieHistory: movieHistory,
+            importedWorkRatings: importedWorkRatings,
+            customLists: customLists,
+            customListItems: customListItems,
+            premiereReminders: premiereReminders
         )
+    }
+
+    private static func readCollection<T>(
+        _ collectionName: String,
+        operation: () throws -> [T]
+    ) throws -> [T] {
+        do {
+            return try operation()
+        } catch {
+            let nsError = error as NSError
+            let detail = nsError.localizedDescription
+            throw WatchlistBackupReadError(
+                collectionName: collectionName,
+                detail: detail,
+                domain: nsError.domain,
+                code: nsError.code
+            )
+        }
     }
 
     static func encode(_ backup: WatchlistBackup) throws -> Data {
