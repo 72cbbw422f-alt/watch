@@ -96,7 +96,7 @@ struct MediaDetailView: View {
         ).mapValues { $0.count }
 
         ZStack {
-            WatchlistColor.background.ignoresSafeArea()
+            DetailPalette.background.ignoresSafeArea()
 
             GeometryReader { geometry in
                 ScrollViewReader { scrollProxy in
@@ -196,11 +196,11 @@ struct MediaDetailView: View {
                         Label(section.0, systemImage: section.2)
                             .font(.system(size: 9, weight: .bold))
                             .tracking(0.7)
-                            .foregroundStyle(WatchlistColor.primaryText)
+                            .foregroundStyle(DetailPalette.primaryText)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 10)
-                            .background(WatchlistColor.surfaceElevated, in: Capsule())
-                            .overlay(Capsule().stroke(WatchlistColor.hairline, lineWidth: 1))
+                            .background(DetailPalette.surfaceElevated, in: Capsule())
+                            .overlay(Capsule().stroke(DetailPalette.hairline, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                 }
@@ -244,7 +244,7 @@ struct MediaDetailView: View {
                         .init(color: .black.opacity(0.08), location: 0),
                         .init(color: .black.opacity(0.10), location: 0.35),
                         .init(color: .black.opacity(0.72), location: 0.72),
-                        .init(color: WatchlistColor.background, location: 1)
+                        .init(color: DetailPalette.background, location: 1)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -254,7 +254,7 @@ struct MediaDetailView: View {
                     Text(item.kind == .movie ? "FILM" : "ORIGINALSERIE")
                         .font(.system(size: 9, weight: .heavy))
                         .tracking(2.8)
-                        .foregroundStyle(WatchlistColor.accent)
+                        .foregroundStyle(DetailPalette.accent)
                     Text(item.title)
                         .font(.system(size: 34, weight: .bold, design: .serif))
                         .tracking(-0.9)
@@ -298,10 +298,10 @@ struct MediaDetailView: View {
                     Text(item.kind == .movie ? "FILMFAKTA" : "SERIEFAKTA")
                         .font(.system(size: 9, weight: .heavy))
                         .tracking(1.7)
-                        .foregroundStyle(WatchlistColor.accent)
+                        .foregroundStyle(DetailPalette.accent)
                     Text(item.overview.isEmpty ? "Upptäck mer om titeln, rollistan och var den finns att streama." : item.overview)
                         .font(.system(size: 11, weight: .regular))
-                        .foregroundStyle(WatchlistColor.secondaryText)
+                        .foregroundStyle(DetailPalette.secondaryText)
                         .lineLimit(4)
                         .lineSpacing(3)
                         .fixedSize(horizontal: false, vertical: true)
@@ -351,7 +351,7 @@ struct MediaDetailView: View {
 
     private var artworkLoadFailurePlaceholder: some View {
         RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(WatchlistColor.surfaceElevated)
+            .fill(DetailPalette.surfaceElevated)
             .overlay {
                 VStack(spacing: 5) {
                     Image(systemName: "photo.badge.exclamationmark")
@@ -360,18 +360,18 @@ struct MediaDetailView: View {
                         .font(.system(size: 8, weight: .medium))
                         .multilineTextAlignment(.center)
                 }
-                .foregroundStyle(WatchlistColor.mutedText)
+                .foregroundStyle(DetailPalette.mutedText)
                 .padding(6)
             }
     }
 
     private var posterPlaceholder: some View {
         RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .fill(WatchlistColor.surfaceElevated)
+            .fill(DetailPalette.surfaceElevated)
             .overlay {
                 Image(systemName: item.kind == .movie ? "film" : "tv")
                     .font(.system(size: 25, weight: .light))
-                    .foregroundStyle(WatchlistColor.mutedText)
+                    .foregroundStyle(DetailPalette.mutedText)
             }
             .frame(width: 94, height: 141)
     }
@@ -380,14 +380,14 @@ struct MediaDetailView: View {
         Rectangle()
             .fill(
                 LinearGradient(
-                    colors: [Color(hex: 0x493020), WatchlistColor.background, Color(hex: 0x171311)],
+                    colors: [Color(hex: 0x263C57), DetailPalette.background, Color(hex: 0x101A28)],
                     startPoint: .topTrailing,
                     endPoint: .bottomLeading
                 )
             )
             .overlay(alignment: .topTrailing) {
                 Circle()
-                    .fill(WatchlistColor.accent.opacity(0.16))
+                    .fill(DetailPalette.accent.opacity(0.16))
                     .frame(width: 180, height: 180)
                     .blur(radius: 55)
                     .offset(x: 45, y: -30)
@@ -403,7 +403,7 @@ struct MediaDetailView: View {
         if isLoadingWatchProviders && watchProviderResult == nil {
             VStack(alignment: .leading, spacing: 12) {
                 sectionLabel("VAR DU KAN STREAMA")
-                ProgressView().tint(WatchlistColor.accent)
+                ProgressView().tint(DetailPalette.accent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
             }
@@ -416,7 +416,7 @@ struct MediaDetailView: View {
                     Text("SVERIGE")
                         .font(.system(size: 9, weight: .bold))
                         .tracking(1.2)
-                        .foregroundStyle(WatchlistColor.mutedText)
+                        .foregroundStyle(DetailPalette.mutedText)
                 }
 
                 if let result = watchProviderResult, result.hasAnyProvider {
@@ -432,31 +432,31 @@ struct MediaDetailView: View {
                                 Image(systemName: "arrow.up.right")
                             }
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(WatchlistColor.accent)
+                            .foregroundStyle(DetailPalette.accent)
                         }
                     }
                 } else if watchProvidersError == nil {
                     Text("Vi hittar inga aktuella streamingalternativ i Sverige för den här titeln.")
                         .font(.system(size: 12))
-                        .foregroundStyle(WatchlistColor.secondaryText)
+                        .foregroundStyle(DetailPalette.secondaryText)
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
+                        .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 14))
                 }
 
                 if let watchProvidersError {
                     Text(watchProvidersError)
                         .font(.system(size: 11))
-                        .foregroundStyle(WatchlistColor.secondaryText)
+                        .foregroundStyle(DetailPalette.secondaryText)
                     Button("Försök igen") {
                         Task { await loadWatchProviders() }
                     }
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(WatchlistColor.accent)
+                    .foregroundStyle(DetailPalette.accent)
                 }
                 Text("Tillgänglighet kan ändras. Uppgifterna kommer från TMDB.")
                     .font(.system(size: 9))
-                    .foregroundStyle(WatchlistColor.mutedText)
+                    .foregroundStyle(DetailPalette.mutedText)
             }
             .padding(.horizontal, 20)
         }
@@ -469,7 +469,7 @@ struct MediaDetailView: View {
                 Text(title)
                     .font(.system(size: 9, weight: .bold))
                     .tracking(1.2)
-                    .foregroundStyle(WatchlistColor.secondaryText)
+                    .foregroundStyle(DetailPalette.secondaryText)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
                         ForEach(providers) { provider in
@@ -493,10 +493,10 @@ struct MediaDetailView: View {
                                 .frame(width: 48, height: 48)
                                 .background(Color.white.opacity(0.96), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                                 .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
+                                .overlay(RoundedRectangle(cornerRadius: 11, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
                                 Text(provider.providerName)
                                     .font(.system(size: 9, weight: .semibold))
-                                    .foregroundStyle(WatchlistColor.primaryText)
+                                    .foregroundStyle(DetailPalette.primaryText)
                                     .lineLimit(2)
                                     .multilineTextAlignment(.center)
                                     .frame(width: 66, height: 25, alignment: .top)
@@ -510,11 +510,11 @@ struct MediaDetailView: View {
 
     private var providerLogoPlaceholder: some View {
         RoundedRectangle(cornerRadius: 11)
-            .fill(WatchlistColor.surfaceElevated)
+            .fill(DetailPalette.surfaceElevated)
             .overlay {
                 Image(systemName: "play.rectangle")
                     .font(.system(size: 17))
-                    .foregroundStyle(WatchlistColor.mutedText)
+                    .foregroundStyle(DetailPalette.mutedText)
             }
     }
 
@@ -541,7 +541,7 @@ struct MediaDetailView: View {
         if !hasLoadedVideos || isLoadingVideos || !tmdbVideos.isEmpty || videosError != nil {
             VStack(alignment: .leading, spacing: 12) {
                 sectionLabel("TRAILERS & VIDEOKLIPP")
-                ProgressView().tint(WatchlistColor.accent)
+                ProgressView().tint(DetailPalette.accent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 18)
             }
@@ -552,10 +552,10 @@ struct MediaDetailView: View {
                 if tmdbVideos.isEmpty && videosError == nil {
                     Text("Ingen trailer finns tillgänglig för den här titeln ännu.")
                         .font(.system(size: 12))
-                        .foregroundStyle(WatchlistColor.secondaryText)
+                        .foregroundStyle(DetailPalette.secondaryText)
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
+                        .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 14))
                 }
                 ForEach(tmdbVideos) { video in
                     if video.site == "YouTube" {
@@ -567,18 +567,18 @@ struct MediaDetailView: View {
                             HStack(spacing: 12) {
                                 Image(systemName: selectedTrailerID == video.id ? "pause.fill" : "play.fill")
                                     .font(.system(size: 19, weight: .semibold))
-                                    .foregroundStyle(WatchlistColor.accent)
+                                    .foregroundStyle(DetailPalette.accent)
                                     .frame(width: 76, height: 54)
-                                    .background(WatchlistColor.surfaceElevated, in: RoundedRectangle(cornerRadius: 10))
+                                    .background(DetailPalette.surfaceElevated, in: RoundedRectangle(cornerRadius: 10))
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(video.name).font(.system(size: 12, weight: .semibold)).foregroundStyle(WatchlistColor.primaryText).lineLimit(2)
-                                    Text("\(video.type) · YouTube · \(video.official ? "Officiell" : "Video")").font(.system(size: 10)).foregroundStyle(WatchlistColor.secondaryText)
+                                    Text(video.name).font(.system(size: 12, weight: .semibold)).foregroundStyle(DetailPalette.primaryText).lineLimit(2)
+                                    Text("\(video.type) · YouTube · \(video.official ? "Officiell" : "Video")").font(.system(size: 10)).foregroundStyle(DetailPalette.secondaryText)
                                 }
                                 Spacer()
-                                Image(systemName: "chevron.down").foregroundStyle(WatchlistColor.mutedText)
+                                Image(systemName: "chevron.down").foregroundStyle(DetailPalette.mutedText)
                             }
                             .padding(12)
-                            .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 15))
+                            .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 15))
                         }
                         .buttonStyle(.plain)
                         if selectedTrailerID == video.id {
@@ -589,18 +589,18 @@ struct MediaDetailView: View {
                     } else if let url = video.playbackURL {
                         Link(video.name, destination: url)
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(WatchlistColor.accent)
+                            .foregroundStyle(DetailPalette.accent)
                     }
                 }
                 if let videosError {
                     Text(videosError)
                         .font(.system(size: 11))
-                        .foregroundStyle(WatchlistColor.secondaryText)
+                        .foregroundStyle(DetailPalette.secondaryText)
                     Button("Försök igen") {
                         Task { await loadVideos() }
                     }
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(WatchlistColor.accent)
+                    .foregroundStyle(DetailPalette.accent)
                 }
             }
             .padding(.horizontal, 20)
@@ -631,7 +631,7 @@ struct MediaDetailView: View {
             VStack(alignment: .leading, spacing: 12) {
                 sectionLabel("RECENSIONER FRÅN TMDB")
                 ProgressView()
-                    .tint(WatchlistColor.accent)
+                    .tint(DetailPalette.accent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 18)
             }
@@ -643,16 +643,16 @@ struct MediaDetailView: View {
                     Spacer()
                     Text("\(tmdbReviews.count) hämtade")
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(WatchlistColor.mutedText)
+                        .foregroundStyle(DetailPalette.mutedText)
                 }
 
                 if tmdbReviews.isEmpty && reviewsError == nil {
                     Text("Det finns inga publicerade recensioner för den här titeln ännu.")
                         .font(.system(size: 12))
-                        .foregroundStyle(WatchlistColor.secondaryText)
+                        .foregroundStyle(DetailPalette.secondaryText)
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
+                        .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 14))
                 }
 
                 if !tmdbReviews.isEmpty {
@@ -669,27 +669,27 @@ struct MediaDetailView: View {
                 if let reviewsError {
                     Text(reviewsError)
                         .font(.system(size: 11))
-                        .foregroundStyle(WatchlistColor.secondaryText)
+                        .foregroundStyle(DetailPalette.secondaryText)
                     Button("Försök igen") {
                         Task { await loadReviews() }
                     }
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(WatchlistColor.accent)
+                    .foregroundStyle(DetailPalette.accent)
                 } else if reviewPage < totalReviewPages {
                     Button {
                         Task { await loadMoreReviews() }
                     } label: {
                         HStack(spacing: 8) {
                             if isLoadingReviews {
-                                ProgressView().tint(WatchlistColor.accent)
+                                ProgressView().tint(DetailPalette.accent)
                             }
                             Text("Visa fler recensioner")
                                 .font(.system(size: 12, weight: .semibold))
                         }
-                        .foregroundStyle(WatchlistColor.accent)
+                        .foregroundStyle(DetailPalette.accent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
-                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 12))
+                        .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 12))
                     }
                     .buttonStyle(.plain)
                     .disabled(isLoadingReviews)
@@ -706,22 +706,22 @@ struct MediaDetailView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(review.author.isEmpty ? "TMDB-användare" : review.author)
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(WatchlistColor.primaryText)
+                        .foregroundStyle(DetailPalette.primaryText)
                     Text(String(review.createdAt.prefix(10)))
                         .font(.system(size: 10))
-                        .foregroundStyle(WatchlistColor.mutedText)
+                        .foregroundStyle(DetailPalette.mutedText)
                 }
                 Spacer()
                 if let rating = review.authorDetails.rating {
                     Label(String(format: "%.1f", rating), systemImage: "star.fill")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(WatchlistColor.accent)
+                        .foregroundStyle(DetailPalette.accent)
                 }
             }
 
             Text(review.content)
                 .font(.system(size: 12))
-                .foregroundStyle(WatchlistColor.secondaryText)
+                .foregroundStyle(DetailPalette.secondaryText)
                 .lineSpacing(4)
                 .lineLimit(isExpanded ? nil : 6)
                 .fixedSize(horizontal: false, vertical: true)
@@ -735,25 +735,25 @@ struct MediaDetailView: View {
                     }
                 }
                 .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(WatchlistColor.accent)
+                .foregroundStyle(DetailPalette.accent)
                 Spacer()
                 if let url = review.url {
                     Link("Original hos TMDB", destination: url)
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(WatchlistColor.mutedText)
+                        .foregroundStyle(DetailPalette.mutedText)
                 }
             }
         }
         .padding(15)
         .background(
             LinearGradient(
-                colors: [WatchlistColor.surfaceElevated, WatchlistColor.surface],
+                colors: [DetailPalette.surfaceElevated, DetailPalette.surface],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             ),
             in: RoundedRectangle(cornerRadius: 16, style: .continuous)
         )
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
     }
 
     @MainActor
@@ -802,12 +802,12 @@ struct MediaDetailView: View {
                     if !castMembers.isEmpty {
                         Text("\(castMembers.count) personer")
                             .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(WatchlistColor.mutedText)
+                            .foregroundStyle(DetailPalette.mutedText)
                     }
                 }
 
                 if isLoadingCredits && castMembers.isEmpty {
-                    ProgressView().tint(WatchlistColor.accent)
+                    ProgressView().tint(DetailPalette.accent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
                 } else if !castMembers.isEmpty {
@@ -821,16 +821,16 @@ struct MediaDetailView: View {
                 } else if let creditsError {
                     Text(creditsError)
                         .font(.system(size: 11))
-                        .foregroundStyle(WatchlistColor.secondaryText)
+                        .foregroundStyle(DetailPalette.secondaryText)
                     Button("Försök igen") {
                         Task { await loadCredits() }
                     }
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(WatchlistColor.accent)
+                    .foregroundStyle(DetailPalette.accent)
                 } else {
                     Text("Ingen rollista finns tillgänglig för den här titeln.")
                         .font(.system(size: 11))
-                        .foregroundStyle(WatchlistColor.secondaryText)
+                        .foregroundStyle(DetailPalette.secondaryText)
                 }
             }
             .padding(.horizontal, 20)
@@ -844,7 +844,7 @@ struct MediaDetailView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     sectionLabel("BAKOM KAMERAN")
                     ProgressView()
-                        .tint(WatchlistColor.accent)
+                        .tint(DetailPalette.accent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
                 }
@@ -856,7 +856,7 @@ struct MediaDetailView: View {
                         Spacer()
                         Text("\(productionCrew.count) personer")
                             .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(WatchlistColor.mutedText)
+                            .foregroundStyle(DetailPalette.mutedText)
                     }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(alignment: .top, spacing: 13) {
@@ -872,12 +872,12 @@ struct MediaDetailView: View {
                     sectionLabel("BAKOM KAMERAN")
                     Text(creditsError)
                         .font(.system(size: 11))
-                        .foregroundStyle(WatchlistColor.secondaryText)
+                        .foregroundStyle(DetailPalette.secondaryText)
                     Button("Försök igen") {
                         Task { await loadCredits() }
                     }
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(WatchlistColor.accent)
+                    .foregroundStyle(DetailPalette.accent)
                 }
                 .padding(.horizontal, 20)
             } else if hasLoadedCredits {
@@ -885,7 +885,7 @@ struct MediaDetailView: View {
                     sectionLabel("BAKOM KAMERAN")
                     Text("Ingen produktionsinformation finns tillgänglig för den här titeln.")
                         .font(.system(size: 11))
-                        .foregroundStyle(WatchlistColor.secondaryText)
+                        .foregroundStyle(DetailPalette.secondaryText)
                 }
                 .padding(.horizontal, 20)
             }
@@ -918,12 +918,12 @@ struct MediaDetailView: View {
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             Text(member.name)
                 .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(WatchlistColor.primaryText)
+                .foregroundStyle(DetailPalette.primaryText)
                 .lineLimit(2)
                 .frame(width: 92, alignment: .leading)
             Text(member.character.isEmpty ? "Roll ej angiven" : member.character)
                 .font(.system(size: 9))
-                .foregroundStyle(WatchlistColor.secondaryText)
+                .foregroundStyle(DetailPalette.secondaryText)
                 .lineLimit(2)
                 .frame(width: 92, alignment: .leading)
         }
@@ -936,11 +936,11 @@ struct MediaDetailView: View {
 
     private var castPortraitPlaceholder: some View {
         RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(WatchlistColor.surfaceElevated)
+            .fill(DetailPalette.surfaceElevated)
             .overlay {
                 Image(systemName: "person.crop.rectangle")
                     .font(.system(size: 25, weight: .light))
-                    .foregroundStyle(WatchlistColor.mutedText)
+                    .foregroundStyle(DetailPalette.mutedText)
             }
     }
 
@@ -982,7 +982,7 @@ struct MediaDetailView: View {
                 sectionLabel("DU KANSKE OCKSÅ GILLAR")
                 if (!hasLoadedSimilar || isLoadingSimilar) && similarItems.isEmpty {
                     ProgressView()
-                        .tint(WatchlistColor.accent)
+                        .tint(DetailPalette.accent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 20)
                 } else if !similarItems.isEmpty {
@@ -1001,10 +1001,10 @@ struct MediaDetailView: View {
                 } else {
                     Text("Vi hittade inga liknande titlar just nu.")
                         .font(.system(size: 12))
-                        .foregroundStyle(WatchlistColor.secondaryText)
+                        .foregroundStyle(DetailPalette.secondaryText)
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
+                        .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 14))
                 }
             }
             .padding(.horizontal, 20)
@@ -1077,15 +1077,15 @@ struct MediaDetailView: View {
                     HStack(spacing: 10) {
                         Label(entry.status.title, systemImage: entry.status.symbol)
                             .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(WatchlistColor.accent)
+                            .foregroundStyle(DetailPalette.accent)
                         Spacer()
                         Text("I MITT BIBLIOTEK")
                             .font(.system(size: 8, weight: .heavy))
                             .tracking(1.3)
-                            .foregroundStyle(WatchlistColor.mutedText)
+                            .foregroundStyle(DetailPalette.mutedText)
                         Image(systemName: "chevron.down")
                             .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(WatchlistColor.secondaryText)
+                            .foregroundStyle(DetailPalette.secondaryText)
                     }
                     .contentShape(Rectangle())
                 }
@@ -1094,13 +1094,13 @@ struct MediaDetailView: View {
                 .padding(.vertical, 14)
                 .background(
                     LinearGradient(
-                        colors: [WatchlistColor.surfaceElevated, WatchlistColor.surface],
+                        colors: [DetailPalette.surfaceElevated, DetailPalette.surface],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous)
                 )
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
                 favoriteButton(isFavorite: entry.isFavorite)
             } else {
                 Menu {
@@ -1122,12 +1122,12 @@ struct MediaDetailView: View {
                         Image(systemName: "chevron.down")
                             .font(.system(size: 10, weight: .bold))
                     }
-                    .foregroundStyle(WatchlistColor.background)
+                    .foregroundStyle(DetailPalette.background)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 18)
                     .background(
                         LinearGradient(
-                            colors: [WatchlistColor.accent, Color(hex: 0xD96B27)],
+                            colors: [DetailPalette.accent, Color(hex: 0x7696B6)],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
@@ -1215,7 +1215,7 @@ struct MediaDetailView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(viewingCount == 0 ? "Har du sett filmen?" : "Sedd \(viewingCount) gånger")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(WatchlistColor.primaryText)
+                            .foregroundStyle(DetailPalette.primaryText)
                         if !viewingEvents.isEmpty {
                             VStack(alignment: .leading, spacing: 3) {
                                 ForEach(Array(viewingEvents.prefix(3).enumerated()), id: \.offset) { index, event in
@@ -1227,17 +1227,17 @@ struct MediaDetailView: View {
                                         Text(event.watchedAt.formatted(.dateTime.locale(Locale(identifier: "sv_SE")).day().month(.abbreviated).year()))
                                             .font(.system(size: 9, weight: .medium))
                                     }
-                                    .foregroundStyle(index == 0 ? WatchlistColor.accent : WatchlistColor.mutedText)
+                                    .foregroundStyle(index == 0 ? DetailPalette.accent : DetailPalette.mutedText)
                                 }
                             }
                         } else {
                             Text("Ingen visning registrerad ännu.")
                                 .font(.system(size: 10))
-                                .foregroundStyle(WatchlistColor.secondaryText)
+                                .foregroundStyle(DetailPalette.secondaryText)
                         }
                         Text("Varje registrering sparas separat, även omtittningar.")
                             .font(.system(size: 10))
-                            .foregroundStyle(WatchlistColor.secondaryText)
+                            .foregroundStyle(DetailPalette.secondaryText)
                     }
                     Spacer(minLength: 4)
                     Button {
@@ -1245,23 +1245,23 @@ struct MediaDetailView: View {
                     } label: {
                         Label(viewingCount == 0 ? "Registrera" : "Omtittning", systemImage: "checkmark")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(WatchlistColor.background)
+                            .foregroundStyle(DetailPalette.background)
                             .padding(.horizontal, 13)
                             .padding(.vertical, 10)
-                            .background(WatchlistColor.accent, in: Capsule())
+                            .background(DetailPalette.accent, in: Capsule())
                     }
                     .buttonStyle(.plain)
                 }
                 .padding(14)
                 .background(
                     LinearGradient(
-                        colors: [WatchlistColor.surfaceElevated, WatchlistColor.surface],
+                        colors: [DetailPalette.surfaceElevated, DetailPalette.surface],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
                     in: RoundedRectangle(cornerRadius: 14, style: .continuous)
                 )
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(WatchlistColor.hairline, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(DetailPalette.hairline, lineWidth: 1))
             }
             .padding(.horizontal, 20)
         }
@@ -1351,11 +1351,11 @@ struct MediaDetailView: View {
                 systemImage: isFavorite ? "heart.fill" : "heart"
             )
             .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(isFavorite ? WatchlistColor.accent : WatchlistColor.secondaryText)
+            .foregroundStyle(isFavorite ? DetailPalette.accent : DetailPalette.secondaryText)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 13)
-            .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(WatchlistColor.hairline, lineWidth: 1))
+            .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(DetailPalette.hairline, lineWidth: 1))
         }
         .buttonStyle(.plain)
     }
@@ -1369,10 +1369,10 @@ struct MediaDetailView: View {
                 } label: {
                     Label("Skapa en lista", systemImage: "plus")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(WatchlistColor.accent)
+                        .foregroundStyle(DetailPalette.accent)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(14)
-                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 12))
+                        .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 12))
                 }
             } else {
                 ForEach(customLists) { list in
@@ -1391,19 +1391,19 @@ struct MediaDetailView: View {
                         HStack(spacing: 10) {
                             Image(systemName: isSaved ? "checkmark.circle.fill" : "plus.circle")
                                 .font(.system(size: 17, weight: .semibold))
-                                .foregroundStyle(isSaved ? WatchlistColor.accent : WatchlistColor.secondaryText)
+                                .foregroundStyle(isSaved ? DetailPalette.accent : DetailPalette.secondaryText)
                             Text(list.name)
                                 .font(.system(size: 12, weight: .semibold))
-                                .foregroundStyle(WatchlistColor.primaryText)
+                                .foregroundStyle(DetailPalette.primaryText)
                             Spacer()
                             Text(isSaved ? "TILLAGD" : "LÄGG TILL")
                                 .font(.system(size: 8, weight: .heavy))
                                 .tracking(0.9)
-                                .foregroundStyle(isSaved ? WatchlistColor.accent : WatchlistColor.mutedText)
+                                .foregroundStyle(isSaved ? DetailPalette.accent : DetailPalette.mutedText)
                         }
                         .padding(13)
-                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 12))
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(isSaved ? WatchlistColor.accent.opacity(0.35) : WatchlistColor.hairline, lineWidth: 1))
+                        .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(isSaved ? DetailPalette.accent.opacity(0.35) : DetailPalette.hairline, lineWidth: 1))
                         .contentShape(RoundedRectangle(cornerRadius: 12))
                     }
                     .buttonStyle(.plain)
@@ -1493,46 +1493,46 @@ struct MediaDetailView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
                     Image(systemName: "forward.end.fill")
-                        .foregroundStyle(WatchlistColor.accent)
+                        .foregroundStyle(DetailPalette.accent)
                     sectionLabel("UP NEXT")
                     Spacer()
                     Text("NÄSTA AVSNITT")
                         .font(.system(size: 8, weight: .bold))
                         .tracking(1.1)
-                        .foregroundStyle(WatchlistColor.mutedText)
+                        .foregroundStyle(DetailPalette.mutedText)
                 }
 
                 HStack(spacing: 13) {
                     ZStack {
                         RoundedRectangle(cornerRadius: 12)
-                            .fill(WatchlistColor.accent.opacity(0.12))
+                            .fill(DetailPalette.accent.opacity(0.12))
                             .frame(width: 54, height: 62)
                         Image(systemName: "tv")
                             .font(.system(size: 22, weight: .light))
-                            .foregroundStyle(WatchlistColor.accent)
+                            .foregroundStyle(DetailPalette.accent)
                     }
                     VStack(alignment: .leading, spacing: 5) {
                         Text(nextEpisode.displayCode)
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1)
-                            .foregroundStyle(WatchlistColor.accent)
+                            .foregroundStyle(DetailPalette.accent)
                         Text(nextEpisode.name)
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(WatchlistColor.primaryText)
+                            .foregroundStyle(DetailPalette.primaryText)
                             .lineLimit(2)
                         Text("Släpps " + nextDate.formatted(.dateTime.locale(Locale(identifier: "sv_SE")).weekday(.wide).day().month(.wide)).capitalized)
                             .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(WatchlistColor.secondaryText)
+                            .foregroundStyle(DetailPalette.secondaryText)
                     }
                     Spacer(minLength: 0)
                 }
                 .padding(13)
-                .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
+                .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
 
                 Text("Du har markerat det senast släppta avsnittet som sett.")
                     .font(.system(size: 10))
-                    .foregroundStyle(WatchlistColor.mutedText)
+                    .foregroundStyle(DetailPalette.mutedText)
             }
             .padding(.horizontal, 20)
         }
@@ -1565,27 +1565,27 @@ struct MediaDetailView: View {
                                      ? "Säsong \(rating.seasonNumber ?? 0)"
                                      : "S\(String(format: "%02d", rating.seasonNumber ?? 0))E\(String(format: "%02d", rating.episodeNumber ?? 0)) · \(rating.title)")
                                     .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(WatchlistColor.primaryText)
+                                    .foregroundStyle(DetailPalette.primaryText)
                                 Spacer()
                                 Text(String(format: "%.1f/10", rating.score))
                                     .font(.system(size: 12, weight: .bold, design: .rounded))
-                                    .foregroundStyle(WatchlistColor.accent)
+                                    .foregroundStyle(DetailPalette.accent)
                             }
                             if let review = rating.review, !review.isEmpty {
                                 Text(review)
                                     .font(.system(size: 11))
-                                    .foregroundStyle(WatchlistColor.secondaryText)
+                                    .foregroundStyle(DetailPalette.secondaryText)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             if rating.isSpoiler {
                                 Label("Innehåller spoilers", systemImage: "eye.slash")
                                     .font(.system(size: 9, weight: .medium))
-                                    .foregroundStyle(WatchlistColor.mutedText)
+                                    .foregroundStyle(DetailPalette.mutedText)
                             }
                         }
                         .padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 12))
+                        .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 12))
                     }
                 }
                 .padding(.horizontal, 20)
@@ -1605,16 +1605,16 @@ struct MediaDetailView: View {
 
                 if isLoadingSeasons && televisionSeasons.isEmpty {
                     ProgressView("Hämtar säsonger…")
-                        .tint(WatchlistColor.accent)
+                        .tint(DetailPalette.accent)
                         .font(.system(size: 12))
                 } else if let seasonError {
                     Text(seasonError)
                         .font(.system(size: 12))
-                        .foregroundStyle(WatchlistColor.secondaryText)
+                        .foregroundStyle(DetailPalette.secondaryText)
                 } else if televisionSeasons.isEmpty {
                     Text("Ingen säsongsinformation finns tillgänglig.")
                         .font(.system(size: 12))
-                        .foregroundStyle(WatchlistColor.secondaryText)
+                        .foregroundStyle(DetailPalette.secondaryText)
                 } else {
                     ForEach(televisionSeasons) { season in
                         seasonRow(season, watchedEpisodeIDs: watchedEpisodeIDs, watchedCount: watchedCountsBySeason[season.seasonNumber, default: 0])
@@ -1638,18 +1638,18 @@ struct MediaDetailView: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("\(watchedEpisodes) av \(totalEpisodes) avsnitt sedda")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(WatchlistColor.primaryText)
+                    .foregroundStyle(DetailPalette.primaryText)
                 Spacer()
                 Text("\(Int(progress * 100)) %")
                     .font(.system(size: 10, weight: .medium, design: .rounded))
-                    .foregroundStyle(WatchlistColor.secondaryText)
+                    .foregroundStyle(DetailPalette.secondaryText)
             }
             ProgressView(value: progress)
-                .tint(WatchlistColor.accent)
-                .background(WatchlistColor.surfaceElevated)
+                .tint(DetailPalette.accent)
+                .background(DetailPalette.surfaceElevated)
         }
         .padding(14)
-        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
     }
 
     private func seasonRow(
@@ -1665,19 +1665,19 @@ struct MediaDetailView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(season.displayName)
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(WatchlistColor.primaryText)
+                            .foregroundStyle(DetailPalette.primaryText)
                         Text(seasonProgressLabel(for: season, watchedCount: watchedCount))
                             .font(.system(size: 10))
-                            .foregroundStyle(WatchlistColor.secondaryText)
+                            .foregroundStyle(DetailPalette.secondaryText)
                     }
                     Spacer()
                     if loadingSeasonNumber == season.seasonNumber {
                         ProgressView()
-                            .tint(WatchlistColor.accent)
+                            .tint(DetailPalette.accent)
                     } else {
                         Image(systemName: expandedSeason == season.seasonNumber ? "chevron.up" : "chevron.down")
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(WatchlistColor.mutedText)
+                            .foregroundStyle(DetailPalette.mutedText)
                     }
                 }
                 .padding(.vertical, 14)
@@ -1690,7 +1690,7 @@ struct MediaDetailView: View {
                     HStack(spacing: 10) {
                         Text("\(watchedCount) av \(episodes.count) sedda")
                             .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(WatchlistColor.secondaryText)
+                            .foregroundStyle(DetailPalette.secondaryText)
                         Spacer()
                         Menu {
                             Button {
@@ -1706,7 +1706,7 @@ struct MediaDetailView: View {
                         } label: {
                             Label("Säsong", systemImage: "ellipsis.circle")
                                 .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(WatchlistColor.accent)
+                                .foregroundStyle(DetailPalette.accent)
                         }
                     }
                     .padding(.vertical, 9)
@@ -1716,7 +1716,7 @@ struct MediaDetailView: View {
                             episodeRow(episode, watchedEpisodeIDs: watchedEpisodeIDs)
                             if episode.id != episodes.last?.id {
                                 Rectangle()
-                                    .fill(WatchlistColor.hairline)
+                                    .fill(DetailPalette.hairline)
                                     .frame(height: 1)
                             }
                         }
@@ -1724,14 +1724,14 @@ struct MediaDetailView: View {
                     .padding(.bottom, 10)
                 } else if loadingSeasonNumber == season.seasonNumber {
                     ProgressView("Hämtar avsnitt…")
-                        .tint(WatchlistColor.accent)
+                        .tint(DetailPalette.accent)
                         .font(.system(size: 11))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
                 } else if let error = seasonEpisodeErrors[season.seasonNumber] {
                     Text("Kunde inte hämta avsnitten. Tryck på säsongen för att försöka igen.\n\(error)")
                         .font(.system(size: 10))
-                        .foregroundStyle(WatchlistColor.secondaryText)
+                        .foregroundStyle(DetailPalette.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.vertical, 12)
                 }
@@ -1740,13 +1740,13 @@ struct MediaDetailView: View {
         .padding(.horizontal, 14)
         .background(
             LinearGradient(
-                colors: [WatchlistColor.surfaceElevated, WatchlistColor.surface],
+                colors: [DetailPalette.surfaceElevated, DetailPalette.surface],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             ),
             in: RoundedRectangle(cornerRadius: 15, style: .continuous)
         )
-        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
     }
 
     private func episodeStill(_ episode: TVEpisode) -> some View {
@@ -1772,10 +1772,10 @@ struct MediaDetailView: View {
 
     private var episodeStillPlaceholder: some View {
         ZStack {
-            WatchlistColor.surfaceElevated
+            DetailPalette.surfaceElevated
             Image(systemName: "play.rectangle")
                 .font(.system(size: 18, weight: .light))
-                .foregroundStyle(WatchlistColor.mutedText)
+                .foregroundStyle(DetailPalette.mutedText)
         }
     }
 
@@ -1795,10 +1795,10 @@ struct MediaDetailView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(episode.displayCode)
                     .font(.system(size: 9, weight: .bold, design: .monospaced))
-                    .foregroundStyle(WatchlistColor.accent)
+                    .foregroundStyle(DetailPalette.accent)
                 Text(episode.name.isEmpty ? "Avsnitt \(episode.episodeNumber)" : episode.name)
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(WatchlistColor.primaryText)
+                    .foregroundStyle(DetailPalette.primaryText)
                 HStack(spacing: 8) {
                     if let airDate = episode.airDate, !airDate.isEmpty {
                         Text(airDate)
@@ -1808,11 +1808,11 @@ struct MediaDetailView: View {
                     }
                 }
                 .font(.system(size: 9))
-                .foregroundStyle(WatchlistColor.mutedText)
+                .foregroundStyle(DetailPalette.mutedText)
                 if !episode.overview.isEmpty {
                     Text(episode.overview)
                         .font(.system(size: 10))
-                        .foregroundStyle(WatchlistColor.secondaryText)
+                        .foregroundStyle(DetailPalette.secondaryText)
                         .lineLimit(3)
                 }
             }
@@ -1823,7 +1823,7 @@ struct MediaDetailView: View {
             } label: {
                 Image(systemName: isWatched ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 20, weight: .regular))
-                    .foregroundStyle(isWatched ? WatchlistColor.accent : WatchlistColor.mutedText)
+                    .foregroundStyle(isWatched ? DetailPalette.accent : DetailPalette.mutedText)
                     .frame(width: 34, height: 34)
                     .contentShape(Rectangle())
             }
@@ -2006,15 +2006,15 @@ struct MediaDetailView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Betyg och fakta")
                         .font(.system(size: 19, weight: .bold, design: .serif))
-                        .foregroundStyle(WatchlistColor.primaryText)
+                        .foregroundStyle(DetailPalette.primaryText)
                     Text("UNDERLAG FRÅN TMDB")
                         .font(.system(size: 8, weight: .heavy))
                         .tracking(1.6)
-                        .foregroundStyle(WatchlistColor.mutedText)
+                        .foregroundStyle(DetailPalette.mutedText)
                 }
                 Spacer()
                 if isLoadingTitleDetails {
-                    ProgressView().tint(WatchlistColor.accent)
+                    ProgressView().tint(DetailPalette.accent)
                 }
             }
 
@@ -2023,19 +2023,19 @@ struct MediaDetailView: View {
                     Text("TMDB-BETYG")
                         .font(.system(size: 8, weight: .heavy))
                         .tracking(1.3)
-                        .foregroundStyle(WatchlistColor.secondaryText)
+                        .foregroundStyle(DetailPalette.secondaryText)
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text(item.voteAverage > 0 ? String(format: "%.1f", item.voteAverage) : "—")
                             .font(.system(size: 35, weight: .bold, design: .rounded))
-                            .foregroundStyle(WatchlistColor.accent)
+                            .foregroundStyle(DetailPalette.accent)
                         Text("/ 10")
                             .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(WatchlistColor.mutedText)
+                            .foregroundStyle(DetailPalette.mutedText)
                     }
                     GeometryReader { proxy in
                         ZStack(alignment: .leading) {
-                            Capsule().fill(WatchlistColor.surfaceElevated)
-                            Capsule().fill(WatchlistColor.accent)
+                            Capsule().fill(DetailPalette.surfaceElevated)
+                            Capsule().fill(DetailPalette.accent)
                                 .frame(width: proxy.size.width * min(max(item.voteAverage / 10, 0), 1))
                         }
                     }
@@ -2043,12 +2043,12 @@ struct MediaDetailView: View {
                     if let count = titleDetails?.voteCount, count > 0 {
                         Text("\(count.formatted()) röster")
                             .font(.system(size: 9, weight: .medium))
-                            .foregroundStyle(WatchlistColor.mutedText)
+                            .foregroundStyle(DetailPalette.mutedText)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(15)
-                .background(WatchlistColor.surfaceElevated, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(DetailPalette.surfaceElevated, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
                 VStack(alignment: .leading, spacing: 11) {
                     if let runtime = titleDetails?.displayRuntime, runtime > 0 {
@@ -2067,7 +2067,7 @@ struct MediaDetailView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(13)
-                .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
 
             if let genres = titleDetails?.genres, !genres.isEmpty {
@@ -2077,11 +2077,11 @@ struct MediaDetailView: View {
                             Text(genre.name.uppercased())
                                 .font(.system(size: 9, weight: .bold))
                                 .tracking(0.7)
-                                .foregroundStyle(WatchlistColor.primaryText)
+                                .foregroundStyle(DetailPalette.primaryText)
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 9)
-                                .background(WatchlistColor.surfaceElevated, in: Capsule())
-                                .overlay(Capsule().stroke(WatchlistColor.hairline, lineWidth: 1))
+                                .background(DetailPalette.surfaceElevated, in: Capsule())
+                                .overlay(Capsule().stroke(DetailPalette.hairline, lineWidth: 1))
                         }
                     }
                 }
@@ -2091,19 +2091,19 @@ struct MediaDetailView: View {
                 Text("“\(tagline)”")
                     .font(.system(size: 15, weight: .medium, design: .serif))
                     .italic()
-                    .foregroundStyle(WatchlistColor.secondaryText)
+                    .foregroundStyle(DetailPalette.secondaryText)
                     .padding(.leading, 13)
                     .overlay(alignment: .leading) {
-                        RoundedRectangle(cornerRadius: 2).fill(WatchlistColor.accent).frame(width: 3)
+                        RoundedRectangle(cornerRadius: 2).fill(DetailPalette.accent).frame(width: 3)
                     }
             }
         }
         .padding(16)
         .background(
-            LinearGradient(colors: [WatchlistColor.surface, WatchlistColor.background], startPoint: .topLeading, endPoint: .bottomTrailing),
+            LinearGradient(colors: [DetailPalette.surface, DetailPalette.background], startPoint: .topLeading, endPoint: .bottomTrailing),
             in: RoundedRectangle(cornerRadius: 20, style: .continuous)
         )
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
         .padding(.horizontal, 20)
     }
 
@@ -2112,10 +2112,10 @@ struct MediaDetailView: View {
             Label(title.uppercased(), systemImage: icon)
                 .font(.system(size: 7, weight: .heavy))
                 .tracking(0.6)
-                .foregroundStyle(WatchlistColor.mutedText)
+                .foregroundStyle(DetailPalette.mutedText)
             Text(value)
                 .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(WatchlistColor.primaryText)
+                .foregroundStyle(DetailPalette.primaryText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
         }
@@ -2138,22 +2138,22 @@ struct MediaDetailView: View {
             Label(name, systemImage: symbol)
                 .font(.system(size: 8, weight: .heavy))
                 .tracking(0.7)
-                .foregroundStyle(WatchlistColor.mutedText)
+                .foregroundStyle(DetailPalette.mutedText)
             Text(score)
                 .font(.system(size: 20, weight: .bold, design: .rounded))
-                .foregroundStyle(WatchlistColor.accent)
+                .foregroundStyle(DetailPalette.accent)
                 .minimumScaleFactor(0.75)
                 .lineLimit(1)
             Text(caption)
                 .font(.system(size: 9, weight: .medium))
-                .foregroundStyle(WatchlistColor.secondaryText)
+                .foregroundStyle(DetailPalette.secondaryText)
 
             if name == "TMDB", let value = Double(score) {
                 GeometryReader { geometry in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(WatchlistColor.surfaceElevated)
+                        Capsule().fill(DetailPalette.surfaceElevated)
                         Capsule()
-                            .fill(WatchlistColor.accent)
+                            .fill(DetailPalette.accent)
                             .frame(width: geometry.size.width * min(max(value / 10, 0), 1))
                     }
                 }
@@ -2164,10 +2164,10 @@ struct MediaDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(
-            LinearGradient(colors: [WatchlistColor.surfaceElevated, WatchlistColor.surface], startPoint: .topLeading, endPoint: .bottomTrailing),
+            LinearGradient(colors: [DetailPalette.surfaceElevated, DetailPalette.surface], startPoint: .topLeading, endPoint: .bottomTrailing),
             in: RoundedRectangle(cornerRadius: 13, style: .continuous)
         )
-        .overlay(RoundedRectangle(cornerRadius: 13).stroke(WatchlistColor.hairline, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 13).stroke(DetailPalette.hairline, lineWidth: 1))
     }
 
     private func loadTelevisionSeasons() async {
@@ -2253,14 +2253,14 @@ struct MediaDetailView: View {
             Text("Titelinformation och betyg tillhandahålls av TMDB.")
         }
         .font(.system(size: 10))
-        .foregroundStyle(WatchlistColor.mutedText)
+        .foregroundStyle(DetailPalette.mutedText)
         .padding(.horizontal, 20)
     }
 
     private func metadataText(_ value: String) -> some View {
         Text(value)
             .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(WatchlistColor.secondaryText)
+            .foregroundStyle(DetailPalette.secondaryText)
     }
 
     private func updatePersonalRating(_ rating: Int?) {
@@ -2329,7 +2329,7 @@ struct MediaDetailView: View {
         Text(value)
             .font(.system(size: 9, weight: .bold))
             .tracking(1.7)
-            .foregroundStyle(WatchlistColor.accent)
+            .foregroundStyle(DetailPalette.accent)
     }
 }
 
@@ -2363,13 +2363,13 @@ private struct SimilarTitleTile: View {
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             Text(item.title)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(WatchlistColor.primaryText)
+                .foregroundStyle(DetailPalette.primaryText)
                 .lineLimit(2)
                 .frame(width: 112, alignment: .leading)
             if item.voteAverage > 0 {
                 Label(String(format: "%.1f", item.voteAverage), systemImage: "star.fill")
                     .font(.system(size: 9, weight: .medium))
-                    .foregroundStyle(WatchlistColor.secondaryText)
+                    .foregroundStyle(DetailPalette.secondaryText)
             }
         }
         .frame(width: 112, alignment: .leading)
@@ -2377,7 +2377,7 @@ private struct SimilarTitleTile: View {
 
     private var artworkLoadFailurePlaceholder: some View {
         RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(WatchlistColor.surfaceElevated)
+            .fill(DetailPalette.surfaceElevated)
             .overlay {
                 VStack(spacing: 5) {
                     Image(systemName: "photo.badge.exclamationmark")
@@ -2386,17 +2386,17 @@ private struct SimilarTitleTile: View {
                         .font(.system(size: 8, weight: .medium))
                         .multilineTextAlignment(.center)
                 }
-                .foregroundStyle(WatchlistColor.mutedText)
+                .foregroundStyle(DetailPalette.mutedText)
                 .padding(6)
             }
     }
 
     private var placeholder: some View {
         RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(WatchlistColor.surfaceElevated)
+            .fill(DetailPalette.surfaceElevated)
             .overlay {
                 Image(systemName: item.kind == .movie ? "film" : "tv")
-                    .foregroundStyle(WatchlistColor.mutedText)
+                    .foregroundStyle(DetailPalette.mutedText)
             }
     }
 }
