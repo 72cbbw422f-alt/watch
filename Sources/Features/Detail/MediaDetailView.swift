@@ -15,6 +15,7 @@ struct MediaDetailView: View {
     @Query(sort: \CustomList.name) private var customLists: [CustomList]
     @Query private var customListItems: [CustomListItem]
     @State private var persistenceError: String?
+    @State private var isStatusPickerPresented = false
     @State private var pendingLibraryRemoval: LibraryEntry?
     @State private var titleDetails: TMDBTitleDetails?
     @State private var isLoadingTitleDetails = false
@@ -537,7 +538,7 @@ struct MediaDetailView: View {
 
     @ViewBuilder
     private var trailersSection: some View {
-        if isLoadingVideos && tmdbVideos.isEmpty {
+        if !hasLoadedVideos || isLoadingVideos || !tmdbVideos.isEmpty || videosError != nil {
             VStack(alignment: .leading, spacing: 12) {
                 sectionLabel("TRAILERS & VIDEOKLIPP")
                 ProgressView().tint(WatchlistColor.accent)
@@ -626,7 +627,7 @@ struct MediaDetailView: View {
 
     @ViewBuilder
     private var tmdbReviewsSection: some View {
-        if isLoadingReviews && tmdbReviews.isEmpty {
+        if !hasLoadedReviews || isLoadingReviews || !tmdbReviews.isEmpty || reviewsError != nil {
             VStack(alignment: .leading, spacing: 12) {
                 sectionLabel("RECENSIONER FRÅN TMDB")
                 ProgressView()
@@ -793,7 +794,7 @@ struct MediaDetailView: View {
 
     @ViewBuilder
     private var castSection: some View {
-        if isLoadingCredits || !castMembers.isEmpty || creditsError != nil {
+        if !hasLoadedCredits || isLoadingCredits || !castMembers.isEmpty || creditsError != nil {
             VStack(alignment: .leading, spacing: 13) {
                 HStack {
                     sectionLabel("ROLLISTA")
@@ -976,15 +977,15 @@ struct MediaDetailView: View {
 
     @ViewBuilder
     private var similarTitlesSection: some View {
-        if isLoadingSimilar || !similarItems.isEmpty {
+        if !hasLoadedSimilar || isLoadingSimilar || !similarItems.isEmpty {
             VStack(alignment: .leading, spacing: 13) {
                 sectionLabel("DU KANSKE OCKSÅ GILLAR")
-                if isLoadingSimilar && similarItems.isEmpty {
+                if (!hasLoadedSimilar || isLoadingSimilar) && similarItems.isEmpty {
                     ProgressView()
                         .tint(WatchlistColor.accent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 20)
-                } else {
+                } else if !similarItems.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(alignment: .top, spacing: 12) {
                             ForEach(similarItems.prefix(10)) { recommendation in
@@ -997,6 +998,13 @@ struct MediaDetailView: View {
                         .padding(.horizontal, 20)
                     }
                     .padding(.horizontal, -20)
+                } else {
+                    Text("Vi hittade inga liknande titlar just nu.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(WatchlistColor.secondaryText)
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
                 }
             }
             .padding(.horizontal, 20)
