@@ -16,6 +16,9 @@ struct MediaDetailView: View {
     @Query private var customListItems: [CustomListItem]
     @State private var persistenceError: String?
     @State private var pendingLibraryRemoval: LibraryEntry?
+    @State private var titleDetails: TMDBTitleDetails?
+    @State private var isLoadingTitleDetails = false
+    @State private var hasLoadedTitleDetails = false
     @State private var televisionSeasons: [TVSeason] = []
     @State private var nextEpisodeToAir: TVNextEpisode?
     @State private var lastEpisodeToAir: TVNextEpisode?
@@ -106,9 +109,8 @@ struct MediaDetailView: View {
                     }
                     libraryActions
                         .id("detail-overview")
-                    watchProvidersSection
-                        .task { await loadWatchProviders() }
-                    movieHistorySection
+                    titleMetadataSection
+                        .task { await loadTitleDetails() }
                     PersonalReviewSection(
                         rating: libraryEntry?.personalRating,
                         notes: libraryEntry?.personalNotes ?? "",
@@ -117,6 +119,15 @@ struct MediaDetailView: View {
                     )
                     .padding(.horizontal, 20)
                     addToCustomListSection
+                    if item.kind == .television {
+                        upNextSection
+                        televisionSeasonsSection(watchedEpisodeIDs: watchedEpisodeIDs, watchedCountsBySeason: watchedCountsBySeason)
+                            .task { await loadTelevisionSeasons() }
+                            .id("detail-episodes")
+                    }
+                    watchProvidersSection
+                        .task { await loadWatchProviders() }
+                    movieHistorySection
                     if !item.overview.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack(spacing: 9) {
@@ -155,10 +166,6 @@ struct MediaDetailView: View {
                         .id("detail-cast")
                     productionCreditsSection
                         .id("detail-crew")
-                    upNextSection
-                    televisionSeasonsSection(watchedEpisodeIDs: watchedEpisodeIDs, watchedCountsBySeason: watchedCountsBySeason)
-                        .task { await loadTelevisionSeasons() }
-                        .id("detail-episodes")
                     importedWorkRatingsSection
                     similarTitlesSection
                         .task { await loadSimilarTitles() }
@@ -1360,7 +1367,7 @@ struct MediaDetailView: View {
     }
 
     private var addToCustomListSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 11) {
             sectionLabel("EGNA SAMLINGAR")
             if customLists.isEmpty {
                 NavigationLink {
@@ -1374,28 +1381,39 @@ struct MediaDetailView: View {
                         .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 12))
                 }
             } else {
-                Menu {
-                    ForEach(customLists) { list in
-                        let isSaved = customListItems.contains {
-                            $0.listID == list.id && $0.mediaStableID == item.stableID
-                        }
-                        Button {
-                            add(item, to: list)
-                        } label: {
-                            Label(
-                                isSaved ? "\(list.name) · Tillagd" : list.name,
-                                systemImage: isSaved ? "checkmark" : "rectangle.stack"
-                            )
-                        }
-                        .disabled(isSaved)
+                ForEach(customLists) { list in
+                    let isSaved = customListItems.contains {
+                        $0.listID == list.id &&
+                        $0.tmdbID == item.id &&
+                        (($0.mediaKind == "movie") == (item.kind == .movie))
                     }
-                } label: {
-                    Label("Lägg till i en lista", systemImage: "plus")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(WatchlistColor.primaryText)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(14)
+                    Button {
+                        if isSaved {
+                            remove(item, from: list)
+                        } else {
+                            add(item, to: list)
+                        }
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: isSaved ? "checkmark.circle.fill" : "plus.circle")
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(isSaved ? WatchlistColor.accent : WatchlistColor.secondaryText)
+                            Text(list.name)
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(WatchlistColor.primaryText)
+                            Spacer()
+                            Text(isSaved ? "TILLAGD" : "LÄGG TILL")
+                                .font(.system(size: 8, weight: .heavy))
+                                .tracking(0.9)
+                                .foregroundStyle(isSaved ? WatchlistColor.accent : WatchlistColor.mutedText)
+                        }
+                        .padding(13)
                         .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 12))
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(isSaved ? WatchlistColor.accent.opacity(0.35) : WatchlistColor.hairline, lineWidth: 1))
+                        .contentShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(isSaved ? "Ta bort från \(list.name)" : "Lägg till i \(list.name)")
                 }
             }
         }
@@ -1423,6 +1441,31 @@ struct MediaDetailView: View {
                 persistenceError = saveError
             } catch {
                 persistenceError = "Titeln kunde inte läggas till i samlingen efter ett sparfel: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    private func remove(_ mediaItem: MediaItem, from list: CustomList) {
+        let stableID = "\(list.id)::\(mediaItem.stableID)"
+        guard let membership = customListItems.first(where: {
+            $0.listID == list.id && $0.tmdbID == mediaItem.id &&
+            (($0.mediaKind == "movie") == (mediaItem.kind == .movie))
+        }) else { return }
+        let previousUpdatedAt = list.updatedAt
+        modelContext.delete(membership)
+        list.updatedAt = .now
+        do {
+            try modelContext.save()
+            persistenceError = nil
+        } catch {
+            let saveError = error.localizedDescription
+            modelContext.insert(membership)
+            list.updatedAt = previousUpdatedAt
+            do {
+                try modelContext.save()
+                persistenceError = saveError
+            } catch {
+                persistenceError = "Listkopplingen kunde inte återställas: \(error.localizedDescription)"
             }
         }
     }
@@ -1947,6 +1990,112 @@ struct MediaDetailView: View {
         } catch {
             // Keep the imported record intact; metadata can be retried next time.
         }
+    }
+
+    private func loadTitleDetails() async {
+        guard !isLoadingTitleDetails, !hasLoadedTitleDetails else { return }
+        guard TMDBConfiguration.isConfigured else { return }
+        isLoadingTitleDetails = true
+        defer { isLoadingTitleDetails = false }
+        do {
+            titleDetails = try await TMDBConfiguration.makeClient().titleDetails(for: item)
+            hasLoadedTitleDetails = true
+        } catch {
+            hasLoadedTitleDetails = true
+        }
+    }
+
+    @ViewBuilder
+    private var titleMetadataSection: some View {
+        if isLoadingTitleDetails || titleDetails != nil {
+            VStack(alignment: .leading, spacing: 13) {
+                HStack(spacing: 8) {
+                    sectionLabel("BETYG & FAKTA")
+                    Spacer()
+                    if let count = titleDetails?.voteCount, count > 0 {
+                        Text("\(count.formatted()) TMDB-BETYG")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(WatchlistColor.mutedText)
+                    }
+                }
+                HStack(spacing: 10) {
+                    ratingSourceTile(
+                        name: "TMDB",
+                        score: item.voteAverage > 0 ? String(format: "%.1f", item.voteAverage) : "—",
+                        caption: "Av 10",
+                        symbol: "star.fill"
+                    )
+                    if let runtime = titleDetails?.displayRuntime, runtime > 0 {
+                        ratingSourceTile(
+                            name: "LÄNGD",
+                            score: item.kind == .movie ? "\(runtime) min" : "\(runtime) min",
+                            caption: item.kind == .movie ? "Speltid" : "Per avsnitt",
+                            symbol: "clock.fill"
+                        )
+                    }
+                    if let seasons = titleDetails?.numberOfSeasons, item.kind == .television {
+                        ratingSourceTile(
+                            name: "SÄSONGER",
+                            score: "\(seasons)",
+                            caption: "\(titleDetails?.numberOfEpisodes ?? 0) avsnitt",
+                            symbol: "tv.fill"
+                        )
+                    }
+                }
+                if let genres = titleDetails?.genres, !genres.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 7) {
+                            ForEach(genres) { genre in
+                                Text(genre.name.uppercased())
+                                    .font(.system(size: 9, weight: .bold))
+                                    .tracking(0.6)
+                                    .foregroundStyle(WatchlistColor.primaryText)
+                                    .padding(.horizontal, 11)
+                                    .padding(.vertical, 8)
+                                    .background(WatchlistColor.surfaceElevated, in: Capsule())
+                                    .overlay(Capsule().stroke(WatchlistColor.hairline, lineWidth: 1))
+                            }
+                        }
+                    }
+                }
+                if let tagline = titleDetails?.tagline, !tagline.isEmpty {
+                    Text("“\(tagline)”")
+                        .font(.system(size: 13, weight: .medium, design: .serif))
+                        .italic()
+                        .foregroundStyle(WatchlistColor.secondaryText)
+                }
+                if let status = titleDetails?.status, !status.isEmpty {
+                    Text("Status: \(status)")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(WatchlistColor.mutedText)
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+    }
+
+    private func ratingSourceTile(name: String, score: String, caption: String, symbol: String) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Label(name, systemImage: symbol)
+                .font(.system(size: 8, weight: .heavy))
+                .tracking(0.7)
+                .foregroundStyle(WatchlistColor.mutedText)
+            Text(score)
+                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .foregroundStyle(WatchlistColor.accent)
+                .minimumScaleFactor(0.75)
+                .lineLimit(1)
+            Text(caption)
+                .font(.system(size: 9, weight: .medium))
+                .foregroundStyle(WatchlistColor.secondaryText)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(
+            LinearGradient(colors: [WatchlistColor.surfaceElevated, WatchlistColor.surface], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 13, style: .continuous)
+        )
+        .overlay(RoundedRectangle(cornerRadius: 13).stroke(WatchlistColor.hairline, lineWidth: 1))
     }
 
     private func loadTelevisionSeasons() async {
