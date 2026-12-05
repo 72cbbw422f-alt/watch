@@ -10,7 +10,7 @@ enum WatchlistPersistence {
     static let storeDirectoryName = "Watchlist"
     static let storeFileName = "Watchlist.store"
 
-    static func makeContainer() throws -> ModelContainer {
+    static func makeContainer(applicationSupportDirectory: URL? = nil) throws -> ModelContainer {
         let schema = Schema([
             LibraryEntry.self,
             EpisodeProgress.self,
@@ -22,12 +22,17 @@ enum WatchlistPersistence {
             CustomListItem.self
         ])
 
-        let applicationSupport = try FileManager.default.url(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask,
-            appropriateFor: nil,
-            create: true
-        )
+        let applicationSupport: URL
+        if let applicationSupportDirectory {
+            applicationSupport = applicationSupportDirectory
+        } else {
+            applicationSupport = try FileManager.default.url(
+                for: .applicationSupportDirectory,
+                in: .userDomainMask,
+                appropriateFor: nil,
+                create: true
+            )
+        }
         let storeDirectory = applicationSupport.appendingPathComponent(
             storeDirectoryName,
             isDirectory: true
