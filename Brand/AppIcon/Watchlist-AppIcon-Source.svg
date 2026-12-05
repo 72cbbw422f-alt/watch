@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102B4A"/><stop offset=".48" stop-color="#071426"/><stop offset="1" stop-color="#020812"/></linearGradient>
+ <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F3F7FC"/><stop offset=".22" stop-color="#71869B"/><stop offset=".48" stop-color="#E3EAF1"/><stop offset=".72" stop-color="#455A70"/><stop offset="1" stop-color="#D5DFE8"/></linearGradient>
+ <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFD08A"/><stop offset=".45" stop-color="#E88B3D"/><stop offset="1" stop-color="#8D451F"/></linearGradient>
+ <linearGradient id="poster" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#F6A34D"/><stop offset=".38" stop-color="#345A7A"/><stop offset="1" stop-color="#07182B"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="18"/></filter>
+ <filter id="shadow"><feGaussianBlur stdDeviation="22"/></filter>
+ <clipPath id="tile"><rect x="54" y="54" width="916" height="916" rx="190"/></clipPath>
+</defs>
+<rect width="1024" height="1024" rx="220" fill="url(#bg)"/>
+<g clip-path="url(#tile)">
+ <ellipse cx="512" cy="855" rx="400" ry="80" fill="#E88B3D" opacity=".22" filter="url(#glow)"/>
+ <rect x="54" y="54" width="916" height="916" rx="190" fill="none" stroke="#5B8DB8" stroke-opacity=".45" stroke-width="5"/>
+ <g transform="translate(0 8)">
+  <rect x="255" y="250" width="285" height="470" rx="42" transform="rotate(-12 255 250)" fill="#0C233A" stroke="url(#steel)" stroke-width="13"/>
+  <rect x="274" y="270" width="246" height="420" rx="28" transform="rotate(-12 274 270)" fill="#163653"/>
+  <path d="M288 585 L345 470 L385 520 L440 395 L500 620 L305 670Z" fill="#6688A2" opacity=".75"/>
+  <rect x="395" y="190" width="300" height="510" rx="42" transform="rotate(5 395 190)" fill="url(#poster)" stroke="url(#steel)" stroke-width="14"/>
+  <path d="M430 560 L495 420 L555 495 L620 345 L685 625 L430 675Z" fill="#102D4A" opacity=".88"/>
+  <circle cx="610" cy="390" r="44" fill="#FFD28A" opacity=".9"/>
+  <rect x="590" y="260" width="250" height="430" rx="42" transform="rotate(14 590 260)" fill="#0B1C30" stroke="url(#steel)" stroke-width="13"/>
+  <path d="M620 595 Q700 450 810 520 L835 680 L610 680Z" fill="#183B59"/>
+  <path d="M120 620 Q120 580 160 560 L310 495 L460 575 L790 520 Q875 510 900 575 L900 760 Q900 820 840 820 L180 820 Q120 820 120 760Z" fill="#000" opacity=".45" filter="url(#shadow)"/>
+  <path d="M126 620 Q126 580 166 560 L310 500 L455 575 L790 520 Q875 510 898 575 L898 755 Q898 815 840 815 L184 815 Q126 815 126 755Z" fill="#07182B" stroke="url(#steel)" stroke-width="22"/>
+  <path d="M145 615 Q145 592 174 575 L312 520 L452 595 L790 540 Q855 532 878 582" fill="none" stroke="#F3F7FC" stroke-opacity=".75" stroke-width="8"/>
+  <path d="M510 585 L845 555 L845 790 L500 790Z" fill="#0A1A2C" stroke="url(#steel)" stroke-width="8"/>
+  <g stroke="url(#amber)" stroke-width="20" stroke-linecap="round">
+   <path d="M590 650 H790"/><path d="M575 715 H775"/><path d="M560 780 H760"/>
+  </g>
+  <g stroke="#FFE0B2" stroke-width="5" opacity=".8"><path d="M590 650 H790"/><path d="M575 715 H775"/><path d="M560 780 H760"/></g>
+ </g>
+ <rect x="54" y="54" width="916" height="916" rx="190" fill="none" stroke="#9CC8EC" stroke-opacity=".4" stroke-width="8"/>
+</g>
+</svg>
