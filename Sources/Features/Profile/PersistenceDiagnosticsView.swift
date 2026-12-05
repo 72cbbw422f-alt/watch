@@ -12,6 +12,7 @@ struct PersistenceDiagnosticsView: View {
     @State private var isChecking = false
     @State private var checkedAt: Date?
     @State private var storeLocations: [String] = []
+    @State private var configurationDetails: [String] = []
     @State private var fileInventory: [String] = []
     @State private var sqliteInspection: [String] = []
     @State private var snapshotDocument: PersistenceSnapshotDocument?
@@ -113,6 +114,12 @@ struct PersistenceDiagnosticsView: View {
                         Text("Appversion: \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "okänd") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "okänd"))")
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.secondaryText)
+                        ForEach(Array(configurationDetails.enumerated()), id: \.offset) { _, detail in
+                            Text(detail)
+                                .font(.system(size: 9, design: .monospaced))
+                                .foregroundStyle(WatchlistColor.secondaryText)
+                                .textSelection(.enabled)
+                        }
                         Divider().overlay(WatchlistColor.hairline)
                         Text("FILER I LAGRINGSOMRÅDENA")
                             .font(.system(size: 9, weight: .bold))
@@ -222,8 +229,17 @@ struct PersistenceDiagnosticsView: View {
             rows.append(check("Listinnehåll · CustomListItem") { try context.fetchCount(FetchDescriptor<CustomListItem>()) })
             rows.append(check("Premiärpåminnelser · PremiereReminder") { try context.fetchCount(FetchDescriptor<PremiereReminder>()) })
             results = rows
-            let storeURLs = context.container.configurations.map { $0.url.standardizedFileURL }
+            let configurations = Array(context.container.configurations)
+            let storeURLs = configurations.map { $0.url.standardizedFileURL }
             storeLocations = storeURLs.map(\.path)
+            configurationDetails = configurations.enumerated().flatMap { index, configuration in
+                [
+                    "Konfiguration \(index + 1): \(configuration.name)",
+                    "App Group: \(configuration.groupAppContainerIdentifier ?? "ingen angiven")",
+                    "Endast minne: \(configuration.isStoredInMemoryOnly ? "Ja" : "Nej")",
+                    "URL: \(configuration.url.standardizedFileURL.path)"
+                ]
+            }
             fileInventory = Self.inspectStorageFiles(near: storeURLs)
             sqliteInspection = storeURLs.flatMap { Self.inspectSQLite(at: $0) }
             checkedAt = .now
@@ -235,9 +251,23 @@ struct PersistenceDiagnosticsView: View {
         let manager = FileManager.default
         var directories = Set<URL>()
         for storeURL in storeURLs { directories.insert(storeURL.deletingLastPathComponent()) }
-        if let appSupport = manager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first { directories.insert(appSupport) }
-        if let documents = manager.urls(for: .documentDirectory, in: .userDomainMask).first { directories.insert(documents) }
+        if let appSupport = manager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+            directories.insert(appSupport)
+            directories.insert(appSupport.appendingPathComponent("Watchlist", isDirectory: true))
+        }
+        if let documents = manager.urls(for: .documentDirectory, in: .userDomainMask).first {
+            directories.insert(documents)
+        }
+
         var output: [String] = []
+        let legacyGroupID = "group.3090daa7b8d8c75c.4"
+        if let groupURL = manager.containerURL(forSecurityApplicationGroupIdentifier: legacyGroupID) {
+            let groupSupport = groupURL.appendingPathComponent("Library/Application Support", isDirectory: true)
+            directories.insert(groupSupport)
+            output.append("Känd äldre App Group \(legacyGroupID): åtkomst finns")
+        } else {
+            output.append("Känd äldre App Group \(legacyGroupID): ingen åtkomst från denna appinstallation (det bevisar inte att containern saknas)")
+        }
         for directory in directories.sorted(by: { $0.path < $1.path }) {
             output.append("Mapp: " + directory.path)
             guard let urls = try? manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey], options: [.skipsHiddenFiles]) else {
