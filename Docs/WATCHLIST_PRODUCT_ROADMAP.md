@@ -508,3 +508,12 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Denna byggversion innehåller skelettkortens laddningsläge och tomlägesvisningen från `32cc31b3`, men inte den senare timingkorrigeringen i `e566dd5e`.
 - Korrigeringen i `e566dd5e` har en separat CI-körning `47545539032`; slutresultat inväntas.
 - IPA:n är osignerad. FlareStore-signering och fysisk iPhone-testning återstår.
+
+### Samlad testbyggnad – 2026-12-05
+
+- Senaste kodcommit: `e566dd5e88a1daf0352009ef97f140bf5ab67784`.
+- GitHub Actions run `47545539032` (run 948) är godkänd: simulatorbygge, enhetstester, arkivering och unsigned IPA-paketering.
+- Artefakt `15943507826` har laddats ned och ZIP-innehållet verifierats: `Watchlist-unsigned.ipa`.
+- Den här byggningen innehåller detaljsidans befintliga förbättringar samt startsidans hero- och rekommendationsladdningsfixar.
+- IPA:n är osignerad. Signering via FlareStore och fysisk iPhone-testning återstår.
+- PR #2 är fortsatt öppen som utkast och har inte mergats.
