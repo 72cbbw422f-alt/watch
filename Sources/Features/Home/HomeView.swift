@@ -18,6 +18,7 @@ struct HomeView: View {
     @State private var trendingRequestID = UUID()
     @State private var personalRecommendations: [MediaItem] = []
     @State private var isLoadingRecommendations = false
+    @State private var hasLoadedRecommendations = false
     @State private var recommendationRequestID = UUID()
     @State private var continueWatchingNextEpisodes: [String: TVEpisode] = [:]
     @State private var continueWatchingRequestID = UUID()
@@ -623,7 +624,7 @@ struct HomeView: View {
             if hasRecommendationSeeds || !personalRecommendations.isEmpty {
                 VStack(alignment: .leading, spacing: 14) {
                     sectionHeading("Utvalt för dig", eyebrow: "BYGGT FRÅN DITT BIBLIOTEK", trailing: "Personligt")
-                    if personalRecommendations.isEmpty && isLoadingRecommendations {
+                    if personalRecommendations.isEmpty && (!hasLoadedRecommendations || isLoadingRecommendations) {
                         recommendationLoadingPlaceholder
                     } else if personalRecommendations.isEmpty {
                         Text("Vi hittade inga nya rekommendationer just nu.")
@@ -680,6 +681,7 @@ struct HomeView: View {
         guard TMDBConfiguration.isConfigured else {
             personalRecommendations = []
             isLoadingRecommendations = false
+            hasLoadedRecommendations = true
             return
         }
 
@@ -696,6 +698,7 @@ struct HomeView: View {
         guard !seeds.isEmpty else {
             personalRecommendations = []
             isLoadingRecommendations = false
+            hasLoadedRecommendations = true
             return
         }
 
@@ -703,6 +706,7 @@ struct HomeView: View {
         defer {
             if recommendationRequestID == requestID {
                 isLoadingRecommendations = false
+                hasLoadedRecommendations = true
             }
         }
 
