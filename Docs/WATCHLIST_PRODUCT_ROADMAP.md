@@ -536,3 +536,15 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - GitHub Actions run `47548753657` (run 954) har passerat checkout, Xcode-val och projektgenerering och arbetar med simulatorbygget. Enhetstester, arkivering och IPA-paketering återstår.
 - En separat PR-körning för commit `f44c2df` har skapats men står i kö. Den nya storlekskorrigeringen har ännu ingen redovisad CI-körning.
 - Ingen fysisk iPhone-testning är genomförd. PR #2 är fortsatt draft och inte mergad.
+
+
+### Detaljsidan – återkoppling från iPhone och andra designpasset 2026-12-05
+
+- Skärmbilder från fysisk iPhone visade att rollista, TMDB-recensioner, trailers och liknande titlar inte syntes. Rotorsaken var att vissa sektioner var villkorligt dolda innan deras `.task`-hämtning kunde starta. Sektionerna renderar nu laddningsläge först och går därefter över till innehåll, tomläge eller felmeddelande. Felvägar markerar också hämtningen som avslutad så att laddningsindikatorer inte fastnar.
+- Biblioteksstatusens hela rad är nu en menyöppnare, inte bara ellipsknappen. Statusval och borttagning från biblioteket finns kvar i samma meny.
+- Det personliga betyget använder nu en grafisk tiostegs-stapel i stället för en rad med sifferknappar. Varje stapel är fortfarande individuellt valbar och har tillgänglighetsetikett med exakt betyg.
+- Detaljsidan och personliga omdömen har fått en separat midnattsblå/skiffergrå palett med ljus stålblå accent. Övriga delar av appen påverkas inte av denna detaljvyspalett.
+- Hero-bildens höjd har justerats från 390 till 340 punkter för att ge en mindre aggressiv beskärning och bättre balans mellan bild och innehåll.
+- Kodcommits: `0b15d4de`, `66ee1f03`, `3f7595b7`, `01c0aa25`, `4e0a4e7c`, `af2ddd88`.
+- GitHub Actions run `47554334595` har startats för den senaste samlade ändringen; simulatorbygge, tester och IPA-paketering inväntar resultat.
+- Fysisk iPhone-verifiering av den nya färgsättningen och de grafiska kontrollerna återstår.
