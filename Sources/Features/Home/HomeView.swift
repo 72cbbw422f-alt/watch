@@ -1284,7 +1284,7 @@ private struct PremiereRow: View {
 
 
 private struct SavedForLaterCollectionView: View {
-    @Query(sort: \\LibraryEntry.dateAdded, order: .reverse) private var libraryEntries: [LibraryEntry]
+    @Query(sort: \LibraryEntry.dateAdded, order: .reverse) private var libraryEntries: [LibraryEntry]
 
     private var entries: [LibraryEntry] {
         libraryEntries.filter { $0.status == .wantToWatch || $0.status == .monitoring }
