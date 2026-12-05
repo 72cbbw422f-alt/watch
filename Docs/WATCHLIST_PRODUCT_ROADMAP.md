@@ -517,3 +517,12 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Den här byggningen innehåller detaljsidans befintliga förbättringar samt startsidans hero- och rekommendationsladdningsfixar.
 - IPA:n är osignerad. Signering via FlareStore och fysisk iPhone-testning återstår.
 - PR #2 är fortsatt öppen som utkast och har inte mergats.
+
+### Fullständig visuell omarbetning av detaljsidan – 2026-12-05
+
+- Commit `986f796e`: detaljhuvudet byggdes om till en bred, cinematiskt beskuren backdrop med tydligare titeltypografi, metadata och överlappande poster-/faktadel under bilden.
+- Commit `1e7ee785`: betyg och fakta byggdes om till en större TMDB-betygspanel med visuell skala och separat faktakolumn. Rollistan flyttades upp direkt efter faktadelen.
+- Commit `aa667bc4`: tog bort en dubbel task-modifierare så titelmetadata bara initieras från vyns befintliga laddningspunkt.
+- Denna omarbetning ändrar detaljsidans visuella hierarki och layout, inte bara informationsfältens placering.
+- GitHub Actions run `47548753657` (run 954) har köats för simulatorbygge, enhetstester och unsigned IPA. Resultat inväntas.
+- Fysisk iPhone-granskning krävs fortfarande innan detaljsidan kan godkännas visuellt.
