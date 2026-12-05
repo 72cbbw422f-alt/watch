@@ -1,5 +1,17 @@
 import SwiftUI
 
+/// Cool, restrained palette reserved for the redesigned media detail experience.
+enum DetailPalette {
+    static let background = Color(hex: 0x0B1220)
+    static let surface = Color(hex: 0x151F2D)
+    static let surfaceElevated = Color(hex: 0x202D3D)
+    static let primaryText = Color(hex: 0xEDF2F7)
+    static let secondaryText = Color(hex: 0xB4C0CE)
+    static let mutedText = Color(hex: 0x8292A5)
+    static let hairline = Color(hex: 0x304157)
+    static let accent = Color(hex: 0x9BB8D3)
+}
+
 struct PersonalReviewSection: View {
     let rating: Int?
     let notes: String
@@ -24,49 +36,44 @@ struct PersonalReviewSection: View {
             Text("MINA OMDÖMEN")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.7)
-                .foregroundStyle(WatchlistColor.accent)
+                .foregroundStyle(DetailPalette.accent)
 
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Mitt betyg")
                             .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(WatchlistColor.primaryText)
+                            .foregroundStyle(DetailPalette.primaryText)
                         Text(ratingDescription)
                             .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(WatchlistColor.secondaryText)
+                            .foregroundStyle(DetailPalette.secondaryText)
                     }
                     Spacer()
                     VStack(spacing: 1) {
                         Text(rating.map(String.init) ?? "—")
                             .font(.system(size: 31, weight: .bold, design: .rounded))
                             .contentTransition(.numericText())
-                            .foregroundStyle(WatchlistColor.accent)
+                            .foregroundStyle(DetailPalette.accent)
                         Text("/ 10")
                             .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(WatchlistColor.mutedText)
+                            .foregroundStyle(DetailPalette.mutedText)
                     }
                 }
 
-                HStack(spacing: 4) {
-                    ForEach(1...10, id: \.self) { value in
-                        Capsule()
-                            .fill((rating ?? 0) >= value ? WatchlistColor.accent : WatchlistColor.surfaceElevated)
-                            .frame(height: 5)
-                    }
-                }
-
-                HStack(spacing: 0) {
+                HStack(alignment: .bottom, spacing: 6) {
                     ForEach(1...10, id: \.self) { value in
                         Button {
                             onRatingChange(rating == value ? nil : value)
                         } label: {
-                            Text("\(value)")
-                                .font(.system(size: 11, weight: .semibold, design: .rounded))
-                                .foregroundStyle(rating == value ? WatchlistColor.background : WatchlistColor.secondaryText)
-                                .frame(maxWidth: .infinity)
-                                .frame(height: 34)
-                                .background(rating == value ? WatchlistColor.accent : WatchlistColor.surfaceElevated, in: RoundedRectangle(cornerRadius: 7))
+                            VStack(spacing: 5) {
+                                Spacer(minLength: 0)
+                                Capsule()
+                                    .fill((rating ?? 0) >= value ? DetailPalette.accent : DetailPalette.surfaceElevated)
+                                    .frame(height: CGFloat(9 + value * 3))
+                            }
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 44)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Betyg \(value) av 10")
@@ -74,22 +81,23 @@ struct PersonalReviewSection: View {
                         .accessibilityAddTraits(rating == value ? .isSelected : [])
                     }
                 }
+                .padding(.top, 3)
             }
             .padding(14)
-            .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 13))
+            .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 13))
 
             VStack(alignment: .leading, spacing: 9) {
                 Text("Mina anteckningar")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(WatchlistColor.primaryText)
+                    .foregroundStyle(DetailPalette.primaryText)
 
                 TextEditor(text: $draftNotes)
                     .scrollContentBackground(.hidden)
                     .font(.system(size: 12))
-                    .foregroundStyle(WatchlistColor.primaryText)
+                    .foregroundStyle(DetailPalette.primaryText)
                     .frame(minHeight: 92)
                     .padding(8)
-                    .background(WatchlistColor.surfaceElevated, in: RoundedRectangle(cornerRadius: 9))
+                    .background(DetailPalette.surfaceElevated, in: RoundedRectangle(cornerRadius: 9))
 
                 HStack {
                     Spacer()
@@ -97,11 +105,11 @@ struct PersonalReviewSection: View {
                         onNotesSave(draftNotes.trimmingCharacters(in: .whitespacesAndNewlines))
                     }
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(WatchlistColor.accent)
+                    .foregroundStyle(DetailPalette.accent)
                 }
             }
             .padding(14)
-            .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 13))
+            .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 13))
         }
         .onAppear { draftNotes = notes }
         .onChange(of: notes) { _, newValue in draftNotes = newValue }
