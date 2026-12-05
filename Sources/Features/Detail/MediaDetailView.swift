@@ -2013,7 +2013,7 @@ struct MediaDetailView: View {
                     sectionLabel("BETYG & FAKTA")
                     Spacer()
                     if let count = titleDetails?.voteCount, count > 0 {
-                        Text("\(count.formatted()) TMDB-BETYG")
+                        Text("\(count.formatted()) RÖSTER PÅ TMDB")
                             .font(.system(size: 9, weight: .semibold))
                             .foregroundStyle(WatchlistColor.mutedText)
                     }
