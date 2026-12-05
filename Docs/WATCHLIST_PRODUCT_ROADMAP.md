@@ -567,3 +567,12 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 **Kvalitetskriterium:** Den första skärmen ska kännas färdig och inbjudande utan att användaren behöver scrolla för att förstå vilken film/serie det är eller vad nästa naturliga handling är. Hela sidan ska ha en sammanhängande visuell rytm och tydlig typografisk hierarki.
 
 Detta är produktens designriktning för nästa genomgripande detaljsidepass. Den ersätter inte fysisk iPhone-granskning; designen ska verifieras i faktisk enhetsstorlek innan den godkänns.
+
+
+### Premium hero och förfinad blågråskala – 2026-12-05
+
+- Detaljpaletten har ljusats upp och fått större djup: mörkare men mindre kolsvart marinblå bakgrund, tydligare skiffergrå ytor, ljusare paneler och en mer synlig dimblå accent. Ändringen gäller detaljvyn och dess personliga omdömesdel.
+- Hero-kompositionen har fått mer vertikalt utrymme (390 punkter), en mer nyanserad marinblå bildtoning och en liten redaktionell introduktionsetikett ovanför titeln. Titel och bild ska kännas som en välkomnande öppning, inte som en metadata-overlay.
+- Kodcommits: b459b780 (palett) och 77bae32d (hero).
+- GitHub Actions run 47557239063 (run 967) är skapad och står i kö. Simulatorbygge, tester, arkivering och IPA-paketering är ännu inte verifierade för dessa ändringar.
+- Nästa granskningspunkt är faktisk iPhone-layout: kontrollera att den högre heron inte trycker ned viktiga handlingar för långt och att texten alltid har tillräcklig kontrast mot varierande backdrop-bilder.
