@@ -538,7 +538,7 @@ struct MediaDetailView: View {
 
     @ViewBuilder
     private var trailersSection: some View {
-        if !hasLoadedVideos || isLoadingVideos || !tmdbVideos.isEmpty || videosError != nil {
+        if (!hasLoadedVideos || isLoadingVideos) && tmdbVideos.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 sectionLabel("TRAILERS & VIDEOKLIPP")
                 ProgressView().tint(DetailPalette.accent)
@@ -612,6 +612,7 @@ struct MediaDetailView: View {
         guard !isLoadingVideos, !hasLoadedVideos else { return }
         guard TMDBConfiguration.isConfigured else {
             videosError = "Lägg till din TMDB-token för att visa trailers."
+            hasLoadedVideos = true
             return
         }
         isLoadingVideos = true
@@ -622,12 +623,13 @@ struct MediaDetailView: View {
             hasLoadedVideos = true
         } catch {
             videosError = "Videoklippen kunde inte hämtas just nu."
+            hasLoadedVideos = true
         }
     }
 
     @ViewBuilder
     private var tmdbReviewsSection: some View {
-        if !hasLoadedReviews || isLoadingReviews || !tmdbReviews.isEmpty || reviewsError != nil {
+        if (!hasLoadedReviews || isLoadingReviews) && tmdbReviews.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 sectionLabel("RECENSIONER FRÅN TMDB")
                 ProgressView()
@@ -761,6 +763,7 @@ struct MediaDetailView: View {
         guard !isLoadingReviews, !hasLoadedReviews else { return }
         guard TMDBConfiguration.isConfigured else {
             reviewsError = "Lägg till din TMDB-token för att läsa recensioner."
+            hasLoadedReviews = true
             return
         }
         isLoadingReviews = true
@@ -774,6 +777,7 @@ struct MediaDetailView: View {
             totalReviewPages = page.totalPages
         } catch {
             reviewsError = "Recensionerna kunde inte hämtas just nu."
+            hasLoadedReviews = true
         }
     }
 
@@ -806,7 +810,7 @@ struct MediaDetailView: View {
                     }
                 }
 
-                if isLoadingCredits && castMembers.isEmpty {
+                if (!hasLoadedCredits || isLoadingCredits) && castMembers.isEmpty {
                     ProgressView().tint(DetailPalette.accent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
@@ -972,6 +976,7 @@ struct MediaDetailView: View {
             hasLoadedCredits = true
         } catch {
             creditsError = "Rollistan kunde inte hämtas just nu."
+            hasLoadedCredits = true
         }
     }
 
