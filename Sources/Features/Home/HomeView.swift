@@ -616,15 +616,15 @@ struct HomeView: View {
 
     private var recommendations: some View {
         let entriesByStableID = libraryEntriesByStableID
+        let hasRecommendationSeeds = TMDBConfiguration.isConfigured &&
+            libraryEntries.contains { $0.isFavorite || ($0.personalRating ?? 0) >= 8 }
+
         return Group {
-            if isLoadingRecommendations || !personalRecommendations.isEmpty {
+            if hasRecommendationSeeds || !personalRecommendations.isEmpty {
                 VStack(alignment: .leading, spacing: 14) {
                     sectionHeading("Utvalt för dig", eyebrow: "BYGGT FRÅN DITT BIBLIOTEK", trailing: "Personligt")
-                    if isLoadingRecommendations && personalRecommendations.isEmpty {
-                        ProgressView()
-                            .tint(WatchlistColor.accent)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 22)
+                    if personalRecommendations.isEmpty {
+                        recommendationLoadingPlaceholder
                     } else {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(alignment: .top, spacing: 13) {
@@ -641,6 +641,29 @@ struct HomeView: View {
                 }
             }
         }
+    }
+
+    private var recommendationLoadingPlaceholder: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .top, spacing: 13) {
+                ForEach(0..<3, id: \.self) { _ in
+                    VStack(alignment: .leading, spacing: 8) {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(WatchlistColor.surfaceElevated)
+                            .frame(width: 132, height: 184)
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(WatchlistColor.surfaceElevated)
+                            .frame(width: 104, height: 9)
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(WatchlistColor.surfaceElevated)
+                            .frame(width: 70, height: 7)
+                    }
+                    .frame(width: 132, alignment: .leading)
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+        .accessibilityLabel("Laddar personliga rekommendationer")
     }
 
     @MainActor
