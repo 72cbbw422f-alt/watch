@@ -2,14 +2,14 @@ import SwiftUI
 
 /// Cool, restrained palette reserved for the redesigned media detail experience.
 enum DetailPalette {
-    static let background = Color(hex: 0x0B1220)
-    static let surface = Color(hex: 0x151F2D)
-    static let surfaceElevated = Color(hex: 0x202D3D)
-    static let primaryText = Color(hex: 0xEDF2F7)
-    static let secondaryText = Color(hex: 0xB4C0CE)
-    static let mutedText = Color(hex: 0x8292A5)
-    static let hairline = Color(hex: 0x304157)
-    static let accent = Color(hex: 0x9BB8D3)
+    static let background = Color(hex: 0x0D1726)
+    static let surface = Color(hex: 0x1A293A)
+    static let surfaceElevated = Color(hex: 0x2A3B50)
+    static let primaryText = Color(hex: 0xF2F6FA)
+    static let secondaryText = Color(hex: 0xC0CCD9)
+    static let mutedText = Color(hex: 0x91A2B5)
+    static let hairline = Color(hex: 0x3B5068)
+    static let accent = Color(hex: 0xB7D0E8)
 }
 
 struct PersonalReviewSection: View {
