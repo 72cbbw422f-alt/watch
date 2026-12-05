@@ -25,7 +25,7 @@ struct WatchlistApp: App {
         do {
             watchlistContainer = try WatchlistPersistence.makeContainer()
         } catch {
-            fatalError("Could not open Watchlist's private data store: \\(error)")
+            fatalError("Could not open Watchlist's private data store: \(error)")
         }
     }
 
