@@ -237,7 +237,7 @@ struct MediaDetailView: View {
                     .frame(width: proxy.size.width, height: proxy.size.height)
                     .clipped()
                 }
-                .frame(height: 390)
+                .frame(height: 340)
 
                 LinearGradient(
                     stops: [
@@ -282,7 +282,7 @@ struct MediaDetailView: View {
                 .padding(.bottom, 24)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(height: 390)
+            .frame(height: 340)
             .clipped()
 
             HStack(alignment: .top, spacing: 15) {
