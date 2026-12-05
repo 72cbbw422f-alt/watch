@@ -57,6 +57,50 @@ final class WatchlistPersistenceTests: XCTestCase {
         XCTAssertEqual(entries.first?.status.rawValue, LibraryStatus.watched.rawValue)
     }
 
+    func testLibraryStatusAndCustomListSurviveContainerRecreation() throws {
+        let directory = try temporarySupportDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let container = try WatchlistPersistence.makeContainer(applicationSupportDirectory: directory)
+        let context = ModelContext(container)
+        let series = MediaItem(
+            id: 1396,
+            kind: .television,
+            title: "Breaking Bad",
+            overview: "Persistence test series",
+            releaseDate: "2008-01-20",
+            voteAverage: 9.5
+        )
+        let entry = LibraryEntry(item: series, status: .watching)
+        entry.isFavorite = true
+        entry.personalRating = 10
+        entry.personalNotes = "Testanteckning"
+        context.insert(entry)
+
+        let customList = CustomList(name: "Testlista")
+        context.insert(customList)
+        context.insert(CustomListItem(listID: customList.id, item: series))
+        try context.save()
+
+        let reopenedContainer = try WatchlistPersistence.makeContainer(applicationSupportDirectory: directory)
+        let reopenedContext = ModelContext(reopenedContainer)
+        let entries = try reopenedContext.fetch(FetchDescriptor<LibraryEntry>())
+        let lists = try reopenedContext.fetch(FetchDescriptor<CustomList>())
+        let listItems = try reopenedContext.fetch(FetchDescriptor<CustomListItem>())
+
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(entries.first?.status, .watching)
+        XCTAssertEqual(entries.first?.isFavorite, true)
+        XCTAssertEqual(entries.first?.personalRating, 10)
+        XCTAssertEqual(entries.first?.personalNotes, "Testanteckning")
+        XCTAssertEqual(lists.count, 1)
+        XCTAssertEqual(lists.first?.name, "Testlista")
+        XCTAssertEqual(listItems.count, 1)
+        XCTAssertEqual(listItems.first?.title, "Breaking Bad")
+        XCTAssertEqual(listItems.first?.mediaKind, MediaKind.television.rawValue)
+        XCTAssertEqual(listItems.first?.listID, lists.first?.id)
+    }
+
     func testSeparateSupportDirectoriesProduceSeparateStores() throws {
         let firstDirectory = try temporarySupportDirectory()
         let secondDirectory = try temporarySupportDirectory()
