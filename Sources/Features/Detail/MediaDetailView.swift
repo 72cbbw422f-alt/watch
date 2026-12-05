@@ -2109,6 +2109,19 @@ struct MediaDetailView: View {
             Text(caption)
                 .font(.system(size: 9, weight: .medium))
                 .foregroundStyle(WatchlistColor.secondaryText)
+
+            if name == "TMDB", let value = Double(score) {
+                GeometryReader { geometry in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(WatchlistColor.surfaceElevated)
+                        Capsule()
+                            .fill(WatchlistColor.accent)
+                            .frame(width: geometry.size.width * min(max(value / 10, 0), 1))
+                    }
+                }
+                .frame(height: 4)
+                .accessibilityLabel("TMDB-betyg \(score) av 10")
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
