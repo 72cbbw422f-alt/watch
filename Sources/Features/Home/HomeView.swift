@@ -42,8 +42,11 @@ struct HomeView: View {
             if entry.status == .watching {
                 inProgress.append(entry)
             }
+            // Up Next is reserved for series the user is monitoring but has
+            // not marked as actively watching. Actively watched titles belong
+            // exclusively to the Continue Watching shelf below.
             if entry.mediaKind == MediaKind.television.rawValue &&
-                (entry.status == .watching || entry.status == .monitoring) {
+                entry.status == .monitoring {
                 followedSeries.append(entry)
             }
             if entry.status == .wantToWatch || entry.status == .monitoring {
@@ -512,10 +515,7 @@ struct HomeView: View {
                     HStack(spacing: 12) {
                         ForEach(entries.prefix(8)) { entry in
                             NavigationLink(value: entry.mediaItem) {
-                                ContinueWatchingCard(
-                                    entry: entry,
-                                    nextEpisode: continueWatchingNextEpisodes[entry.stableID]
-                                )
+                                ContinueWatchingCard(entry: entry)
                             }
                             .buttonStyle(.plain)
                         }
@@ -959,7 +959,6 @@ private struct UpNextEpisodeCard: View {
 
 private struct ContinueWatchingCard: View {
     let entry: LibraryEntry
-    let nextEpisode: TVEpisode?
 
     var body: some View {
         HStack(spacing: 13) {
@@ -976,9 +975,9 @@ private struct ContinueWatchingCard: View {
                 Label("Tittar på", systemImage: "play.circle.fill")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(WatchlistColor.accent)
-                if entry.mediaKind == MediaKind.television.rawValue {
-                    nextEpisodeInformation
-                }
+                Text("Pågående i ditt bibliotek")
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(WatchlistColor.secondaryText)
             }
             Spacer(minLength: 0)
         }
@@ -986,29 +985,6 @@ private struct ContinueWatchingCard: View {
         .frame(width: 310, height: 136, alignment: .leading)
         .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 17).stroke(WatchlistColor.hairline, lineWidth: 1))
-    }
-
-    @ViewBuilder
-    private var nextEpisodeInformation: some View {
-        if let nextEpisode {
-            episodeLabel("\(nextEpisode.displayCode) · \(nextEpisode.name)")
-        } else if let code = entry.nextEpisodeCode, !code.isEmpty {
-            episodeLabel([code, entry.nextEpisodeTitle ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
-        }
-    }
-
-    private func episodeLabel(_ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text("NÄSTA AVSNITT")
-                .font(.system(size: 8, weight: .bold))
-                .tracking(1.1)
-                .foregroundStyle(WatchlistColor.mutedText)
-            Text(value)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(WatchlistColor.primaryText)
-                .lineLimit(2)
-        }
-        .padding(.top, 1)
     }
 }
 
