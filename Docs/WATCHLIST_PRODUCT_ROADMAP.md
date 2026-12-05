@@ -473,3 +473,15 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Biblioteket använder avsnittshistoriken enbart för att räkna unika sedda avsnitt per serie. Tidsordningen används inte i den beräkningen.
 - SwiftData-frågan för `EpisodeWatchEvent` hämtar därför historiken utan onödig sortering på `watchedAt`. Det undviker att sortera hela historiktabellen innan den aggregeras.
 - Kodcommit: `70ae5723`. CI-verifiering inväntas; effekten på verklig laddningstid och scrollning måste mätas på fysisk iPhone.
+
+
+## Startsida och detaljvyer – 2026-12-05
+
+- Startsidan reserverar en fast hero-yta medan TMDB:s trendtitlar hämtas. Laddningsskelettet har samma höjd som hero-korten och introtexten visas först när hämtningen är klar utan att ge några titlar. Avsikten är att förhindra att startsidans innehåll flyttas när den riktiga hero-karusellen kommer in.
+- Up Next visar endast serier med statusen bevakas och ett identifierat nästa osedda avsnitt. Fortsätt titta visar endast titlar med statusen tittar på; samma serie ska inte ligga i båda hyllorna.
+- TV-avsnitt och Up Next har flyttats upp på detaljsidan, direkt efter den personliga recensionen. Personliga/importerade betyg och TMDB-recensioner ligger också högre än tidigare.
+- Detaljsidan visar TMDB-betyg och röstunderlag, genrer, speltid/avsnittslängd, säsongs- och avsnittsantal samt premiärdatum. IMDb- och Rotten Tomatoes-betyg har inte fabricerats eller lagts till utan godkänd datakälla.
+- Egna samlingar visar direkt om titeln redan finns i respektive lista och tillåter borttagning från detaljsidan.
+- Senaste verifierade kodcommit: `e711fc73`. GitHub Actions run `47542234975` passerade simulatorbygge, enhetstester, arkivering och paketering av unsigned IPA.
+- Hero-förbättringen ingår i samma verifierade IPA. Den tidigare skärminspelningen visade ett skifte från introtext till hero-karusell efter laddning; fysisk iPhone-testning av den nya reserverade layouten återstår.
+- PR #2 är fortsatt draft och inte mergad. Ingen ändring har förts in i main.
