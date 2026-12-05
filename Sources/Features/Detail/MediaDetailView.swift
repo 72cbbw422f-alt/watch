@@ -337,10 +337,10 @@ struct MediaDetailView: View {
                     posterPlaceholder
                 }
             }
-            .processors([ImageProcessors.Resize(size: CGSize(width: 378, height: 564), contentMode: .aspectFill)])
+            .processors([ImageProcessors.Resize(size: CGSize(width: 282, height: 423), contentMode: .aspectFill)])
             .onDisappear(.cancel)
-            .frame(width: 126, height: 188)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .frame(width: 94, height: 141)
+            .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
             .shadow(color: .black.opacity(0.35), radius: 18, y: 8)
         } else {
@@ -372,7 +372,7 @@ struct MediaDetailView: View {
                     .font(.system(size: 25, weight: .light))
                     .foregroundStyle(WatchlistColor.mutedText)
             }
-            .frame(width: 126, height: 188)
+            .frame(width: 94, height: 141)
     }
 
     private var backdropPlaceholder: some View {
