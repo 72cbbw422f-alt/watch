@@ -526,3 +526,13 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Denna omarbetning ändrar detaljsidans visuella hierarki och layout, inte bara informationsfältens placering.
 - GitHub Actions run `47548753657` (run 954) har köats för simulatorbygge, enhetstester och unsigned IPA. Resultat inväntas.
 - Fysisk iPhone-granskning krävs fortfarande innan detaljsidan kan godkännas visuellt.
+
+
+### Detaljhero – korrigerad affischstorlek 2026-12-05
+
+- Kodgranskningen hittade att den återanvända affiskvyn hade en intern storlek på 126 × 188 punkter trots att detaljheron reserverar 94 × 141 punkter. Det kunde ge en affisch som stack utanför den avsedda ytan.
+- Affischens faktiska bildyta, platshållare och Nuke-nedskalning är nu anpassade till 94 × 141 punkter.
+- Kodcommit: `9d2f9cff`.
+- GitHub Actions run `47548753657` (run 954) har passerat checkout, Xcode-val och projektgenerering och arbetar med simulatorbygget. Enhetstester, arkivering och IPA-paketering återstår.
+- En separat PR-körning för commit `f44c2df` har skapats men står i kö. Den nya storlekskorrigeringen har ännu ingen redovisad CI-körning.
+- Ingen fysisk iPhone-testning är genomförd. PR #2 är fortsatt draft och inte mergad.
