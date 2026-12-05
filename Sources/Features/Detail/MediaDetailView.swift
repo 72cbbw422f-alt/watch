@@ -118,17 +118,17 @@ struct MediaDetailView: View {
                         onNotesSave: updatePersonalNotes
                     )
                     .padding(.horizontal, 20)
-                    importedWorkRatingsSection
-                    tmdbReviewsSection
-                        .task { await loadReviews() }
-                        .id("detail-reviews")
-                    addToCustomListSection
                     if item.kind == .television {
                         upNextSection
                         televisionSeasonsSection(watchedEpisodeIDs: watchedEpisodeIDs, watchedCountsBySeason: watchedCountsBySeason)
                             .task { await loadTelevisionSeasons() }
                             .id("detail-episodes")
                     }
+                    importedWorkRatingsSection
+                    tmdbReviewsSection
+                        .task { await loadReviews() }
+                        .id("detail-reviews")
+                    addToCustomListSection
                     watchProvidersSection
                         .task { await loadWatchProviders() }
                     movieHistorySection
