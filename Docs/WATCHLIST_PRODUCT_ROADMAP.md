@@ -500,3 +500,11 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Kodcommit: `e566dd5e`.
 - Simulatorbygget och enhetstesterna körs i GitHub Actions run `47545539032`; slutresultat och IPA-paketering inväntas.
 - Ändringen är inte testad på fysisk iPhone.
+
+### Rekommendationshyllan – verifierad byggversion 2026-12-05
+
+- Commit `32cc31b3` passerade GitHub Actions run `47545099816`: simulatorbygge, enhetstester, arkivering och paketering av unsigned IPA.
+- Artefakt `Watchlist-unsigned-IPA` skapades som artifact `15944005130` och ZIP-innehållet verifierades lokalt.
+- Denna byggversion innehåller skelettkortens laddningsläge och tomlägesvisningen från `32cc31b3`, men inte den senare timingkorrigeringen i `e566dd5e`.
+- Korrigeringen i `e566dd5e` har en separat CI-körning `47545539032`; slutresultat inväntas.
+- IPA:n är osignerad. FlareStore-signering och fysisk iPhone-testning återstår.
