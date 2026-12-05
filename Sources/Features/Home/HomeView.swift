@@ -169,17 +169,9 @@ struct HomeView: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 13) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .fill(WatchlistColor.accent.opacity(0.13))
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .stroke(WatchlistColor.accent.opacity(0.32), lineWidth: 1)
-                Image(systemName: "play.rectangle.fill")
-                    .font(.system(size: 21, weight: .medium))
-                    .foregroundStyle(WatchlistColor.accent)
-            }
-            .frame(width: 46, height: 46)
-            .accessibilityHidden(true)
+            WatchlistBrandMark()
+                .frame(width: 50, height: 50)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text("DIN PERSONLIGA BIOGRAF")

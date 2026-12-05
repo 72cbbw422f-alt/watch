@@ -296,7 +296,7 @@ private struct CustomListDetailView: View {
                     } else {
                         LazyVStack(spacing: 10) {
                             ForEach(entries) { entry in
-                                NavigationLink(destination: MediaDetailView(item: entry.mediaItem)) {
+                                NavigationLink(value: entry.mediaItem) {
                                     HStack(spacing: 12) {
                                         listPoster(entry)
                                         VStack(alignment: .leading, spacing: 5) {
@@ -336,6 +336,9 @@ private struct CustomListDetailView: View {
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(for: MediaItem.self) { item in
+            MediaDetailView(item: item)
+        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
