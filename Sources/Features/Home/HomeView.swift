@@ -13,6 +13,7 @@ struct HomeView: View {
     @State private var popularItems: [MediaItem] = []
     @State private var hiddenGemItems: [MediaItem] = []
     @State private var isLoadingTrending = false
+    @State private var hasLoadedTrending = false
     @State private var trendingError: String?
     @State private var trendingRequestID = UUID()
     @State private var personalRecommendations: [MediaItem] = []
@@ -233,6 +234,8 @@ struct HomeView: View {
                 }
                 .contentMargins(.horizontal, 20, for: .scrollContent)
                 .scrollTargetBehavior(.viewAligned)
+            } else if !hasLoadedTrending {
+                featuredLoadingPlaceholder
             } else {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("ETT BIBLIOTEK FÖR BERÄTTELSER")
@@ -258,6 +261,33 @@ struct HomeView: View {
                 .padding(.vertical, 8)
             }
         }
+    }
+
+    private var featuredLoadingPlaceholder: some View {
+        RoundedRectangle(cornerRadius: 20, style: .continuous)
+            .fill(WatchlistColor.surface)
+            .overlay {
+                VStack(alignment: .leading, spacing: 12) {
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(WatchlistColor.surfaceElevated)
+                        .frame(width: 92, height: 8)
+                    Spacer()
+                    RoundedRectangle(cornerRadius: 5)
+                        .fill(WatchlistColor.surfaceElevated)
+                        .frame(width: 230, height: 27)
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(WatchlistColor.surfaceElevated)
+                        .frame(width: 130, height: 9)
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(WatchlistColor.surfaceElevated)
+                        .frame(width: 82, height: 10)
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            }
+            .frame(height: 286)
+            .padding(.horizontal, 20)
+            .accessibilityLabel("Laddar utvalt innehåll")
     }
 
     private func featuredCard(for item: MediaItem) -> some View {
@@ -749,7 +779,10 @@ struct HomeView: View {
 
     @MainActor
     private func loadTrending() async {
-        guard TMDBConfiguration.isConfigured else { return }
+        guard TMDBConfiguration.isConfigured else {
+            hasLoadedTrending = true
+            return
+        }
 
         let requestID = UUID()
         trendingRequestID = requestID
@@ -758,6 +791,7 @@ struct HomeView: View {
         defer {
             if trendingRequestID == requestID {
                 isLoadingTrending = false
+                hasLoadedTrending = true
             }
         }
 
