@@ -179,6 +179,14 @@ actor TMDBClient: MediaSearching {
         )
     }
 
+    func titleDetails(for item: MediaItem) async throws -> TMDBTitleDetails {
+        try await fetch(
+            path: "/\(item.kind.tmdbPath)/\(item.id)",
+            as: TMDBTitleDetails.self,
+            queryItems: [URLQueryItem(name: "language", value: "sv-SE")]
+        )
+    }
+
     func credits(for item: MediaItem) async throws -> TMDBCredits {
         try await fetch(
             path: "/\(item.kind.tmdbPath)/\(item.id)/credits",
@@ -538,6 +546,36 @@ struct TMDBVideo: Decodable, Identifiable, Sendable {
     }
 }
 
+
+struct TMDBTitleDetails: Decodable, Sendable {
+    let genres: [TMDBGenre]
+    let runtime: Int?
+    let episodeRunTime: [Int]?
+    let numberOfSeasons: Int?
+    let numberOfEpisodes: Int?
+    let voteCount: Int
+    let imdbID: String?
+    let tagline: String?
+    let status: String?
+
+    enum CodingKeys: String, CodingKey {
+        case genres, runtime, tagline, status
+        case episodeRunTime = "episode_run_time"
+        case numberOfSeasons = "number_of_seasons"
+        case numberOfEpisodes = "number_of_episodes"
+        case voteCount = "vote_count"
+        case imdbID = "imdb_id"
+    }
+
+    var displayRuntime: Int? {
+        runtime ?? episodeRunTime?.first
+    }
+}
+
+struct TMDBGenre: Decodable, Identifiable, Sendable {
+    let id: Int
+    let name: String
+}
 
 struct TMDBCredits: Decodable, Sendable {
     let cast: [TMDBCastMember]
