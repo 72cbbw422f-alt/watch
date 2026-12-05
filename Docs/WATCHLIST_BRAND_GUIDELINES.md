@@ -30,6 +30,6 @@ WATCHLIST is a premium personal collection for movies and TV shows. The identity
 
 ## Asset handoff
 
-The editable English wordmark source is committed at `Brand/Logo/Watchlist-Wordmark.svg`. A scalable vector construction of the standalone icon is committed at `Brand/AppIcon/Watchlist-AppIcon-Source.svg`. The concept asset kit is delivered separately as `Watchlist-Brand-Kit.zip` and contains a 1024 × 1024 icon concept, an Xcode asset-catalog Contents.json, the SVG wordmark lockup and this design direction.
+The editable English wordmark source is committed at `Brand/Logo/Watchlist-Wordmark.svg`. The primary symbol + wordmark lockup is committed at `Brand/Logo/Watchlist-Primary-Lockup.svg`. A scalable vector construction of the standalone icon is committed at `Brand/AppIcon/Watchlist-AppIcon-Source.svg`. The concept asset kit is delivered separately as `Watchlist-Brand-Kit.zip` and contains a 1024 × 1024 icon concept, an Xcode asset-catalog Contents.json, the SVG wordmark lockup and this design direction.
 
 The generated icon is a concept master, not yet integrated into the Xcode project or verified in a device build. The current asset catalog still needs the actual `AppIcon.png` binary added. Before release, review the icon at small sizes, produce final light/dark logo variants if needed, add the icon binary to `App/Assets.xcassets/AppIcon.appiconset/`, and verify the resulting archive/IPA.
