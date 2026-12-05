@@ -1044,50 +1044,52 @@ struct MediaDetailView: View {
     private var libraryActions: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let entry = libraryEntry {
-                HStack(spacing: 10) {
-                    Label(entry.status.title, systemImage: entry.status.symbol)
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(WatchlistColor.accent)
-                    Spacer()
-                    Text("I MITT BIBLIOTEK")
-                        .font(.system(size: 8, weight: .heavy))
-                        .tracking(1.3)
-                        .foregroundStyle(WatchlistColor.mutedText)
-                    Menu {
-                        ForEach(LibraryStatus.allCases) { status in
-                            Button {
-                                let previousStatus = entry.statusRawValue
-                                let previousUpdatedAt = entry.dateUpdated
-                                entry.status = status
+                Menu {
+                    ForEach(LibraryStatus.allCases) { status in
+                        Button {
+                            let previousStatus = entry.statusRawValue
+                            let previousUpdatedAt = entry.dateUpdated
+                            entry.status = status
+                            do {
+                                try modelContext.save()
+                                persistenceError = nil
+                            } catch {
+                                let saveError = error.localizedDescription
+                                entry.statusRawValue = previousStatus
+                                entry.dateUpdated = previousUpdatedAt
                                 do {
                                     try modelContext.save()
-                                    persistenceError = nil
+                                    persistenceError = saveError
                                 } catch {
-                                    let saveError = error.localizedDescription
-                                    entry.statusRawValue = previousStatus
-                                    entry.dateUpdated = previousUpdatedAt
-                                    do {
-                                        try modelContext.save()
-                                        persistenceError = saveError
-                                    } catch {
-                                        persistenceError = "Biblioteksstatusen kunde inte återställas: \\(error.localizedDescription)"
-                                    }
+                                    persistenceError = "Biblioteksstatusen kunde inte återställas: \\(error.localizedDescription)"
                                 }
-                            } label: {
-                                Label(status.title, systemImage: status.symbol)
                             }
-                        }
-                        Button(role: .destructive) {
-                            pendingLibraryRemoval = entry
                         } label: {
-                            Label("Ta bort från bibliotek", systemImage: "trash")
+                            Label(status.title, systemImage: status.symbol)
                         }
+                    }
+                    Button(role: .destructive) {
+                        pendingLibraryRemoval = entry
                     } label: {
-                        Image(systemName: "ellipsis.circle.fill")
-                            .font(.system(size: 21))
+                        Label("Ta bort från bibliotek", systemImage: "trash")
+                    }
+                } label: {
+                    HStack(spacing: 10) {
+                        Label(entry.status.title, systemImage: entry.status.symbol)
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(WatchlistColor.accent)
+                        Spacer()
+                        Text("I MITT BIBLIOTEK")
+                            .font(.system(size: 8, weight: .heavy))
+                            .tracking(1.3)
+                            .foregroundStyle(WatchlistColor.mutedText)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 14)
                 .background(
