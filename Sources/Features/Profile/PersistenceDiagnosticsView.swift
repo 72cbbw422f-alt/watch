@@ -224,11 +224,13 @@ struct PersistenceDiagnosticsView: View {
             let prepareResult = sqlite3_prepare_v2(database, countSQL, -1, &countStatement, nil)
             if prepareResult == SQLITE_OK, let countStatement {
                 defer { sqlite3_finalize(countStatement) }
-                if sqlite3_step(countStatement) == SQLITE_ROW {
+                let stepResult = sqlite3_step(countStatement)
+                if stepResult == SQLITE_ROW {
                     output.append("\(tableName): \(sqlite3_column_int64(countStatement, 0))")
                 } else {
-                    output.append("\(tableName): kunde inte räkna rader")
+                    output.append("\(tableName): kunde inte räkna rader (kod \(stepResult))")
                 }
+                sqlite3_finalize(countStatement)
             } else {
                 output.append("\(tableName): kunde inte läsa (kod \(prepareResult))")
             }
@@ -238,14 +240,14 @@ struct PersistenceDiagnosticsView: View {
         // Read-only SQLite page statistics can reveal free space left by deleted rows.
         output.append("SQLite-sidstatistik:")
         for pragma in ["page_count", "page_size", "freelist_count", "journal_mode"] {
-            if let value = readSingleValue(database, sql: "PRAGMA \\(pragma)") {
-                output.append("\\(pragma): \\(value)")
+            if let value = readSingleValue(database, sql: "PRAGMA \(pragma)") {
+                output.append("\(pragma): \(value)")
             } else {
-                output.append("\\(pragma): kunde inte läsas")
+                output.append("\(pragma): kunde inte läsas")
             }
         }
         if let integrity = readSingleValue(database, sql: "PRAGMA integrity_check") {
-            output.append("integrity_check: \\(integrity)")
+            output.append("integrity_check: \(integrity)")
         }
 
         // Z_PRIMARYKEY allocation values may show whether model rows existed previously.
