@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import SQLite3
+import UniformTypeIdentifiers
 
 /// Read-only inspection of the active SwiftData context and its persistent store.
 /// This view deliberately performs fetchCount only; it never inserts, updates,
