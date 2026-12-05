@@ -6,7 +6,7 @@ import SwiftData
 final class WatchlistPersistenceTests: XCTestCase {
     private func temporarySupportDirectory() throws -> URL {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("watchlist-persistence-tests-\\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("watchlist-persistence-tests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory
     }
