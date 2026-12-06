@@ -2362,7 +2362,7 @@ struct MediaDetailView: View {
     private var sourceNote: some View {
         HStack(spacing: 7) {
             Image(systemName: "info.circle")
-            Text("Titelinformation och betyg tillhandahålls av TMDB.")
+            Text("Titelinformation från TMDB. Externa betyg hämtas via MDBList.")
         }
         .font(.system(size: 10))
         .foregroundStyle(DetailPalette.mutedText)
