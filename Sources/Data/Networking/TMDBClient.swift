@@ -47,6 +47,19 @@ actor TMDBClient: MediaSearching {
         try await search(query: query, kind: .television)
     }
 
+    func nowPlayingMovies() async throws -> [MediaItem] {
+        let response = try await fetch(
+            path: "/movie/now_playing",
+            as: TMDBPagedMediaResponse.self,
+            queryItems: [
+                URLQueryItem(name: "language", value: "sv-SE"),
+                URLQueryItem(name: "region", value: "SE"),
+                URLQueryItem(name: "page", value: "1")
+            ]
+        )
+        return allowed(response.results)
+    }
+
     func upcomingMovies() async throws -> [MediaItem] {
         let response = try await fetch(
             path: "/movie/upcoming",
@@ -98,6 +111,56 @@ actor TMDBClient: MediaSearching {
                 URLQueryItem(name: "first_air_date.gte", value: formatter.string(from: date)),
                 URLQueryItem(name: "sort_by", value: "first_air_date.asc"),
                 URLQueryItem(name: "include_null_first_air_dates", value: "false"),
+                URLQueryItem(name: "page", value: "1")
+            ]
+        )
+        return allowed(response.results)
+    }
+
+    /// Recently released movies with subscription streaming availability in Sweden.
+    func newlyStreamingMovies(from date: Date = .now) async throws -> [MediaItem] {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyy-MM-dd"
+        let today = formatter.string(from: date)
+        let response = try await fetch(
+            path: "/discover/movie",
+            as: TMDBPagedMediaResponse.self,
+            queryItems: [
+                URLQueryItem(name: "language", value: "sv-SE"),
+                URLQueryItem(name: "region", value: "SE"),
+                URLQueryItem(name: "watch_region", value: "SE"),
+                URLQueryItem(name: "with_watch_monetization_types", value: "flatrate"),
+                URLQueryItem(name: "release_date.lte", value: today),
+                URLQueryItem(name: "release_date.gte", value: Calendar(identifier: .gregorian).date(byAdding: .day, value: -45, to: date).map { formatter.string(from: $0) } ?? today),
+                URLQueryItem(name: "sort_by", value: "release_date.desc"),
+                URLQueryItem(name: "page", value: "1")
+            ]
+        )
+        return allowed(response.results)
+    }
+
+    /// Recently premiered television with subscription streaming availability in Sweden.
+    func newlyStreamingTelevision(from date: Date = .now) async throws -> [MediaItem] {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyy-MM-dd"
+        let today = formatter.string(from: date)
+        let since = Calendar(identifier: .gregorian).date(byAdding: .day, value: -45, to: date).map { formatter.string(from: $0) } ?? today
+        let response = try await fetch(
+            path: "/discover/tv",
+            as: TMDBPagedMediaResponse.self,
+            queryItems: [
+                URLQueryItem(name: "language", value: "sv-SE"),
+                URLQueryItem(name: "watch_region", value: "SE"),
+                URLQueryItem(name: "with_watch_monetization_types", value: "flatrate"),
+                URLQueryItem(name: "first_air_date.gte", value: since),
+                URLQueryItem(name: "first_air_date.lte", value: today),
+                URLQueryItem(name: "sort_by", value: "first_air_date.desc"),
                 URLQueryItem(name: "page", value: "1")
             ]
         )
@@ -176,6 +239,14 @@ actor TMDBClient: MediaSearching {
             voteAverage: localized.voteAverage > 0 ? localized.voteAverage : fallback.voteAverage,
             originalLanguage: localized.originalLanguage ?? fallback.originalLanguage,
             isAdult: localized.isAdult || fallback.isAdult
+        )
+    }
+
+    func titleDetails(for item: MediaItem) async throws -> TMDBTitleDetails {
+        try await fetch(
+            path: "/\(item.kind.tmdbPath)/\(item.id)",
+            as: TMDBTitleDetails.self,
+            queryItems: [URLQueryItem(name: "language", value: "sv-SE")]
         )
     }
 
@@ -538,6 +609,36 @@ struct TMDBVideo: Decodable, Identifiable, Sendable {
     }
 }
 
+
+struct TMDBTitleDetails: Decodable, Sendable {
+    let genres: [TMDBGenre]
+    let runtime: Int?
+    let episodeRunTime: [Int]?
+    let numberOfSeasons: Int?
+    let numberOfEpisodes: Int?
+    let voteCount: Int
+    let imdbID: String?
+    let tagline: String?
+    let status: String?
+
+    enum CodingKeys: String, CodingKey {
+        case genres, runtime, tagline, status
+        case episodeRunTime = "episode_run_time"
+        case numberOfSeasons = "number_of_seasons"
+        case numberOfEpisodes = "number_of_episodes"
+        case voteCount = "vote_count"
+        case imdbID = "imdb_id"
+    }
+
+    var displayRuntime: Int? {
+        runtime ?? episodeRunTime?.first
+    }
+}
+
+struct TMDBGenre: Decodable, Identifiable, Sendable {
+    let id: Int
+    let name: String
+}
 
 struct TMDBCredits: Decodable, Sendable {
     let cast: [TMDBCastMember]

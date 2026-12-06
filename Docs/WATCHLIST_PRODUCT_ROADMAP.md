@@ -473,3 +473,106 @@ Målet är en separat Seenr-importör som konverterar exportformatet `seenr-expo
 - Biblioteket använder avsnittshistoriken enbart för att räkna unika sedda avsnitt per serie. Tidsordningen används inte i den beräkningen.
 - SwiftData-frågan för `EpisodeWatchEvent` hämtar därför historiken utan onödig sortering på `watchedAt`. Det undviker att sortera hela historiktabellen innan den aggregeras.
 - Kodcommit: `70ae5723`. CI-verifiering inväntas; effekten på verklig laddningstid och scrollning måste mätas på fysisk iPhone.
+
+
+## Startsida och detaljvyer – 2026-12-05
+
+- Startsidan reserverar en fast hero-yta medan TMDB:s trendtitlar hämtas. Laddningsskelettet har samma höjd som hero-korten och introtexten visas först när hämtningen är klar utan att ge några titlar. Avsikten är att förhindra att startsidans innehåll flyttas när den riktiga hero-karusellen kommer in.
+- Up Next visar endast serier med statusen bevakas och ett identifierat nästa osedda avsnitt. Fortsätt titta visar endast titlar med statusen tittar på; samma serie ska inte ligga i båda hyllorna.
+- TV-avsnitt och Up Next har flyttats upp på detaljsidan, direkt efter den personliga recensionen. Personliga/importerade betyg och TMDB-recensioner ligger också högre än tidigare.
+- Detaljsidan visar TMDB-betyg och röstunderlag, genrer, speltid/avsnittslängd, säsongs- och avsnittsantal samt premiärdatum. IMDb- och Rotten Tomatoes-betyg har inte fabricerats eller lagts till utan godkänd datakälla.
+- Egna samlingar visar direkt om titeln redan finns i respektive lista och tillåter borttagning från detaljsidan.
+- Senaste verifierade kodcommit: `e711fc73`. GitHub Actions run `47542234975` passerade simulatorbygge, enhetstester, arkivering och paketering av unsigned IPA.
+- Hero-förbättringen ingår i samma verifierade IPA. Den tidigare skärminspelningen visade ett skifte från introtext till hero-karusell efter laddning; fysisk iPhone-testning av den nya reserverade layouten återstår.
+- PR #2 är fortsatt draft och inte mergad. Ingen ändring har förts in i main.
+
+
+## Startsida – reserverad yta för personliga rekommendationer 2026-12-05
+
+- Sektionen ”Utvalt för dig” visar nu affischformade skelettkort direkt när biblioteket innehåller favoriter eller personliga betyg på minst 8 och TMDB är konfigurerat. Den väntar inte på att `.task` ska hinna sätta laddningsflaggan innan sektionen får sin layout.
+- Laddningsytan använder samma kortbredd och affischhöjd som den färdiga posterkarusellen i stället för en liten fristående spinner. Syftet är att minska vertikala layoutskiften längre ned på startsidan.
+- Ändringen är kodad i commit `a9a0d440`. Simulatorbygge, enhetstester och fysisk iPhone-prestanda är ännu inte verifierade för denna commit.
+
+### Rekommendationshyllan – stabilt första laddningsläge 2026-12-05
+
+- Första laddningen skiljer nu mellan ”inte färdigladdat” och ”färdigladdat utan träffar”. Skelettkorten ligger kvar tills den första rekommendationshämtningen har avslutats, så att tomlägestexten inte visas tillfälligt innan `.task` har startat.
+- Flaggan sätts även när TMDB saknar konfiguration eller biblioteket saknar rekommendationsunderlag, så att laddningsläget inte blir permanent i dessa fall.
+- Kodcommit: `e566dd5e`.
+- Simulatorbygget och enhetstesterna körs i GitHub Actions run `47545539032`; slutresultat och IPA-paketering inväntas.
+- Ändringen är inte testad på fysisk iPhone.
+
+### Rekommendationshyllan – verifierad byggversion 2026-12-05
+
+- Commit `32cc31b3` passerade GitHub Actions run `47545099816`: simulatorbygge, enhetstester, arkivering och paketering av unsigned IPA.
+- Artefakt `Watchlist-unsigned-IPA` skapades som artifact `15944005130` och ZIP-innehållet verifierades lokalt.
+- Denna byggversion innehåller skelettkortens laddningsläge och tomlägesvisningen från `32cc31b3`, men inte den senare timingkorrigeringen i `e566dd5e`.
+- Korrigeringen i `e566dd5e` har en separat CI-körning `47545539032`; slutresultat inväntas.
+- IPA:n är osignerad. FlareStore-signering och fysisk iPhone-testning återstår.
+
+### Samlad testbyggnad – 2026-12-05
+
+- Senaste kodcommit: `e566dd5e88a1daf0352009ef97f140bf5ab67784`.
+- GitHub Actions run `47545539032` (run 948) är godkänd: simulatorbygge, enhetstester, arkivering och unsigned IPA-paketering.
+- Artefakt `15943507826` har laddats ned och ZIP-innehållet verifierats: `Watchlist-unsigned.ipa`.
+- Den här byggningen innehåller detaljsidans befintliga förbättringar samt startsidans hero- och rekommendationsladdningsfixar.
+- IPA:n är osignerad. Signering via FlareStore och fysisk iPhone-testning återstår.
+- PR #2 är fortsatt öppen som utkast och har inte mergats.
+
+### Fullständig visuell omarbetning av detaljsidan – 2026-12-05
+
+- Commit `986f796e`: detaljhuvudet byggdes om till en bred, cinematiskt beskuren backdrop med tydligare titeltypografi, metadata och överlappande poster-/faktadel under bilden.
+- Commit `1e7ee785`: betyg och fakta byggdes om till en större TMDB-betygspanel med visuell skala och separat faktakolumn. Rollistan flyttades upp direkt efter faktadelen.
+- Commit `aa667bc4`: tog bort en dubbel task-modifierare så titelmetadata bara initieras från vyns befintliga laddningspunkt.
+- Denna omarbetning ändrar detaljsidans visuella hierarki och layout, inte bara informationsfältens placering.
+- GitHub Actions run `47548753657` (run 954) har köats för simulatorbygge, enhetstester och unsigned IPA. Resultat inväntas.
+- Fysisk iPhone-granskning krävs fortfarande innan detaljsidan kan godkännas visuellt.
+
+
+### Detaljhero – korrigerad affischstorlek 2026-12-05
+
+- Kodgranskningen hittade att den återanvända affiskvyn hade en intern storlek på 126 × 188 punkter trots att detaljheron reserverar 94 × 141 punkter. Det kunde ge en affisch som stack utanför den avsedda ytan.
+- Affischens faktiska bildyta, platshållare och Nuke-nedskalning är nu anpassade till 94 × 141 punkter.
+- Kodcommit: `9d2f9cff`.
+- GitHub Actions run `47548753657` (run 954) har passerat checkout, Xcode-val och projektgenerering och arbetar med simulatorbygget. Enhetstester, arkivering och IPA-paketering återstår.
+- En separat PR-körning för commit `f44c2df` har skapats men står i kö. Den nya storlekskorrigeringen har ännu ingen redovisad CI-körning.
+- Ingen fysisk iPhone-testning är genomförd. PR #2 är fortsatt draft och inte mergad.
+
+
+### Detaljsidan – återkoppling från iPhone och andra designpasset 2026-12-05
+
+- Skärmbilder från fysisk iPhone visade att rollista, TMDB-recensioner, trailers och liknande titlar inte syntes. Rotorsaken var att vissa sektioner var villkorligt dolda innan deras `.task`-hämtning kunde starta. Sektionerna renderar nu laddningsläge först och går därefter över till innehåll, tomläge eller felmeddelande. Felvägar markerar också hämtningen som avslutad så att laddningsindikatorer inte fastnar.
+- Biblioteksstatusens hela rad är nu en menyöppnare, inte bara ellipsknappen. Statusval och borttagning från biblioteket finns kvar i samma meny.
+- Det personliga betyget använder nu en grafisk tiostegs-stapel i stället för en rad med sifferknappar. Varje stapel är fortfarande individuellt valbar och har tillgänglighetsetikett med exakt betyg.
+- Detaljsidan och personliga omdömen har fått en separat midnattsblå/skiffergrå palett med ljus stålblå accent. Övriga delar av appen påverkas inte av denna detaljvyspalett.
+- Hero-bildens höjd har justerats från 390 till 340 punkter för att ge en mindre aggressiv beskärning och bättre balans mellan bild och innehåll.
+- Kodcommits: `0b15d4de`, `66ee1f03`, `3f7595b7`, `01c0aa25`, `4e0a4e7c`, `af2ddd88`.
+- GitHub Actions run `47554334595` har startats för den senaste samlade ändringen; simulatorbygge, tester och IPA-paketering inväntar resultat.
+- Fysisk iPhone-verifiering av den nya färgsättningen och de grafiska kontrollerna återstår.
+
+
+### Detaljsidan – premiumupplevelse och redaktionell riktning 2026-12-05
+
+**Produktmål:** Detaljsidan ska kännas välkomnande och levande redan vid första intrycket. Den ska upplevas som en filmupplevelse och ett personligt filmbibliotek, inte som en metadataformulärvy.
+
+**Referensstudie:** MUBI:s redaktionella presentation och filmcentrerade typografi, Apple TV:s stora bildspråk och tydliga primärhandlingar samt Letterboxds personliga betygs- och recensionskultur. Mobbin används som mönsterreferens för detaljskärmar i etablerade streamingappar. Referenserna ska inspirera interaktionsprinciper och hierarki, inte kopieras visuellt.
+
+**Låst visuell riktning för nästa designpass:**
+- Färg: djup midnattsblå bas, skiffer-/grafitgrå kort, ljusare dimblå/stålblå ytor och återhållsam isblå accent. Orange ska inte längre vara detaljsidans dominerande accent.
+- Hero: filmen ska vara huvudpersonen. Använd en mer genomarbetad bildkomposition med kontrollerad beskärning, mjuk färgtoning, tydlig titel, kort redaktionell introduktion och tydliga primär-/sekundärhandlingar. Undvik att affisch, fakta och titel konkurrerar om samma yta.
+- Välkomnande känsla: mer luft, mjukare övergång mellan hero och innehåll, subtila djup-/ljuseffekter och tydliga sektionstitlar. Undvik en lång rad likadana kort.
+- Innehållsordning: först titelns identitet och handlingar, därefter betyg/fakta, rollista och trailer; sedan personliga omdömen, streamingalternativ, recensioner och liknande titlar. TV-serier får en tydlig egen avsnitts-/säsongsupplevelse.
+- Personligt betyg ska vara visuellt och interaktivt. Biblioteksstatus ska vara en stor, tydlig och helt klickbar handling.
+- Rollista, trailers, recensioner och liknande titlar ska ha konsekventa laddnings-, innehålls-, tom- och fellägen; sektioner får inte försvinna för att en begäran ännu inte har startat.
+
+**Kvalitetskriterium:** Den första skärmen ska kännas färdig och inbjudande utan att användaren behöver scrolla för att förstå vilken film/serie det är eller vad nästa naturliga handling är. Hela sidan ska ha en sammanhängande visuell rytm och tydlig typografisk hierarki.
+
+Detta är produktens designriktning för nästa genomgripande detaljsidepass. Den ersätter inte fysisk iPhone-granskning; designen ska verifieras i faktisk enhetsstorlek innan den godkänns.
+
+
+### Premium hero och förfinad blågråskala – 2026-12-05
+
+- Detaljpaletten har ljusats upp och fått större djup: mörkare men mindre kolsvart marinblå bakgrund, tydligare skiffergrå ytor, ljusare paneler och en mer synlig dimblå accent. Ändringen gäller detaljvyn och dess personliga omdömesdel.
+- Hero-kompositionen har fått mer vertikalt utrymme (390 punkter), en mer nyanserad marinblå bildtoning och en liten redaktionell introduktionsetikett ovanför titeln. Titel och bild ska kännas som en välkomnande öppning, inte som en metadata-overlay.
+- Kodcommits: b459b780 (palett) och 77bae32d (hero).
+- GitHub Actions run 47557239063 (run 967) är skapad och står i kö. Simulatorbygge, tester, arkivering och IPA-paketering är ännu inte verifierade för dessa ändringar.
+- Nästa granskningspunkt är faktisk iPhone-layout: kontrollera att den högre heron inte trycker ned viktiga handlingar för långt och att texten alltid har tillräcklig kontrast mot varierande backdrop-bilder.
