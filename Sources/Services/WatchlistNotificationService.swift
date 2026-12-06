@@ -97,8 +97,8 @@ enum WatchlistNotificationService {
             if WatchlistNotificationPreferences.streaming, TMDBConfiguration.isConfigured {
                 do {
                     if let availability = try await TMDBConfiguration.makeClient().watchProviders(for: entry.mediaItem, country: "SE") {
-                        let currentProviderIDs = Set((availability.flatrate ?? []).map(\\.providerID))
-                        let snapshotKey = "watchlist.notifications.streamingProviders.\\(entry.stableID)"
+                        let currentProviderIDs = Set((availability.flatrate ?? []).map(\.providerID))
+                        let snapshotKey = "watchlist.notifications.streamingProviders.\(entry.stableID)"
                         let previousProviderIDs = Set(UserDefaults.standard.array(forKey: snapshotKey) as? [Int] ?? [])
                         if !previousProviderIDs.isEmpty {
                             let newlyAvailable = currentProviderIDs.subtracting(previousProviderIDs)
@@ -106,12 +106,12 @@ enum WatchlistNotificationService {
                                 let names = (availability.flatrate ?? [])
                                     .filter { newlyAvailable.contains($0.providerID) }
                                     .sorted { $0.displayPriority < $1.displayPriority }
-                                    .map(\\.providerName)
+                                    .map(\.providerName)
                                 let serviceText = names.isEmpty ? "en streamingtjänst" : names.joined(separator: ", ")
                                 requests.append(makeImmediateRequest(
-                                    id: "streaming-\\(entry.stableID)-\\(newlyAvailable.sorted().map(String.init).joined(separator: "-"))",
+                                    id: "streaming-\(entry.stableID)-\(newlyAvailable.sorted().map(String.init).joined(separator: "-"))",
                                     title: "Nu på streaming",
-                                    body: "\\(entry.title) finns nu på \\(serviceText)."
+                                    body: "\(entry.title) finns nu på \(serviceText)."
                                 ))
                             }
                         }
