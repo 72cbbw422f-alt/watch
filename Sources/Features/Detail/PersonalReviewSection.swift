@@ -134,7 +134,7 @@ struct PersonalReviewSection: View {
                     .font(.system(size: 12))
                     .foregroundStyle(DetailPalette.secondaryText)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 10) {
-                    ForEach(1...10, id: \\.self) { value in
+                    ForEach(1...10, id: \.self) { value in
                         Button {
                             onRatingChange(value)
                             isRatingPickerPresented = false
@@ -142,7 +142,7 @@ struct PersonalReviewSection: View {
                             VStack(spacing: 7) {
                                 Image(systemName: value <= (rating ?? 0) ? "star.fill" : "star")
                                     .font(.system(size: 17, weight: .semibold))
-                                Text("\\(value)")
+                                Text("\(value)")
                                     .font(.system(size: 15, weight: .bold, design: .rounded))
                             }
                             .foregroundStyle(value == rating ? DetailPalette.background : DetailPalette.primaryText)
