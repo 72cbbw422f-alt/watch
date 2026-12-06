@@ -231,11 +231,11 @@ struct ProgressDashboardView: View {
                                 .foregroundStyle(selectedFilter == filter ? WatchlistColor.primaryText.opacity(0.75) : WatchlistColor.mutedText)
                         }
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(selectedFilter == filter ? WatchlistColor.primaryText : WatchlistColor.secondaryText)
+                        .foregroundStyle(selectedFilter == filter ? filter.accentColor : WatchlistColor.secondaryText)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 10)
-                        .background(selectedFilter == filter ? WatchlistColor.surfaceElevated : Color.clear, in: Capsule())
-                        .overlay(Capsule().stroke(selectedFilter == filter ? WatchlistColor.accent.opacity(0.45) : WatchlistColor.hairline, lineWidth: 1))
+                        .background(selectedFilter == filter ? filter.accentColor.opacity(0.13) : Color.clear, in: Capsule())
+                        .overlay(Capsule().stroke(selectedFilter == filter ? filter.accentColor.opacity(0.72) : WatchlistColor.hairline, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                 }
@@ -279,6 +279,14 @@ private enum ProgressFilter: String, CaseIterable, Identifiable {
         case .watching: "Pågår"
         case .planned: "Vill se"
         case .watched: "Sedda"
+        }
+    }
+
+    var accentColor: Color {
+        switch self {
+        case .watching: Color(hex: 0x58B7A0)
+        case .planned: Color(hex: 0xD6B15E)
+        case .watched: Color(hex: 0x79B96A)
         }
     }
 }
