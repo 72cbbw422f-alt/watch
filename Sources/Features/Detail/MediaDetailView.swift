@@ -89,8 +89,11 @@ struct MediaDetailView: View {
     var body: some View {
         // Prepare the watched-state indexes once for the whole detail screen,
         // not once for every season row.
+        let regularSeasonNumbers = Set(televisionSeasons.map(\.seasonNumber))
         let watchedEntries = episodeProgressEntries.filter {
-            $0.seriesID == item.id && $0.isWatched
+            $0.seriesID == item.id &&
+            $0.isWatched &&
+            regularSeasonNumbers.contains($0.seasonNumber)
         }
         let watchedEpisodeIDs = Set(watchedEntries.map { $0.stableID })
         let watchedCountsBySeason = Dictionary(
@@ -1739,7 +1742,7 @@ struct MediaDetailView: View {
         let totalEpisodes = televisionSeasons.reduce(0) { $0 + $1.episodeCount }
         let watchedEpisodes = watchedCount
         let progress = totalEpisodes > 0
-            ? Double(watchedEpisodes) / Double(totalEpisodes)
+            ? min(1, Double(watchedEpisodes) / Double(totalEpisodes))
             : 0
 
         let remainingEpisodes = max(0, totalEpisodes - watchedEpisodes)
@@ -1784,7 +1787,7 @@ struct MediaDetailView: View {
                             startPoint: .leading,
                             endPoint: .trailing
                         ))
-                        .frame(width: geometry.size.width * progress)
+                        .frame(width: geometry.size.width * CGFloat(progress))
                 }
             }
             .frame(height: 7)
@@ -1849,7 +1852,7 @@ struct MediaDetailView: View {
                                 Capsule().fill(.white.opacity(0.24))
                                 Capsule()
                                     .fill(DetailPalette.accent)
-                                    .frame(width: geometry.size.width * (season.episodeCount > 0 ? min(1, Double(watchedCount) / Double(season.episodeCount)) : 0))
+                                    .frame(width: geometry.size.width * CGFloat(season.episodeCount > 0 ? min(1, Double(watchedCount) / Double(season.episodeCount)) : 0))
                             }
                         }
                         .frame(height: 4)
