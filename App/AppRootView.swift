@@ -15,6 +15,8 @@ struct AppRootView: View {
                     PremiereCalendarView()
                 }
             }
+            .toolbarBackground(WatchlistColor.background, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .tag(0)
             .tabItem {
                 Label("Hem", systemImage: "house.fill")
@@ -23,6 +25,8 @@ struct AppRootView: View {
             NavigationStack {
                 DiscoverView()
             }
+            .toolbarBackground(WatchlistColor.background, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .tag(1)
             .tabItem {
                 Label("Upptäck", systemImage: "sparkle.magnifyingglass")
@@ -31,6 +35,8 @@ struct AppRootView: View {
             NavigationStack {
                 ProgressDashboardView()
             }
+            .toolbarBackground(WatchlistColor.background, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .tag(2)
             .tabItem {
                 Label("Progress", systemImage: "chart.bar.xaxis")
@@ -39,6 +45,8 @@ struct AppRootView: View {
             NavigationStack {
                 LibraryView()
             }
+            .toolbarBackground(WatchlistColor.background, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .tag(3)
             .tabItem {
                 Label("Bibliotek", systemImage: "books.vertical.fill")
@@ -47,11 +55,16 @@ struct AppRootView: View {
             NavigationStack {
                 MoreView()
             }
+            .toolbarBackground(WatchlistColor.background, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
             .tag(4)
             .tabItem {
                 Label("More", systemImage: "ellipsis")
             }
         }
         .tint(WatchlistColor.accent)
+        .toolbarBackground(WatchlistColor.background, for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
+        .toolbarColorScheme(.dark, for: .tabBar)
     }
 }
