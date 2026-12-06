@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Cool, restrained palette reserved for the redesigned media detail experience.
 enum DetailPalette {
     static let background = WatchlistColor.background
     static let surface = WatchlistColor.surface
@@ -14,15 +13,12 @@ enum DetailPalette {
 
 struct PersonalReviewSection: View {
     let rating: Int?
-    let notes: String
     let onRatingChange: (Int?) -> Void
-    let onNotesSave: (String) -> Void
 
-    @State private var draftNotes = ""
     @State private var isRatingPickerPresented = false
 
     private var ratingDescription: String {
-        guard let rating else { return "Ditt personliga omdöme" }
+        guard let rating else { return "Sätt ditt personliga betyg" }
         switch rating {
         case 1...2: return "Inte alls för mig"
         case 3...4: return "Under förväntan"
@@ -33,115 +29,60 @@ struct PersonalReviewSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            Text("MINA OMDÖMEN")
+        VStack(alignment: .leading, spacing: 13) {
+            Text("MITT BETYG")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.7)
                 .foregroundStyle(DetailPalette.accent)
 
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .center, spacing: 12) {
+            Button {
+                isRatingPickerPresented = true
+            } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "star.circle.fill")
+                        .font(.system(size: 30, weight: .medium))
+                        .foregroundStyle(DetailPalette.accent)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Mitt betyg")
+                        Text(rating == nil ? "Sätt ditt betyg" : ratingDescription)
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(DetailPalette.primaryText)
-                        Text(ratingDescription)
+                        Text("Ditt personliga omdöme")
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(DetailPalette.secondaryText)
                     }
                     Spacer()
-                    Button {
-                        isRatingPickerPresented = true
-                    } label: {
-                        Label(rating == nil ? "Sätt betyg" : "Ändra betyg", systemImage: "star.fill")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(DetailPalette.background)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 8)
-                            .background(DetailPalette.accent, in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    VStack(spacing: 1) {
-                        Text(rating.map(String.init) ?? "—")
-                            .font(.system(size: 31, weight: .bold, design: .rounded))
-                            .contentTransition(.numericText())
-                            .foregroundStyle(DetailPalette.accent)
-                        Text("/ 10")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(DetailPalette.mutedText)
-                    }
+                    Text(rating.map(String.init) ?? "—")
+                        .font(.system(size: 29, weight: .bold, design: .rounded))
+                        .foregroundStyle(DetailPalette.accent)
+                    Text("/10")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(DetailPalette.mutedText)
                 }
-
-                HStack(alignment: .bottom, spacing: 6) {
-                    ForEach(1...10, id: \.self) { value in
-                        Button {
-                            onRatingChange(rating == value ? nil : value)
-                        } label: {
-                            VStack(spacing: 5) {
-                                Spacer(minLength: 0)
-                                Capsule()
-                                    .fill((rating ?? 0) >= value ? DetailPalette.accent : DetailPalette.surfaceElevated)
-                                    .frame(height: CGFloat(9 + value * 3))
-                            }
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 44)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Betyg \(value) av 10")
-                        .accessibilityHint(rating == value ? "Tryck igen för att ta bort betyget" : "Sätt ditt personliga betyg")
-                        .accessibilityAddTraits(rating == value ? .isSelected : [])
-                    }
-                }
-                .padding(.top, 3)
+                .padding(16)
+                .background(LinearGradient(colors: [DetailPalette.surfaceElevated, DetailPalette.surface], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(DetailPalette.accent.opacity(0.22), lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
             }
-            .padding(14)
-            .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 13))
-
-            VStack(alignment: .leading, spacing: 9) {
-                Text("Mina anteckningar")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(DetailPalette.primaryText)
-
-                TextEditor(text: $draftNotes)
-                    .scrollContentBackground(.hidden)
-                    .font(.system(size: 12))
-                    .foregroundStyle(DetailPalette.primaryText)
-                    .frame(minHeight: 92)
-                    .padding(8)
-                    .background(DetailPalette.surfaceElevated, in: RoundedRectangle(cornerRadius: 9))
-
-                HStack {
-                    Spacer()
-                    Button("Spara anteckning") {
-                        onNotesSave(draftNotes.trimmingCharacters(in: .whitespacesAndNewlines))
-                    }
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(DetailPalette.accent)
-                }
-            }
-            .padding(14)
-            .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 13))
+            .buttonStyle(.plain)
+            .accessibilityHint("Öppnar betygsväljaren")
         }
-        .onAppear { draftNotes = notes }
-        .onChange(of: notes) { _, newValue in draftNotes = newValue }
         .sheet(isPresented: $isRatingPickerPresented) {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 17) {
                 Text("Ditt betyg")
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .font(.system(size: 21, weight: .bold, design: .serif))
                     .foregroundStyle(DetailPalette.primaryText)
                 Text("Välj ett betyg från 1 till 10")
                     .font(.system(size: 12))
                     .foregroundStyle(DetailPalette.secondaryText)
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 10) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 9), count: 5), spacing: 10) {
                     ForEach(1...10, id: \.self) { value in
                         Button {
                             onRatingChange(value)
                             isRatingPickerPresented = false
                         } label: {
-                            VStack(spacing: 7) {
+                            VStack(spacing: 6) {
                                 Image(systemName: value <= (rating ?? 0) ? "star.fill" : "star")
-                                    .font(.system(size: 17, weight: .semibold))
+                                    .font(.system(size: 16, weight: .semibold))
                                 Text("\(value)")
                                     .font(.system(size: 15, weight: .bold, design: .rounded))
                             }
