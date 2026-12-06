@@ -2377,59 +2377,73 @@ struct MediaDetailView: View {
             Text("IMDb")
                 .font(.system(size: 12, weight: .black, design: .rounded))
                 .foregroundStyle(Color(hex: 0x111111))
-                .padding(.horizontal, 5).padding(.vertical, 3)
-                .background(Color(hex: 0xF5C518), in: RoundedRectangle(cornerRadius: 4))
+                .padding(.horizontal, 6).padding(.vertical, 4)
+                .background(Color(hex: 0xF5C518), in: RoundedRectangle(cornerRadius: 5))
         case "letterboxd":
-            HStack(spacing: 2) {
+            HStack(spacing: 3) {
                 ForEach([Color(hex: 0xFF8000), Color(hex: 0x00C030), Color(hex: 0x40BCF4)], id: \.self) { color in
-                    RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 5, height: 13)
+                    RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 5, height: 15)
                 }
                 Text("letterboxd")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(DetailPalette.primaryText)
             }
         case "metacritic":
             Text("M")
                 .font(.system(size: 12, weight: .black))
                 .foregroundStyle(.white)
-                .frame(width: 21, height: 21)
-                .background(Color(hex: 0x6C3), in: RoundedRectangle(cornerRadius: 4))
+                .frame(width: 23, height: 23)
+                .background(Color(hex: 0x66CC33), in: RoundedRectangle(cornerRadius: 5))
+        case "metacriticuser":
+            Text("MC USER")
+                .font(.system(size: 10, weight: .black))
+                .foregroundStyle(DetailPalette.primaryText)
         case "rottentomatoes", "tomatoes", "tomato":
-            HStack(spacing: 5) {
-                ZStack {
-                    Circle().fill(Color(hex: 0xE5443D)).frame(width: 20, height: 20)
-                    Image(systemName: "leaf.fill")
-                        .font(.system(size: 8, weight: .black))
-                        .foregroundStyle(Color(hex: 0x2F8B50))
-                        .offset(y: -8)
-                    Circle().fill(Color.white.opacity(0.88)).frame(width: 4, height: 4).offset(x: -4, y: 3)
+            HStack(spacing: 6) {
+                TomatoRatingGlyph()
+                    .fill(Color(hex: 0xE5443D))
+                    .frame(width: 22, height: 22)
+                    .overlay(alignment: .top) {
+                        Image(systemName: "leaf.fill")
+                            .font(.system(size: 8, weight: .black))
+                            .foregroundStyle(Color(hex: 0x31864A))
+                            .offset(y: -3)
+                    }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("ROTTEN")
+                    Text("TOMATOES")
                 }
-                Text("TOMATOMETER")
-                    .font(.system(size: 8, weight: .black))
-                    .tracking(-0.2)
-                    .foregroundStyle(DetailPalette.primaryText)
+                .font(.system(size: 8, weight: .black))
+                .tracking(0.25)
+                .foregroundStyle(DetailPalette.primaryText)
             }
         case "trakt":
-            HStack(spacing: 3) {
+            HStack(spacing: 4) {
                 Image(systemName: "play.rectangle.fill")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(Color(hex: 0xED1C24))
                 Text("trakt")
                     .font(.system(size: 11, weight: .black))
                     .foregroundStyle(DetailPalette.primaryText)
             }
         case "tmdb":
-            Text("TMDB")
-                .font(.system(size: 11, weight: .black, design: .rounded))
-                .tracking(0.4)
-                .foregroundStyle(Color(hex: 0x01B4E4))
-                .padding(.horizontal, 7)
-                .padding(.vertical, 4)
-                .background(Color(hex: 0x01B4E4).opacity(0.12), in: RoundedRectangle(cornerRadius: 5))
+            HStack(spacing: 5) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 5)
+                        .fill(Color(hex: 0x01B4E4))
+                        .frame(width: 23, height: 23)
+                    Text("T")
+                        .font(.system(size: 15, weight: .black, design: .rounded))
+                        .foregroundStyle(.white)
+                }
+                Text("tmdb")
+                    .font(.system(size: 12, weight: .black, design: .rounded))
+                    .foregroundStyle(Color(hex: 0x01B4E4))
+            }
         case "popcorn":
-            HStack(spacing: 3) {
+            HStack(spacing: 4) {
                 Image(systemName: "popcorn.fill")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(Color(hex: 0xF4B942))
                 Text("POPCORN")
                     .font(.system(size: 8, weight: .black))
@@ -2437,13 +2451,36 @@ struct MediaDetailView: View {
             }
         case "rogerebert":
             Text("RogerEbert")
-                .font(.system(size: 9, weight: .bold, design: .serif))
+                .font(.system(size: 10, weight: .bold, design: .serif))
                 .italic()
                 .foregroundStyle(DetailPalette.primaryText)
         default:
             Text(ratingMarkText(source))
                 .font(.system(size: 11, weight: .black, design: .rounded))
                 .foregroundStyle(DetailPalette.primaryText)
+        }
+    }
+
+    private struct TomatoRatingGlyph: Shape {
+        func path(in rect: CGRect) -> Path {
+            var path = Path()
+            let w = rect.width
+            let h = rect.height
+            path.move(to: CGPoint(x: w * 0.50, y: h * 0.22))
+            path.addCurve(to: CGPoint(x: w * 0.08, y: h * 0.48),
+                          control1: CGPoint(x: w * 0.28, y: h * 0.16),
+                          control2: CGPoint(x: w * 0.06, y: h * 0.25))
+            path.addCurve(to: CGPoint(x: w * 0.50, y: h * 0.96),
+                          control1: CGPoint(x: w * 0.02, y: h * 0.83),
+                          control2: CGPoint(x: w * 0.25, y: h * 0.98))
+            path.addCurve(to: CGPoint(x: w * 0.92, y: h * 0.48),
+                          control1: CGPoint(x: w * 0.75, y: h * 0.98),
+                          control2: CGPoint(x: w * 0.98, y: h * 0.83))
+            path.addCurve(to: CGPoint(x: w * 0.50, y: h * 0.22),
+                          control1: CGPoint(x: w * 0.94, y: h * 0.25),
+                          control2: CGPoint(x: w * 0.72, y: h * 0.16))
+            path.closeSubpath()
+            return path
         }
     }
 
