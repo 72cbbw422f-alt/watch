@@ -36,7 +36,7 @@ final class MDBListClientTests: XCTestCase {
         let item = MediaItem(id: 550, kind: .movie, title: "Fight Club", overview: "")
         let ratings = try await client.ratings(for: item)
 
-        XCTAssertEqual(MDBListStubURLProtocol.lastRequest?.url?.path, "/get/tmdb/movie/550/")
+        XCTAssertEqual(MDBListStubURLProtocol.lastRequest?.url?.path, "/tmdb/movie/550/")
         XCTAssertEqual(URLComponents(url: try XCTUnwrap(MDBListStubURLProtocol.lastRequest?.url), resolvingAgainstBaseURL: false)?
             .queryItems?.first(where: { $0.name == "apikey" })?.value, "test-key")
         XCTAssertEqual(ratings.map(\.source), ["imdb", "metacritic", "rottentomatoes"])
@@ -56,7 +56,7 @@ final class MDBListClientTests: XCTestCase {
         let item = MediaItem(id: 1396, kind: .television, title: "Breaking Bad", overview: "")
         _ = try await client.ratings(for: item)
 
-        XCTAssertEqual(MDBListStubURLProtocol.lastRequest?.url?.path, "/get/tmdb/show/1396/")
+        XCTAssertEqual(MDBListStubURLProtocol.lastRequest?.url?.path, "/tmdb/show/1396/")
     }
 
     func testSourcesWithoutAnyRatingValueAreOmitted() async throws {
