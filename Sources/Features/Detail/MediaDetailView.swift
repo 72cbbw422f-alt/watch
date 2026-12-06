@@ -429,13 +429,28 @@ struct MediaDetailView: View {
             .padding(.horizontal, 20)
         } else if hasLoadedWatchProviders || watchProvidersError != nil {
             VStack(alignment: .leading, spacing: 13) {
-                HStack {
-                    sectionLabel("VAR DU KAN STREAMA")
+                HStack(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        sectionLabel("VAR DU KAN SE")
+                        Text("STREAMING, HYRA OCH KÖP")
+                            .font(.system(size: 8, weight: .bold))
+                            .tracking(1.2)
+                            .foregroundStyle(DetailPalette.mutedText)
+                    }
                     Spacer()
-                    Text("SVERIGE")
-                        .font(.system(size: 9, weight: .bold))
-                        .tracking(1.2)
-                        .foregroundStyle(DetailPalette.mutedText)
+                    HStack(spacing: 5) {
+                        Image(systemName: "location.fill")
+                            .font(.system(size: 8, weight: .bold))
+                        Text("SVERIGE")
+                            .font(.system(size: 9, weight: .heavy))
+                            .tracking(1)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 8, weight: .bold))
+                    }
+                    .foregroundStyle(DetailPalette.accent)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(DetailPalette.accent.opacity(0.10), in: Capsule())
                 }
 
                 if let result = watchProviderResult, result.hasAnyProvider {
