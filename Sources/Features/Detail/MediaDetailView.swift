@@ -2053,6 +2053,9 @@ struct MediaDetailView: View {
                         }
                         .frame(height: 4)
                     }
+                    // Keep the percentage clear of the selected-state checkmark.
+                    // The checkmark occupies the poster's upper trailing corner.
+                    .padding(.trailing, isExpanded ? 28 : 0)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 8)
                     .background(.black.opacity(0.78), in: RoundedRectangle(cornerRadius: 9))
