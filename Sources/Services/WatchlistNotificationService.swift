@@ -128,6 +128,10 @@ enum WatchlistNotificationService {
                             // First successful lookup establishes a baseline without sending a false alert.
                             UserDefaults.standard.set(currentProviderIDs.sorted(), forKey: snapshotKey)
                         }
+                    } else {
+                        // A missing Swedish result is treated as an empty baseline.
+                        let snapshotKey = "watchlist.notifications.streamingProviders.\\(entry.stableID)"
+                        UserDefaults.standard.set([Int](), forKey: snapshotKey)
                     }
                 } catch {
                     // Provider availability is optional; retry on the next foreground refresh.
@@ -271,7 +275,11 @@ enum WatchlistNotificationService {
         var components = calendar.dateComponents([.year, .month, .day], from: date)
         components.hour = WatchlistNotificationPreferences.hour
         components.minute = WatchlistNotificationPreferences.minute
-        guard let scheduledDate = calendar.date(from: components), scheduledDate > .now else { return nil }
+        guard let scheduledDate = calendar.date(from: components) else { return nil }
+        if scheduledDate <= .now {
+            guard calendar.isDateInToday(date) else { return nil }
+            return makeImmediateRequest(id: id, title: title, body: body)
+        }
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
