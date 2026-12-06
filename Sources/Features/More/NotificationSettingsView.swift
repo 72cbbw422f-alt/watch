@@ -311,10 +311,10 @@ struct NotificationSettingsView: View {
         Task {
             do {
                 let result = try await WatchlistNotificationService.synchronize(in: modelContext, force: true)
-                feedback = "Klart. \\(result.scheduled) kommande notiser schemalagda."
+                feedback = "Klart. \(result.scheduled) kommande notiser schemalagda."
                 feedbackIsError = false
             } catch {
-                feedback = "Kunde inte uppdatera notiserna: \\(error.localizedDescription)"
+                feedback = "Kunde inte uppdatera notiserna: \(error.localizedDescription)"
                 feedbackIsError = true
             }
             isSynchronizing = false
