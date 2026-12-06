@@ -96,6 +96,20 @@ enum WatchlistNotificationService {
                       ) else { continue }
                 requests.append(request)
             } else {
+                // Refresh the next announced episode while the app is active so
+                // newly published episode and season dates can be scheduled.
+                if TMDBConfiguration.isConfigured {
+                    do {
+                        let details = try await TMDBConfiguration.makeClient().televisionDetails(id: entry.tmdbID)
+                        if let next = details.nextEpisodeToAir {
+                            entry.nextEpisodeTitle = next.name
+                            entry.nextEpisodeCode = next.displayCode
+                            entry.nextEpisodeAirDate = next.airDate
+                        }
+                    } catch {
+                        // Keep the last known metadata; a later foreground sync can retry.
+                    }
+                }
                 guard let rawDate = entry.nextEpisodeAirDate,
                       let airDate = dateFormatter.date(from: rawDate) else { continue }
 
@@ -125,10 +139,7 @@ enum WatchlistNotificationService {
         }
 
         // iOS limits the number of pending local notifications per app.
-        let limitedRequests = Array(requests.sorted {
-            ($0.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() ?? .distantFuture <
-            ($1.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() ?? .distantFuture
-        }.prefix(60))
+        let limitedRequests = Array(requests.prefix(60))
 
         for request in limitedRequests {
             try await center.add(request)
