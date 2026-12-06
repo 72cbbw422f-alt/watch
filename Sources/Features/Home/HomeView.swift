@@ -176,12 +176,32 @@ struct HomeView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 13) {
+        HStack(alignment: .center, spacing: 12) {
             Image("WatchlistLogo")
                 .resizable()
                 .scaledToFit()
-                .frame(width: 188, height: 48)
-                .accessibilityLabel("Watchlist – Movies, TV Shows, My List")
+                .frame(width: 54, height: 54)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("WATCHLIST")
+                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .tracking(2.1)
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [Color(hex: 0xF4F7FA), Color(hex: 0x9EAFBF), Color(hex: 0xE5EBF1)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                Text("MOVIES  •  TV SHOWS  •  MY LIST")
+                    .font(.system(size: 7, weight: .semibold, design: .rounded))
+                    .tracking(1.05)
+                    .foregroundStyle(WatchlistColor.secondaryText)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Watchlist – Movies, TV Shows, My List")
 
             Spacer()
 
