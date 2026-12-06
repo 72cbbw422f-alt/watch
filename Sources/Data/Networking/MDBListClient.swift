@@ -109,6 +109,13 @@ actor MDBListClient {
             throw MDBListError.httpStatus(http.statusCode, detail)
         }
         let decoded = try JSONDecoder().decode(MDBListRatingsResponse.self, from: data)
-        return decoded.ratings.sorted { $0.source.localizedCaseInsensitiveCompare($1.source) == .orderedAscending }
+        // Do not render a source row when MDBList has no actual rating for it.
+        // Keep the provider's original value/scale instead of normalizing it.
+        return decoded.ratings
+            .filter { rating in
+                let hasValue = rating.value?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+                return hasValue || rating.score != nil
+            }
+            .sorted { $0.source.localizedCaseInsensitiveCompare($1.source) == .orderedAscending }
     }
 }
