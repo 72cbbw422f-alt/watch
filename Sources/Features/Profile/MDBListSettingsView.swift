@@ -135,6 +135,7 @@ struct MDBListSettingsView: View {
         }
         .navigationTitle("MDBList")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .onAppear { isConfigured = MDBListConfiguration.isConfigured }
     }
 
