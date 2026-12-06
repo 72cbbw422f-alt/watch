@@ -19,6 +19,7 @@ struct PersonalReviewSection: View {
     let onNotesSave: (String) -> Void
 
     @State private var draftNotes = ""
+    @State private var isRatingPickerPresented = false
 
     private var ratingDescription: String {
         guard let rating else { return "Ditt personliga omdöme" }
@@ -49,6 +50,17 @@ struct PersonalReviewSection: View {
                             .foregroundStyle(DetailPalette.secondaryText)
                     }
                     Spacer()
+                    Button {
+                        isRatingPickerPresented = true
+                    } label: {
+                        Label(rating == nil ? "Sätt betyg" : "Ändra betyg", systemImage: "star.fill")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(DetailPalette.background)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .background(DetailPalette.accent, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
                     VStack(spacing: 1) {
                         Text(rating.map(String.init) ?? "—")
                             .font(.system(size: 31, weight: .bold, design: .rounded))
@@ -113,5 +125,48 @@ struct PersonalReviewSection: View {
         }
         .onAppear { draftNotes = notes }
         .onChange(of: notes) { _, newValue in draftNotes = newValue }
+        .sheet(isPresented: $isRatingPickerPresented) {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("Ditt betyg")
+                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .foregroundStyle(DetailPalette.primaryText)
+                Text("Välj ett betyg från 1 till 10")
+                    .font(.system(size: 12))
+                    .foregroundStyle(DetailPalette.secondaryText)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 10) {
+                    ForEach(1...10, id: \\.self) { value in
+                        Button {
+                            onRatingChange(value)
+                            isRatingPickerPresented = false
+                        } label: {
+                            VStack(spacing: 7) {
+                                Image(systemName: value <= (rating ?? 0) ? "star.fill" : "star")
+                                    .font(.system(size: 17, weight: .semibold))
+                                Text("\\(value)")
+                                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                            }
+                            .foregroundStyle(value == rating ? DetailPalette.background : DetailPalette.primaryText)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .background(value == rating ? DetailPalette.accent : DetailPalette.surfaceElevated, in: RoundedRectangle(cornerRadius: 13))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                if rating != nil {
+                    Button("Ta bort mitt betyg", role: .destructive) {
+                        onRatingChange(nil)
+                        isRatingPickerPresented = false
+                    }
+                    .font(.system(size: 12, weight: .semibold))
+                }
+            }
+            .padding(22)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(DetailPalette.background.ignoresSafeArea())
+            .presentationDetents([.height(330)])
+            .presentationDragIndicator(.visible)
+            .presentationCornerRadius(26)
+        }
     }
 }
