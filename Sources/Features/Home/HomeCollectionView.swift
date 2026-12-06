@@ -85,9 +85,10 @@ struct HomeCollectionView: View {
             HStack {
                 Button { dismiss() } label: {
                     Label("Tillbaka", systemImage: "chevron.left")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 16, weight: .medium))
                         .foregroundStyle(WatchlistColor.accent)
                 }
+                .accessibilityLabel("Gå tillbaka en sida")
                 Spacer()
                 Text("\(items.count) TITLAR")
                     .font(.system(size: 9, weight: .bold)).tracking(1)
