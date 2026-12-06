@@ -104,6 +104,56 @@ actor TMDBClient: MediaSearching {
         return allowed(response.results)
     }
 
+    /// Recently released movies with subscription streaming availability in Sweden.
+    func newlyStreamingMovies(from date: Date = .now) async throws -> [MediaItem] {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyy-MM-dd"
+        let today = formatter.string(from: date)
+        let response = try await fetch(
+            path: "/discover/movie",
+            as: TMDBPagedMediaResponse.self,
+            queryItems: [
+                URLQueryItem(name: "language", value: "sv-SE"),
+                URLQueryItem(name: "region", value: "SE"),
+                URLQueryItem(name: "watch_region", value: "SE"),
+                URLQueryItem(name: "with_watch_monetization_types", value: "flatrate"),
+                URLQueryItem(name: "release_date.lte", value: today),
+                URLQueryItem(name: "release_date.gte", value: Calendar(identifier: .gregorian).date(byAdding: .day, value: -45, to: date).map { formatter.string(from: $0) } ?? today),
+                URLQueryItem(name: "sort_by", value: "release_date.desc"),
+                URLQueryItem(name: "page", value: "1")
+            ]
+        )
+        return allowed(response.results)
+    }
+
+    /// Recently premiered television with subscription streaming availability in Sweden.
+    func newlyStreamingTelevision(from date: Date = .now) async throws -> [MediaItem] {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyy-MM-dd"
+        let today = formatter.string(from: date)
+        let since = Calendar(identifier: .gregorian).date(byAdding: .day, value: -45, to: date).map { formatter.string(from: $0) } ?? today
+        let response = try await fetch(
+            path: "/discover/tv",
+            as: TMDBPagedMediaResponse.self,
+            queryItems: [
+                URLQueryItem(name: "language", value: "sv-SE"),
+                URLQueryItem(name: "watch_region", value: "SE"),
+                URLQueryItem(name: "with_watch_monetization_types", value: "flatrate"),
+                URLQueryItem(name: "first_air_date.gte", value: since),
+                URLQueryItem(name: "first_air_date.lte", value: today),
+                URLQueryItem(name: "sort_by", value: "first_air_date.desc"),
+                URLQueryItem(name: "page", value: "1")
+            ]
+        )
+        return allowed(response.results)
+    }
+
     func hiddenGems() async throws -> [MediaItem] {
         async let movies: TMDBPagedMediaResponse = fetch(
             path: "/discover/movie",
