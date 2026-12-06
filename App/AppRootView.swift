@@ -1,6 +1,9 @@
 import SwiftUI
+import SwiftData
 
 struct AppRootView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @State private var selectedTab = 0
     @State private var isCalendarPresented = false
 
@@ -59,12 +62,29 @@ struct AppRootView: View {
             .toolbarColorScheme(.dark, for: .navigationBar)
             .tag(4)
             .tabItem {
-                Label("More", systemImage: "ellipsis")
+                Label("Mer", systemImage: "ellipsis")
             }
         }
         .tint(WatchlistColor.accent)
         .toolbarBackground(WatchlistColor.background, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
         .toolbarColorScheme(.dark, for: .tabBar)
+        .task {
+            await synchronizeNotifications()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await synchronizeNotifications() }
+        }
+    }
+
+    @MainActor
+    private func synchronizeNotifications() async {
+        guard WatchlistNotificationPreferences.enabled else { return }
+        do {
+            _ = try await WatchlistNotificationService.synchronize(in: modelContext)
+        } catch {
+            // Notification refresh is non-critical and will retry next time the app becomes active.
+        }
     }
 }
