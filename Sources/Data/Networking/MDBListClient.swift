@@ -106,6 +106,30 @@ actor MDBListClient {
         self.session = session
     }
 
+    /// Verifies the API key independently from a specific media lookup.
+    /// MDBList's /user endpoint reports the authenticated account and quota.
+    func validateAPIKey() async throws {
+        guard !apiKey.isEmpty else { throw MDBListError.missingAPIKey }
+        var components = URLComponents(url: baseURL.appending(path: "/user"), resolvingAgainstBaseURL: false)
+        components?.queryItems = [URLQueryItem(name: "apikey", value: apiKey)]
+        guard let url = components?.url else { throw MDBListError.invalidResponse }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 20
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw MDBListError.invalidResponse }
+        guard (200..<300).contains(http.statusCode) else {
+            if http.statusCode == 429 {
+                throw MDBListError.rateLimited(http.value(forHTTPHeaderField: "Retry-After"))
+            }
+            let apiError = try? JSONDecoder().decode(MDBListAPIError.self, from: data)
+            let detail = apiError?.error ?? apiError?.message ?? String(data: data, encoding: .utf8)
+            throw MDBListError.httpStatus(http.statusCode, detail)
+        }
+    }
+
     func ratings(for item: MediaItem) async throws -> [MDBListRating] {
         guard !apiKey.isEmpty else { throw MDBListError.missingAPIKey }
         let mediaType = item.kind == .movie ? "movie" : "show"
