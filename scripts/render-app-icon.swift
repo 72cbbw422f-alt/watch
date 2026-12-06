@@ -1,7 +1,7 @@
 import AppKit
 import Foundation
 
-let source = URL(fileURLWithPath: "Brand/AppIcon/Watchlist-AppIcon-Source.svg")
+let source = URL(fileURLWithPath: "App/Assets.xcassets/AppIcon.appiconset/WatchlistAppIcon.PNG")
 let destination = URL(fileURLWithPath: "App/Assets.xcassets/AppIcon.appiconset/AppIcon.png")
 
 guard let image = NSImage(contentsOf: source) else {
