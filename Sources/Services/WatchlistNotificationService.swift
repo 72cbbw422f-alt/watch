@@ -238,19 +238,20 @@ enum WatchlistNotificationService {
         }
 
         // Keep the nearest known events within iOS's pending-notification limit.
-        let orderedRequests = requests.sorted {
-            let first = $0.trigger?.nextTriggerDate() ?? .distantFuture
-            let second = $1.trigger?.nextTriggerDate() ?? .distantFuture
-            return first < second
+        let orderedRequests: [UNNotificationRequest] = requests.sorted {
+            (lhs: UNNotificationRequest, rhs: UNNotificationRequest) -> Bool in
+            let firstDate = lhs.trigger?.nextTriggerDate() ?? .distantFuture
+            let secondDate = rhs.trigger?.nextTriggerDate() ?? .distantFuture
+            return firstDate < secondDate
         }
-        let limitedRequests = Array(orderedRequests.prefix(60))
+        let limitedRequests: [UNNotificationRequest] = Array(orderedRequests.prefix(60))
         for request in limitedRequests {
             try await center.add(request)
             if let snapshot = streamingSnapshotsToCommit[request.identifier] {
                 UserDefaults.standard.set(snapshot.providerIDs, forKey: snapshot.key)
             }
         }
-        let retainedIDs = Set(limitedRequests.map(\.identifier))
+        let retainedIDs = Set(limitedRequests.map { request in request.identifier })
         center.removePendingNotificationRequests(withIdentifiers: oldIDs.filter { !retainedIDs.contains($0) })
         try context.save()
         UserDefaults.standard.set(Date.now, forKey: lastSyncKey)
