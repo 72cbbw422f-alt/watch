@@ -9,7 +9,6 @@ struct NotificationSettingsView: View {
     @AppStorage(WatchlistNotificationPreferences.moviesKey) private var moviePremieres = true
     @AppStorage(WatchlistNotificationPreferences.episodesKey) private var newEpisodes = true
     @AppStorage(WatchlistNotificationPreferences.seasonsKey) private var newSeasons = true
-    @AppStorage(WatchlistNotificationPreferences.streamingKey) private var streamingAvailability = false
     @AppStorage(WatchlistNotificationPreferences.soundKey) private var soundEnabled = true
     @AppStorage(WatchlistNotificationPreferences.hourKey) private var notificationHour = 9
     @AppStorage(WatchlistNotificationPreferences.minuteKey) private var notificationMinute = 0
@@ -86,13 +85,6 @@ struct NotificationSettingsView: View {
                             symbol: "rectangle.stack",
                             isOn: $newSeasons
                         )
-                        divider
-                        settingRow(
-                            title: "Streamingpremiärer",
-                            subtitle: "När bevakade titlar blir tillgängliga på streaming",
-                            symbol: "play.tv",
-                            isOn: $streamingAvailability
-                        )
                     }
 
                     settingsGroup(title: "LEVERANS") {
@@ -164,7 +156,6 @@ struct NotificationSettingsView: View {
         .onChange(of: moviePremieres) { _, _ in synchronize() }
         .onChange(of: newEpisodes) { _, _ in synchronize() }
         .onChange(of: newSeasons) { _, _ in synchronize() }
-        .onChange(of: streamingAvailability) { _, _ in synchronize() }
         .onChange(of: notificationHour) { _, _ in synchronize() }
         .onChange(of: notificationMinute) { _, _ in synchronize() }
         .onChange(of: soundEnabled) { _, _ in synchronize() }
