@@ -2280,9 +2280,19 @@ struct MediaDetailView: View {
                         }
                     }
                     if let mdblistRatingsError {
-                        Text(mdblistRatingsError)
-                            .font(.system(size: 10))
-                            .foregroundStyle(DetailPalette.mutedText)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(mdblistRatingsError)
+                                .font(.system(size: 10))
+                                .foregroundStyle(DetailPalette.mutedText)
+                            Button {
+                                Task { await loadMDBListRatings() }
+                            } label: {
+                                Label("Försök igen", systemImage: "arrow.clockwise")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(DetailPalette.accent)
+                            }
+                            .disabled(isLoadingMDBListRatings)
+                        }
                     } else if mdblistRatings.isEmpty && !isLoadingMDBListRatings {
                         Text("Inga externa betyg hittades för den här titeln.")
                             .font(.system(size: 10))
