@@ -2291,9 +2291,21 @@ struct MediaDetailView: View {
                     ForEach(mdblistRatings) { rating in
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(rating.displaySource)
-                                    .font(.system(size: 12, weight: .semibold))
-                                    .foregroundStyle(DetailPalette.primaryText)
+                                if let sourceURL = verifiedMDBListSourceURL(rating.url) {
+                                    Link(destination: sourceURL) {
+                                        HStack(spacing: 5) {
+                                            Text(rating.displaySource)
+                                            Image(systemName: "arrow.up.right")
+                                                .font(.system(size: 8, weight: .semibold))
+                                        }
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundStyle(DetailPalette.primaryText)
+                                    }
+                                } else {
+                                    Text(rating.displaySource)
+                                        .font(.system(size: 12, weight: .semibold))
+                                        .foregroundStyle(DetailPalette.primaryText)
+                                }
                                 if let votes = rating.votes, votes > 0 {
                                     Text("\(votes.formatted()) röster")
                                         .font(.system(size: 9))
@@ -2315,6 +2327,14 @@ struct MediaDetailView: View {
                 .padding(.horizontal, 20)
             }
         }
+    }
+
+    private func verifiedMDBListSourceURL(_ rawValue: String?) -> URL? {
+        guard let rawValue,
+              let url = URL(string: rawValue),
+              url.scheme?.lowercased() == "https",
+              url.host != nil else { return nil }
+        return url
     }
 
     private func loadMDBListRatings() async {
