@@ -1705,10 +1705,6 @@ struct MediaDetailView: View {
         if item.kind == .television {
             VStack(alignment: .leading, spacing: 16) {
                 sectionLabel("SÄSONGER")
-                if !televisionSeasons.isEmpty {
-                    seriesProgressSummary(watchedCount: watchedEpisodeIDs.count)
-                }
-
                 if isLoadingSeasons && televisionSeasons.isEmpty {
                     ProgressView("Hämtar säsonger…")
                         .tint(DetailPalette.accent)
@@ -1786,39 +1782,28 @@ struct MediaDetailView: View {
         return Button {
             Task { await toggleSeason(season) }
         } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                seasonPoster(url: posterURL)
-                    .frame(width: 132, height: 198)
-                    .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                    .overlay(alignment: .bottom) {
-                        LinearGradient(colors: [.clear, .black.opacity(0.86)], startPoint: .center, endPoint: .bottom)
-                            .frame(height: 76)
-                            .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                        Text("SÄSONG \(season.seasonNumber)")
-                            .font(.system(size: 12, weight: .heavy, design: .rounded))
-                            .tracking(1.1)
-                            .foregroundStyle(.white)
-                            .padding(.bottom, 12)
-                    }
-                    .overlay(alignment: .topTrailing) {
-                        if isExpanded {
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 20, weight: .semibold))
-                                .symbolRenderingMode(.palette)
-                                .foregroundStyle(DetailPalette.accent, DetailPalette.background)
-                                .padding(8)
-                        }
-                    }
-                Text("\(season.episodeCount) AVSNITT")
-                    .font(.system(size: 9, weight: .bold))
-                    .tracking(0.8)
-                    .foregroundStyle(DetailPalette.secondaryText)
-                if watchedCount > 0 {
-                    ProgressView(value: season.episodeCount > 0 ? Double(watchedCount) / Double(season.episodeCount) : 0)
-                        .tint(DetailPalette.accent)
-                        .frame(width: 132)
+            seasonPoster(url: posterURL)
+                .frame(width: 142, height: 213)
+                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .overlay(alignment: .bottom) {
+                    LinearGradient(colors: [.clear, .black.opacity(0.88)], startPoint: .center, endPoint: .bottom)
+                        .frame(height: 78)
+                        .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                    Text("SÄSONG \(season.seasonNumber)")
+                        .font(.system(size: 12, weight: .heavy, design: .rounded))
+                        .tracking(1.1)
+                        .foregroundStyle(.white)
+                        .padding(.bottom, 13)
                 }
-            }
+                .overlay(alignment: .topTrailing) {
+                    if isExpanded {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 20, weight: .semibold))
+                            .symbolRenderingMode(.palette)
+                            .foregroundStyle(DetailPalette.accent, DetailPalette.background)
+                            .padding(8)
+                    }
+                }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
