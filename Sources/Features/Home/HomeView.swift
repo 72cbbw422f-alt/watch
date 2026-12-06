@@ -177,25 +177,11 @@ struct HomeView: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 13) {
-            WatchlistBrandMark()
-                .frame(width: 50, height: 50)
-                .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text("WATCHLIST")
-                    .font(.system(size: 25, weight: .semibold, design: .serif))
-                    .tracking(1.7)
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [Color.white, WatchlistColor.steel, Color(hex: 0xA7B9C9)],
-                            startPoint: .top, endPoint: .bottom
-                        )
-                    )
-                Text("FILM  •  SERIER  •  MIN LISTA")
-                    .font(.system(size: 7, weight: .semibold, design: .rounded))
-                    .tracking(1.35)
-                    .foregroundStyle(WatchlistColor.accent)
-            }
+            Image("WatchlistLogo")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 188, height: 48)
+                .accessibilityLabel("Watchlist – Movies, TV Shows, My List")
 
             Spacer()
 
