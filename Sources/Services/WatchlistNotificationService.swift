@@ -9,6 +9,7 @@ enum WatchlistNotificationPreferences {
     static let moviesKey = "watchlist.notifications.movies"
     static let episodesKey = "watchlist.notifications.episodes"
     static let seasonsKey = "watchlist.notifications.seasons"
+    static let streamingKey = "watchlist.notifications.streaming"
     static let soundKey = "watchlist.notifications.sound"
     static let hourKey = "watchlist.notifications.hour"
     static let minuteKey = "watchlist.notifications.minute"
@@ -17,6 +18,7 @@ enum WatchlistNotificationPreferences {
     static var movies: Bool { UserDefaults.standard.object(forKey: moviesKey) as? Bool ?? true }
     static var episodes: Bool { UserDefaults.standard.object(forKey: episodesKey) as? Bool ?? true }
     static var seasons: Bool { UserDefaults.standard.object(forKey: seasonsKey) as? Bool ?? true }
+    static var streaming: Bool { UserDefaults.standard.object(forKey: streamingKey) as? Bool ?? false }
     static var sound: Bool { UserDefaults.standard.object(forKey: soundKey) as? Bool ?? true }
     static var hour: Int { min(23, max(0, UserDefaults.standard.object(forKey: hourKey) as? Int ?? 9)) }
     static var minute: Int { min(59, max(0, UserDefaults.standard.object(forKey: minuteKey) as? Int ?? 0)) }
@@ -92,6 +94,34 @@ enum WatchlistNotificationService {
         var requests: [UNNotificationRequest] = []
 
         for entry in entries {
+            if WatchlistNotificationPreferences.streaming, TMDBConfiguration.isConfigured {
+                do {
+                    if let availability = try await TMDBConfiguration.makeClient().watchProviders(for: entry.mediaItem, country: "SE") {
+                        let currentProviderIDs = Set((availability.flatrate ?? []).map(\\.providerID))
+                        let snapshotKey = "watchlist.notifications.streamingProviders.\\(entry.stableID)"
+                        let previousProviderIDs = Set(UserDefaults.standard.array(forKey: snapshotKey) as? [Int] ?? [])
+                        if !previousProviderIDs.isEmpty {
+                            let newlyAvailable = currentProviderIDs.subtracting(previousProviderIDs)
+                            if !newlyAvailable.isEmpty {
+                                let names = (availability.flatrate ?? [])
+                                    .filter { newlyAvailable.contains($0.providerID) }
+                                    .sorted { $0.displayPriority < $1.displayPriority }
+                                    .map(\\.providerName)
+                                let serviceText = names.isEmpty ? "en streamingtjänst" : names.joined(separator: ", ")
+                                requests.append(makeImmediateRequest(
+                                    id: "streaming-\\(entry.stableID)-\\(newlyAvailable.sorted().map(String.init).joined(separator: "-"))",
+                                    title: "Nu på streaming",
+                                    body: "\\(entry.title) finns nu på \\(serviceText)."
+                                ))
+                            }
+                        }
+                        UserDefaults.standard.set(Array(currentProviderIDs).sorted(), forKey: snapshotKey)
+                    }
+                } catch {
+                    // Provider availability is optional; retry on the next foreground refresh.
+                }
+            }
+
             if entry.mediaKind == MediaKind.movie.rawValue {
                 guard WatchlistNotificationPreferences.movies,
                       let rawDate = entry.releaseDate,
@@ -193,8 +223,8 @@ enum WatchlistNotificationService {
 
         // Keep the nearest known events within iOS's pending-notification limit.
         let orderedRequests = requests.sorted {
-            let first = ($0.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() ?? .distantFuture
-            let second = ($1.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() ?? .distantFuture
+            let first = $0.trigger?.nextTriggerDate() ?? .distantFuture
+            let second = $1.trigger?.nextTriggerDate() ?? .distantFuture
             return first < second
         }
         let limitedRequests = Array(orderedRequests.prefix(60))
