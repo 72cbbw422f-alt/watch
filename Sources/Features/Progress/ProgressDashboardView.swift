@@ -168,7 +168,7 @@ struct ProgressDashboardView: View {
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 34)
             metric(value: watchedEpisodes, label: "SEDDA AVSNITT")
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 34)
-            metric(value: planned, label: "PLANERADE")
+            metric(value: planned, label: "VILL SE")
         }
         .padding(.vertical, 15)
         .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 15))
