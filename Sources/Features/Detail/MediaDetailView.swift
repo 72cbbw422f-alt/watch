@@ -1794,7 +1794,7 @@ struct MediaDetailView: View {
                         .shadow(color: Color(hex: 0xF2A35A).opacity(0.28), radius: 5, y: 0)
                         .padding(.bottom, 12)
                 }
-                .overlay(alignment: .topTrailing) {
+                .overlay(alignment: .topLeading) {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 5) {
                             Text("\(watchedCount)/\(season.episodeCount)")
