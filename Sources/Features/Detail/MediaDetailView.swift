@@ -2197,9 +2197,9 @@ struct MediaDetailView: View {
 
             VStack(alignment: .leading, spacing: 13) {
                 Text("FAKTA")
-                    .font(.system(size: 8, weight: .heavy))
-                    .tracking(1.4)
-                    .foregroundStyle(DetailPalette.secondaryText)
+                    .font(.system(size: 9, weight: .heavy))
+                    .tracking(1.5)
+                    .foregroundStyle(DetailPalette.accent)
 
                 LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: 15) {
                     if let runtime = titleDetails?.displayRuntime, runtime > 0 {
@@ -2218,8 +2218,9 @@ struct MediaDetailView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(15)
-            .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .padding(17)
+            .background(LinearGradient(colors: [Color(hex: 0x263D56), DetailPalette.surface], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(DetailPalette.accent.opacity(0.22), lineWidth: 1))
 
             if let genres = titleDetails?.genres, !genres.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -2260,13 +2261,18 @@ struct MediaDetailView: View {
     }
 
     private func factLine(icon: String, title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Label(title.uppercased(), systemImage: icon)
-                .font(.system(size: 7, weight: .heavy))
-                .tracking(0.6)
-                .foregroundStyle(DetailPalette.mutedText)
+        VStack(alignment: .leading, spacing: 7) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(DetailPalette.accent)
+                .frame(width: 30, height: 30)
+                .background(DetailPalette.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
+            Text(title.uppercased())
+                .font(.system(size: 8, weight: .heavy))
+                .tracking(0.7)
+                .foregroundStyle(DetailPalette.secondaryText)
             Text(value)
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: 13, weight: .bold, design: .rounded))
                 .foregroundStyle(DetailPalette.primaryText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
