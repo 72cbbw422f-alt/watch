@@ -1,0 +1,167 @@
+import Foundation
+import SwiftData
+import UserNotifications
+
+/// Local notification preferences and on-device scheduling for titles in the user's active watchlist.
+/// Newly announced dates can only be discovered when the app refreshes its TMDB data.
+enum WatchlistNotificationPreferences {
+    static let masterKey = "watchlist.notifications.enabled"
+    static let moviesKey = "watchlist.notifications.movies"
+    static let episodesKey = "watchlist.notifications.episodes"
+    static let seasonsKey = "watchlist.notifications.seasons"
+    static let streamingKey = "watchlist.notifications.streaming"
+    static let soundKey = "watchlist.notifications.sound"
+    static let hourKey = "watchlist.notifications.hour"
+    static let minuteKey = "watchlist.notifications.minute"
+
+    static var enabled: Bool { UserDefaults.standard.object(forKey: masterKey) as? Bool ?? true }
+    static var movies: Bool { UserDefaults.standard.object(forKey: moviesKey) as? Bool ?? true }
+    static var episodes: Bool { UserDefaults.standard.object(forKey: episodesKey) as? Bool ?? true }
+    static var seasons: Bool { UserDefaults.standard.object(forKey: seasonsKey) as? Bool ?? true }
+    static var streaming: Bool { UserDefaults.standard.object(forKey: streamingKey) as? Bool ?? false }
+    static var sound: Bool { UserDefaults.standard.object(forKey: soundKey) as? Bool ?? true }
+    static var hour: Int { min(23, max(0, UserDefaults.standard.object(forKey: hourKey) as? Int ?? 9)) }
+    static var minute: Int { min(59, max(0, UserDefaults.standard.object(forKey: minuteKey) as? Int ?? 0)) }
+}
+
+struct WatchlistNotificationSyncResult {
+    let scheduled: Int
+    let skipped: Int
+}
+
+@MainActor
+enum WatchlistNotificationService {
+    private static let identifierPrefix = "watchlist-auto-"
+    private static let dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = TimeZone.current
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
+
+    static func requestPermission() async throws -> Bool {
+        let center = UNUserNotificationCenter.current()
+        let settings = await center.notificationSettings()
+        switch settings.authorizationStatus {
+        case .authorized, .provisional, .ephemeral:
+            return true
+        case .denied:
+            return false
+        case .notDetermined:
+            return try await center.requestAuthorization(options: [.alert, .sound, .badge])
+        @unknown default:
+            return false
+        }
+    }
+
+    static func authorizationStatus() async -> UNAuthorizationStatus {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+
+    /// Rebuilds the app-managed local requests from current library metadata.
+    /// This does not prompt for permission and never removes the user's manual premiere reminders.
+    static func synchronize(in context: ModelContext) async throws -> WatchlistNotificationSyncResult {
+        let center = UNUserNotificationCenter.current()
+        let settings = await center.notificationSettings()
+        let authorized = settings.authorizationStatus == .authorized ||
+            settings.authorizationStatus == .provisional ||
+            settings.authorizationStatus == .ephemeral
+
+        let existing = await center.pendingNotificationRequests()
+        let oldIDs = existing.map(\.identifier).filter { $0.hasPrefix(identifierPrefix) }
+        center.removePendingNotificationRequests(withIdentifiers: oldIDs)
+
+        guard WatchlistNotificationPreferences.enabled, authorized else {
+            return WatchlistNotificationSyncResult(scheduled: 0, skipped: oldIDs.count)
+        }
+
+        let descriptor = FetchDescriptor<LibraryEntry>(
+            predicate: #Predicate { $0.statusRawValue == "monitoring" || $0.statusRawValue == "watching" }
+        )
+        let entries = try context.fetch(descriptor)
+        var requests: [UNNotificationRequest] = []
+
+        for entry in entries {
+            if entry.mediaKind == MediaKind.movie.rawValue {
+                guard WatchlistNotificationPreferences.movies,
+                      let rawDate = entry.releaseDate,
+                      let releaseDate = dateFormatter.date(from: rawDate),
+                      let request = makeRequest(
+                        id: "movie-\(entry.tmdbID)",
+                        title: "Premiär idag",
+                        body: "\(entry.title) har premiär idag.",
+                        date: releaseDate
+                      ) else { continue }
+                requests.append(request)
+            } else {
+                guard let rawDate = entry.nextEpisodeAirDate,
+                      let airDate = dateFormatter.date(from: rawDate) else { continue }
+
+                let code = entry.nextEpisodeCode ?? ""
+                let seasonNumber = seasonNumber(from: code)
+                let episodeNumber = episodeNumber(from: code)
+                let isSeasonPremiere = seasonNumber > 1 && episodeNumber == 1
+
+                if isSeasonPremiere && WatchlistNotificationPreferences.seasons {
+                    if let request = makeRequest(
+                        id: "season-\(entry.tmdbID)-\(seasonNumber)",
+                        title: "Ny säsong",
+                        body: "Säsong \(seasonNumber) av \(entry.title) har premiär idag.",
+                        date: airDate
+                    ) { requests.append(request) }
+                } else if WatchlistNotificationPreferences.episodes,
+                          let request = makeRequest(
+                            id: "episode-\(entry.tmdbID)-\(code)",
+                            title: "Nytt avsnitt",
+                            body: entry.nextEpisodeTitle.map { "\(entry.title): \($0) har premiär idag." }
+                                ?? "\(entry.title) får ett nytt avsnitt idag.",
+                            date: airDate
+                          ) {
+                    requests.append(request)
+                }
+            }
+        }
+
+        // iOS limits the number of pending local notifications per app.
+        let limitedRequests = Array(requests.sorted {
+            ($0.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() ?? .distantFuture <
+            ($1.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() ?? .distantFuture
+        }.prefix(60))
+
+        for request in limitedRequests {
+            try await center.add(request)
+        }
+        return WatchlistNotificationSyncResult(
+            scheduled: limitedRequests.count,
+            skipped: max(0, requests.count - limitedRequests.count)
+        )
+    }
+
+    private static func makeRequest(id: String, title: String, body: String, date: Date) -> UNNotificationRequest? {
+        let calendar = Calendar.current
+        guard calendar.startOfDay(for: date) >= calendar.startOfDay(for: .now) else { return nil }
+        var components = calendar.dateComponents([.year, .month, .day], from: date)
+        components.hour = WatchlistNotificationPreferences.hour
+        components.minute = WatchlistNotificationPreferences.minute
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = WatchlistNotificationPreferences.sound ? .default : nil
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        return UNNotificationRequest(identifier: identifierPrefix + id, content: content, trigger: trigger)
+    }
+
+    private static func seasonNumber(from code: String) -> Int {
+        guard let range = code.range(of: #"S(\d{2})"#, options: .regularExpression),
+              let value = Int(code[range].dropFirst()) else { return 0 }
+        return value
+    }
+
+    private static func episodeNumber(from code: String) -> Int {
+        guard let range = code.range(of: #"E(\d{2})"#, options: .regularExpression),
+              let value = Int(code[range].dropFirst()) else { return 0 }
+        return value
+    }
+}
