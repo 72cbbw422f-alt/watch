@@ -32,6 +32,7 @@ struct WatchlistNotificationSyncResult {
 @MainActor
 enum WatchlistNotificationService {
     private static let identifierPrefix = "watchlist-auto-"
+    private static let lastSyncKey = "watchlist.notifications.lastLibrarySync"
     private static let dateFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -62,7 +63,10 @@ enum WatchlistNotificationService {
 
     /// Rebuilds the app-managed local requests from current library metadata.
     /// This does not prompt for permission and never removes the user's manual premiere reminders.
-    static func synchronize(in context: ModelContext) async throws -> WatchlistNotificationSyncResult {
+    static func synchronize(
+        in context: ModelContext,
+        force: Bool = false
+    ) async throws -> WatchlistNotificationSyncResult {
         let center = UNUserNotificationCenter.current()
         let settings = await center.notificationSettings()
         let authorized = settings.authorizationStatus == .authorized ||
@@ -75,6 +79,12 @@ enum WatchlistNotificationService {
         guard WatchlistNotificationPreferences.enabled, authorized else {
             center.removePendingNotificationRequests(withIdentifiers: oldIDs)
             return WatchlistNotificationSyncResult(scheduled: 0, skipped: oldIDs.count)
+        }
+
+        if !force,
+           let lastSync = UserDefaults.standard.object(forKey: lastSyncKey) as? Date,
+           Date.now.timeIntervalSince(lastSync) < 6 * 60 * 60 {
+            return WatchlistNotificationSyncResult(scheduled: oldIDs.count, skipped: 0)
         }
 
         let descriptor = FetchDescriptor<LibraryEntry>(
@@ -177,6 +187,7 @@ enum WatchlistNotificationService {
         let retainedIDs = Set(limitedRequests.map(\.identifier))
         center.removePendingNotificationRequests(withIdentifiers: oldIDs.filter { !retainedIDs.contains($0) })
         try context.save()
+        UserDefaults.standard.set(Date.now, forKey: lastSyncKey)
         return WatchlistNotificationSyncResult(
             scheduled: limitedRequests.count,
             skipped: max(0, requests.count - limitedRequests.count)
