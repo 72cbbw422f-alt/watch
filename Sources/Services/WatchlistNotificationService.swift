@@ -99,8 +99,9 @@ enum WatchlistNotificationService {
                     if let availability = try await TMDBConfiguration.makeClient().watchProviders(for: entry.mediaItem, country: "SE") {
                         let currentProviderIDs = Set((availability.flatrate ?? []).map(\.providerID))
                         let snapshotKey = "watchlist.notifications.streamingProviders.\(entry.stableID)"
+                        let hasPreviousSnapshot = UserDefaults.standard.object(forKey: snapshotKey) != nil
                         let previousProviderIDs = Set(UserDefaults.standard.array(forKey: snapshotKey) as? [Int] ?? [])
-                        if !previousProviderIDs.isEmpty {
+                        if hasPreviousSnapshot {
                             let newlyAvailable = currentProviderIDs.subtracting(previousProviderIDs)
                             if !newlyAvailable.isEmpty {
                                 let names = (availability.flatrate ?? [])
