@@ -106,6 +106,33 @@ final class MDBListClientTests: XCTestCase {
         }
     }
 
+    func testRateLimitErrorParsesHTTPDateRetryAfter() async throws {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "EEE',' dd MMM yyyy HH':'mm':'ss z"
+        let retryDate = Date(timeIntervalSinceNow: 180)
+        let retryHeader = try XCTUnwrap(formatter.string(from: retryDate))
+
+        MDBListStubURLProtocol.configure(
+            statusCode: 429,
+            body: #"{"error":"API rate limit exceeded!"}"#,
+            headers: ["Retry-After": retryHeader]
+        )
+        let session = makeSession()
+        defer { session.invalidateAndCancel() }
+
+        let client = MDBListClient(apiKey: "test-key", session: session)
+        let item = MediaItem(id: 550, kind: .movie, title: "Fight Club", overview: "")
+
+        do {
+            _ = try await client.ratings(for: item)
+            XCTFail("Expected a rate-limit error")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.contains("sekunder"))
+        }
+    }
+
     func testMissingAPIKeyDoesNotSendRequest() async throws {
         MDBListStubURLProtocol.configure(statusCode: 200, body: #"{"ratings":[]}"#)
         let session = makeSession()
