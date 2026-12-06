@@ -98,6 +98,7 @@ enum WatchlistNotificationService {
             } else {
                 // Refresh the next announced episode while the app is active so
                 // newly published episode and season dates can be scheduled.
+                var upcomingSeason: TVSeason?
                 if TMDBConfiguration.isConfigured {
                     do {
                         let details = try await TMDBConfiguration.makeClient().televisionDetails(id: entry.tmdbID)
@@ -106,34 +107,58 @@ enum WatchlistNotificationService {
                             entry.nextEpisodeCode = next.displayCode
                             entry.nextEpisodeAirDate = next.airDate
                         }
+                        let watchedDescriptor = FetchDescriptor<EpisodeProgress>(
+                            predicate: #Predicate { $0.seriesID == entry.tmdbID && $0.isWatched }
+                        )
+                        let watchedEpisodes = try context.fetch(watchedDescriptor)
+                        let latestWatchedSeason = watchedEpisodes.map(\\.seasonNumber).max() ?? 0
+                        upcomingSeason = details.regularSeasons
+                            .filter { $0.seasonNumber > latestWatchedSeason }
+                            .filter { season in
+                                guard let date = season.airDate,
+                                      let parsed = dateFormatter.date(from: date) else { return false }
+                                return Calendar.current.startOfDay(for: parsed) >= Calendar.current.startOfDay(for: .now)
+                            }
+                            .sorted { $0.seasonNumber < $1.seasonNumber }
+                            .first
                     } catch {
                         // Keep the last known metadata; a later foreground sync can retry.
                     }
                 }
-                guard let rawDate = entry.nextEpisodeAirDate,
-                      let airDate = dateFormatter.date(from: rawDate) else { continue }
 
-                let code = entry.nextEpisodeCode ?? ""
-                let seasonNumber = seasonNumber(from: code)
-                let episodeNumber = episodeNumber(from: code)
-                let isSeasonPremiere = seasonNumber > 1 && episodeNumber == 1
-
-                if isSeasonPremiere && WatchlistNotificationPreferences.seasons {
+                if WatchlistNotificationPreferences.seasons,
+                   let season = upcomingSeason,
+                   let seasonDate = season.airDate.flatMap({ dateFormatter.date(from: $0) }) {
                     if let request = makeRequest(
-                        id: "season-\(entry.tmdbID)-\(seasonNumber)",
+                        id: "season-\\(entry.tmdbID)-\\(season.seasonNumber)",
                         title: "Ny säsong",
-                        body: "Säsong \(seasonNumber) av \(entry.title) har premiär idag.",
-                        date: airDate
+                        body: "\\(season.displayName) av \\(entry.title) har premiär idag.",
+                        date: seasonDate
                     ) { requests.append(request) }
-                } else if WatchlistNotificationPreferences.episodes,
-                          let request = makeRequest(
-                            id: "episode-\(entry.tmdbID)-\(code)",
-                            title: "Nytt avsnitt",
-                            body: entry.nextEpisodeTitle.map { "\(entry.title): \($0) har premiär idag." }
-                                ?? "\(entry.title) får ett nytt avsnitt idag.",
+                } else if let rawDate = entry.nextEpisodeAirDate,
+                          let airDate = dateFormatter.date(from: rawDate) {
+                    let code = entry.nextEpisodeCode ?? ""
+                    let seasonNumber = seasonNumber(from: code)
+                    let episodeNumber = episodeNumber(from: code)
+                    let isSeasonPremiere = seasonNumber > 1 && episodeNumber == 1
+
+                    if isSeasonPremiere && WatchlistNotificationPreferences.seasons {
+                        if let request = makeRequest(
+                            id: "season-\\(entry.tmdbID)-\\(seasonNumber)",
+                            title: "Ny säsong",
+                            body: "Säsong \\(seasonNumber) av \\(entry.title) har premiär idag.",
                             date: airDate
-                          ) {
-                    requests.append(request)
+                        ) { requests.append(request) }
+                    } else if WatchlistNotificationPreferences.episodes,
+                              let request = makeRequest(
+                                id: "episode-\\(entry.tmdbID)-\\(code)",
+                                title: "Nytt avsnitt",
+                                body: entry.nextEpisodeTitle.map { "\\(entry.title): \\($0) har premiär idag." }
+                                    ?? "\\(entry.title) får ett nytt avsnitt idag.",
+                                date: airDate
+                              ) {
+                        requests.append(request)
+                    }
                 }
             }
         }
