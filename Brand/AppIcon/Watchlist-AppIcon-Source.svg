@@ -1,66 +1,60 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
 <defs>
- <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#173B5D"/><stop offset=".48" stop-color="#071426"/><stop offset="1" stop-color="#020812"/></linearGradient>
- <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFFFFF"/><stop offset=".2" stop-color="#8FA7BC"/><stop offset=".42" stop-color="#F3F6F9"/><stop offset=".68" stop-color="#506A83"/><stop offset="1" stop-color="#DDE6EE"/></linearGradient>
- <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFE0B6"/><stop offset=".42" stop-color="#F29A4C"/><stop offset="1" stop-color="#A84D1F"/></linearGradient>
- <linearGradient id="mountain" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#F7B16C"/><stop offset=".42" stop-color="#365C80"/><stop offset="1" stop-color="#07172A"/></linearGradient>
- <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="26"/></filter>
- <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="18"/></filter>
- <clipPath id="tile"><rect x="44" y="44" width="936" height="936" rx="218"/></clipPath>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102B49"/><stop offset=".52" stop-color="#061426"/><stop offset="1" stop-color="#020711"/></linearGradient>
+ <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F8FBFF"/><stop offset=".22" stop-color="#7892AA"/><stop offset=".43" stop-color="#E9F0F6"/><stop offset=".7" stop-color="#536B82"/><stop offset="1" stop-color="#DCE5ED"/></linearGradient>
+ <linearGradient id="amber" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#FFD59A"/><stop offset=".5" stop-color="#F39A4D"/><stop offset="1" stop-color="#B95D2C"/></linearGradient>
+ <linearGradient id="poster" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#F7B46D"/><stop offset=".48" stop-color="#294E73"/><stop offset="1" stop-color="#07172A"/></linearGradient>
+ <filter id="glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="22"/></filter>
+ <clipPath id="clip"><rect x="34" y="34" width="956" height="956" rx="220"/></clipPath>
 </defs>
 <rect width="1024" height="1024" rx="230" fill="url(#bg)"/>
-<g clip-path="url(#tile)">
- <ellipse cx="512" cy="825" rx="390" ry="120" fill="#F08C3D" opacity=".23" filter="url(#glow)"/>
- <rect x="54" y="54" width="916" height="916" rx="202" fill="none" stroke="#7EB8E5" stroke-opacity=".42" stroke-width="7"/>
- <!-- Rear content card -->
- <g transform="rotate(-13 340 490)">
-  <rect x="170" y="238" width="300" height="510" rx="44" fill="#07182B" stroke="url(#silver)" stroke-width="15"/>
-  <rect x="190" y="258" width="260" height="470" rx="30" fill="#163653"/>
-  <path d="M194 650 Q270 510 350 555 Q395 470 447 525 V728 H194Z" fill="#0B223B"/>
-  <circle cx="310" cy="405" r="52" fill="#7793AC" opacity=".35"/>
-  <path d="M250 570 Q290 465 355 520 L405 710 H220Z" fill="#071426"/>
+<g clip-path="url(#clip)">
+ <ellipse cx="515" cy="790" rx="390" ry="100" fill="#F28C3F" opacity=".28" filter="url(#glow)"/>
+ <rect x="48" y="48" width="928" height="928" rx="204" fill="none" stroke="#8EC5EF" stroke-opacity=".48" stroke-width="7"/>
+ <!-- left film card -->
+ <g transform="rotate(-12 295 470)">
+  <rect x="145" y="220" width="300" height="505" rx="44" fill="#08182A" stroke="url(#metal)" stroke-width="14"/>
+  <rect x="163" y="238" width="264" height="469" rx="30" fill="#142D48"/>
+  <path d="M165 650 Q230 550 278 572 Q338 475 425 555 V706 H165Z" fill="#0A1B30"/>
+  <circle cx="285" cy="390" r="52" fill="#9DB6CB" opacity=".28"/>
+  <path d="M230 700 Q250 545 300 525 Q360 548 375 706Z" fill="#07111F"/>
  </g>
- <!-- Main landscape poster -->
- <g transform="rotate(5 510 470)">
-  <rect x="350" y="168" width="330" height="570" rx="48" fill="#071426" stroke="url(#silver)" stroke-width="16"/>
-  <rect x="370" y="188" width="290" height="530" rx="32" fill="url(#mountain)"/>
-  <circle cx="510" cy="345" r="72" fill="#FFCE9A" opacity=".94" filter="url(#glow)"/>
-  <circle cx="510" cy="345" r="48" fill="#F9B16D"/>
-  <path d="M370 520 L465 390 L530 468 L590 380 L660 500 V718 H370Z" fill="#203E5B"/>
-  <path d="M370 590 L460 475 L520 550 L590 450 L660 575 V718 H370Z" fill="#102B45"/>
-  <path d="M370 650 Q465 560 520 620 Q585 540 660 615 V718 H370Z" fill="#07182B"/>
+ <!-- center landscape card -->
+ <g transform="rotate(4 515 430)">
+  <rect x="350" y="145" width="340" height="585" rx="48" fill="#061426" stroke="url(#metal)" stroke-width="16"/>
+  <rect x="370" y="165" width="300" height="545" rx="32" fill="url(#poster)"/>
+  <circle cx="520" cy="320" r="75" fill="#F9B66F" opacity=".7" filter="url(#glow)"/>
+  <circle cx="520" cy="320" r="48" fill="#FFD49D"/>
+  <path d="M370 520 L455 400 L520 478 L590 380 L670 505 V710 H370Z" fill="#315777"/>
+  <path d="M370 585 L460 475 L520 548 L590 455 L670 575 V710 H370Z" fill="#173955"/>
+  <path d="M370 650 Q450 565 520 620 Q600 545 670 610 V710 H370Z" fill="#081A2D"/>
  </g>
- <!-- Third card at the rear right -->
- <g transform="rotate(13 700 485)">
-  <rect x="570" y="245" width="280" height="490" rx="42" fill="#08182A" stroke="url(#silver)" stroke-width="14"/>
-  <rect x="590" y="265" width="240" height="450" rx="28" fill="#152D47"/>
-  <circle cx="710" cy="415" r="80" fill="#D98D53" opacity=".25"/>
-  <path d="M590 625 Q660 490 720 535 Q780 470 830 560 V715 H590Z" fill="#071426"/>
+ <!-- right film card -->
+ <g transform="rotate(13 740 465)">
+  <rect x="600" y="235" width="260" height="480" rx="42" fill="#071629" stroke="url(#metal)" stroke-width="14"/>
+  <rect x="618" y="253" width="224" height="444" rx="28" fill="#142D47"/>
+  <circle cx="728" cy="400" r="72" fill="#D9A16D" opacity=".32"/>
+  <path d="M618 570 Q700 495 842 570 V697 H618Z" fill="#0A1B30"/>
+  <path d="M690 695 Q682 555 735 520 Q790 555 790 695Z" fill="#07111F"/>
+  <circle cx="737" cy="470" r="43" fill="#91AFC9" opacity=".3"/>
  </g>
- <!-- Deep shadow behind the folder -->
- <path d="M130 605 Q130 560 175 540 L310 480 L455 555 L790 500 Q875 490 900 555 L900 760 Q900 835 825 835 H195 Q130 835 130 770Z" fill="#000" opacity=".6" filter="url(#shadow)"/>
- <!-- Silver folder body, wrapping the cards -->
- <path d="M128 610 Q128 570 170 550 L310 492 L455 565 L790 512 Q875 500 898 565 L898 738 Q898 815 825 815 H195 Q128 815 128 748Z" fill="#07182A" stroke="url(#silver)" stroke-width="23"/>
- <path d="M145 615 Q145 585 178 568 L310 515 L452 590 L790 532 Q858 525 880 575" fill="none" stroke="#FFFFFF" stroke-opacity=".8" stroke-width="8"/>
- <path d="M500 580 L848 548 L848 790 L500 790Z" fill="#0A1B2E" stroke="url(#silver)" stroke-width="9"/>
- <!-- Foreground personal list panel -->
- <g transform="rotate(-7 655 680)">
-  <rect x="465" y="555" width="390" height="275" rx="42" fill="#000" opacity=".5" filter="url(#shadow)"/>
-  <rect x="455" y="540" width="390" height="275" rx="42" fill="url(#bg)" stroke="url(#silver)" stroke-width="14"/>
-  <g stroke="url(#amber)" stroke-width="13" stroke-linecap="round">
-   <path d="M590 612 H780"/><path d="M590 690 H780"/><path d="M590 768 H780"/>
-  </g>
-  <g fill="#071426" stroke="url(#amber)" stroke-width="9">
-   <rect x="495" y="582" width="55" height="55" rx="12"/>
-   <rect x="495" y="660" width="55" height="55" rx="12"/>
-   <rect x="495" y="738" width="55" height="55" rx="12"/>
-  </g>
-  <g fill="none" stroke="#FFE4C4" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
-   <path d="M508 608 L522 622 L544 592"/>
-   <path d="M508 686 L522 700 L544 670"/>
-  </g>
+ <!-- continuous silver folder/tray -->
+ <path d="M112 555 Q112 520 148 500 L278 425 Q300 414 320 431 L428 520 Q449 538 475 526 L655 440 Q686 425 710 445 L882 570 Q904 588 894 622 L856 737 Q843 778 799 778 H195 Q151 778 137 739 L108 634 Q98 590 112 555Z"
+       fill="#061426" stroke="url(#metal)" stroke-width="24" stroke-linejoin="round"/>
+ <path d="M140 572 L296 477 Q315 466 334 481 L444 564 Q465 580 489 568 L673 477 Q693 467 712 481 L858 589"
+       fill="none" stroke="#F3F7FA" stroke-opacity=".58" stroke-width="7"/>
+ <!-- list panel -->
+ <g transform="rotate(-2 635 660)">
+  <rect x="410" y="560" width="390" height="190" rx="35" fill="#102B47" stroke="url(#metal)" stroke-width="13"/>
+  <rect x="448" y="602" width="48" height="19" rx="9" fill="url(#amber)"/>
+  <rect x="526" y="604" width="210" height="14" rx="7" fill="url(#metal)"/>
+  <rect x="448" y="649" width="48" height="19" rx="9" fill="url(#amber)"/>
+  <rect x="526" y="651" width="210" height="14" rx="7" fill="url(#metal)"/>
+  <rect x="448" y="696" width="48" height="19" rx="9" fill="url(#amber)"/>
+  <rect x="526" y="698" width="210" height="14" rx="7" fill="url(#metal)"/>
  </g>
- <path d="M170 855 Q512 920 850 855" fill="none" stroke="url(#amber)" stroke-width="7" opacity=".8" filter="url(#glow)"/>
- <rect x="54" y="54" width="916" height="916" rx="202" fill="none" stroke="#A8D4F5" stroke-opacity=".28" stroke-width="8"/>
+ <path d="M135 802 H889" stroke="url(#amber)" stroke-width="5" opacity=".9"/>
+ <text x="512" y="884" text-anchor="middle" fill="#F4F7FA" font-family="Avenir Next,Arial,sans-serif" font-size="82" font-weight="800" letter-spacing="3">WATCHLIST</text>
+ <text x="512" y="929" text-anchor="middle" fill="#C5D0DC" font-family="Avenir Next,Arial,sans-serif" font-size="23" font-weight="600" letter-spacing="9">FILM  •  SERIER  •  MIN LISTA</text>
 </g>
 </svg>
