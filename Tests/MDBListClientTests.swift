@@ -86,6 +86,26 @@ final class MDBListClientTests: XCTestCase {
         }
     }
 
+    func testRateLimitErrorIncludesRetryAfterWhenProvided() async throws {
+        MDBListStubURLProtocol.configure(
+            statusCode: 429,
+            body: #"{"error":"API rate limit exceeded!"}"#,
+            headers: ["Retry-After": "45"]
+        )
+        let session = makeSession()
+        defer { session.invalidateAndCancel() }
+
+        let client = MDBListClient(apiKey: "test-key", session: session)
+        let item = MediaItem(id: 550, kind: .movie, title: "Fight Club", overview: "")
+
+        do {
+            _ = try await client.ratings(for: item)
+            XCTFail("Expected a rate-limit error")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.contains("45 sekunder"))
+        }
+    }
+
     func testMissingAPIKeyDoesNotSendRequest() async throws {
         MDBListStubURLProtocol.configure(statusCode: 200, body: #"{"ratings":[]}"#)
         let session = makeSession()
@@ -115,6 +135,7 @@ private final class MDBListStubURLProtocol: URLProtocol {
     private static var storedStatusCode = 200
     private static var storedBody = Data()
     private static var storedRequest: URLRequest?
+    private static var storedHeaders: [String: String] = [:]
 
     static var lastRequest: URLRequest? {
         lock.lock()
@@ -122,11 +143,12 @@ private final class MDBListStubURLProtocol: URLProtocol {
         return storedRequest
     }
 
-    static func configure(statusCode: Int, body: String) {
+    static func configure(statusCode: Int, body: String, headers: [String: String] = [:]) {
         lock.lock()
         defer { lock.unlock() }
         storedStatusCode = statusCode
         storedBody = Data(body.utf8)
+        storedHeaders = headers
         storedRequest = nil
     }
 
@@ -137,6 +159,7 @@ private final class MDBListStubURLProtocol: URLProtocol {
         Self.lock.lock()
         let statusCode = Self.storedStatusCode
         let body = Self.storedBody
+        let headers = Self.storedHeaders.merging(["Content-Type": "application/json"]) { current, _ in current }
         Self.storedRequest = request
         Self.lock.unlock()
 
@@ -144,7 +167,7 @@ private final class MDBListStubURLProtocol: URLProtocol {
             url: request.url!,
             statusCode: statusCode,
             httpVersion: "HTTP/1.1",
-            headerFields: ["Content-Type": "application/json"]
+            headerFields: headers
         )!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: body)
