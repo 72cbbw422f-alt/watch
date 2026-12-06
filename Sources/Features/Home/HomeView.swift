@@ -13,6 +13,8 @@ struct HomeView: View {
     @State private var popularItems: [MediaItem] = []
     @State private var upcomingReleases: [HomeUpcomingRelease] = []
     @State private var isLoadingUpcomingReleases = false
+    @State private var recentlyAvailable: [HomeUpcomingRelease] = []
+    @State private var isLoadingRecentlyAvailable = false
     @State private var hiddenGemItems: [MediaItem] = []
     @State private var isLoadingTrending = false
     @State private var hasLoadedTrending = false
@@ -126,6 +128,7 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 30) {
                         header
                         featured
+                        newToWatchSection
                         upcomingReleaseSection
                         continueWatching(entries: librarySnapshot.inProgress)
                         homeUpNext(entries: librarySnapshot.followedSeries)
@@ -145,6 +148,7 @@ struct HomeView: View {
                 .frame(width: geometry.size.width, alignment: .leading)
                 .refreshable {
                     await loadTrending()
+                    await loadRecentlyAvailable()
                     await loadPersonalRecommendations()
                         }
                 .scrollClipDisabled(false)
@@ -160,6 +164,7 @@ struct HomeView: View {
         }
         .task {
             await loadTrending()
+            await loadRecentlyAvailable()
             await loadUpcomingReleases()
         }
         .task(id: recommendationSeedKey) {
@@ -854,6 +859,100 @@ struct HomeView: View {
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             popularItems = []
         }
+    }
+
+    private var newToWatchSection: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("NYTT I SVERIGE")
+                        .font(.system(size: 8, weight: .heavy))
+                        .tracking(1.6)
+                        .foregroundStyle(WatchlistColor.accent)
+                    Text("Nytt att se")
+                        .font(.system(size: 21, weight: .semibold, design: .serif))
+                        .foregroundStyle(WatchlistColor.primaryText)
+                }
+                Spacer()
+                Text("SENASTE 45 DAGARNA")
+                    .font(.system(size: 8, weight: .bold))
+                    .tracking(0.8)
+                    .foregroundStyle(WatchlistColor.mutedText)
+            }
+            .padding(.horizontal, 20)
+
+            if isLoadingRecentlyAvailable && recentlyAvailable.isEmpty {
+                ProgressView().tint(WatchlistColor.accent).padding(.horizontal, 20)
+            } else if recentlyAvailable.isEmpty {
+                Text("Nya svenska bio- och streamingpremiärer visas här när de finns tillgängliga.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(WatchlistColor.secondaryText)
+                    .padding(.horizontal, 20)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 13) {
+                        ForEach(Array(recentlyAvailable.prefix(16).enumerated()), id: \.element.id) { index, release in
+                            NavigationLink(value: release.item) {
+                                VStack(alignment: .leading, spacing: 7) {
+                                    ZStack(alignment: .topLeading) {
+                                        MediaPosterTile(item: release.item, rank: index + 1, savedEntry: nil)
+                                        Text(release.kindLabel.uppercased())
+                                            .font(.system(size: 7, weight: .heavy))
+                                            .tracking(0.65)
+                                            .foregroundStyle(Color.white)
+                                            .padding(.horizontal, 7)
+                                            .padding(.vertical, 5)
+                                            .background(WatchlistColor.accent.opacity(0.95), in: Capsule())
+                                            .padding(7)
+                                    }
+                                    .frame(width: 132)
+                                    Text(release.dateLabel)
+                                        .font(.system(size: 9, weight: .bold))
+                                        .foregroundStyle(WatchlistColor.accent)
+                                        .lineLimit(1)
+                                }
+                                .frame(width: 132, alignment: .leading)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private func loadRecentlyAvailable() async {
+        guard TMDBConfiguration.isConfigured, recentlyAvailable.isEmpty, !isLoadingRecentlyAvailable else { return }
+        isLoadingRecentlyAvailable = true
+        defer { isLoadingRecentlyAvailable = false }
+        let client = TMDBConfiguration.makeClient()
+        async let cinema = try? client.nowPlayingMovies()
+        async let streamingMovies = try? client.newlyStreamingMovies()
+        async let streamingSeries = try? client.newlyStreamingTelevision()
+        let (cinemaItems, movieItems, seriesItems) = await (cinema, streamingMovies, streamingSeries)
+        var merged: [HomeUpcomingRelease] = []
+        var seen = Set<String>()
+        func append(_ items: [MediaItem]?, label: String) {
+            for item in items ?? [] where seen.insert(item.stableID).inserted {
+                let dateText = item.releaseDate ?? ""
+                merged.append(
+                    HomeUpcomingRelease(
+                        item: item,
+                        kindLabel: label,
+                        dateLabel: Self.homeReleaseDate(dateText),
+                        sortDate: dateText
+                    )
+                )
+            }
+        }
+        append(cinemaItems, label: "NY PÅ BIO")
+        append(movieItems, label: "NY PÅ STREAMING")
+        append(seriesItems, label: "NY SERIE")
+        recentlyAvailable = merged
+            .filter { !$0.sortDate.isEmpty }
+            .sorted { $0.sortDate > $1.sortDate }
     }
 
     private var upcomingReleaseSection: some View {
