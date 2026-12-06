@@ -124,6 +124,7 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 30) {
                         header
                         featured
+                        premieres
                         continueWatching(entries: librarySnapshot.inProgress)
                         homeUpNext(entries: librarySnapshot.followedSeries)
                         recommendations
@@ -133,7 +134,6 @@ struct HomeView: View {
                         quickFilters
                         trending
                         popularSection
-                        premieres
                         comingSoon(entries: librarySnapshot.savedForLater)
                     }
                     .frame(width: geometry.size.width, alignment: .leading)
