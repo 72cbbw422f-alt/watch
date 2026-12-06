@@ -111,7 +111,7 @@ enum WatchlistNotificationService {
                             predicate: #Predicate { $0.seriesID == entry.tmdbID && $0.isWatched }
                         )
                         let watchedEpisodes = try context.fetch(watchedDescriptor)
-                        let latestWatchedSeason = watchedEpisodes.map(\\.seasonNumber).max() ?? 0
+                        let latestWatchedSeason = watchedEpisodes.map(\.seasonNumber).max() ?? 0
                         upcomingSeason = details.regularSeasons
                             .filter { $0.seasonNumber > latestWatchedSeason }
                             .filter { season in
@@ -130,9 +130,9 @@ enum WatchlistNotificationService {
                    let season = upcomingSeason,
                    let seasonDate = season.airDate.flatMap({ dateFormatter.date(from: $0) }) {
                     if let request = makeRequest(
-                        id: "season-\\(entry.tmdbID)-\\(season.seasonNumber)",
+                        id: "season-\(entry.tmdbID)-\(season.seasonNumber)",
                         title: "Ny säsong",
-                        body: "\\(season.displayName) av \\(entry.title) har premiär idag.",
+                        body: "\(season.displayName) av \(entry.title) har premiär idag.",
                         date: seasonDate
                     ) { requests.append(request) }
                 } else if let rawDate = entry.nextEpisodeAirDate,
@@ -144,17 +144,17 @@ enum WatchlistNotificationService {
 
                     if isSeasonPremiere && WatchlistNotificationPreferences.seasons {
                         if let request = makeRequest(
-                            id: "season-\\(entry.tmdbID)-\\(seasonNumber)",
+                            id: "season-\(entry.tmdbID)-\(seasonNumber)",
                             title: "Ny säsong",
-                            body: "Säsong \\(seasonNumber) av \\(entry.title) har premiär idag.",
+                            body: "Säsong \(seasonNumber) av \(entry.title) har premiär idag.",
                             date: airDate
                         ) { requests.append(request) }
                     } else if WatchlistNotificationPreferences.episodes,
                               let request = makeRequest(
-                                id: "episode-\\(entry.tmdbID)-\\(code)",
+                                id: "episode-\(entry.tmdbID)-\(code)",
                                 title: "Nytt avsnitt",
-                                body: entry.nextEpisodeTitle.map { "\\(entry.title): \\($0) har premiär idag." }
-                                    ?? "\\(entry.title) får ett nytt avsnitt idag.",
+                                body: entry.nextEpisodeTitle.map { "\(entry.title): \($0) har premiär idag." }
+                                    ?? "\(entry.title) får ett nytt avsnitt idag.",
                                 date: airDate
                               ) {
                         requests.append(request)
