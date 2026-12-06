@@ -76,13 +76,17 @@ struct AppRootView: View {
             guard phase == .active else { return }
             Task { await synchronizeNotifications() }
         }
+        .onChange(of: selectedTab) { _, tab in
+            guard tab == 4 else { return }
+            Task { await synchronizeNotifications(force: true) }
+        }
     }
 
     @MainActor
-    private func synchronizeNotifications() async {
+    private func synchronizeNotifications(force: Bool = false) async {
         guard WatchlistNotificationPreferences.enabled else { return }
         do {
-            _ = try await WatchlistNotificationService.synchronize(in: modelContext)
+            _ = try await WatchlistNotificationService.synchronize(in: modelContext, force: force)
         } catch {
             // Notification refresh is non-critical and will retry next time the app becomes active.
         }
