@@ -2394,7 +2394,7 @@ struct MediaDetailView: View {
                 .foregroundStyle(.white)
                 .frame(width: 21, height: 21)
                 .background(Color(hex: 0x6C3), in: RoundedRectangle(cornerRadius: 4))
-        case "rottentomatoes":
+        case "rottentomatoes", "tomatoes", "tomato":
             HStack(spacing: 5) {
                 ZStack {
                     Circle().fill(Color(hex: 0xE5443D)).frame(width: 20, height: 20)
