@@ -120,9 +120,7 @@ struct MediaDetailView: View {
                         .id("detail-cast")
                     PersonalReviewSection(
                         rating: libraryEntry?.personalRating,
-                        notes: libraryEntry?.personalNotes ?? "",
-                        onRatingChange: updatePersonalRating,
-                        onNotesSave: updatePersonalNotes
+                        onRatingChange: updatePersonalRating
                     )
                     .padding(.horizontal, 20)
                     if item.kind == .television {
@@ -2182,7 +2180,7 @@ struct MediaDetailView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 } else if !mdblistRatings.isEmpty {
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 9) {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
                         ForEach(mdblistRatings) { rating in
                             ratingSourceTile(rating)
                         }
@@ -2289,12 +2287,14 @@ struct MediaDetailView: View {
 
     @ViewBuilder
     private func ratingSourceTile(_ rating: MDBListRating) -> some View {
-        let tile = VStack(alignment: .leading, spacing: 9) {
-            HStack(alignment: .center, spacing: 7) {
+        let tile = VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 8) {
                 ratingSourceMark(rating.source)
-                Spacer(minLength: 0)
+                    .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 Text(rating.displayValue)
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .font(.system(size: 19, weight: .bold, design: .rounded))
                     .foregroundStyle(DetailPalette.primaryText)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
@@ -2312,8 +2312,8 @@ struct MediaDetailView: View {
                     .lineLimit(1)
             }
         }
-        .padding(10)
-        .frame(maxWidth: .infinity, minHeight: 61, alignment: .leading)
+        .padding(13)
+        .frame(maxWidth: .infinity, minHeight: 82, alignment: .leading)
         .background(DetailPalette.surfaceElevated, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
 
@@ -2548,37 +2548,6 @@ struct MediaDetailView: View {
                 persistenceError = saveError
             } catch {
                 persistenceError = "Betyget kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
-            }
-        }
-    }
-
-    private func updatePersonalNotes(_ notes: String) {
-        let existingEntry = libraryEntry
-        let previousNotes = existingEntry?.personalNotes
-        let previousUpdatedAt = existingEntry?.dateUpdated
-        let entry = existingEntry ?? LibraryEntry(item: item)
-        if existingEntry == nil {
-            modelContext.insert(entry)
-        }
-        entry.personalNotes = notes
-        entry.dateUpdated = .now
-
-        do {
-            try modelContext.save()
-            persistenceError = nil
-        } catch {
-            let saveError = error.localizedDescription
-            if let previousUpdatedAt {
-                entry.personalNotes = previousNotes ?? ""
-                entry.dateUpdated = previousUpdatedAt
-            } else {
-                modelContext.delete(entry)
-            }
-            do {
-                try modelContext.save()
-                persistenceError = saveError
-            } catch {
-                persistenceError = "Anteckningen kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
             }
         }
     }
