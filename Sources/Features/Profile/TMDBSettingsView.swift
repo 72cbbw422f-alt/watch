@@ -131,6 +131,7 @@ struct TMDBSettingsView: View {
         }
         .navigationTitle("TMDB")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .onAppear { isConfigured = TMDBConfiguration.isConfigured }
     }
 
