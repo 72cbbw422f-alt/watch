@@ -93,7 +93,7 @@ actor MDBListClient {
     func ratings(for item: MediaItem) async throws -> [MDBListRating] {
         guard !apiKey.isEmpty else { throw MDBListError.missingAPIKey }
         let mediaType = item.kind == .movie ? "movie" : "show"
-        var components = URLComponents(url: baseURL.appending(path: "/tmdb/\(mediaType)/\(item.id)"), resolvingAgainstBaseURL: false)
+        var components = URLComponents(url: baseURL.appending(path: "/get/tmdb/\(mediaType)/\(item.id)/"), resolvingAgainstBaseURL: false)
         components?.queryItems = [URLQueryItem(name: "apikey", value: apiKey)]
         guard let url = components?.url else { throw MDBListError.invalidResponse }
 
