@@ -301,7 +301,7 @@ struct NotificationSettingsView: View {
         isSynchronizing = true
         Task {
             do {
-                let result = try await WatchlistNotificationService.synchronize(in: modelContext)
+                let result = try await WatchlistNotificationService.synchronize(in: modelContext, force: true)
                 feedback = "Klart. \\(result.scheduled) kommande notiser schemalagda."
                 feedbackIsError = false
             } catch {
