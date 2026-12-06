@@ -11,6 +11,8 @@ struct HomeView: View {
     @State private var selectedCollection: HomeCollection?
     @State private var trendingItems: [MediaItem] = []
     @State private var popularItems: [MediaItem] = []
+    @State private var upcomingReleases: [HomeUpcomingRelease] = []
+    @State private var isLoadingUpcomingReleases = false
     @State private var hiddenGemItems: [MediaItem] = []
     @State private var isLoadingTrending = false
     @State private var hasLoadedTrending = false
@@ -158,6 +160,7 @@ struct HomeView: View {
         }
         .task {
             await loadTrending()
+            await loadUpcomingReleases()
         }
         .task(id: recommendationSeedKey) {
             await loadPersonalRecommendations()
@@ -853,6 +856,103 @@ struct HomeView: View {
         }
     }
 
+    private var upcomingReleaseSection: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("BIO · STREAMING · SERIER")
+                        .font(.system(size: 8, weight: .heavy))
+                        .tracking(1.6)
+                        .foregroundStyle(WatchlistColor.accent)
+                    Text("Snart premiär")
+                        .font(.system(size: 20, weight: .semibold, design: .serif))
+                        .foregroundStyle(WatchlistColor.primaryText)
+                }
+                Spacer()
+                Button(action: onCalendar) {
+                    Label("Kalender", systemImage: "calendar")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(WatchlistColor.accent)
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.horizontal, 20)
+
+            if isLoadingUpcomingReleases && upcomingReleases.isEmpty {
+                ProgressView().tint(WatchlistColor.accent).padding(.horizontal, 20)
+            } else if upcomingReleases.isEmpty {
+                Text("Kommande premiärer visas här när svenska datum finns tillgängliga.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(WatchlistColor.secondaryText)
+                    .padding(.horizontal, 20)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 13) {
+                        ForEach(Array(upcomingReleases.prefix(12).enumerated()), id: \.element.id) { index, release in
+                            NavigationLink(value: release.item) {
+                                VStack(alignment: .leading, spacing: 7) {
+                                    ZStack(alignment: .topLeading) {
+                                        MediaPosterTile(item: release.item, rank: index + 1, savedEntry: nil)
+                                        Text(release.kindLabel.uppercased())
+                                            .font(.system(size: 7, weight: .heavy))
+                                            .tracking(0.7)
+                                            .foregroundStyle(Color.white)
+                                            .padding(.horizontal, 7)
+                                            .padding(.vertical, 5)
+                                            .background(WatchlistColor.accent.opacity(0.94), in: Capsule())
+                                            .padding(7)
+                                    }
+                                    .frame(width: 126)
+                                    Text(release.dateLabel)
+                                        .font(.system(size: 9, weight: .bold))
+                                        .foregroundStyle(WatchlistColor.accent)
+                                        .lineLimit(1)
+                                }
+                                .frame(width: 126, alignment: .leading)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private func loadUpcomingReleases() async {
+        guard TMDBConfiguration.isConfigured, upcomingReleases.isEmpty, !isLoadingUpcomingReleases else { return }
+        isLoadingUpcomingReleases = true
+        defer { isLoadingUpcomingReleases = false }
+        let client = TMDBConfiguration.makeClient()
+        async let cinema = try? client.upcomingMovies()
+        async let streaming = try? client.upcomingDigitalMovies()
+        async let series = try? client.upcomingTelevisionPremieres()
+        let (cinemaItems, streamingItems, seriesItems) = await (cinema, streaming, series)
+        var merged: [HomeUpcomingRelease] = []
+        var seen = Set<String>()
+        func append(_ items: [MediaItem]?, label: String) {
+            for item in items ?? [] where seen.insert(item.stableID).inserted {
+                let dateText = item.releaseDate ?? ""
+                merged.append(HomeUpcomingRelease(item: item, kindLabel: label, dateLabel: Self.homeReleaseDate(dateText), sortDate: dateText))
+            }
+        }
+        append(cinemaItems, label: "BIO")
+        append(streamingItems, label: "STREAMING")
+        append(seriesItems, label: "SERIE")
+        upcomingReleases = merged
+            .filter { !$0.sortDate.isEmpty }
+            .sorted { $0.sortDate < $1.sortDate }
+    }
+
+    private static func homeReleaseDate(_ raw: String) -> String {
+        let input = DateFormatter()
+        input.locale = Locale(identifier: "en_US_POSIX")
+        input.dateFormat = "yyyy-MM-dd"
+        guard let date = input.date(from: raw) else { return "Datum ej klart" }
+        return date.formatted(.dateTime.locale(Locale(identifier: "sv_SE")).day().month(.abbreviated)).uppercased()
+    }
+
     private var premieres: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
@@ -1373,4 +1473,13 @@ private struct SavedForLaterCollectionView: View {
                     .foregroundStyle(WatchlistColor.mutedText)
             }
     }
+}
+
+
+private struct HomeUpcomingRelease: Identifiable {
+    let item: MediaItem
+    let kindLabel: String
+    let dateLabel: String
+    let sortDate: String
+    var id: String { item.stableID }
 }
