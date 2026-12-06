@@ -57,6 +57,7 @@ enum MDBListError: LocalizedError {
     case missingAPIKey
     case invalidResponse
     case httpStatus(Int, String?)
+    case rateLimited(String?)
 
     var errorDescription: String? {
         switch self {
@@ -69,7 +70,12 @@ enum MDBListError: LocalizedError {
             } else {
                 "MDBList hittade inte titeln (HTTP 404)."
             }
-        case .httpStatus(429, _): "MDBList-anropsgränsen är nådd. Försök igen senare."
+        case .rateLimited(let retryAfter):
+            if let retryAfter, let seconds = Int(retryAfter), seconds > 0 {
+                "MDBList-anropsgränsen är nådd. Försök igen om cirka \(seconds) sekunder."
+            } else {
+                "MDBList-anropsgränsen är nådd. Försök igen senare."
+            }
         case .httpStatus(let status, let detail):
             if let detail, !detail.isEmpty {
                 "MDBList returnerade HTTP-status \(status): \(detail)"
@@ -104,6 +110,9 @@ actor MDBListClient {
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw MDBListError.invalidResponse }
         guard (200..<300).contains(http.statusCode) else {
+            if http.statusCode == 429 {
+                throw MDBListError.rateLimited(http.value(forHTTPHeaderField: "Retry-After"))
+            }
             let apiError = try? JSONDecoder().decode(MDBListAPIError.self, from: data)
             let detail = apiError?.error ?? apiError?.message ?? String(data: data, encoding: .utf8)
             throw MDBListError.httpStatus(http.statusCode, detail)
