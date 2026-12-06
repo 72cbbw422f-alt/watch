@@ -335,8 +335,9 @@ private struct CustomListDetailView: View {
                 .padding(.bottom, 30)
             }
         }
-        .navigationTitle("")
+.navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
