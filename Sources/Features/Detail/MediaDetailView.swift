@@ -1704,6 +1704,8 @@ struct MediaDetailView: View {
                         .font(.system(size: 12))
                         .foregroundStyle(DetailPalette.secondaryText)
                 } else {
+                    seriesProgressSummary(watchedCount: watchedEpisodeIDs.count)
+
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(alignment: .top, spacing: 14) {
                             ForEach(televisionSeasons) { season in
@@ -1791,6 +1793,34 @@ struct MediaDetailView: View {
                         .shadow(color: .black.opacity(0.92), radius: 10, y: 3)
                         .shadow(color: Color(hex: 0xF2A35A).opacity(0.28), radius: 5, y: 0)
                         .padding(.bottom, 12)
+                }
+                .overlay(alignment: .topTrailing) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 5) {
+                            Text("\(watchedCount)/\(season.episodeCount)")
+                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .foregroundStyle(.white)
+                            Spacer(minLength: 0)
+                            if season.episodeCount > 0 {
+                                Text("\(Int((Double(watchedCount) / Double(season.episodeCount) * 100).rounded()))%")
+                                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(.white.opacity(0.82))
+                            }
+                        }
+                        GeometryReader { geometry in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(.white.opacity(0.24))
+                                Capsule()
+                                    .fill(DetailPalette.accent)
+                                    .frame(width: geometry.size.width * (season.episodeCount > 0 ? min(1, Double(watchedCount) / Double(season.episodeCount)) : 0))
+                            }
+                        }
+                        .frame(height: 4)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(.black.opacity(0.78), in: RoundedRectangle(cornerRadius: 9))
+                    .padding(8)
                 }
                 .overlay(alignment: .topTrailing) {
                     if isExpanded {
