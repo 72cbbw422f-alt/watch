@@ -1720,7 +1720,10 @@ struct MediaDetailView: View {
                         .font(.system(size: 12))
                         .foregroundStyle(DetailPalette.secondaryText)
                 } else {
-                    seriesProgressSummary(watchedCount: watchedEpisodeIDs.count)
+                    seriesProgressShowcase(
+                        watchedCount: watchedEpisodeIDs.count,
+                        watchedCountsBySeason: watchedCountsBySeason
+                    )
 
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(alignment: .top, spacing: 14) {
@@ -1749,6 +1752,186 @@ struct MediaDetailView: View {
         } else {
             EmptyView()
         }
+    }
+
+    private func seriesProgressShowcase(
+        watchedCount: Int,
+        watchedCountsBySeason: [Int: Int]
+    ) -> some View {
+        let totalEpisodes = televisionSeasons.reduce(0) { $0 + $1.episodeCount }
+        let remaining = max(0, totalEpisodes - watchedCount)
+        let fraction = totalEpisodes > 0 ? min(1, Double(watchedCount) / Double(totalEpisodes)) : 0
+        let latestSeason = televisionSeasons.last
+        let latestWatched = episodeProgressEntries
+            .filter { $0.isWatched && $0.seriesID == item.id }
+            .sorted { $0.watchedAt > $1.watchedAt }
+            .first
+
+        return VStack(alignment: .leading, spacing: 0) {
+            Text("DIN PROGRESS")
+                .font(.system(size: 10, weight: .heavy))
+                .tracking(1.5)
+                .foregroundStyle(DetailPalette.primaryText)
+                .padding(.horizontal, 16)
+                .padding(.top, 16)
+                .padding(.bottom, 12)
+
+            ZStack(alignment: .topLeading) {
+                if let url = item.backdropURL {
+                    LazyImage(url: url) { state in
+                        if let image = state.image {
+                            image.resizable().scaledToFill()
+                        } else {
+                            DetailPalette.surface
+                        }
+                    }
+                    .frame(height: 190)
+                    .clipped()
+                } else {
+                    DetailPalette.surface.frame(height: 190)
+                }
+                LinearGradient(
+                    colors: [.black.opacity(0.94), .black.opacity(0.68), .clear],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                VStack(alignment: .leading, spacing: 7) {
+                    if let next = nextEpisodeToAir {
+                        HStack(spacing: 6) {
+                            Image(systemName: "star.fill")
+                                .foregroundStyle(DetailPalette.accent)
+                            Text("UP NEXT")
+                                .foregroundStyle(DetailPalette.accent)
+                            Text("· SÄSONG \(next.seasonNumber) · AVSNITT \(next.episodeNumber)")
+                                .foregroundStyle(.white.opacity(0.78))
+                        }
+                        .font(.system(size: 9, weight: .heavy))
+                        .tracking(1)
+                        Text(next.name.uppercased())
+                            .font(.system(size: 22, weight: .bold, design: .rounded))
+                            .foregroundStyle(.white)
+                            .lineLimit(2)
+                        if let airDate = next.airDate, !airDate.isEmpty {
+                            Text("Nästa avsnitt · \(airDate)")
+                                .font(.system(size: 12))
+                                .foregroundStyle(.white.opacity(0.78))
+                        }
+                    } else {
+                        Text("DIN SERIE")
+                            .font(.system(size: 10, weight: .heavy))
+                            .tracking(1.2)
+                            .foregroundStyle(DetailPalette.accent)
+                        Text(item.title)
+                            .font(.system(size: 22, weight: .bold, design: .rounded))
+                            .foregroundStyle(.white)
+                            .lineLimit(2)
+                    }
+                }
+                .padding(18)
+            }
+            .frame(height: 190)
+            .clipped()
+
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("ALLA AVSNITT")
+                        .font(.system(size: 10, weight: .heavy))
+                        .tracking(1.1)
+                        .foregroundStyle(DetailPalette.secondaryText)
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text("\(watchedCount)")
+                            .font(.system(size: 30, weight: .bold, design: .rounded))
+                            .foregroundStyle(DetailPalette.primaryText)
+                        Text("/\(totalEpisodes)")
+                            .font(.system(size: 22, weight: .bold, design: .rounded))
+                            .foregroundStyle(DetailPalette.secondaryText)
+                    }
+                    Text("\(Int(fraction * 100))% · \(remaining) kvar")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(DetailPalette.secondaryText)
+                    GeometryReader { proxy in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(DetailPalette.surfaceElevated)
+                            Capsule().fill(DetailPalette.accent)
+                                .frame(width: proxy.size.width * fraction)
+                        }
+                    }
+                    .frame(height: 7)
+                }
+
+                Divider().overlay(DetailPalette.hairline)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("SÄSONGER")
+                        .font(.system(size: 10, weight: .heavy))
+                        .tracking(1.1)
+                        .foregroundStyle(DetailPalette.secondaryText)
+                    ForEach(televisionSeasons) { season in
+                        let count = watchedCountsBySeason[season.seasonNumber, default: 0]
+                        let seasonTotal = max(0, season.episodeCount)
+                        HStack(spacing: 9) {
+                            Text("Säsong \(season.seasonNumber)")
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(DetailPalette.primaryText)
+                                .frame(width: 82, alignment: .leading)
+                            GeometryReader { proxy in
+                                ZStack(alignment: .leading) {
+                                    Capsule().fill(DetailPalette.surfaceElevated)
+                                    Capsule().fill(DetailPalette.accent)
+                                        .frame(width: proxy.size.width * (seasonTotal > 0 ? min(1, Double(count) / Double(seasonTotal)) : 0))
+                                }
+                            }
+                            .frame(height: 6)
+                            Text("\(count)/\(seasonTotal)")
+                                .font(.system(size: 10, weight: .medium, design: .rounded))
+                                .foregroundStyle(DetailPalette.secondaryText)
+                                .frame(width: 42, alignment: .trailing)
+                        }
+                    }
+                }
+
+                Divider().overlay(DetailPalette.hairline)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("HISTORIK")
+                        .font(.system(size: 10, weight: .heavy))
+                        .tracking(1.1)
+                        .foregroundStyle(DetailPalette.secondaryText)
+                    if let latestWatched {
+                        Text("Senast sett: S\(latestWatched.seasonNumber) · Avsnitt \(latestWatched.episodeNumber)")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(DetailPalette.primaryText)
+                    } else {
+                        Text("Inga avsnitt markerade som sedda ännu")
+                            .font(.system(size: 12))
+                            .foregroundStyle(DetailPalette.secondaryText)
+                    }
+                }
+
+                Divider().overlay(DetailPalette.hairline)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("SENASTE SÄSONGEN")
+                        .font(.system(size: 10, weight: .heavy))
+                        .tracking(1.1)
+                        .foregroundStyle(DetailPalette.secondaryText)
+                    if let latestSeason {
+                        Text("Säsong \(latestSeason.seasonNumber)")
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(DetailPalette.primaryText)
+                        Text("\(latestSeason.episodeCount) avsnitt")
+                            .font(.system(size: 11))
+                            .foregroundStyle(DetailPalette.secondaryText)
+                    } else {
+                        Text("Ingen säsongsinformation")
+                            .font(.system(size: 11))
+                            .foregroundStyle(DetailPalette.secondaryText)
+                    }
+                }
+            }
+            .padding(16)
+            .background(DetailPalette.surface)
+        }
+        .background(DetailPalette.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
     }
 
     private func seriesProgressSummary(watchedCount: Int) -> some View {
@@ -2500,9 +2683,10 @@ struct MediaDetailView: View {
             }
         case "trakt":
             HStack(spacing: 5) {
-                Image(systemName: "checkmark.square.fill")
+                // Trakt's mark is a red check, not a video/play symbol.
+                Image(systemName: "checkmark.seal.fill")
                     .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(Color(hex: 0x7654E2))
+                    .foregroundStyle(Color(hex: 0xED1C24))
                 Text("trakt")
                     .font(.system(size: 11, weight: .black))
                     .foregroundStyle(DetailPalette.primaryText)
