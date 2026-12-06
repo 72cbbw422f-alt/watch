@@ -1743,35 +1743,84 @@ struct MediaDetailView: View {
         watchedEpisodeIDs: Set<String>,
         watchedCount: Int
     ) -> some View {
+        let isExpanded = expandedSeason == season.seasonNumber
+        let posterURL = TMDBArtworkPath.url(for: season.posterPath, size: "w342")
+        let year = season.airDate?.prefix(4).description
+
         return VStack(alignment: .leading, spacing: 0) {
             Button {
                 Task { await toggleSeason(season) }
             } label: {
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(season.displayName)
-                            .font(.system(size: 13, weight: .semibold))
+                HStack(alignment: .center, spacing: 13) {
+                    Group {
+                        if let posterURL {
+                            LazyImage(url: posterURL) { state in
+                                if let image = state.image {
+                                    image.resizable().scaledToFill()
+                                } else if state.error != nil {
+                                    seasonPosterPlaceholder
+                                } else {
+                                    seasonPosterPlaceholder
+                                }
+                            }
+                            .processors([ImageProcessors.Resize(size: CGSize(width: 246, height: 366), contentMode: .aspectFill)])
+                            .onDisappear(.cancel)
+                        } else {
+                            seasonPosterPlaceholder
+                        }
+                    }
+                    .frame(width: 82, height: 122)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(DetailPalette.steel.opacity(0.35), lineWidth: 1))
+
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text("SÄSONG \(season.seasonNumber)")
+                            .font(.system(size: 10, weight: .heavy))
+                            .tracking(1.25)
+                            .foregroundStyle(DetailPalette.accent)
+                        Text(year ?? season.displayName)
+                            .font(.system(size: 17, weight: .bold, design: .rounded))
                             .foregroundStyle(DetailPalette.primaryText)
-                        Text(seasonProgressLabel(for: season, watchedCount: watchedCount))
-                            .font(.system(size: 10))
+                            .lineLimit(1)
+                        Text("\(season.episodeCount) avsnitt")
+                            .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(DetailPalette.secondaryText)
-                    }
-                    Spacer()
-                    if loadingSeasonNumber == season.seasonNumber {
-                        ProgressView()
+                        HStack(spacing: 5) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: 10))
+                                .foregroundStyle(DetailPalette.accent)
+                            Text("\(watchedCount) av \(season.episodeCount) sedda")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(DetailPalette.secondaryText)
+                        }
+                        ProgressView(value: season.episodeCount > 0 ? Double(watchedCount) / Double(season.episodeCount) : 0)
                             .tint(DetailPalette.accent)
-                    } else {
-                        Image(systemName: expandedSeason == season.seasonNumber ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(DetailPalette.mutedText)
+                            .background(DetailPalette.surfaceElevated)
+                            .padding(.top, 2)
+                        HStack(spacing: 5) {
+                            Text(isExpanded ? "DÖLJ AVSNITT" : "VISA AVSNITT")
+                            Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        }
+                        .font(.system(size: 8, weight: .heavy))
+                        .tracking(0.8)
+                        .foregroundStyle(DetailPalette.accent)
+                        .padding(.top, 2)
                     }
+                    Spacer(minLength: 0)
                 }
-                .padding(.vertical, 14)
-                .contentShape(Rectangle())
+                .padding(11)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    LinearGradient(colors: [DetailPalette.surfaceElevated, DetailPalette.surface], startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: RoundedRectangle(cornerRadius: 15, style: .continuous)
+                )
+                .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
             }
             .buttonStyle(.plain)
+            .accessibilityLabel("Säsong \(season.seasonNumber), \(season.episodeCount) avsnitt. \(watchedCount) sedda. \(isExpanded ? "Dölj" : "Visa") avsnitt.")
 
-            if expandedSeason == season.seasonNumber {
+            if isExpanded {
                 if let episodes = episodesBySeason[season.seasonNumber] {
                     HStack(spacing: 10) {
                         Text("\(watchedCount) av \(episodes.count) sedda")
@@ -1790,24 +1839,25 @@ struct MediaDetailView: View {
                                 Label("Återställ säsongen", systemImage: "arrow.counterclockwise")
                             }
                         } label: {
-                            Label("Säsong", systemImage: "ellipsis.circle")
+                            Label("Säsongsåtgärder", systemImage: "ellipsis.circle")
                                 .font(.system(size: 10, weight: .semibold))
                                 .foregroundStyle(DetailPalette.accent)
                         }
                     }
-                    .padding(.vertical, 9)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 10)
 
                     VStack(spacing: 0) {
                         ForEach(episodes) { episode in
                             episodeRow(episode, watchedEpisodeIDs: watchedEpisodeIDs)
                             if episode.id != episodes.last?.id {
-                                Rectangle()
-                                    .fill(DetailPalette.hairline)
-                                    .frame(height: 1)
+                                Rectangle().fill(DetailPalette.hairline).frame(height: 1)
                             }
                         }
                     }
-                    .padding(.bottom, 10)
+                    .padding(.horizontal, 10)
+                    .padding(.bottom, 8)
+                    .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 13))
                 } else if loadingSeasonNumber == season.seasonNumber {
                     ProgressView("Hämtar avsnitt…")
                         .tint(DetailPalette.accent)
@@ -1823,16 +1873,19 @@ struct MediaDetailView: View {
                 }
             }
         }
-        .padding(.horizontal, 14)
-        .background(
-            LinearGradient(
-                colors: [DetailPalette.surfaceElevated, DetailPalette.surface],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 15, style: .continuous)
-        )
-        .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
+        .padding(10)
+        .background(DetailPalette.background.opacity(0.45), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
+    }
+
+    private var seasonPosterPlaceholder: some View {
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(DetailPalette.surfaceElevated)
+            .overlay {
+                Image(systemName: "tv")
+                    .font(.system(size: 22, weight: .light))
+                    .foregroundStyle(DetailPalette.mutedText)
+            }
     }
 
     private func episodeStill(_ episode: TVEpisode) -> some View {
