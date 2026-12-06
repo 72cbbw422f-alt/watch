@@ -735,59 +735,67 @@ struct MediaDetailView: View {
 
     private func reviewCard(_ review: TMDBReview) -> some View {
         let isExpanded = expandedReviewIDs.contains(review.id)
-        return VStack(alignment: .leading, spacing: 9) {
-            HStack(alignment: .top) {
+        return VStack(alignment: .leading, spacing: 13) {
+            HStack(alignment: .center, spacing: 9) {
+                Image(systemName: "person.crop.circle.fill")
+                    .font(.system(size: 25))
+                    .foregroundStyle(DetailPalette.accent)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(review.author.isEmpty ? "TMDB-användare" : review.author)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(DetailPalette.primaryText)
+                        .lineLimit(1)
                     Text(String(review.createdAt.prefix(10)))
-                        .font(.system(size: 10))
+                        .font(.system(size: 9, weight: .medium))
                         .foregroundStyle(DetailPalette.mutedText)
                 }
-                Spacer()
+                Spacer(minLength: 4)
                 if let rating = review.authorDetails.rating {
                     Label(String(format: "%.1f", rating), systemImage: "star.fill")
                         .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(DetailPalette.accent)
+                        .foregroundStyle(DetailPalette.background)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 7)
+                        .background(DetailPalette.accent, in: Capsule())
                 }
             }
-
-            Text(review.content)
-                .font(.system(size: 12))
-                .foregroundStyle(DetailPalette.secondaryText)
-                .lineSpacing(4)
-                .lineLimit(isExpanded ? nil : 6)
-                .fixedSize(horizontal: false, vertical: true)
-
-            HStack {
-                Button(isExpanded ? "Visa mindre" : "Läs hela recensionen") {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "quote.opening")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(DetailPalette.accent.opacity(0.8))
+                Text(review.content)
+                    .font(.system(size: 12, weight: .regular))
+                    .foregroundStyle(DetailPalette.secondaryText)
+                    .lineSpacing(5)
+                    .lineLimit(isExpanded ? nil : 6)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 10) {
+                Button {
                     if isExpanded {
                         expandedReviewIDs.remove(review.id)
                     } else {
                         expandedReviewIDs.insert(review.id)
                     }
+                } label: {
+                    Label(isExpanded ? "Visa mindre" : "Läs hela recensionen", systemImage: isExpanded ? "chevron.up" : "arrow.up.right")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(DetailPalette.accent)
                 }
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(DetailPalette.accent)
                 Spacer()
                 if let url = review.url {
                     Link("Original hos TMDB", destination: url)
-                        .font(.system(size: 10, weight: .medium))
+                        .font(.system(size: 9, weight: .medium))
                         .foregroundStyle(DetailPalette.mutedText)
                 }
             }
         }
-        .padding(15)
+        .padding(17)
         .background(
-            LinearGradient(
-                colors: [DetailPalette.surfaceElevated, DetailPalette.surface],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            LinearGradient(colors: [Color(hex: 0x263D56), DetailPalette.surface], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
         )
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
     }
 
     @MainActor
