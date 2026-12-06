@@ -48,18 +48,34 @@ private struct MDBListRatingsResponse: Decodable, Sendable {
     let ratings: [MDBListRating]
 }
 
+private struct MDBListAPIError: Decodable {
+    let error: String?
+    let message: String?
+}
+
 enum MDBListError: LocalizedError {
     case missingAPIKey
     case invalidResponse
-    case httpStatus(Int)
+    case httpStatus(Int, String?)
 
     var errorDescription: String? {
         switch self {
         case .missingAPIKey: "MDBList API-nyckel saknas."
         case .invalidResponse: "MDBList svarade med ett ogiltigt svar."
-        case .httpStatus(401): "MDBList avvisade API-nyckeln. Kontrollera den i inställningarna."
-        case .httpStatus(429): "MDBList-anropsgränsen är nådd. Försök igen senare."
-        case .httpStatus(let status): "MDBList returnerade HTTP-status \(status)."
+        case .httpStatus(401, _): "MDBList avvisade API-nyckeln. Kontrollera den i inställningarna."
+        case .httpStatus(404, let detail):
+            if let detail, !detail.isEmpty {
+                "MDBList hittade inte titeln: \(detail)"
+            } else {
+                "MDBList hittade inte titeln (HTTP 404)."
+            }
+        case .httpStatus(429, _): "MDBList-anropsgränsen är nådd. Försök igen senare."
+        case .httpStatus(let status, let detail):
+            if let detail, !detail.isEmpty {
+                "MDBList returnerade HTTP-status \(status): \(detail)"
+            } else {
+                "MDBList returnerade HTTP-status \(status)."
+            }
         }
     }
 }
@@ -87,7 +103,11 @@ actor MDBListClient {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw MDBListError.invalidResponse }
-        guard (200..<300).contains(http.statusCode) else { throw MDBListError.httpStatus(http.statusCode) }
+        guard (200..<300).contains(http.statusCode) else {
+            let apiError = try? JSONDecoder().decode(MDBListAPIError.self, from: data)
+            let detail = apiError?.error ?? apiError?.message ?? String(data: data, encoding: .utf8)
+            throw MDBListError.httpStatus(http.statusCode, detail)
+        }
         let decoded = try JSONDecoder().decode(MDBListRatingsResponse.self, from: data)
         return decoded.ratings.sorted { $0.source.localizedCaseInsensitiveCompare($1.source) == .orderedAscending }
     }
