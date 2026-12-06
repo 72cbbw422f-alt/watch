@@ -1742,22 +1742,59 @@ struct MediaDetailView: View {
             ? Double(watchedEpisodes) / Double(totalEpisodes)
             : 0
 
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("\(watchedEpisodes) av \(totalEpisodes) avsnitt sedda")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(DetailPalette.primaryText)
+        let remainingEpisodes = max(0, totalEpisodes - watchedEpisodes)
+
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("ALLA AVSNITT")
+                    .font(.system(size: 9, weight: .heavy))
+                    .tracking(1.3)
+                    .foregroundStyle(DetailPalette.mutedText)
                 Spacer()
-                Text("\(Int(progress * 100)) %")
-                    .font(.system(size: 10, weight: .medium, design: .rounded))
-                    .foregroundStyle(DetailPalette.secondaryText)
+                Text("\(Int(progress * 100))% KLART")
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .foregroundStyle(DetailPalette.accent)
             }
-            ProgressView(value: progress)
-                .tint(DetailPalette.accent)
-                .background(DetailPalette.surfaceElevated)
+
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+                Text("\(watchedEpisodes)")
+                    .font(.system(size: 27, weight: .bold, design: .rounded))
+                    .foregroundStyle(DetailPalette.primaryText)
+                Text("/ \(totalEpisodes) sedda")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(DetailPalette.secondaryText)
+                Spacer()
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text("\(remainingEpisodes)")
+                        .font(.system(size: 17, weight: .bold, design: .rounded))
+                        .foregroundStyle(DetailPalette.primaryText)
+                    Text("KVAR")
+                        .font(.system(size: 8, weight: .heavy))
+                        .tracking(1)
+                        .foregroundStyle(DetailPalette.mutedText)
+                }
+            }
+
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(DetailPalette.surfaceElevated)
+                    Capsule()
+                        .fill(LinearGradient(
+                            colors: [DetailPalette.accent.opacity(0.7), DetailPalette.accent],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        ))
+                        .frame(width: geometry.size.width * progress)
+                }
+            }
+            .frame(height: 7)
         }
-        .padding(14)
-        .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .padding(15)
+        .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                .stroke(DetailPalette.hairline, lineWidth: 1)
+        }
     }
 
     private func seasonRow(
