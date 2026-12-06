@@ -110,14 +110,14 @@ enum WatchlistNotificationService {
                 if TMDBConfiguration.isConfigured {
                     do {
                         let details = try await TMDBConfiguration.makeClient().televisionDetails(id: entry.tmdbID)
-                        let knownSeasonKey = "watchlist.notifications.knownSeasonCount.\\(entry.tmdbID)"
+                        let knownSeasonKey = "watchlist.notifications.knownSeasonCount.\(entry.tmdbID)"
                         let currentSeasonCount = details.regularSeasons.count
                         if let knownCount = UserDefaults.standard.object(forKey: knownSeasonKey) as? Int {
                             if currentSeasonCount > knownCount && WatchlistNotificationPreferences.seasons {
                                 requests.append(makeImmediateRequest(
-                                    id: "season-announced-\\(entry.tmdbID)-\\(currentSeasonCount)",
+                                    id: "season-announced-\(entry.tmdbID)-\(currentSeasonCount)",
                                     title: "Ny säsong bekräftad",
-                                    body: "\\(entry.title) har fått en ny säsong."
+                                    body: "\(entry.title) har fått en ny säsong."
                                 ))
                             }
                         }
