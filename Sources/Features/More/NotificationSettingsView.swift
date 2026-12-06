@@ -138,7 +138,7 @@ struct NotificationSettingsView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    Text("Viktigt: iOS kan bara visa lokala notiser för datum som Watchlist redan känner till. Nya besked och ändrade premiärdatum upptäcks när appen uppdaterar informationen. Bakgrundsuppdatering kan hjälpa, men kan inte garanteras av iOS.")
+                    Text("Viktigt: iOS kan bara visa lokala notiser för datum som Watchlist redan känner till. Nya besked och ändrade premiärdatum upptäcks när du öppnar appen och Watchlist uppdaterar informationen. Automatisk bakgrundsuppdatering är ännu inte aktiverad.")
                         .font(.system(size: 10))
                         .foregroundStyle(WatchlistColor.mutedText)
                         .lineSpacing(3)
@@ -150,9 +150,7 @@ struct NotificationSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .task { await refreshAuthorizationStatus() }
-        .onChange(of: notificationsEnabled) { _, _ in
-            if notificationsEnabled { synchronize() }
-        }
+        .onChange(of: notificationsEnabled) { _, _ in synchronize() }
         .onChange(of: moviePremieres) { _, _ in synchronize() }
         .onChange(of: newEpisodes) { _, _ in synchronize() }
         .onChange(of: newSeasons) { _, _ in synchronize() }
