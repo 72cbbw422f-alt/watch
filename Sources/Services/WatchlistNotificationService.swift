@@ -176,7 +176,8 @@ enum WatchlistNotificationService {
                             body: "Säsong \(seasonNumberValue) av \(entry.title) har premiär idag.",
                             date: airDate
                         ) { requests.append(request) }
-                    } else if WatchlistNotificationPreferences.episodes,
+                    } else if entry.statusRawValue == LibraryStatus.watching.rawValue,
+                              WatchlistNotificationPreferences.episodes,
                               let request = makeRequest(
                                 id: "episode-\(entry.tmdbID)-\(code)",
                                 title: "Nytt avsnitt",
