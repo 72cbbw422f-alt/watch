@@ -182,14 +182,19 @@ struct HomeView: View {
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text("DIN PERSONLIGA BIOGRAF")
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
-                    .tracking(2.1)
-                    .foregroundStyle(WatchlistColor.accent)
                 Text("WATCHLIST")
-                    .font(.system(size: 26, weight: .black, design: .rounded))
-                    .tracking(-1.1)
-                    .foregroundStyle(WatchlistColor.primaryText)
+                    .font(.system(size: 25, weight: .semibold, design: .serif))
+                    .tracking(1.7)
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [Color.white, WatchlistColor.steel, Color(hex: 0xA7B9C9)],
+                            startPoint: .top, endPoint: .bottom
+                        )
+                    )
+                Text("FILM  •  SERIER  •  MIN LISTA")
+                    .font(.system(size: 7, weight: .semibold, design: .rounded))
+                    .tracking(1.35)
+                    .foregroundStyle(WatchlistColor.accent)
             }
 
             Spacer()
