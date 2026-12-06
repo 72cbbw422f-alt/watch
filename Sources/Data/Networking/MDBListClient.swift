@@ -59,6 +59,16 @@ enum MDBListError: LocalizedError {
     case httpStatus(Int, String?)
     case rateLimited(String?)
 
+    private static func retryDelaySeconds(_ value: String) -> Int? {
+        if let seconds = Int(value), seconds > 0 { return seconds }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "EEE',' dd MMM yyyy HH':'mm':'ss z"
+        guard let date = formatter.date(from: value) else { return nil }
+        return max(0, Int(ceil(date.timeIntervalSinceNow)))
+    }
+
     var errorDescription: String? {
         switch self {
         case .missingAPIKey: "MDBList API-nyckel saknas."
@@ -71,7 +81,7 @@ enum MDBListError: LocalizedError {
                 "MDBList hittade inte titeln (HTTP 404)."
             }
         case .rateLimited(let retryAfter):
-            if let retryAfter, let seconds = Int(retryAfter), seconds > 0 {
+            if let retryAfter, let seconds = Self.retryDelaySeconds(retryAfter), seconds > 0 {
                 "MDBList-anropsgränsen är nådd. Försök igen om cirka \(seconds) sekunder."
             } else {
                 "MDBList-anropsgränsen är nådd. Försök igen senare."
