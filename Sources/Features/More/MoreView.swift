@@ -94,34 +94,12 @@ struct MoreView: View {
 
 private struct WatchlistBrandLockup: View {
     var body: some View {
-        VStack(spacing: 10) {
-            WatchlistBrandMark()
-                .frame(width: 132, height: 132)
-                .shadow(color: Color(hex: 0x4DA8E8).opacity(0.20), radius: 18, y: 0)
-
-            VStack(spacing: 5) {
-                Text("WATCHLIST")
-                    .font(.system(size: 29, weight: .medium, design: .serif))
-                    .tracking(2.8)
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [.white, WatchlistColor.steel, Color(hex: 0xA7B9C9)],
-                            startPoint: .top, endPoint: .bottom
-                        )
-                    )
-                HStack(spacing: 8) {
-                    Capsule().fill(WatchlistColor.accent).frame(width: 22, height: 1)
-                    Text("FILM  •  SERIER  •  MIN LISTA")
-                        .font(.system(size: 8, weight: .semibold, design: .rounded))
-                        .tracking(2.0)
-                        .foregroundStyle(WatchlistColor.secondaryText)
-                    Capsule().fill(WatchlistColor.accent).frame(width: 22, height: 1)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 20)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Watchlist – Film, serier, min lista")
+        Image("WatchlistLogo")
+            .resizable()
+            .scaledToFit()
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 20)
+            .padding(.top, 14)
+            .accessibilityLabel("Watchlist – Film, serier, min lista")
     }
 }
