@@ -114,6 +114,10 @@ enum WatchlistNotificationService {
                             entry.nextEpisodeTitle = next.name
                             entry.nextEpisodeCode = next.displayCode
                             entry.nextEpisodeAirDate = next.airDate
+                        } else {
+                            entry.nextEpisodeTitle = nil
+                            entry.nextEpisodeCode = nil
+                            entry.nextEpisodeAirDate = nil
                         }
                         let watchedSeriesID = entry.tmdbID
                         let watchedDescriptor = FetchDescriptor<EpisodeProgress>(
@@ -121,8 +125,10 @@ enum WatchlistNotificationService {
                         )
                         let watchedEpisodes = try context.fetch(watchedDescriptor)
                         let latestWatchedSeason = watchedEpisodes.map(\.seasonNumber).max() ?? 0
+                        let currentlyScheduledSeason = seasonNumber(from: entry.nextEpisodeCode ?? "")
+                        let latestRelevantSeason = max(latestWatchedSeason, currentlyScheduledSeason)
                         upcomingSeason = details.regularSeasons
-                            .filter { $0.seasonNumber > latestWatchedSeason }
+                            .filter { $0.seasonNumber > latestRelevantSeason }
                             .filter { season in
                                 guard let date = season.airDate,
                                       let parsed = dateFormatter.date(from: date) else { return false }
