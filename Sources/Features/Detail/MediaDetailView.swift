@@ -115,8 +115,6 @@ struct MediaDetailView: View {
                         .id("detail-overview")
                     titleMetadataSection
                         .task { await loadTitleDetails() }
-                    mdblistRatingsSection
-                        .task(id: item.stableID) { await loadMDBListRatings() }
                     castSection
                         .task { await loadCredits() }
                         .id("detail-cast")
@@ -2027,50 +2025,56 @@ struct MediaDetailView: View {
                     Text("Betyg och fakta")
                         .font(.system(size: 19, weight: .bold, design: .serif))
                         .foregroundStyle(DetailPalette.primaryText)
-                    Text("UNDERLAG FRÅN TMDB")
+                    Text("BETYG FRÅN FLERA KÄLLOR · FAKTA FRÅN TMDB")
                         .font(.system(size: 8, weight: .heavy))
-                        .tracking(1.6)
+                        .tracking(1.35)
                         .foregroundStyle(DetailPalette.mutedText)
                 }
                 Spacer()
-                if isLoadingTitleDetails {
+                if isLoadingTitleDetails || isLoadingMDBListRatings {
                     ProgressView().tint(DetailPalette.accent)
                 }
             }
 
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("TMDB-BETYG")
-                        .font(.system(size: 8, weight: .heavy))
-                        .tracking(1.3)
-                        .foregroundStyle(DetailPalette.secondaryText)
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text(item.voteAverage > 0 ? String(format: "%.1f", item.voteAverage) : "—")
-                            .font(.system(size: 35, weight: .bold, design: .rounded))
-                            .foregroundStyle(DetailPalette.accent)
-                        Text("/ 10")
-                            .font(.system(size: 10, weight: .semibold))
+            if MDBListConfiguration.isConfigured {
+                if let mdblistRatingsError {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Text(mdblistRatingsError)
+                            .font(.system(size: 10))
                             .foregroundStyle(DetailPalette.mutedText)
+                        Button {
+                            Task { await loadMDBListRatings() }
+                        } label: {
+                            Label("Försök igen", systemImage: "arrow.clockwise")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(DetailPalette.accent)
+                        }
+                        .disabled(isLoadingMDBListRatings)
                     }
-                    GeometryReader { proxy in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(DetailPalette.surfaceElevated)
-                            Capsule().fill(DetailPalette.accent)
-                                .frame(width: proxy.size.width * min(max(item.voteAverage / 10, 0), 1))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                } else if !mdblistRatings.isEmpty {
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 9) {
+                        ForEach(mdblistRatings) { rating in
+                            ratingSourceTile(rating)
                         }
                     }
-                    .frame(height: 5)
-                    if let count = titleDetails?.voteCount, count > 0 {
-                        Text("\(count.formatted()) röster")
-                            .font(.system(size: 9, weight: .medium))
-                            .foregroundStyle(DetailPalette.mutedText)
-                    }
+                    Text("Varje källa använder sin egen betygsskala. Tillgänglighet och röstunderlag varierar mellan titlar.")
+                        .font(.system(size: 9))
+                        .foregroundStyle(DetailPalette.mutedText)
+                } else if !isLoadingMDBListRatings {
+                    Text("Inga externa betyg hittades för den här titeln.")
+                        .font(.system(size: 10))
+                        .foregroundStyle(DetailPalette.mutedText)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(15)
-                .background(DetailPalette.surfaceElevated, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
 
-                VStack(alignment: .leading, spacing: 11) {
+            VStack(alignment: .leading, spacing: 13) {
+                Text("FAKTA")
+                    .font(.system(size: 8, weight: .heavy))
+                    .tracking(1.4)
+                    .foregroundStyle(DetailPalette.secondaryText)
+
+                LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: 15) {
                     if let runtime = titleDetails?.displayRuntime, runtime > 0 {
                         factLine(icon: "clock", title: item.kind == .movie ? "Speltid" : "Avsnittslängd", value: "\(runtime) min")
                     }
@@ -2085,10 +2089,10 @@ struct MediaDetailView: View {
                         factLine(icon: "dot.radiowaves.left.and.right", title: "Status", value: status)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(13)
-                .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(15)
+            .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
 
             if let genres = titleDetails?.genres, !genres.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -2125,6 +2129,7 @@ struct MediaDetailView: View {
         )
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
         .padding(.horizontal, 20)
+        .task(id: item.stableID) { await loadMDBListRatings() }
     }
 
     private func factLine(icon: String, title: String, value: String) -> some View {
@@ -2153,41 +2158,123 @@ struct MediaDetailView: View {
         return output.string(from: date)
     }
 
-    private func ratingSourceTile(name: String, score: String, caption: String, symbol: String) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Label(name, systemImage: symbol)
-                .font(.system(size: 8, weight: .heavy))
-                .tracking(0.7)
-                .foregroundStyle(DetailPalette.mutedText)
-            Text(score)
-                .font(.system(size: 20, weight: .bold, design: .rounded))
-                .foregroundStyle(DetailPalette.accent)
-                .minimumScaleFactor(0.75)
-                .lineLimit(1)
-            Text(caption)
-                .font(.system(size: 9, weight: .medium))
-                .foregroundStyle(DetailPalette.secondaryText)
-
-            if name == "TMDB", let value = Double(score) {
-                GeometryReader { geometry in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(DetailPalette.surfaceElevated)
-                        Capsule()
-                            .fill(DetailPalette.accent)
-                            .frame(width: geometry.size.width * min(max(value / 10, 0), 1))
-                    }
-                }
-                .frame(height: 4)
-                .accessibilityLabel("TMDB-betyg \(score) av 10")
+    private func ratingSourceTile(_ rating: MDBListRating) -> some View {
+        let tile = VStack(alignment: .leading, spacing: 9) {
+            HStack(alignment: .center, spacing: 7) {
+                ratingSourceMark(rating.source)
+                Spacer(minLength: 0)
+                Text(rating.displayValue)
+                    .font(.system(size: 16, weight: .bold, design: .rounded))
+                    .foregroundStyle(DetailPalette.primaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            if let votes = rating.votes, votes > 0 {
+                Text("\(votes.formatted()) röster")
+                    .font(.system(size: 8, weight: .medium))
+                    .foregroundStyle(DetailPalette.mutedText)
+                    .lineLimit(1)
+            } else {
+                Text(rating.displaySource.uppercased())
+                    .font(.system(size: 8, weight: .semibold))
+                    .tracking(0.5)
+                    .foregroundStyle(DetailPalette.mutedText)
+                    .lineLimit(1)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(
-            LinearGradient(colors: [DetailPalette.surfaceElevated, DetailPalette.surface], startPoint: .topLeading, endPoint: .bottomTrailing),
-            in: RoundedRectangle(cornerRadius: 13, style: .continuous)
-        )
-        .overlay(RoundedRectangle(cornerRadius: 13).stroke(DetailPalette.hairline, lineWidth: 1))
+        .padding(10)
+        .frame(maxWidth: .infinity, minHeight: 61, alignment: .leading)
+        .background(DetailPalette.surfaceElevated, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
+
+        if let sourceURL = verifiedMDBListSourceURL(rating.url) {
+            Link(destination: sourceURL) { tile }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(rating.displaySource), betyg \(rating.displayValue). Öppna betygskällan.")
+        } else {
+            tile.accessibilityLabel("\(rating.displaySource), betyg \(rating.displayValue)")
+        }
+    }
+
+    @ViewBuilder
+    private func ratingSourceMark(_ source: String) -> some View {
+        let key = source.lowercased()
+        switch key {
+        case "imdb":
+            Text("IMDb")
+                .font(.system(size: 12, weight: .black, design: .rounded))
+                .foregroundStyle(Color(hex: 0x111111))
+                .padding(.horizontal, 5).padding(.vertical, 3)
+                .background(Color(hex: 0xF5C518), in: RoundedRectangle(cornerRadius: 4))
+        case "letterboxd":
+            HStack(spacing: 2) {
+                ForEach([Color(hex: 0xFF8000), Color(hex: 0x00C030), Color(hex: 0x40BCF4)], id: \.self) { color in
+                    RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 5, height: 13)
+                }
+                Text("letterboxd")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(DetailPalette.primaryText)
+            }
+        case "metacritic":
+            Text("M")
+                .font(.system(size: 12, weight: .black))
+                .foregroundStyle(.white)
+                .frame(width: 21, height: 21)
+                .background(Color(hex: 0x6C3), in: RoundedRectangle(cornerRadius: 4))
+        case "rottentomatoes":
+            HStack(spacing: 3) {
+                Image(systemName: "tomato.fill")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Color(hex: 0xE5443D))
+                Text("ROTTEN")
+                    .font(.system(size: 8, weight: .black))
+                    .foregroundStyle(DetailPalette.primaryText)
+            }
+        case "trakt":
+            HStack(spacing: 3) {
+                Image(systemName: "play.rectangle.fill")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Color(hex: 0xED1C24))
+                Text("trakt")
+                    .font(.system(size: 11, weight: .black))
+                    .foregroundStyle(DetailPalette.primaryText)
+            }
+        case "tmdb":
+            HStack(spacing: 3) {
+                Image(systemName: "popcorn.fill")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Color(hex: 0x01B4E4))
+                Text("TMDB")
+                    .font(.system(size: 10, weight: .black))
+                    .foregroundStyle(DetailPalette.primaryText)
+            }
+        case "popcorn":
+            HStack(spacing: 3) {
+                Image(systemName: "popcorn.fill")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Color(hex: 0xF4B942))
+                Text("POPCORN")
+                    .font(.system(size: 8, weight: .black))
+                    .foregroundStyle(DetailPalette.primaryText)
+            }
+        case "rogerebert":
+            Text("RogerEbert")
+                .font(.system(size: 9, weight: .bold, design: .serif))
+                .italic()
+                .foregroundStyle(DetailPalette.primaryText)
+        default:
+            Text(ratingMarkText(source))
+                .font(.system(size: 11, weight: .black, design: .rounded))
+                .foregroundStyle(DetailPalette.primaryText)
+        }
+    }
+
+    private func ratingMarkText(_ source: String) -> String {
+        switch source.lowercased() {
+        case "myanimelist": "MAL"
+        case "metacriticuser": "MC USER"
+        default: String(source.prefix(10)).uppercased()
+        }
     }
 
     private func loadTelevisionSeasons() async {
@@ -2267,77 +2354,6 @@ struct MediaDetailView: View {
         }
     }
 
-
-    private var mdblistRatingsSection: some View {
-        Group {
-            if MDBListConfiguration.isConfigured {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack {
-                        sectionLabel("FLERA BETYGSKÄLLOR")
-                        Spacer()
-                        if isLoadingMDBListRatings {
-                            ProgressView().tint(DetailPalette.accent)
-                        }
-                    }
-                    if let mdblistRatingsError {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(mdblistRatingsError)
-                                .font(.system(size: 10))
-                                .foregroundStyle(DetailPalette.mutedText)
-                            Button {
-                                Task { await loadMDBListRatings() }
-                            } label: {
-                                Label("Försök igen", systemImage: "arrow.clockwise")
-                                    .font(.system(size: 11, weight: .semibold))
-                                    .foregroundStyle(DetailPalette.accent)
-                            }
-                            .disabled(isLoadingMDBListRatings)
-                        }
-                    } else if mdblistRatings.isEmpty && !isLoadingMDBListRatings {
-                        Text("Inga externa betyg hittades för den här titeln.")
-                            .font(.system(size: 10))
-                            .foregroundStyle(DetailPalette.mutedText)
-                    }
-                    ForEach(mdblistRatings) { rating in
-                        HStack(spacing: 10) {
-                            VStack(alignment: .leading, spacing: 3) {
-                                if let sourceURL = verifiedMDBListSourceURL(rating.url) {
-                                    Link(destination: sourceURL) {
-                                        HStack(spacing: 5) {
-                                            Text(rating.displaySource)
-                                            Image(systemName: "arrow.up.right")
-                                                .font(.system(size: 8, weight: .semibold))
-                                        }
-                                        .font(.system(size: 12, weight: .semibold))
-                                        .foregroundStyle(DetailPalette.primaryText)
-                                    }
-                                } else {
-                                    Text(rating.displaySource)
-                                        .font(.system(size: 12, weight: .semibold))
-                                        .foregroundStyle(DetailPalette.primaryText)
-                                }
-                                if let votes = rating.votes, votes > 0 {
-                                    Text("\(votes.formatted()) röster")
-                                        .font(.system(size: 9))
-                                        .foregroundStyle(DetailPalette.mutedText)
-                                }
-                            }
-                            Spacer()
-                            Text(rating.displayValue)
-                                .font(.system(size: 14, weight: .bold, design: .rounded))
-                                .foregroundStyle(DetailPalette.accent)
-                        }
-                        .padding(12)
-                        .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 12))
-                    }
-                    Text("Betygen visas på respektive källas egen skala. Tillgänglighet och antal röster varierar mellan titlar.")
-                        .font(.system(size: 9))
-                        .foregroundStyle(DetailPalette.mutedText)
-                }
-                .padding(.horizontal, 20)
-            }
-        }
-    }
 
     private func verifiedMDBListSourceURL(_ rawValue: String?) -> URL? {
         guard let rawValue,
