@@ -1,0 +1,131 @@
+import Foundation
+import XCTest
+@testable import WATCHLIST
+
+final class MDBListClientTests: XCTestCase {
+    func testMovieRatingsUseDocumentedTMDBLookupAndDecodeSources() async throws {
+        MDBListStubURLProtocol.configure(
+            statusCode: 200,
+            body: """
+            {
+              "ratings": [
+                { "source": "imdb", "value": "8.8", "score": 8.8, "votes": 2400000, "url": "https://www.imdb.com/title/tt0137523/" },
+                { "source": "metacritic", "value": 67, "score": 67, "votes": 55, "url": null },
+                { "source": "rottentomatoes", "value": "79%", "score": 79, "votes": 310, "url": "https://www.rottentomatoes.com/m/fight_club" }
+              ]
+            }
+            """
+        )
+        let session = makeSession()
+        defer { session.invalidateAndCancel() }
+
+        let client = MDBListClient(apiKey: "test-key", session: session)
+        let item = MediaItem(id: 550, kind: .movie, title: "Fight Club", overview: "")
+        let ratings = try await client.ratings(for: item)
+
+        XCTAssertEqual(MDBListStubURLProtocol.lastRequest?.url?.path, "/get/tmdb/movie/550/")
+        XCTAssertEqual(URLComponents(url: try XCTUnwrap(MDBListStubURLProtocol.lastRequest?.url), resolvingAgainstBaseURL: false)?
+            .queryItems?.first(where: { $0.name == "apikey" })?.value, "test-key")
+        XCTAssertEqual(ratings.map(\.source), ["imdb", "metacritic", "rottentomatoes"])
+        XCTAssertEqual(ratings[0].displaySource, "IMDb")
+        XCTAssertEqual(ratings[0].displayValue, "8.8")
+        XCTAssertEqual(ratings[0].votes, 2_400_000)
+        XCTAssertEqual(ratings[1].displayValue, "67")
+        XCTAssertNil(ratings[1].url)
+    }
+
+    func testTelevisionUsesShowMediaType() async throws {
+        MDBListStubURLProtocol.configure(statusCode: 200, body: #"{"ratings":[]}"#)
+        let session = makeSession()
+        defer { session.invalidateAndCancel() }
+
+        let client = MDBListClient(apiKey: "test-key", session: session)
+        let item = MediaItem(id: 1396, kind: .television, title: "Breaking Bad", overview: "")
+        _ = try await client.ratings(for: item)
+
+        XCTAssertEqual(MDBListStubURLProtocol.lastRequest?.url?.path, "/get/tmdb/show/1396/")
+    }
+
+    func testUnauthorizedResponsePreservesUsefulAPIError() async throws {
+        MDBListStubURLProtocol.configure(statusCode: 401, body: #"{"error":"Invalid API key"}"#)
+        let session = makeSession()
+        defer { session.invalidateAndCancel() }
+
+        let client = MDBListClient(apiKey: "bad-key", session: session)
+        let item = MediaItem(id: 550, kind: .movie, title: "Fight Club", overview: "")
+
+        do {
+            _ = try await client.ratings(for: item)
+            XCTFail("Expected an authorization error")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.contains("avvisade API-nyckeln"))
+        }
+    }
+
+    func testMissingAPIKeyDoesNotSendRequest() async throws {
+        MDBListStubURLProtocol.configure(statusCode: 200, body: #"{"ratings":[]}"#)
+        let session = makeSession()
+        defer { session.invalidateAndCancel() }
+
+        let client = MDBListClient(apiKey: "  ", session: session)
+        let item = MediaItem(id: 550, kind: .movie, title: "Fight Club", overview: "")
+
+        do {
+            _ = try await client.ratings(for: item)
+            XCTFail("Expected a missing-key error")
+        } catch {
+            XCTAssertTrue(error.localizedDescription.contains("saknas"))
+        }
+        XCTAssertNil(MDBListStubURLProtocol.lastRequest)
+    }
+
+    private func makeSession() -> URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MDBListStubURLProtocol.self]
+        return URLSession(configuration: configuration)
+    }
+}
+
+private final class MDBListStubURLProtocol: URLProtocol {
+    private static let lock = NSLock()
+    private static var storedStatusCode = 200
+    private static var storedBody = Data()
+    private static var storedRequest: URLRequest?
+
+    static var lastRequest: URLRequest? {
+        lock.lock()
+        defer { lock.unlock() }
+        return storedRequest
+    }
+
+    static func configure(statusCode: Int, body: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        storedStatusCode = statusCode
+        storedBody = Data(body.utf8)
+        storedRequest = nil
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        Self.lock.lock()
+        let statusCode = Self.storedStatusCode
+        let body = Self.storedBody
+        Self.storedRequest = request
+        Self.lock.unlock()
+
+        let response = HTTPURLResponse(
+            url: request.url!,
+            statusCode: statusCode,
+            httpVersion: "HTTP/1.1",
+            headerFields: ["Content-Type": "application/json"]
+        )!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: body)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
+}
