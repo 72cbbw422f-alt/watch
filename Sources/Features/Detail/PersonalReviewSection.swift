@@ -29,39 +29,81 @@ struct PersonalReviewSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            Text("MITT BETYG")
-                .font(.system(size: 9, weight: .bold))
-                .tracking(1.7)
-                .foregroundStyle(DetailPalette.accent)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("MITT BETYG")
+                    .font(.system(size: 9, weight: .heavy))
+                    .tracking(1.8)
+                    .foregroundStyle(DetailPalette.secondaryText)
+                Spacer()
+                Text(rating == nil ? "DITT OMDÖME" : "SPARAT BETYG")
+                    .font(.system(size: 8, weight: .heavy))
+                    .tracking(1.2)
+                    .foregroundStyle(Color(hex: 0xF29A55))
+            }
 
             Button {
                 isRatingPickerPresented = true
             } label: {
-                HStack(spacing: 14) {
-                    Image(systemName: "star.circle.fill")
-                        .font(.system(size: 30, weight: .medium))
-                        .foregroundStyle(DetailPalette.accent)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(rating == nil ? "Sätt ditt betyg" : ratingDescription)
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(DetailPalette.primaryText)
-                        Text("Ditt personliga omdöme")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(DetailPalette.secondaryText)
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(alignment: .center, spacing: 14) {
+                        ZStack {
+                            Circle()
+                                .stroke(Color.white.opacity(0.10), lineWidth: 7)
+                            Circle()
+                                .trim(from: 0, to: CGFloat(rating ?? 0) / 10)
+                                .stroke(
+                                    AngularGradient(colors: [Color(hex: 0xFFD19A), Color(hex: 0xF08A3C), Color(hex: 0xFFD19A)], center: .center),
+                                    style: StrokeStyle(lineWidth: 7, lineCap: .round)
+                                )
+                                .rotationEffect(.degrees(-90))
+                            VStack(spacing: 0) {
+                                Text(rating.map(String.init) ?? "—")
+                                    .font(.system(size: 27, weight: .black, design: .rounded))
+                                    .foregroundStyle(DetailPalette.primaryText)
+                                Text("/10")
+                                    .font(.system(size: 8, weight: .bold))
+                                    .foregroundStyle(DetailPalette.secondaryText)
+                            }
+                        }
+                        .frame(width: 68, height: 68)
+
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(rating == nil ? "Sätt ditt betyg" : ratingDescription)
+                                .font(.system(size: 15, weight: .bold))
+                                .foregroundStyle(DetailPalette.primaryText)
+                            Text(rating == nil ? "Hur bra var filmen eller serien?" : "Ditt personliga omdöme")
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundStyle(DetailPalette.secondaryText)
+                            Label("ÄNDRA BETYG", systemImage: "slider.horizontal.3")
+                                .font(.system(size: 8, weight: .heavy))
+                                .tracking(0.9)
+                                .foregroundStyle(Color(hex: 0xF29A55))
+                                .padding(.top, 2)
+                        }
+                        Spacer(minLength: 0)
                     }
-                    Spacer()
-                    Text(rating.map(String.init) ?? "—")
-                        .font(.system(size: 29, weight: .bold, design: .rounded))
-                        .foregroundStyle(DetailPalette.accent)
-                    Text("/10")
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(DetailPalette.mutedText)
+
+                    HStack(alignment: .bottom, spacing: 5) {
+                        ForEach(1...10, id: \.self) { value in
+                            Capsule()
+                                .fill(value <= (rating ?? 0)
+                                      ? LinearGradient(colors: [Color(hex: 0xFFD19A), Color(hex: 0xE77D32)], startPoint: .top, endPoint: .bottom)
+                                      : LinearGradient(colors: [DetailPalette.surfaceElevated, DetailPalette.surfaceElevated], startPoint: .top, endPoint: .bottom))
+                                .frame(maxWidth: .infinity)
+                                .frame(height: CGFloat(10 + value * 2))
+                        }
+                    }
+                    .frame(height: 32, alignment: .bottom)
                 }
-                .padding(16)
-                .background(LinearGradient(colors: [DetailPalette.surfaceElevated, DetailPalette.surface], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).stroke(DetailPalette.accent.opacity(0.22), lineWidth: 1))
-                .contentShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+                .padding(17)
+                .background(
+                    LinearGradient(colors: [Color(hex: 0x253C53), DetailPalette.surface, Color(hex: 0x101D2B)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: RoundedRectangle(cornerRadius: 19, style: .continuous)
+                )
+                .overlay(RoundedRectangle(cornerRadius: 19, style: .continuous).stroke(Color(hex: 0xF29A55).opacity(0.28), lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
             }
             .buttonStyle(.plain)
             .accessibilityHint("Öppnar betygsväljaren")
@@ -89,7 +131,7 @@ struct PersonalReviewSection: View {
                             .foregroundStyle(value == rating ? DetailPalette.background : DetailPalette.primaryText)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 13)
-                            .background(value == rating ? DetailPalette.accent : DetailPalette.surfaceElevated, in: RoundedRectangle(cornerRadius: 13))
+                            .background(value == rating ? Color(hex: 0xF29A55) : DetailPalette.surfaceElevated, in: RoundedRectangle(cornerRadius: 13))
                         }
                         .buttonStyle(.plain)
                     }
