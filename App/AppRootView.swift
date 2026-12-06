@@ -2,11 +2,18 @@ import SwiftUI
 
 struct AppRootView: View {
     @State private var selectedTab = 0
+    @State private var isCalendarPresented = false
 
     var body: some View {
         TabView(selection: $selectedTab) {
             NavigationStack {
-                HomeView(onExplore: { selectedTab = 1 }, onCalendar: { selectedTab = 4 })
+                HomeView(
+                    onExplore: { selectedTab = 1 },
+                    onCalendar: { isCalendarPresented = true }
+                )
+                .navigationDestination(isPresented: $isCalendarPresented) {
+                    PremiereCalendarView()
+                }
             }
             .tag(0)
             .tabItem {
