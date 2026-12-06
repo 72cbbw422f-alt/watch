@@ -902,7 +902,7 @@ struct HomeView: View {
                                             .background(WatchlistColor.accent.opacity(0.94), in: Capsule())
                                             .padding(7)
                                     }
-                                    .frame(width: 126)
+                                    .frame(width: 132)
                                     Text(release.dateLabel)
                                         .font(.system(size: 9, weight: .bold))
                                         .foregroundStyle(WatchlistColor.accent)
