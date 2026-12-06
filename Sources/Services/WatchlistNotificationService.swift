@@ -130,7 +130,7 @@ enum WatchlistNotificationService {
                         }
                     } else {
                         // A missing Swedish result is treated as an empty baseline.
-                        let snapshotKey = "watchlist.notifications.streamingProviders.\\(entry.stableID)"
+                        let snapshotKey = "watchlist.notifications.streamingProviders.\(entry.stableID)"
                         UserDefaults.standard.set([Int](), forKey: snapshotKey)
                     }
                 } catch {
