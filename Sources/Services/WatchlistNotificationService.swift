@@ -240,9 +240,7 @@ enum WatchlistNotificationService {
         // Keep the nearest known events within iOS's pending-notification limit.
         let orderedRequests: [UNNotificationRequest] = requests.sorted {
             (lhs: UNNotificationRequest, rhs: UNNotificationRequest) -> Bool in
-            let firstDate = lhs.trigger?.nextTriggerDate() ?? .distantFuture
-            let secondDate = rhs.trigger?.nextTriggerDate() ?? .distantFuture
-            return firstDate < secondDate
+            scheduledDate(for: lhs.trigger) < scheduledDate(for: rhs.trigger)
         }
         let limitedRequests: [UNNotificationRequest] = Array(orderedRequests.prefix(60))
         for request in limitedRequests {
@@ -259,6 +257,16 @@ enum WatchlistNotificationService {
             scheduled: limitedRequests.count,
             skipped: max(0, requests.count - limitedRequests.count)
         )
+    }
+
+    private static func scheduledDate(for trigger: UNNotificationTrigger?) -> Date {
+        if let calendarTrigger = trigger as? UNCalendarNotificationTrigger {
+            return calendarTrigger.nextTriggerDate() ?? .distantFuture
+        }
+        if let intervalTrigger = trigger as? UNTimeIntervalNotificationTrigger {
+            return intervalTrigger.nextTriggerDate() ?? .distantFuture
+        }
+        return .distantFuture
     }
 
     private static func makeImmediateRequest(id: String, title: String, body: String) -> UNNotificationRequest {
