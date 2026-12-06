@@ -1256,7 +1256,7 @@ struct MediaDetailView: View {
                 try modelContext.save()
                 persistenceError = saveError
             } catch {
-                persistenceError = "Biblioteksstatusen kunde inte återställas: \\(error.localizedDescription)"
+                persistenceError = "Biblioteksstatusen kunde inte återställas: \(error.localizedDescription)"
             }
         }
     }
