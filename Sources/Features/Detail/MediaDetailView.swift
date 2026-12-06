@@ -129,7 +129,6 @@ struct MediaDetailView: View {
                             .task { await loadTelevisionSeasons() }
                             .id("detail-episodes")
                     }
-                    importedWorkRatingsSection
                     tmdbReviewsSection
                         .task { await loadReviews() }
                         .id("detail-reviews")
@@ -1133,7 +1132,7 @@ struct MediaDetailView: View {
                     HStack(spacing: 10) {
                         Image(systemName: "plus")
                             .font(.system(size: 14, weight: .heavy))
-                        Text("LÄGG TILL I MIN LISTA")
+                        Text("VÄLJ STATUS")
                             .font(.system(size: 11, weight: .heavy))
                             .tracking(1.1)
                         Spacer()
@@ -1859,6 +1858,43 @@ struct MediaDetailView: View {
             .padding(.horizontal, 4)
             .padding(.vertical, 10)
 
+            if let seasonRating = importedWorkRatings.first(where: {
+                $0.seriesID == item.id && $0.kind == "season" && $0.seasonNumber == season.seasonNumber
+            }) {
+                HStack(spacing: 12) {
+                    Image(systemName: "star.fill")
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(DetailPalette.accent)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("DITT SÄSONGSBETYG")
+                            .font(.system(size: 8, weight: .heavy))
+                            .tracking(1.2)
+                            .foregroundStyle(DetailPalette.secondaryText)
+                        if let review = seasonRating.review, !review.isEmpty {
+                            Text(review)
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundStyle(DetailPalette.secondaryText)
+                                .lineLimit(2)
+                        }
+                    }
+                    Spacer(minLength: 4)
+                    Text(String(format: "%.1f", seasonRating.score))
+                        .font(.system(size: 23, weight: .black, design: .rounded))
+                        .foregroundStyle(DetailPalette.primaryText)
+                    Text("/10")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(DetailPalette.mutedText)
+                }
+                .padding(13)
+                .background(
+                    LinearGradient(colors: [DetailPalette.accent.opacity(0.20), DetailPalette.surfaceElevated],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing),
+                    in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                )
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(DetailPalette.accent.opacity(0.35), lineWidth: 1))
+                .padding(.bottom, 10)
+            }
+
             VStack(spacing: 0) {
                 ForEach(episodes) { episode in
                     episodeRow(episode, watchedEpisodeIDs: watchedEpisodeIDs)
@@ -2297,10 +2333,10 @@ struct MediaDetailView: View {
         let tile = VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 8) {
                 ratingSourceMark(rating.source)
-                    .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                Text(rating.displayValue)
+                    .fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 5)
+                Text(normalizedRatingValue(rating))
+
                     .font(.system(size: 19, weight: .bold, design: .rounded))
                     .foregroundStyle(DetailPalette.primaryText)
                     .lineLimit(1)
@@ -2359,12 +2395,18 @@ struct MediaDetailView: View {
                 .frame(width: 21, height: 21)
                 .background(Color(hex: 0x6C3), in: RoundedRectangle(cornerRadius: 4))
         case "rottentomatoes":
-            HStack(spacing: 3) {
-                Image(systemName: "tomato.fill")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Color(hex: 0xE5443D))
-                Text("ROTTEN")
+            HStack(spacing: 5) {
+                ZStack {
+                    Circle().fill(Color(hex: 0xE5443D)).frame(width: 20, height: 20)
+                    Image(systemName: "leaf.fill")
+                        .font(.system(size: 8, weight: .black))
+                        .foregroundStyle(Color(hex: 0x2F8B50))
+                        .offset(y: -8)
+                    Circle().fill(Color.white.opacity(0.88)).frame(width: 4, height: 4).offset(x: -4, y: 3)
+                }
+                Text("TOMATOMETER")
                     .font(.system(size: 8, weight: .black))
+                    .tracking(-0.2)
                     .foregroundStyle(DetailPalette.primaryText)
             }
         case "trakt":
@@ -2377,14 +2419,13 @@ struct MediaDetailView: View {
                     .foregroundStyle(DetailPalette.primaryText)
             }
         case "tmdb":
-            HStack(spacing: 3) {
-                Image(systemName: "popcorn.fill")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Color(hex: 0x01B4E4))
-                Text("TMDB")
-                    .font(.system(size: 10, weight: .black))
-                    .foregroundStyle(DetailPalette.primaryText)
-            }
+            Text("TMDB")
+                .font(.system(size: 11, weight: .black, design: .rounded))
+                .tracking(0.4)
+                .foregroundStyle(Color(hex: 0x01B4E4))
+                .padding(.horizontal, 7)
+                .padding(.vertical, 4)
+                .background(Color(hex: 0x01B4E4).opacity(0.12), in: RoundedRectangle(cornerRadius: 5))
         case "popcorn":
             HStack(spacing: 3) {
                 Image(systemName: "popcorn.fill")
@@ -2404,6 +2445,19 @@ struct MediaDetailView: View {
                 .font(.system(size: 11, weight: .black, design: .rounded))
                 .foregroundStyle(DetailPalette.primaryText)
         }
+    }
+
+    private func normalizedRatingValue(_ rating: MDBListRating) -> String {
+        if rating.source.lowercased() == "tmdb" {
+            let raw = rating.displayValue.replacingOccurrences(of: ",", with: ".")
+            if let score = Double(raw), score > 10 {
+                return String(format: "%.1f", score / 10).replacingOccurrences(of: ".", with: ",")
+            }
+            if let score = Double(raw) {
+                return String(format: "%.1f", score).replacingOccurrences(of: ".", with: ",")
+            }
+        }
+        return rating.displayValue
     }
 
     private func ratingMarkText(_ source: String) -> String {
