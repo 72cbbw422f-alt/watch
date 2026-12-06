@@ -2486,10 +2486,10 @@ struct MediaDetailView: View {
                 .foregroundStyle(DetailPalette.primaryText)
             }
         case "trakt":
-            HStack(spacing: 4) {
-                Image(systemName: "play.rectangle.fill")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(Color(hex: 0xED1C24))
+            HStack(spacing: 5) {
+                Image(systemName: "checkmark.square.fill")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(Color(hex: 0x7654E2))
                 Text("trakt")
                     .font(.system(size: 11, weight: .black))
                     .foregroundStyle(DetailPalette.primaryText)
