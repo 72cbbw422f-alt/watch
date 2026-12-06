@@ -9,7 +9,6 @@ enum WatchlistNotificationPreferences {
     static let moviesKey = "watchlist.notifications.movies"
     static let episodesKey = "watchlist.notifications.episodes"
     static let seasonsKey = "watchlist.notifications.seasons"
-    static let streamingKey = "watchlist.notifications.streaming"
     static let soundKey = "watchlist.notifications.sound"
     static let hourKey = "watchlist.notifications.hour"
     static let minuteKey = "watchlist.notifications.minute"
@@ -18,7 +17,6 @@ enum WatchlistNotificationPreferences {
     static var movies: Bool { UserDefaults.standard.object(forKey: moviesKey) as? Bool ?? true }
     static var episodes: Bool { UserDefaults.standard.object(forKey: episodesKey) as? Bool ?? true }
     static var seasons: Bool { UserDefaults.standard.object(forKey: seasonsKey) as? Bool ?? true }
-    static var streaming: Bool { UserDefaults.standard.object(forKey: streamingKey) as? Bool ?? false }
     static var sound: Bool { UserDefaults.standard.object(forKey: soundKey) as? Bool ?? true }
     static var hour: Int { min(23, max(0, UserDefaults.standard.object(forKey: hourKey) as? Int ?? 9)) }
     static var minute: Int { min(59, max(0, UserDefaults.standard.object(forKey: minuteKey) as? Int ?? 0)) }
@@ -149,15 +147,15 @@ enum WatchlistNotificationService {
                 } else if let rawDate = entry.nextEpisodeAirDate,
                           let airDate = dateFormatter.date(from: rawDate) {
                     let code = entry.nextEpisodeCode ?? ""
-                    let seasonNumber = seasonNumber(from: code)
-                    let episodeNumber = episodeNumber(from: code)
-                    let isSeasonPremiere = seasonNumber > 1 && episodeNumber == 1
+                    let seasonNumberValue = seasonNumber(from: code)
+                    let episodeNumberValue = episodeNumber(from: code)
+                    let isSeasonPremiere = seasonNumberValue > 1 && episodeNumberValue == 1
 
                     if isSeasonPremiere && WatchlistNotificationPreferences.seasons {
                         if let request = makeRequest(
-                            id: "season-\(entry.tmdbID)-\(seasonNumber)",
+                            id: "season-\(entry.tmdbID)-\(seasonNumberValue)",
                             title: "Ny säsong",
-                            body: "Säsong \(seasonNumber) av \(entry.title) har premiär idag.",
+                            body: "Säsong \(seasonNumberValue) av \(entry.title) har premiär idag.",
                             date: airDate
                         ) { requests.append(request) }
                     } else if WatchlistNotificationPreferences.episodes,
