@@ -576,3 +576,10 @@ Detta är produktens designriktning för nästa genomgripande detaljsidepass. De
 - Kodcommits: b459b780 (palett) och 77bae32d (hero).
 - GitHub Actions run 47557239063 (run 967) är skapad och står i kö. Simulatorbygge, tester, arkivering och IPA-paketering är ännu inte verifierade för dessa ändringar.
 - Nästa granskningspunkt är faktisk iPhone-layout: kontrollera att den högre heron inte trycker ned viktiga handlingar för långt och att texten alltid har tillräcklig kontrast mot varierande backdrop-bilder.
+
+
+## Kalendergenväg – 2026-12-06
+
+- Startsidesknappen "Kalender" i sektionen "Snart premiär" är större och tydligare med orange accentyta.
+- Knappen öppnar nu Premiärkalendern direkt via navigation från Hem, i stället för att växla till More.
+- Ändringen ska verifieras i simulatorbygge och enhetstester innan nästa IPA.
