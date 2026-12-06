@@ -86,6 +86,7 @@ struct CustomListsView: View {
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .sheet(isPresented: $showingCreate) {
             NavigationStack {
                 ZStack {
