@@ -2158,6 +2158,7 @@ struct MediaDetailView: View {
         return output.string(from: date)
     }
 
+    @ViewBuilder
     private func ratingSourceTile(_ rating: MDBListRating) -> some View {
         let tile = VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .center, spacing: 7) {
