@@ -112,6 +112,7 @@ struct WatchStatsView: View {
         }
         .navigationTitle("Årsöversikt")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .onAppear {
             if !years.contains(selectedYear), let latest = years.first { selectedYear = latest }
         }
