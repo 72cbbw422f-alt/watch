@@ -1,7 +1,10 @@
 import SwiftUI
 import UserNotifications
+import SwiftData
+import UIKit
 
 struct NotificationSettingsView: View {
+    @Environment(\.modelContext) private var modelContext
     @AppStorage(WatchlistNotificationPreferences.masterKey) private var notificationsEnabled = true
     @AppStorage(WatchlistNotificationPreferences.moviesKey) private var moviePremieres = true
     @AppStorage(WatchlistNotificationPreferences.episodesKey) private var newEpisodes = true
@@ -52,6 +55,15 @@ struct NotificationSettingsView: View {
                     }
 
                     permissionCard
+
+                    settingsGroup(title: "ALLMÄNT") {
+                        settingRow(
+                            title: "Aktivera notiser",
+                            subtitle: "Slå på eller pausa alla Watchlist-notiser",
+                            symbol: "bell.badge",
+                            isOn: $notificationsEnabled
+                        )
+                    }
 
                     settingsGroup(title: "FILMER OCH SERIER") {
                         settingRow(
@@ -296,19 +308,15 @@ struct NotificationSettingsView: View {
     }
 
     private func synchronize() {
-        guard notificationsEnabled,
-              authorizationStatus == .authorized || authorizationStatus == .provisional || authorizationStatus == .ephemeral,
-              !isSynchronizing else { return }
+        guard !isSynchronizing else { return }
         isSynchronizing = true
         Task {
             do {
-                // AppRootView performs the actual library sync on activation.
-                // This action confirms the current permission and preference state.
-                await refreshAuthorizationStatus()
-                feedback = "Inställningarna är sparade. Bevakningarna synkas när Watchlist uppdaterar biblioteket."
+                let result = try await WatchlistNotificationService.synchronize(in: modelContext)
+                feedback = "Klart. \\(result.scheduled) kommande notiser schemalagda."
                 feedbackIsError = false
             } catch {
-                feedback = error.localizedDescription
+                feedback = "Kunde inte uppdatera notiserna: \\(error.localizedDescription)"
                 feedbackIsError = true
             }
             isSynchronizing = false
