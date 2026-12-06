@@ -1797,7 +1797,7 @@ struct MediaDetailView: View {
                 seasonPoster(url: posterURL)
                     .frame(width: 82, height: 122)
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(DetailPalette.steel.opacity(0.35), lineWidth: 1))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(DetailPalette.secondaryText.opacity(0.35), lineWidth: 1))
 
                 seasonHeaderText(season, isExpanded: isExpanded, watchedCount: watchedCount, year: year)
                 Spacer(minLength: 0)
@@ -1812,7 +1812,7 @@ struct MediaDetailView: View {
             .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Säsong \\(season.seasonNumber), \\(season.episodeCount) avsnitt. \\(watchedCount) sedda. \\(isExpanded ? "Dölj" : "Visa") avsnitt.")
+        .accessibilityLabel("Säsong \\(season.seasonNumber), \\(season.episodeCount) avsnitt, \\(watchedCount) sedda.")
     }
 
     @ViewBuilder
