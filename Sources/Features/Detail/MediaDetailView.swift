@@ -2073,7 +2073,7 @@ struct MediaDetailView: View {
             } label: {
                 Image(systemName: isWatched ? "checkmark.circle.fill" : "circle")
                     .font(.system(size: 20, weight: .regular))
-                    .foregroundStyle(isWatched ? DetailPalette.accent : DetailPalette.mutedText)
+                    .foregroundStyle(isWatched ? Color(hex: 0x35C979) : DetailPalette.mutedText)
                     .frame(width: 34, height: 34)
                     .contentShape(Rectangle())
             }
