@@ -1763,134 +1763,172 @@ struct MediaDetailView: View {
         let year = season.airDate?.prefix(4).description
 
         return VStack(alignment: .leading, spacing: 0) {
-            Button {
-                Task { await toggleSeason(season) }
-            } label: {
-                HStack(alignment: .center, spacing: 13) {
-                    Group {
-                        if let posterURL {
-                            LazyImage(url: posterURL) { state in
-                                if let image = state.image {
-                                    image.resizable().scaledToFill()
-                                } else if state.error != nil {
-                                    seasonPosterPlaceholder
-                                } else {
-                                    seasonPosterPlaceholder
-                                }
-                            }
-                            .processors([ImageProcessors.Resize(size: CGSize(width: 246, height: 366), contentMode: .aspectFill)])
-                            .onDisappear(.cancel)
-                        } else {
-                            seasonPosterPlaceholder
-                        }
-                    }
-                    .frame(width: 82, height: 122)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(DetailPalette.steel.opacity(0.35), lineWidth: 1))
-
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text("SÄSONG \(season.seasonNumber)")
-                            .font(.system(size: 10, weight: .heavy))
-                            .tracking(1.25)
-                            .foregroundStyle(DetailPalette.accent)
-                        Text(year ?? season.displayName)
-                            .font(.system(size: 17, weight: .bold, design: .rounded))
-                            .foregroundStyle(DetailPalette.primaryText)
-                            .lineLimit(1)
-                        Text("\(season.episodeCount) avsnitt")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(DetailPalette.secondaryText)
-                        HStack(spacing: 5) {
-                            Image(systemName: "checkmark.circle.fill")
-                                .font(.system(size: 10))
-                                .foregroundStyle(DetailPalette.accent)
-                            Text("\(watchedCount) av \(season.episodeCount) sedda")
-                                .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(DetailPalette.secondaryText)
-                        }
-                        ProgressView(value: season.episodeCount > 0 ? Double(watchedCount) / Double(season.episodeCount) : 0)
-                            .tint(DetailPalette.accent)
-                            .background(DetailPalette.surfaceElevated)
-                            .padding(.top, 2)
-                        HStack(spacing: 5) {
-                            Text(isExpanded ? "DÖLJ AVSNITT" : "VISA AVSNITT")
-                            Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                        }
-                        .font(.system(size: 8, weight: .heavy))
-                        .tracking(0.8)
-                        .foregroundStyle(DetailPalette.accent)
-                        .padding(.top, 2)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(11)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    LinearGradient(colors: [DetailPalette.surfaceElevated, DetailPalette.surface], startPoint: .topLeading, endPoint: .bottomTrailing),
-                    in: RoundedRectangle(cornerRadius: 15, style: .continuous)
-                )
-                .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
-                .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Säsong \(season.seasonNumber), \(season.episodeCount) avsnitt. \(watchedCount) sedda. \(isExpanded ? "Dölj" : "Visa") avsnitt.")
-
+            seasonHeader(
+                season,
+                isExpanded: isExpanded,
+                watchedCount: watchedCount,
+                posterURL: posterURL,
+                year: year
+            )
             if isExpanded {
-                if let episodes = episodesBySeason[season.seasonNumber] {
-                    HStack(spacing: 10) {
-                        Text("\(watchedCount) av \(episodes.count) sedda")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(DetailPalette.secondaryText)
-                        Spacer()
-                        Menu {
-                            Button {
-                                setSeasonWatched(episodes, watched: true)
-                            } label: {
-                                Label("Markera hela säsongen som sedd", systemImage: "checkmark.circle")
-                            }
-                            Button(role: .destructive) {
-                                setSeasonWatched(episodes, watched: false)
-                            } label: {
-                                Label("Återställ säsongen", systemImage: "arrow.counterclockwise")
-                            }
-                        } label: {
-                            Label("Säsongsåtgärder", systemImage: "ellipsis.circle")
-                                .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(DetailPalette.accent)
-                        }
-                    }
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 10)
-
-                    VStack(spacing: 0) {
-                        ForEach(episodes) { episode in
-                            episodeRow(episode, watchedEpisodeIDs: watchedEpisodeIDs)
-                            if episode.id != episodes.last?.id {
-                                Rectangle().fill(DetailPalette.hairline).frame(height: 1)
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.bottom, 8)
-                    .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 13))
-                } else if loadingSeasonNumber == season.seasonNumber {
-                    ProgressView("Hämtar avsnitt…")
-                        .tint(DetailPalette.accent)
-                        .font(.system(size: 11))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 16)
-                } else if let error = seasonEpisodeErrors[season.seasonNumber] {
-                    Text("Kunde inte hämta avsnitten. Tryck på säsongen för att försöka igen.\n\(error)")
-                        .font(.system(size: 10))
-                        .foregroundStyle(DetailPalette.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.vertical, 12)
-                }
+                expandedSeasonContent(
+                    season,
+                    watchedEpisodeIDs: watchedEpisodeIDs,
+                    watchedCount: watchedCount
+                )
             }
         }
         .padding(10)
         .background(DetailPalette.background.opacity(0.45), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
+    }
+
+    private func seasonHeader(
+        _ season: TVSeason,
+        isExpanded: Bool,
+        watchedCount: Int,
+        posterURL: URL?,
+        year: String?
+    ) -> some View {
+        Button {
+            Task { await toggleSeason(season) }
+        } label: {
+            HStack(alignment: .center, spacing: 13) {
+                seasonPoster(url: posterURL)
+                    .frame(width: 82, height: 122)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(DetailPalette.steel.opacity(0.35), lineWidth: 1))
+
+                seasonHeaderText(season, isExpanded: isExpanded, watchedCount: watchedCount, year: year)
+                Spacer(minLength: 0)
+            }
+            .padding(11)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                LinearGradient(colors: [DetailPalette.surfaceElevated, DetailPalette.surface], startPoint: .topLeading, endPoint: .bottomTrailing),
+                in: RoundedRectangle(cornerRadius: 15, style: .continuous)
+            )
+            .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
+            .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Säsong \\(season.seasonNumber), \\(season.episodeCount) avsnitt. \\(watchedCount) sedda. \\(isExpanded ? "Dölj" : "Visa") avsnitt.")
+    }
+
+    @ViewBuilder
+    private func seasonPoster(url: URL?) -> some View {
+        if let url {
+            LazyImage(url: url) { state in
+                if let image = state.image {
+                    image.resizable().scaledToFill()
+                } else {
+                    seasonPosterPlaceholder
+                }
+            }
+            .processors([ImageProcessors.Resize(size: CGSize(width: 246, height: 366), contentMode: .aspectFill)])
+            .onDisappear(.cancel)
+        } else {
+            seasonPosterPlaceholder
+        }
+    }
+
+    private func seasonHeaderText(
+        _ season: TVSeason,
+        isExpanded: Bool,
+        watchedCount: Int,
+        year: String?
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text("SÄSONG \\(season.seasonNumber)")
+                .font(.system(size: 10, weight: .heavy))
+                .tracking(1.25)
+                .foregroundStyle(DetailPalette.accent)
+            Text(year ?? season.displayName)
+                .font(.system(size: 17, weight: .bold, design: .rounded))
+                .foregroundStyle(DetailPalette.primaryText)
+                .lineLimit(1)
+            Text("\\(season.episodeCount) avsnitt")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(DetailPalette.secondaryText)
+            HStack(spacing: 5) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 10))
+                    .foregroundStyle(DetailPalette.accent)
+                Text("\\(watchedCount) av \\(season.episodeCount) sedda")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(DetailPalette.secondaryText)
+            }
+            ProgressView(value: season.episodeCount > 0 ? Double(watchedCount) / Double(season.episodeCount) : 0)
+                .tint(DetailPalette.accent)
+                .background(DetailPalette.surfaceElevated)
+                .padding(.top, 2)
+            HStack(spacing: 5) {
+                Text(isExpanded ? "DÖLJ AVSNITT" : "VISA AVSNITT")
+                Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+            }
+            .font(.system(size: 8, weight: .heavy))
+            .tracking(0.8)
+            .foregroundStyle(DetailPalette.accent)
+            .padding(.top, 2)
+        }
+    }
+
+    @ViewBuilder
+    private func expandedSeasonContent(
+        _ season: TVSeason,
+        watchedEpisodeIDs: Set<String>,
+        watchedCount: Int
+    ) -> some View {
+        if let episodes = episodesBySeason[season.seasonNumber] {
+            HStack(spacing: 10) {
+                Text("\\(watchedCount) av \\(episodes.count) sedda")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(DetailPalette.secondaryText)
+                Spacer()
+                Menu {
+                    Button {
+                        setSeasonWatched(episodes, watched: true)
+                    } label: {
+                        Label("Markera hela säsongen som sedd", systemImage: "checkmark.circle")
+                    }
+                    Button(role: .destructive) {
+                        setSeasonWatched(episodes, watched: false)
+                    } label: {
+                        Label("Återställ säsongen", systemImage: "arrow.counterclockwise")
+                    }
+                } label: {
+                    Label("Säsongsåtgärder", systemImage: "ellipsis.circle")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(DetailPalette.accent)
+                }
+            }
+            .padding(.horizontal, 4)
+            .padding(.vertical, 10)
+
+            VStack(spacing: 0) {
+                ForEach(episodes) { episode in
+                    episodeRow(episode, watchedEpisodeIDs: watchedEpisodeIDs)
+                    if episode.id != episodes.last?.id {
+                        Rectangle().fill(DetailPalette.hairline).frame(height: 1)
+                    }
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.bottom, 8)
+            .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 13))
+        } else if loadingSeasonNumber == season.seasonNumber {
+            ProgressView("Hämtar avsnitt…")
+                .tint(DetailPalette.accent)
+                .font(.system(size: 11))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 16)
+        } else if let error = seasonEpisodeErrors[season.seasonNumber] {
+            Text("Kunde inte hämta avsnitten. Tryck på säsongen för att försöka igen.\\n\\(error)")
+                .font(.system(size: 10))
+                .foregroundStyle(DetailPalette.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 12)
+        }
     }
 
     private var seasonPosterPlaceholder: some View {
