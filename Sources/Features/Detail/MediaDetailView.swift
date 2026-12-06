@@ -1812,7 +1812,7 @@ struct MediaDetailView: View {
             .contentShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Säsong \\(season.seasonNumber), \\(season.episodeCount) avsnitt, \\(watchedCount) sedda.")
+        .accessibilityLabel("Säsong \(season.seasonNumber), \(season.episodeCount) avsnitt, \(watchedCount) sedda.")
     }
 
     @ViewBuilder
@@ -1839,7 +1839,7 @@ struct MediaDetailView: View {
         year: String?
     ) -> some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text("SÄSONG \\(season.seasonNumber)")
+            Text("SÄSONG \(season.seasonNumber)")
                 .font(.system(size: 10, weight: .heavy))
                 .tracking(1.25)
                 .foregroundStyle(DetailPalette.accent)
@@ -1847,14 +1847,14 @@ struct MediaDetailView: View {
                 .font(.system(size: 17, weight: .bold, design: .rounded))
                 .foregroundStyle(DetailPalette.primaryText)
                 .lineLimit(1)
-            Text("\\(season.episodeCount) avsnitt")
+            Text("\(season.episodeCount) avsnitt")
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(DetailPalette.secondaryText)
             HStack(spacing: 5) {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 10))
                     .foregroundStyle(DetailPalette.accent)
-                Text("\\(watchedCount) av \\(season.episodeCount) sedda")
+                Text("\(watchedCount) av \(season.episodeCount) sedda")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(DetailPalette.secondaryText)
             }
@@ -1881,7 +1881,7 @@ struct MediaDetailView: View {
     ) -> some View {
         if let episodes = episodesBySeason[season.seasonNumber] {
             HStack(spacing: 10) {
-                Text("\\(watchedCount) av \\(episodes.count) sedda")
+                Text("\(watchedCount) av \(episodes.count) sedda")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(DetailPalette.secondaryText)
                 Spacer()
@@ -1923,7 +1923,7 @@ struct MediaDetailView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
         } else if let error = seasonEpisodeErrors[season.seasonNumber] {
-            Text("Kunde inte hämta avsnitten. Tryck på säsongen för att försöka igen.\\n\\(error)")
+            Text("Kunde inte hämta avsnitten. Tryck på säsongen för att försöka igen.\\n\(error)")
                 .font(.system(size: 10))
                 .foregroundStyle(DetailPalette.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
