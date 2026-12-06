@@ -974,11 +974,21 @@ struct HomeView: View {
                 }
                 Spacer()
                 Button(action: onCalendar) {
-                    Label("Kalender", systemImage: "calendar")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(WatchlistColor.accent)
+                    HStack(spacing: 8) {
+                        Image(systemName: "calendar")
+                            .font(.system(size: 13, weight: .bold))
+                        Text("Kalender")
+                            .font(.system(size: 12, weight: .bold))
+                    }
+                    .foregroundStyle(WatchlistColor.accent)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 10)
+                    .background(WatchlistColor.accent.opacity(0.12), in: Capsule())
+                    .overlay(Capsule().stroke(WatchlistColor.accent.opacity(0.35), lineWidth: 1))
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Öppna premiärkalendern")
             }
             .padding(.horizontal, 20)
 
