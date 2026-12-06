@@ -1087,73 +1087,41 @@ struct MediaDetailView: View {
 
     private var libraryActions: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let entry = libraryEntry {
-                Button {
-                    isStatusPickerPresented = true
-                } label: {
-                    HStack(spacing: 10) {
-                        Label(entry.status.title, systemImage: entry.status.symbol)
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundStyle(DetailPalette.accent)
-                        Spacer()
-                        Text("I MITT BIBLIOTEK")
-                            .font(.system(size: 8, weight: .heavy))
-                            .tracking(1.3)
-                            .foregroundStyle(DetailPalette.mutedText)
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(DetailPalette.secondaryText)
+            Button {
+                isStatusPickerPresented = true
+            } label: {
+                HStack(spacing: 11) {
+                    Image(systemName: libraryEntry?.status.symbol ?? "plus")
+                        .font(.system(size: 15, weight: .bold))
+                        .frame(width: 22)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(libraryEntry?.status.title.uppercased() ?? "VÄLJ STATUS")
+                            .font(.system(size: 11, weight: .heavy))
+                            .tracking(1.1)
+                        Text(libraryEntry == nil ? "LÄGG TILL I MITT BIBLIOTEK" : "I MITT BIBLIOTEK · ÄNDRA STATUS")
+                            .font(.system(size: 8, weight: .bold))
+                            .tracking(0.9)
+                            .opacity(0.78)
                     }
-                    .contentShape(Rectangle())
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 11, weight: .bold))
                 }
-                .buttonStyle(.plain)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
+                .foregroundStyle(DetailPalette.background)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 16)
                 .background(
                     LinearGradient(
-                        colors: [DetailPalette.surfaceElevated, DetailPalette.surface],
+                        colors: libraryEntry.map { statusColors(for: $0.status) } ?? [DetailPalette.accent, Color(hex: 0x7696B6)],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
-                    in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    in: RoundedRectangle(cornerRadius: 15, style: .continuous)
                 )
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
-                favoriteButton(isFavorite: entry.isFavorite)
-            } else {
-                Menu {
-                    ForEach(LibraryStatus.allCases) { status in
-                        Button {
-                            addToLibrary(status: status)
-                        } label: {
-                            Label(status.title, systemImage: status.symbol)
-                        }
-                    }
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: "plus")
-                            .font(.system(size: 14, weight: .heavy))
-                        Text("VÄLJ STATUS")
-                            .font(.system(size: 11, weight: .heavy))
-                            .tracking(1.1)
-                        Spacer()
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 10, weight: .bold))
-                    }
-                    .foregroundStyle(DetailPalette.background)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 18)
-                    .background(
-                        LinearGradient(
-                            colors: [DetailPalette.accent, Color(hex: 0x7696B6)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        ),
-                        in: RoundedRectangle(cornerRadius: 15, style: .continuous)
-                    )
-                    .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
-                }
-                favoriteButton(isFavorite: false)
+                .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(.white.opacity(0.20), lineWidth: 1))
             }
+            .buttonStyle(.plain)
+            favoriteButton(isFavorite: libraryEntry?.isFavorite ?? false)
         }
         .padding(.horizontal, 20)
         .confirmationDialog(
@@ -1210,7 +1178,7 @@ struct MediaDetailView: View {
                     HStack(spacing: 12) {
                         Image(systemName: status.symbol)
                             .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(status == libraryEntry?.status ? DetailPalette.accent : DetailPalette.secondaryText)
+                             .foregroundStyle(statusColors(for: status).first ?? DetailPalette.accent)
                             .frame(width: 25)
                         Text(status.title)
                             .font(.system(size: 13, weight: .semibold))
@@ -1224,7 +1192,16 @@ struct MediaDetailView: View {
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
-                    .background(status == libraryEntry?.status ? DetailPalette.accent.opacity(0.10) : DetailPalette.surface, in: RoundedRectangle(cornerRadius: 12))
+                     .background(
+                        LinearGradient(
+                            colors: status == libraryEntry?.status
+                                ? statusColors(for: status).map { $0.opacity(0.20) }
+                                : [DetailPalette.surface, DetailPalette.surfaceElevated],
+                            startPoint: .leading, endPoint: .trailing
+                        ),
+                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    )
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(status == libraryEntry?.status ? (statusColors(for: status).first ?? DetailPalette.accent).opacity(0.65) : DetailPalette.hairline, lineWidth: 1))
                 }
                 .buttonStyle(.plain)
             }
@@ -1244,6 +1221,17 @@ struct MediaDetailView: View {
         .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(DetailPalette.background.ignoresSafeArea())
+    }
+
+    private func statusColors(for status: LibraryStatus) -> [Color] {
+        switch status {
+        case .wantToWatch: [Color(hex: 0x8FA9C5), Color(hex: 0x607F9F)]
+        case .monitoring: [Color(hex: 0xD6B15E), Color(hex: 0xA98235)]
+        case .watching: [Color(hex: 0x58B7A0), Color(hex: 0x287F73)]
+        case .watched: [Color(hex: 0x79B96A), Color(hex: 0x4D874B)]
+        case .onHold: [Color(hex: 0xD99A57), Color(hex: 0xA66B35)]
+        case .dropped: [Color(hex: 0xD46E75), Color(hex: 0x963E4B)]
+        }
     }
 
     private func setLibraryStatus(_ status: LibraryStatus, for entry: LibraryEntry) {
@@ -1789,10 +1777,18 @@ struct MediaDetailView: View {
                         .frame(height: 78)
                         .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
                     Text("SÄSONG \(season.seasonNumber)")
-                        .font(.system(size: 12, weight: .heavy, design: .rounded))
-                        .tracking(1.1)
-                        .foregroundStyle(.white)
-                        .padding(.bottom, 13)
+                        .font(.system(size: 11, weight: .black, design: .rounded))
+                        .tracking(1.25)
+                        .foregroundStyle(Color(hex: 0xFFF4E7))
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 7)
+                        .background(
+                            LinearGradient(colors: [Color(hex: 0x10243A).opacity(0.96), Color(hex: 0x071426).opacity(0.90)], startPoint: .top, endPoint: .bottom),
+                            in: Capsule()
+                        )
+                        .overlay(Capsule().stroke(Color(hex: 0xE5A36A).opacity(0.85), lineWidth: 1))
+                        .shadow(color: .black.opacity(0.75), radius: 8, y: 2)
+                        .padding(.bottom, 12)
                 }
                 .overlay(alignment: .topTrailing) {
                     if isExpanded {
