@@ -177,6 +177,7 @@ struct PersistenceDiagnosticsView: View {
         }
         .navigationTitle("Lagringsdiagnostik")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .onAppear(perform: runCheck)
         #if DEBUG
         .fileExporter(
