@@ -6,6 +6,7 @@ import WebKit
 
 struct MediaDetailView: View {
     let item: MediaItem
+    @Environment(\.dismiss) private var dismiss
 
     @Environment(\.modelContext) private var modelContext
     @Query private var libraryEntries: [LibraryEntry]
@@ -169,7 +170,19 @@ struct MediaDetailView: View {
         .toolbar(.visible, for: .navigationBar)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(false)
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    dismiss()
+                } label: {
+                    Label("Tillbaka", systemImage: "chevron.left")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(WatchlistColor.accent)
+                }
+                .accessibilityLabel("Gå tillbaka en sida")
+            }
+        }
         .task(id: item.stableID) {
             // Keep the first render focused on the title itself. Credits are loaded
             // only when the cast section approaches the viewport.
