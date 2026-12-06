@@ -46,6 +46,30 @@ final class MDBListClientTests: XCTestCase {
         XCTAssertEqual(MDBListStubURLProtocol.lastRequest?.url?.path, "/get/tmdb/show/1396/")
     }
 
+    func testSourcesWithoutAnyRatingValueAreOmitted() async throws {
+        MDBListStubURLProtocol.configure(
+            statusCode: 200,
+            body: """
+            {
+              "ratings": [
+                { "source": "imdb", "value": null, "score": null, "votes": null, "url": null },
+                { "source": "trakt", "value": " ", "score": null, "votes": 0, "url": null },
+                { "source": "metacritic", "value": 72, "score": 72, "votes": 40, "url": null }
+              ]
+            }
+            """
+        )
+        let session = makeSession()
+        defer { session.invalidateAndCancel() }
+
+        let client = MDBListClient(apiKey: "test-key", session: session)
+        let item = MediaItem(id: 550, kind: .movie, title: "Fight Club", overview: "")
+        let ratings = try await client.ratings(for: item)
+
+        XCTAssertEqual(ratings.map(\\.source), ["metacritic"])
+        XCTAssertEqual(ratings.first?.displayValue, "72")
+    }
+
     func testUnauthorizedResponsePreservesUsefulAPIError() async throws {
         MDBListStubURLProtocol.configure(statusCode: 401, body: #"{"error":"Invalid API key"}"#)
         let session = makeSession()
