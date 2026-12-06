@@ -71,9 +71,9 @@ enum WatchlistNotificationService {
 
         let existing = await center.pendingNotificationRequests()
         let oldIDs = existing.map(\.identifier).filter { $0.hasPrefix(identifierPrefix) }
-        center.removePendingNotificationRequests(withIdentifiers: oldIDs)
 
         guard WatchlistNotificationPreferences.enabled, authorized else {
+            center.removePendingNotificationRequests(withIdentifiers: oldIDs)
             return WatchlistNotificationSyncResult(scheduled: 0, skipped: oldIDs.count)
         }
 
@@ -138,12 +138,19 @@ enum WatchlistNotificationService {
             }
         }
 
-        // iOS limits the number of pending local notifications per app.
-        let limitedRequests = Array(requests.prefix(60))
-
+        // Keep the nearest known events within iOS's pending-notification limit.
+        let orderedRequests = requests.sorted {
+            let first = ($0.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() ?? .distantFuture
+            let second = ($1.trigger as? UNCalendarNotificationTrigger)?.nextTriggerDate() ?? .distantFuture
+            return first < second
+        }
+        let limitedRequests = Array(orderedRequests.prefix(60))
         for request in limitedRequests {
             try await center.add(request)
         }
+        let retainedIDs = Set(limitedRequests.map(\.identifier))
+        center.removePendingNotificationRequests(withIdentifiers: oldIDs.filter { !retainedIDs.contains($0) })
+        try context.save()
         return WatchlistNotificationSyncResult(
             scheduled: limitedRequests.count,
             skipped: max(0, requests.count - limitedRequests.count)
@@ -156,6 +163,7 @@ enum WatchlistNotificationService {
         var components = calendar.dateComponents([.year, .month, .day], from: date)
         components.hour = WatchlistNotificationPreferences.hour
         components.minute = WatchlistNotificationPreferences.minute
+        guard let scheduledDate = calendar.date(from: components), scheduledDate > .now else { return nil }
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
