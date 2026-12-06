@@ -160,6 +160,12 @@ struct MediaDetailView: View {
         .sheet(item: $selectedCastMember) { member in
             PersonProfileSheet(member: member)
         }
+        .sheet(isPresented: $isStatusPickerPresented) {
+            statusPickerSheet
+                .presentationDetents([.height(390)])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(26)
+        }
         .toolbar(.visible, for: .navigationBar)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
@@ -1062,35 +1068,8 @@ struct MediaDetailView: View {
     private var libraryActions: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let entry = libraryEntry {
-                Menu {
-                    ForEach(LibraryStatus.allCases) { status in
-                        Button {
-                            let previousStatus = entry.statusRawValue
-                            let previousUpdatedAt = entry.dateUpdated
-                            entry.status = status
-                            do {
-                                try modelContext.save()
-                                persistenceError = nil
-                            } catch {
-                                let saveError = error.localizedDescription
-                                entry.statusRawValue = previousStatus
-                                entry.dateUpdated = previousUpdatedAt
-                                do {
-                                    try modelContext.save()
-                                    persistenceError = saveError
-                                } catch {
-                                    persistenceError = "Biblioteksstatusen kunde inte återställas: \\(error.localizedDescription)"
-                                }
-                            }
-                        } label: {
-                            Label(status.title, systemImage: status.symbol)
-                        }
-                    }
-                    Button(role: .destructive) {
-                        pendingLibraryRemoval = entry
-                    } label: {
-                        Label("Ta bort från bibliotek", systemImage: "trash")
-                    }
+                Button {
+                    isStatusPickerPresented = true
                 } label: {
                     HStack(spacing: 10) {
                         Label(entry.status.title, systemImage: entry.status.symbol)
@@ -1175,6 +1154,95 @@ struct MediaDetailView: View {
             }
         } message: {
             Text("Titeln tas bort från ditt bibliotek. Registrerade visningstillfällen och avsnittsprogress påverkas inte.")
+        }
+    }
+
+    private var statusPickerSheet: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(item.title)
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(DetailPalette.primaryText)
+                    Text("Välj status i ditt bibliotek")
+                        .font(.system(size: 11))
+                        .foregroundStyle(DetailPalette.mutedText)
+                }
+                Spacer()
+                Button { isStatusPickerPresented = false } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(DetailPalette.secondaryText)
+                        .frame(width: 30, height: 30)
+                        .background(DetailPalette.surfaceElevated, in: Circle())
+                }
+                .buttonStyle(.plain)
+            }
+            ForEach(LibraryStatus.allCases) { status in
+                Button {
+                    if let entry = libraryEntry {
+                        setLibraryStatus(status, for: entry)
+                    } else {
+                        addToLibrary(status: status)
+                    }
+                    isStatusPickerPresented = false
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: status.symbol)
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(status == libraryEntry?.status ? DetailPalette.accent : DetailPalette.secondaryText)
+                            .frame(width: 25)
+                        Text(status.title)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(DetailPalette.primaryText)
+                        Spacer()
+                        if status == libraryEntry?.status {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(DetailPalette.accent)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .background(status == libraryEntry?.status ? DetailPalette.accent.opacity(0.10) : DetailPalette.surface, in: RoundedRectangle(cornerRadius: 12))
+                }
+                .buttonStyle(.plain)
+            }
+            if libraryEntry != nil {
+                Button(role: .destructive) {
+                    pendingLibraryRemoval = libraryEntry
+                    isStatusPickerPresented = false
+                } label: {
+                    Label("Ta bort från biblioteket", systemImage: "trash")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Color.red.opacity(0.9))
+                        .padding(.top, 3)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(DetailPalette.background.ignoresSafeArea())
+    }
+
+    private func setLibraryStatus(_ status: LibraryStatus, for entry: LibraryEntry) {
+        let previousStatus = entry.statusRawValue
+        let previousUpdatedAt = entry.dateUpdated
+        entry.status = status
+        do {
+            try modelContext.save()
+            persistenceError = nil
+        } catch {
+            let saveError = error.localizedDescription
+            entry.statusRawValue = previousStatus
+            entry.dateUpdated = previousUpdatedAt
+            do {
+                try modelContext.save()
+                persistenceError = saveError
+            } catch {
+                persistenceError = "Biblioteksstatusen kunde inte återställas: \\(error.localizedDescription)"
+            }
         }
     }
 
