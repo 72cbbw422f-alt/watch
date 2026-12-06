@@ -77,6 +77,7 @@ struct PremiereCalendarView: View {
         }
         .navigationTitle("Premiärkalender")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 NavigationLink {
@@ -593,6 +594,7 @@ private struct SavedPremiereRemindersView: View {
         }
         .navigationTitle("Mina påminnelser")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .alert("Kunde inte ta bort påminnelsen", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
