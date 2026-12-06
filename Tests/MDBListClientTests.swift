@@ -66,7 +66,7 @@ final class MDBListClientTests: XCTestCase {
         let item = MediaItem(id: 550, kind: .movie, title: "Fight Club", overview: "")
         let ratings = try await client.ratings(for: item)
 
-        XCTAssertEqual(ratings.map(\\.source), ["metacritic"])
+        XCTAssertEqual(ratings.map(\.source), ["metacritic"])
         XCTAssertEqual(ratings.first?.displayValue, "72")
     }
 
