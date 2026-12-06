@@ -4,6 +4,8 @@ struct MDBListSettingsView: View {
     @State private var apiKey = ""
     @State private var isConfigured = false
     @State private var feedback: String?
+    @State private var isTestingConnection = false
+    @State private var connectionResult: String?
 
     var body: some View {
         ZStack {
@@ -69,6 +71,32 @@ struct MDBListSettingsView: View {
                     .disabled(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
                     if isConfigured {
+                        Button(action: testConnection) {
+                            HStack(spacing: 8) {
+                                if isTestingConnection {
+                                    ProgressView().tint(WatchlistColor.accent)
+                                } else {
+                                    Image(systemName: "network")
+                                }
+                                Text(isTestingConnection ? "Testar anslutning…" : "Testa MDBList-anslutning")
+                            }
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(WatchlistColor.accent)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 13)
+                            .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 12))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(isTestingConnection)
+
+                        if let connectionResult {
+                            Text(connectionResult)
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(WatchlistColor.accent)
+                        }
+                    }
+
+                    if isConfigured {
                         Button(role: .destructive, action: removeKey) {
                             Text("Koppla från MDBList")
                                 .font(.system(size: 12, weight: .semibold))
@@ -118,6 +146,23 @@ struct MDBListSettingsView: View {
         apiKey = ""
         isConfigured = true
         feedback = "API-nyckeln är sparad. Öppna en film eller serie för att hämta betyg."
+    }
+
+    private func testConnection() {
+        guard MDBListConfiguration.isConfigured, !isTestingConnection else { return }
+        isTestingConnection = true
+        connectionResult = nil
+
+        Task {
+            defer { isTestingConnection = false }
+            let sample = MediaItem(id: 550, kind: .movie, title: "Fight Club", overview: "")
+            do {
+                let ratings = try await MDBListConfiguration.makeClient().ratings(for: sample)
+                connectionResult = "Anslutningen fungerar. API:t returnerade \(ratings.count) betygskällor för Fight Club."
+            } catch {
+                connectionResult = "Anslutningstestet misslyckades: \(error.localizedDescription)"
+            }
+        }
     }
 
     private func removeKey() {
