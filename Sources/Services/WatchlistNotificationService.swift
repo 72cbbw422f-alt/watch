@@ -92,6 +92,7 @@ enum WatchlistNotificationService {
         )
         let entries = try context.fetch(descriptor)
         var requests: [UNNotificationRequest] = []
+        var streamingSnapshotsToCommit: [String: (key: String, providerIDs: [Int])] = [:]
 
         for entry in entries {
             if WatchlistNotificationPreferences.streaming, TMDBConfiguration.isConfigured {
@@ -109,14 +110,24 @@ enum WatchlistNotificationService {
                                     .sorted { $0.displayPriority < $1.displayPriority }
                                     .map(\.providerName)
                                 let serviceText = names.isEmpty ? "en streamingtjänst" : names.joined(separator: ", ")
-                                requests.append(makeImmediateRequest(
-                                    id: "streaming-\(entry.stableID)-\(newlyAvailable.sorted().map(String.init).joined(separator: "-"))",
+                                let notificationID = "streaming-\(entry.stableID)-\(newlyAvailable.sorted().map { String($0) }.joined(separator: "-"))"
+                                let request = makeImmediateRequest(
+                                    id: notificationID,
                                     title: "Nu på streaming",
                                     body: "\(entry.title) finns nu på \(serviceText)."
-                                ))
+                                )
+                                requests.append(request)
+                                streamingSnapshotsToCommit[request.identifier] = (
+                                    key: snapshotKey,
+                                    providerIDs: currentProviderIDs.sorted()
+                                )
+                            } else {
+                                UserDefaults.standard.set(currentProviderIDs.sorted(), forKey: snapshotKey)
                             }
+                        } else {
+                            // First successful lookup establishes a baseline without sending a false alert.
+                            UserDefaults.standard.set(currentProviderIDs.sorted(), forKey: snapshotKey)
                         }
-                        UserDefaults.standard.set(Array(currentProviderIDs).sorted(), forKey: snapshotKey)
                     }
                 } catch {
                     // Provider availability is optional; retry on the next foreground refresh.
@@ -231,6 +242,9 @@ enum WatchlistNotificationService {
         let limitedRequests = Array(orderedRequests.prefix(60))
         for request in limitedRequests {
             try await center.add(request)
+            if let snapshot = streamingSnapshotsToCommit[request.identifier] {
+                UserDefaults.standard.set(snapshot.providerIDs, forKey: snapshot.key)
+            }
         }
         let retainedIDs = Set(limitedRequests.map(\.identifier))
         center.removePendingNotificationRequests(withIdentifiers: oldIDs.filter { !retainedIDs.contains($0) })
