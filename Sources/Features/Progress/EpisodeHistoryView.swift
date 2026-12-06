@@ -165,6 +165,7 @@ struct EpisodeHistoryView: View {
         }
         .navigationTitle("Visningshistorik")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .confirmationDialog(
             "Ta bort visningstillfället?",
             isPresented: Binding(
