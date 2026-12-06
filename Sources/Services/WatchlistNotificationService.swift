@@ -110,6 +110,18 @@ enum WatchlistNotificationService {
                 if TMDBConfiguration.isConfigured {
                     do {
                         let details = try await TMDBConfiguration.makeClient().televisionDetails(id: entry.tmdbID)
+                        let knownSeasonKey = "watchlist.notifications.knownSeasonCount.\\(entry.tmdbID)"
+                        let currentSeasonCount = details.regularSeasons.count
+                        if let knownCount = UserDefaults.standard.object(forKey: knownSeasonKey) as? Int {
+                            if currentSeasonCount > knownCount && WatchlistNotificationPreferences.seasons {
+                                requests.append(makeImmediateRequest(
+                                    id: "season-announced-\\(entry.tmdbID)-\\(currentSeasonCount)",
+                                    title: "Ny säsong bekräftad",
+                                    body: "\\(entry.title) har fått en ny säsong."
+                                ))
+                            }
+                        }
+                        UserDefaults.standard.set(currentSeasonCount, forKey: knownSeasonKey)
                         if let next = details.nextEpisodeToAir {
                             entry.nextEpisodeTitle = next.name
                             entry.nextEpisodeCode = next.displayCode
@@ -196,6 +208,15 @@ enum WatchlistNotificationService {
             scheduled: limitedRequests.count,
             skipped: max(0, requests.count - limitedRequests.count)
         )
+    }
+
+    private static func makeImmediateRequest(id: String, title: String, body: String) -> UNNotificationRequest {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = body
+        content.sound = WatchlistNotificationPreferences.sound ? .default : nil
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
+        return UNNotificationRequest(identifier: identifierPrefix + id, content: content, trigger: trigger)
     }
 
     private static func makeRequest(id: String, title: String, body: String, date: Date) -> UNNotificationRequest? {
