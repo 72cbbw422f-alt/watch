@@ -1,21 +1,66 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
 <defs>
- <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#203B56"/><stop offset=".48" stop-color="#0B1B2D"/><stop offset="1" stop-color="#040B14"/></linearGradient>
- <linearGradient id="steel" x1="0" y1="0" x2="0.9" y2="1"><stop stop-color="#FFFFFF"/><stop offset=".34" stop-color="#AABBCB"/><stop offset=".62" stop-color="#F2F5F8"/><stop offset="1" stop-color="#657B91"/></linearGradient>
- <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFD19A"/><stop offset=".48" stop-color="#E9A05F"/><stop offset="1" stop-color="#A85B2A"/></linearGradient>
- <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur stdDeviation="20"/></filter>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#173B5D"/><stop offset=".48" stop-color="#071426"/><stop offset="1" stop-color="#020812"/></linearGradient>
+ <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFFFFF"/><stop offset=".2" stop-color="#8FA7BC"/><stop offset=".42" stop-color="#F3F6F9"/><stop offset=".68" stop-color="#506A83"/><stop offset="1" stop-color="#DDE6EE"/></linearGradient>
+ <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFE0B6"/><stop offset=".42" stop-color="#F29A4C"/><stop offset="1" stop-color="#A84D1F"/></linearGradient>
+ <linearGradient id="mountain" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#F7B16C"/><stop offset=".42" stop-color="#365C80"/><stop offset="1" stop-color="#07172A"/></linearGradient>
+ <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="26"/></filter>
+ <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="18"/></filter>
  <clipPath id="tile"><rect x="44" y="44" width="936" height="936" rx="218"/></clipPath>
 </defs>
 <rect width="1024" height="1024" rx="230" fill="url(#bg)"/>
 <g clip-path="url(#tile)">
- <circle cx="512" cy="500" r="385" fill="#6F9FC6" opacity=".08"/>
- <path d="M182 272 L328 744 Q338 775 369 775 H398 Q427 775 438 746 L516 530 L594 746 Q605 775 634 775 H663 Q694 775 704 744 L850 272" fill="none" stroke="#020812" stroke-width="112" stroke-linecap="round" stroke-linejoin="round" opacity=".58" filter="url(#shadow)" transform="translate(0 18)"/>
- <path d="M182 272 L328 744 Q338 775 369 775 H398 Q427 775 438 746 L516 530 L594 746 Q605 775 634 775 H663 Q694 775 704 744 L850 272" fill="none" stroke="url(#steel)" stroke-width="88" stroke-linecap="round" stroke-linejoin="round"/>
- <path d="M182 272 L328 744 Q338 775 369 775 H398 Q427 775 438 746 L516 530 L594 746 Q605 775 634 775 H663 Q694 775 704 744 L850 272" fill="none" stroke="#F7FAFC" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".48"/>
- <path d="M516 530 L594 746 Q605 775 634 775 H663 Q694 775 704 744" fill="none" stroke="url(#amber)" stroke-width="88" stroke-linecap="round" stroke-linejoin="round"/>
- <path d="M516 530 L594 746 Q605 775 634 775 H663 Q694 775 704 744" fill="none" stroke="#FFE0BD" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>
- <circle cx="842" cy="245" r="26" fill="url(#amber)"/>
- <circle cx="842" cy="245" r="48" fill="#E9A05F" opacity=".18" filter="url(#shadow)"/>
- <rect x="44" y="44" width="936" height="936" rx="218" fill="none" stroke="#B9CAD9" stroke-opacity=".35" stroke-width="7"/>
+ <ellipse cx="512" cy="825" rx="390" ry="120" fill="#F08C3D" opacity=".23" filter="url(#glow)"/>
+ <rect x="54" y="54" width="916" height="916" rx="202" fill="none" stroke="#7EB8E5" stroke-opacity=".42" stroke-width="7"/>
+ <!-- Rear content card -->
+ <g transform="rotate(-13 340 490)">
+  <rect x="170" y="238" width="300" height="510" rx="44" fill="#07182B" stroke="url(#silver)" stroke-width="15"/>
+  <rect x="190" y="258" width="260" height="470" rx="30" fill="#163653"/>
+  <path d="M194 650 Q270 510 350 555 Q395 470 447 525 V728 H194Z" fill="#0B223B"/>
+  <circle cx="310" cy="405" r="52" fill="#7793AC" opacity=".35"/>
+  <path d="M250 570 Q290 465 355 520 L405 710 H220Z" fill="#071426"/>
+ </g>
+ <!-- Main landscape poster -->
+ <g transform="rotate(5 510 470)">
+  <rect x="350" y="168" width="330" height="570" rx="48" fill="#071426" stroke="url(#silver)" stroke-width="16"/>
+  <rect x="370" y="188" width="290" height="530" rx="32" fill="url(#mountain)"/>
+  <circle cx="510" cy="345" r="72" fill="#FFCE9A" opacity=".94" filter="url(#glow)"/>
+  <circle cx="510" cy="345" r="48" fill="#F9B16D"/>
+  <path d="M370 520 L465 390 L530 468 L590 380 L660 500 V718 H370Z" fill="#203E5B"/>
+  <path d="M370 590 L460 475 L520 550 L590 450 L660 575 V718 H370Z" fill="#102B45"/>
+  <path d="M370 650 Q465 560 520 620 Q585 540 660 615 V718 H370Z" fill="#07182B"/>
+ </g>
+ <!-- Third card at the rear right -->
+ <g transform="rotate(13 700 485)">
+  <rect x="570" y="245" width="280" height="490" rx="42" fill="#08182A" stroke="url(#silver)" stroke-width="14"/>
+  <rect x="590" y="265" width="240" height="450" rx="28" fill="#152D47"/>
+  <circle cx="710" cy="415" r="80" fill="#D98D53" opacity=".25"/>
+  <path d="M590 625 Q660 490 720 535 Q780 470 830 560 V715 H590Z" fill="#071426"/>
+ </g>
+ <!-- Deep shadow behind the folder -->
+ <path d="M130 605 Q130 560 175 540 L310 480 L455 555 L790 500 Q875 490 900 555 L900 760 Q900 835 825 835 H195 Q130 835 130 770Z" fill="#000" opacity=".6" filter="url(#shadow)"/>
+ <!-- Silver folder body, wrapping the cards -->
+ <path d="M128 610 Q128 570 170 550 L310 492 L455 565 L790 512 Q875 500 898 565 L898 738 Q898 815 825 815 H195 Q128 815 128 748Z" fill="#07182A" stroke="url(#silver)" stroke-width="23"/>
+ <path d="M145 615 Q145 585 178 568 L310 515 L452 590 L790 532 Q858 525 880 575" fill="none" stroke="#FFFFFF" stroke-opacity=".8" stroke-width="8"/>
+ <path d="M500 580 L848 548 L848 790 L500 790Z" fill="#0A1B2E" stroke="url(#silver)" stroke-width="9"/>
+ <!-- Foreground personal list panel -->
+ <g transform="rotate(-7 655 680)">
+  <rect x="465" y="555" width="390" height="275" rx="42" fill="#000" opacity=".5" filter="url(#shadow)"/>
+  <rect x="455" y="540" width="390" height="275" rx="42" fill="url(#bg)" stroke="url(#silver)" stroke-width="14"/>
+  <g stroke="url(#amber)" stroke-width="13" stroke-linecap="round">
+   <path d="M590 612 H780"/><path d="M590 690 H780"/><path d="M590 768 H780"/>
+  </g>
+  <g fill="#071426" stroke="url(#amber)" stroke-width="9">
+   <rect x="495" y="582" width="55" height="55" rx="12"/>
+   <rect x="495" y="660" width="55" height="55" rx="12"/>
+   <rect x="495" y="738" width="55" height="55" rx="12"/>
+  </g>
+  <g fill="none" stroke="#FFE4C4" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M508 608 L522 622 L544 592"/>
+   <path d="M508 686 L522 700 L544 670"/>
+  </g>
+ </g>
+ <path d="M170 855 Q512 920 850 855" fill="none" stroke="url(#amber)" stroke-width="7" opacity=".8" filter="url(#glow)"/>
+ <rect x="54" y="54" width="916" height="916" rx="202" fill="none" stroke="#A8D4F5" stroke-opacity=".28" stroke-width="8"/>
 </g>
 </svg>
