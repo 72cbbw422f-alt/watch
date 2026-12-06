@@ -94,23 +94,34 @@ struct MoreView: View {
 
 private struct WatchlistBrandLockup: View {
     var body: some View {
-        HStack(spacing: 12) {
+        VStack(spacing: 10) {
             WatchlistBrandMark()
-                .frame(width: 46, height: 46)
+                .frame(width: 132, height: 132)
+                .shadow(color: Color(hex: 0x4DA8E8).opacity(0.20), radius: 18, y: 0)
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(spacing: 5) {
                 Text("WATCHLIST")
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
-                    .tracking(2.1)
-                    .foregroundStyle(WatchlistColor.steel)
-                Text("MOVIES  •  TV SHOWS  •  MY LIST")
-                    .font(.system(size: 7, weight: .semibold))
-                    .tracking(1.05)
-                    .foregroundStyle(WatchlistColor.accent)
+                    .font(.system(size: 29, weight: .medium, design: .serif))
+                    .tracking(2.8)
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [.white, WatchlistColor.steel, Color(hex: 0xA7B9C9)],
+                            startPoint: .top, endPoint: .bottom
+                        )
+                    )
+                HStack(spacing: 8) {
+                    Capsule().fill(WatchlistColor.accent).frame(width: 22, height: 1)
+                    Text("FILM  •  SERIER  •  MIN LISTA")
+                        .font(.system(size: 8, weight: .semibold, design: .rounded))
+                        .tracking(2.0)
+                        .foregroundStyle(WatchlistColor.secondaryText)
+                    Capsule().fill(WatchlistColor.accent).frame(width: 22, height: 1)
+                }
             }
         }
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, 20)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Watchlist")
+        .accessibilityLabel("Watchlist – Film, serier, min lista")
     }
 }
