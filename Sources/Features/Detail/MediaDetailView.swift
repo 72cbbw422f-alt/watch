@@ -2330,7 +2330,7 @@ struct MediaDetailView: View {
                         .padding(12)
                         .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 12))
                     }
-                    Text("Betyg från MDBList och dess angivna externa källor.")
+                    Text("Betygen visas på respektive källas egen skala. Tillgänglighet och antal röster varierar mellan titlar.")
                         .font(.system(size: 9))
                         .foregroundStyle(DetailPalette.mutedText)
                 }
