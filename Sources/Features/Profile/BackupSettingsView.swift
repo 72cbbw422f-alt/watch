@@ -244,6 +244,7 @@ struct BackupSettingsView: View {
         }
         .navigationTitle("Säkerhetskopia")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .fileExporter(
             isPresented: $isExporting,
             document: document,
