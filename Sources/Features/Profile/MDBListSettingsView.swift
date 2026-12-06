@@ -78,7 +78,7 @@ struct MDBListSettingsView: View {
                                 } else {
                                     Image(systemName: "network")
                                 }
-                                Text(isTestingConnection ? "Testar anslutning…" : "Testa MDBList-anslutning")
+                                Text(isTestingConnection ? "Kontrollerar API-nyckel…" : "Kontrollera API-nyckel")
                             }
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(WatchlistColor.accent)
@@ -155,12 +155,11 @@ struct MDBListSettingsView: View {
 
         Task {
             defer { isTestingConnection = false }
-            let sample = MediaItem(id: 550, kind: .movie, title: "Fight Club", overview: "")
             do {
-                let ratings = try await MDBListConfiguration.makeClient().ratings(for: sample)
-                connectionResult = "Anslutningen fungerar. API:t returnerade \(ratings.count) betygskällor för Fight Club."
+                try await MDBListConfiguration.makeClient().validateAPIKey()
+                connectionResult = "API-nyckeln godkänd. MDBList-kontot kan nås. Betygsuppslag testas separat på titelsidan."
             } catch {
-                connectionResult = "Anslutningstestet misslyckades: \(error.localizedDescription)"
+                connectionResult = "API-kontrollen misslyckades: \(error.localizedDescription)"
             }
         }
     }
