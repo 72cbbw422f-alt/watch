@@ -47,6 +47,19 @@ actor TMDBClient: MediaSearching {
         try await search(query: query, kind: .television)
     }
 
+    func nowPlayingMovies() async throws -> [MediaItem] {
+        let response = try await fetch(
+            path: "/movie/now_playing",
+            as: TMDBPagedMediaResponse.self,
+            queryItems: [
+                URLQueryItem(name: "language", value: "sv-SE"),
+                URLQueryItem(name: "region", value: "SE"),
+                URLQueryItem(name: "page", value: "1")
+            ]
+        )
+        return allowed(response.results)
+    }
+
     func upcomingMovies() async throws -> [MediaItem] {
         let response = try await fetch(
             path: "/movie/upcoming",
