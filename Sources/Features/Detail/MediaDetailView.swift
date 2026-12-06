@@ -1316,7 +1316,7 @@ struct MediaDetailView: View {
         if item.kind == .movie {
             let viewingEvents = movieWatchEvents
                 .filter { $0.tmdbID == item.id }
-                .sorted { ($0.watchedAt ?? .distantPast) > ($1.watchedAt ?? .distantPast) }
+                .sorted { $0.watchedAt > $1.watchedAt }
             let viewingCount = viewingEvents.count
 
             VStack(alignment: .leading, spacing: 10) {
@@ -1764,7 +1764,7 @@ struct MediaDetailView: View {
         let latestSeason = televisionSeasons.last
         let latestWatched = episodeProgressEntries
             .filter { $0.isWatched && $0.seriesID == item.id }
-            .sorted { $0.watchedAt > $1.watchedAt }
+            .sorted { ($0.watchedAt ?? .distantPast) > ($1.watchedAt ?? .distantPast) }
             .first
 
         return VStack(alignment: .leading, spacing: 0) {
