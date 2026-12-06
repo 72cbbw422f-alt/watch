@@ -1779,15 +1779,17 @@ struct MediaDetailView: View {
                     Text("SÄSONG \(season.seasonNumber)")
                         .font(.system(size: 11, weight: .black, design: .rounded))
                         .tracking(1.25)
-                        .foregroundStyle(Color(hex: 0xFFF4E7))
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 7)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
                         .background(
-                            LinearGradient(colors: [Color(hex: 0x10243A).opacity(0.96), Color(hex: 0x071426).opacity(0.90)], startPoint: .top, endPoint: .bottom),
-                            in: Capsule()
+                            Capsule()
+                                .fill(Color(hex: 0x071426).opacity(0.97))
+                                .overlay(Capsule().stroke(Color(hex: 0xF2B477), lineWidth: 1.4))
                         )
-                        .overlay(Capsule().stroke(Color(hex: 0xE5A36A).opacity(0.85), lineWidth: 1))
-                        .shadow(color: .black.opacity(0.75), radius: 8, y: 2)
+                        .overlay(Capsule().stroke(.white.opacity(0.22), lineWidth: 0.6).padding(2))
+                        .shadow(color: .black.opacity(0.92), radius: 10, y: 3)
+                        .shadow(color: Color(hex: 0xF2A35A).opacity(0.28), radius: 5, y: 0)
                         .padding(.bottom, 12)
                 }
                 .overlay(alignment: .topTrailing) {
