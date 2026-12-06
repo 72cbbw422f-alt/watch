@@ -3,6 +3,19 @@ import XCTest
 @testable import WATCHLIST
 
 final class MDBListClientTests: XCTestCase {
+    func testAPIKeyValidationUsesAccountEndpoint() async throws {
+        MDBListStubURLProtocol.configure(statusCode: 200, body: #"{"username":"test-user"}"#)
+        let session = makeSession()
+        defer { session.invalidateAndCancel() }
+
+        let client = MDBListClient(apiKey: "test-key", session: session)
+        try await client.validateAPIKey()
+
+        XCTAssertEqual(MDBListStubURLProtocol.lastRequest?.url?.path, "/user")
+        XCTAssertEqual(URLComponents(url: try XCTUnwrap(MDBListStubURLProtocol.lastRequest?.url), resolvingAgainstBaseURL: false)?
+            .queryItems?.first(where: { $0.name == "apikey" })?.value, "test-key")
+    }
+
     func testMovieRatingsUseDocumentedTMDBLookupAndDecodeSources() async throws {
         MDBListStubURLProtocol.configure(
             statusCode: 200,
