@@ -126,7 +126,7 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 30) {
                         header
                         featured
-                        premieres
+                        upcomingReleaseSection
                         continueWatching(entries: librarySnapshot.inProgress)
                         homeUpNext(entries: librarySnapshot.followedSeries)
                         recommendations
