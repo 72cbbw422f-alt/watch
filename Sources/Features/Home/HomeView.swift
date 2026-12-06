@@ -124,10 +124,10 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 30) {
                         header
                         featured
+                        continueWatching(entries: librarySnapshot.inProgress)
                         homeUpNext(entries: librarySnapshot.followedSeries)
                         recommendations
                         tonightPicks(items: shelves.tonight)
-                        continueWatching(entries: librarySnapshot.inProgress)
                         watchlistMixSection(items: shelves.mix)
                         hiddenGemsSection(items: shelves.hiddenGems)
                         quickFilters
@@ -1030,30 +1030,42 @@ private struct ContinueWatchingCard: View {
     let entry: LibraryEntry
 
     var body: some View {
-        HStack(spacing: 13) {
-            LibraryHomePoster(entry: entry, width: 70, height: 98)
-            VStack(alignment: .leading, spacing: 7) {
+        HStack(spacing: 14) {
+            LibraryHomePoster(entry: entry, width: 88, height: 124)
+                .overlay(alignment: .bottomLeading) {
+                    LinearGradient(colors: [.clear, .black.opacity(0.65)], startPoint: .center, endPoint: .bottom)
+                        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                }
+            VStack(alignment: .leading, spacing: 8) {
+                Text(entry.mediaKind == "movie" ? "FORTSÄTT FILMEN" : "FORTSÄTT SERIEN")
+                    .font(.system(size: 8, weight: .heavy))
+                    .tracking(1.25)
+                    .foregroundStyle(WatchlistColor.accent)
                 Text(entry.title)
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(WatchlistColor.primaryText)
                     .lineLimit(2)
-                Text(entry.mediaKind == "movie" ? "FILM" : "SERIE")
-                    .font(.system(size: 9, weight: .bold))
-                    .tracking(1.1)
-                    .foregroundStyle(WatchlistColor.mutedText)
-                Label("Tittar på", systemImage: "play.circle.fill")
+                Label("Tittar på", systemImage: "play.fill")
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(WatchlistColor.accent)
-                Text("Pågående i ditt bibliotek")
-                    .font(.system(size: 9, weight: .medium))
                     .foregroundStyle(WatchlistColor.secondaryText)
+                Spacer(minLength: 0)
+                HStack(spacing: 6) {
+                    Image(systemName: "arrow.right.circle.fill")
+                        .foregroundStyle(WatchlistColor.accent)
+                    Text("Fortsätt titta")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(WatchlistColor.primaryText)
+                }
             }
             Spacer(minLength: 0)
         }
-        .padding(13)
-        .frame(width: 310, height: 136, alignment: .leading)
-        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 17).stroke(WatchlistColor.hairline, lineWidth: 1))
+        .padding(12)
+        .frame(width: 330, height: 148, alignment: .leading)
+        .background(
+            LinearGradient(colors: [WatchlistColor.surfaceElevated, WatchlistColor.surface], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+        )
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(WatchlistColor.hairline, lineWidth: 1))
     }
 }
 
