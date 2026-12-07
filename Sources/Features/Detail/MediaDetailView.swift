@@ -434,9 +434,12 @@ struct MediaDetailView: View {
 
     @ViewBuilder
     private var watchProvidersSection: some View {
-        if isLoadingWatchProviders && watchProviderResult == nil {
+        if watchProviderResult == nil && !hasLoadedWatchProviders && watchProvidersError == nil {
             VStack(alignment: .leading, spacing: 12) {
-                sectionLabel("VAR DU KAN STREAMA")
+                sectionLabel("VAR DU KAN SE")
+                Text("Hämtar streamingalternativ i Sverige …")
+                    .font(.system(size: 11))
+                    .foregroundStyle(DetailPalette.secondaryText)
                 ProgressView().tint(DetailPalette.accent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
