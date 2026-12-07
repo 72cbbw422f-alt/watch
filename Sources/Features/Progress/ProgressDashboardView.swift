@@ -262,13 +262,28 @@ struct ProgressDashboardView: View {
             }
             let currentWatchedKeys = watchedKeys.union([justWatchedID])
             guard !airedEpisodeKeys.isEmpty, airedEpisodeKeys.isSubset(of: currentWatchedKeys) else { return }
+            let previousReturnWatchIDs = returnWatchIDsRaw
+            let previousStatus = entry.statusRawValue
+            let previousUpdatedAt = entry.dateUpdated
             var ids = Set(returnWatchIDsRaw.split(separator: ",").compactMap { Int($0) })
             ids.insert(entry.tmdbID)
             returnWatchIDsRaw = ids.sorted().map(String.init).joined(separator: ",")
             entry.status = .watched
-            try modelContext.save()
+            do {
+                try modelContext.save()
+            } catch {
+                // Keep the library status and return-watch list in sync if persistence fails.
+                returnWatchIDsRaw = previousReturnWatchIDs
+                entry.statusRawValue = previousStatus
+                entry.dateUpdated = previousUpdatedAt
+                do { try modelContext.save() }
+                catch { loadError = "Seriens status kunde inte återställas: \(error.localizedDescription)" }
+                throw error
+            }
         } catch {
-            loadError = "Seriens återkomstbevakning kunde inte uppdateras just nu."
+            if loadError == nil {
+                loadError = "Seriens återkomstbevakning kunde inte uppdateras just nu."
+            }
         }
     }
     private static var todayISODate: String {
