@@ -4,6 +4,7 @@ import NukeUI
 import Nuke
 
 struct DiscoverView: View {
+    @AppStorage(DiscoveryMangaPreferences.storageKey) private var showManga = true
     @State private var query = ""
     @State private var selectedKind: MediaKind = .movie
     @State private var results: [MediaItem] = []
@@ -271,7 +272,7 @@ struct DiscoverView: View {
                 .contentMargins(.trailing, -20)
             }
 
-            if DiscoveryMangaPreferences.isEnabled {
+            if showManga {
                 MangaDiscoverSection()
             }
 
