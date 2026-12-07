@@ -81,6 +81,14 @@ struct HomeView: View {
         return "\(libraryEntries.count)#updated:\(latestLibraryUpdate)"
     }
 
+    private var visibleRecentlyAvailable: [HomeUpcomingRelease] {
+        recentlyAvailable.filter { $0.item.isAllowedForDiscovery }
+    }
+
+    private var visibleUpcomingReleases: [HomeUpcomingRelease] {
+        upcomingReleases.filter { $0.item.isAllowedForDiscovery }
+    }
+
     private var visibleTrendingItems: [MediaItem] {
         switch selectedFilter {
         case "Filmer": trendingItems.filter { $0.kind == .movie && $0.isAllowedForDiscovery }
@@ -897,7 +905,7 @@ struct HomeView: View {
 
             if isLoadingRecentlyAvailable && recentlyAvailable.isEmpty {
                 ProgressView().tint(WatchlistColor.accent).padding(.horizontal, 20)
-            } else if recentlyAvailable.isEmpty {
+            } else if visibleRecentlyAvailable.isEmpty {
                 Text("Nya svenska bio- och streamingpremiärer visas här när de finns tillgängliga.")
                     .font(.system(size: 11))
                     .foregroundStyle(WatchlistColor.secondaryText)
@@ -905,7 +913,7 @@ struct HomeView: View {
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 13) {
-                        ForEach(Array(recentlyAvailable.prefix(16).enumerated()), id: \.element.id) { index, release in
+                        ForEach(Array(visibleRecentlyAvailable.prefix(16).enumerated()), id: \.element.id) { index, release in
                             NavigationLink(value: release.item) {
                                 VStack(alignment: .leading, spacing: 7) {
                                     ZStack(alignment: .topLeading) {
@@ -1003,7 +1011,7 @@ struct HomeView: View {
 
             if isLoadingUpcomingReleases && upcomingReleases.isEmpty {
                 ProgressView().tint(WatchlistColor.accent).padding(.horizontal, 20)
-            } else if upcomingReleases.isEmpty {
+            } else if visibleUpcomingReleases.isEmpty {
                 Text("Kommande premiärer visas här när svenska datum finns tillgängliga.")
                     .font(.system(size: 11))
                     .foregroundStyle(WatchlistColor.secondaryText)
@@ -1011,7 +1019,7 @@ struct HomeView: View {
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 13) {
-                        ForEach(Array(upcomingReleases.prefix(12).enumerated()), id: \.element.id) { index, release in
+                        ForEach(Array(visibleUpcomingReleases.prefix(12).enumerated()), id: \.element.id) { index, release in
                             NavigationLink(value: release.item) {
                                 VStack(alignment: .leading, spacing: 7) {
                                     ZStack(alignment: .topLeading) {
