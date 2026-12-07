@@ -139,8 +139,6 @@ struct HomeView: View {
                         featured
                         newToWatchSection
                         upcomingReleaseSection
-                        continueWatching(entries: librarySnapshot.inProgress)
-                        homeUpNext(entries: librarySnapshot.followedSeries)
                         recommendations
                         tonightPicks(items: shelves.tonight)
                         watchlistMixSection(items: shelves.mix)
