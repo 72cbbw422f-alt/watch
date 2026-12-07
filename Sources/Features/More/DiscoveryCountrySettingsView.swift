@@ -108,14 +108,15 @@ struct DiscoveryCountrySettingsView: View {
                     .padding(14)
                     .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 13))
 
-                    ForEach(countryGroups, id: \.0) { group in
+                    ForEach(countryGroups.indices, id: \.self) { groupIndex in
+                        let group = countryGroups[groupIndex]
                         VStack(alignment: .leading, spacing: 9) {
                             Text(group.0)
                                 .font(.system(size: 9, weight: .bold))
                                 .tracking(1.5)
                                 .foregroundStyle(WatchlistColor.mutedText)
                             VStack(spacing: 0) {
-                                ForEach(Array(group.1.enumerated()), id: \.element.id) { index, country in
+                                ForEach(group.1) { country in
                                     HStack(spacing: 12) {
                                         Text(country.name)
                                             .font(.system(size: 13, weight: .medium))
@@ -135,9 +136,6 @@ struct DiscoveryCountrySettingsView: View {
                                     }
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 11)
-                                    if index < group.1.count - 1 {
-                                        Rectangle().fill(WatchlistColor.hairline).frame(height: 1)
-                                    }
                                 }
                             }
                             .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
