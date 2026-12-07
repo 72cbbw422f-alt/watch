@@ -40,7 +40,7 @@ final class PremiereNotificationScheduleTests: XCTestCase {
 
         let components = calendar.dateComponents([.day, .hour], from: scheduled)
         XCTAssertEqual(components.day, 19)
-        XCTAssertNil(components.hour)
+        XCTAssertEqual(components.hour, 0)
     }
 
     func testSevenDayReminderUsesPreviousCalendarWeek() throws {
