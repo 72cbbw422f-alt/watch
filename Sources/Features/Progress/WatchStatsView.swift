@@ -66,25 +66,25 @@ struct WatchStatsView: View {
             if year == selectedYear { selectedMovies.append(event) }
         }
 
-        let uniqueEpisodeCount = WatchStatisticsCalculator.uniqueEpisodeCount(selectedEpisodes.map(\\.episodeStableID))
-        let uniqueMovieCount = WatchStatisticsCalculator.uniqueMovieCount(selectedMovies.map(\\.tmdbID))
+        let uniqueEpisodeCount = WatchStatisticsCalculator.uniqueEpisodeCount(selectedEpisodes.map(\.episodeStableID))
+        let uniqueMovieCount = WatchStatisticsCalculator.uniqueMovieCount(selectedMovies.map(\.tmdbID))
         let monthly = WatchStatisticsCalculator.monthlyCounts(
-            episodeDates: selectedEpisodes.map(\\.watchedAt),
-            movieDates: selectedMovies.map(\\.watchedAt),
+            episodeDates: selectedEpisodes.map(\.watchedAt),
+            movieDates: selectedMovies.map(\.watchedAt),
             calendar: calendar
         )
         let names = Dictionary(
             entries.filter { $0.mediaKind == "tv" || $0.mediaKind == "television" }.map { ($0.tmdbID, $0.title) },
             uniquingKeysWith: { first, _ in first }
         )
-        let groupedSeries = Dictionary(grouping: selectedEpisodes, by: \\.seriesID)
+        let groupedSeries = Dictionary(grouping: selectedEpisodes, by: \.seriesID)
         let series = groupedSeries.map { id, values in
             WatchSeriesStat(id: id, title: names[id] ?? "Serie", count: values.count)
         }.sorted {
             if $0.count != $1.count { return $0.count > $1.count }
             return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
         }.prefix(5).map { $0 }
-        let groupedMovies = Dictionary(grouping: selectedMovies, by: \\.tmdbID)
+        let groupedMovies = Dictionary(grouping: selectedMovies, by: \.tmdbID)
         let movies = groupedMovies.map { id, values in
             (id: id, title: values.first?.title ?? "Film", count: values.count)
         }.sorted {
