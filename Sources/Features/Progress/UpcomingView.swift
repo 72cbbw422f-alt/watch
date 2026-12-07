@@ -4,7 +4,7 @@ import NukeUI
 
 /// A dedicated home for upcoming episodes, premieres and series return tracking.
 struct UpcomingView: View {
-    @Query(sort: \\LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
+    @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
     @AppStorage("watchlist.returnWatch.ids") private var returnWatchIDsRaw = ""
     @State private var searchText = ""
 
