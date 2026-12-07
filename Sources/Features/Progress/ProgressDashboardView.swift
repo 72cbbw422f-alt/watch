@@ -10,7 +10,7 @@ private struct ProgressEpisodeRow: Identifiable {
 
 struct ProgressDashboardView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \\LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
+    @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var watchedProgress: [EpisodeProgress]
     @State private var nextEpisodes: [Int: TVEpisode] = [:]
     @State private var isLoading = false
