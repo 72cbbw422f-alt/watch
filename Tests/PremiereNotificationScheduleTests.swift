@@ -26,8 +26,8 @@ final class PremiereNotificationScheduleTests: XCTestCase {
         XCTAssertEqual(components.year, 2026)
         XCTAssertEqual(components.month, 12)
         XCTAssertEqual(components.day, 20)
-        XCTAssertNil(components.hour)
-        XCTAssertNil(components.minute)
+        XCTAssertEqual(components.hour, 0)
+        XCTAssertEqual(components.minute, 0)
     }
 
     func testOneDayReminderUsesPreviousCalendarDay() throws {
