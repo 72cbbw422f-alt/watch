@@ -80,7 +80,7 @@ final class PremiereNotificationScheduleTests: XCTestCase {
         }
     }
 
-    func testSevenDayReminderKeepsNineLocalTimeAcrossDaylightSavingChange() throws {
+    func testSevenDayReminderUsesLocalCalendarDateAcrossDaylightSavingChange() throws {
         var stockholm = Calendar(identifier: .gregorian)
         stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
         let premiereDate = stockholm.date(from: DateComponents(
