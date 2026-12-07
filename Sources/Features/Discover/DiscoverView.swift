@@ -271,6 +271,10 @@ struct DiscoverView: View {
                 .contentMargins(.trailing, -20)
             }
 
+            if DiscoveryMangaPreferences.isEnabled {
+                MangaDiscoverSection()
+            }
+
             HStack(spacing: 10) {
                 Image(systemName: selectedKind == .movie ? "film" : "tv")
                     .font(.system(size: 16))
