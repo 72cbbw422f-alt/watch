@@ -46,11 +46,21 @@ struct AppRootView: View {
             }
 
             NavigationStack {
-                LibraryView()
+                UpcomingView()
             }
             .toolbarBackground(WatchlistColor.background, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
             .tag(3)
+            .tabItem {
+                Label("Kommande", systemImage: "calendar.badge.clock")
+            }
+
+            NavigationStack {
+                LibraryView()
+            }
+            .toolbarBackground(WatchlistColor.background, for: .navigationBar)
+            .toolbarColorScheme(.dark, for: .navigationBar)
+            .tag(4)
             .tabItem {
                 Label("Bibliotek", systemImage: "books.vertical.fill")
             }
@@ -60,7 +70,7 @@ struct AppRootView: View {
             }
             .toolbarBackground(WatchlistColor.background, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
-            .tag(4)
+            .tag(5)
             .tabItem {
                 Label("Mer", systemImage: "ellipsis")
             }
