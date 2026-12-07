@@ -286,7 +286,8 @@ enum WatchlistNotificationService {
         content.title = title
         content.body = body
         content.sound = WatchlistNotificationPreferences.sound ? .default : nil
-        // Date-only trigger: deliver at the start of the local calendar day, not at a user-selected digest time.\n        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        // Date-only trigger: deliver at the start of the local calendar day, not at a user-selected digest time.
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         return UNNotificationRequest(identifier: identifierPrefix + id, content: content, trigger: trigger)
     }
 
