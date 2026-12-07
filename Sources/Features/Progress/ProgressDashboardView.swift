@@ -163,6 +163,10 @@ struct ProgressDashboardView: View {
         }
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(WatchlistColor.hairline.opacity(0.75), lineWidth: 1))
         .shadow(color: .black.opacity(0.18), radius: 12, y: 5)
+        .transition(.asymmetric(
+            insertion: .move(edge: .top).combined(with: .opacity),
+            removal: .move(edge: .trailing).combined(with: .opacity)
+        ))
     }
 
     private func poster(_ entry: LibraryEntry) -> some View {
