@@ -26,6 +26,7 @@ struct HomeView: View {
     @State private var recommendationRequestID = UUID()
     @State private var continueWatchingNextEpisodes: [String: TVEpisode] = [:]
     @State private var continueWatchingRequestID = UUID()
+    @AppStorage(DiscoveryCountryPreferences.storageKey) private var hiddenOriginCountries = DiscoveryCountryPreferences.defaultCodes.joined(separator: ",")
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var libraryEntries: [LibraryEntry]
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgressEntries: [EpisodeProgress]
 
@@ -111,7 +112,7 @@ struct HomeView: View {
         mixSeen.formUnion(hidden.map(\.stableID))
         if let featuredID { mixSeen.insert(featuredID) }
         let mix = trendingItems.filter {
-            mixSeen.insert($0.stableID).inserted && !savedIDs.contains($0.stableID)
+            $0.isAllowedForDiscovery && mixSeen.insert($0.stableID).inserted && !savedIDs.contains($0.stableID)
         }.prefix(12).map { $0 }
 
         return (tonight, mix, hidden)
@@ -220,9 +221,10 @@ struct HomeView: View {
     }
 
     private var featuredItems: [MediaItem] {
-        guard let first = trendingItems.first else { return [] }
+        let allowedItems = trendingItems.filter(\.isAllowedForDiscovery)
+        guard let first = allowedItems.first else { return [] }
         var result = [first]
-        var remaining = Array(trendingItems.dropFirst())
+        var remaining = Array(allowedItems.dropFirst())
         while result.count < 5, !remaining.isEmpty {
             let preferredKind: MediaKind = result.last?.kind == .movie ? .television : .movie
             let nextIndex = remaining.firstIndex { $0.kind == preferredKind } ?? 0
@@ -628,16 +630,17 @@ struct HomeView: View {
 
     private var recommendations: some View {
         let entriesByStableID = libraryEntriesByStableID
+        let visibleRecommendations = personalRecommendations.filter(\.isAllowedForDiscovery)
         let hasRecommendationSeeds = TMDBConfiguration.isConfigured &&
             libraryEntries.contains { $0.isFavorite || ($0.personalRating ?? 0) >= 8 }
 
         return Group {
-            if hasRecommendationSeeds || !personalRecommendations.isEmpty {
+            if hasRecommendationSeeds || !visibleRecommendations.isEmpty {
                 VStack(alignment: .leading, spacing: 14) {
                     sectionHeading("Utvalt för dig", eyebrow: "BYGGT FRÅN DITT BIBLIOTEK", trailing: "Personligt")
                     if personalRecommendations.isEmpty && (!hasLoadedRecommendations || isLoadingRecommendations) {
                         recommendationLoadingPlaceholder
-                    } else if personalRecommendations.isEmpty {
+                    } else if visibleRecommendations.isEmpty {
                         Text("Vi hittade inga nya rekommendationer just nu.")
                             .font(.system(size: 11))
                             .foregroundStyle(WatchlistColor.secondaryText)
@@ -646,7 +649,7 @@ struct HomeView: View {
                     } else {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(alignment: .top, spacing: 13) {
-                                ForEach(Array(personalRecommendations.enumerated()), id: \.element.stableID) { index, item in
+                                ForEach(Array(visibleRecommendations.enumerated()), id: \.element.stableID) { index, item in
                                     NavigationLink(value: item) {
                                         MediaPosterTile(item: item, rank: index + 1, savedEntry: entriesByStableID[item.stableID])
                                     }
@@ -732,7 +735,7 @@ struct HomeView: View {
                 group.addTask {
                     let results = (try? await client.similarTitles(to: seedItem)) ?? []
                     let filtered = results.filter {
-                        !savedIDs.contains($0.stableID) && $0.id > 0
+                        $0.isAllowedForDiscovery && !savedIDs.contains($0.stableID) && $0.id > 0
                     }
                     return (index, filtered)
                 }
@@ -756,7 +759,7 @@ struct HomeView: View {
         for index in 0..<longestResult {
             for results in seedResults where index < results.count {
                 let item = results[index]
-                guard recommendedIDs.insert(item.stableID).inserted else { continue }
+                guard item.isAllowedForDiscovery, recommendedIDs.insert(item.stableID).inserted else { continue }
                 recommendations.append(item)
                 if recommendations.count == 12 { break }
             }
