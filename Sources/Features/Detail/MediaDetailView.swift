@@ -1278,6 +1278,7 @@ struct MediaDetailView: View {
     private func setLibraryStatus(_ status: LibraryStatus, for entry: LibraryEntry) {
         let previousStatus = entry.statusRawValue
         let previousUpdatedAt = entry.dateUpdated
+        let previousReturnWatchIDs = returnWatchIDsRaw
         entry.status = status
         if item.kind == .television && status == .watched { setReturnWatchEnabled(true) }
         if item.kind == .television && status == .watching { setReturnWatchEnabled(false) }
@@ -1288,6 +1289,7 @@ struct MediaDetailView: View {
             let saveError = error.localizedDescription
             entry.statusRawValue = previousStatus
             entry.dateUpdated = previousUpdatedAt
+            returnWatchIDsRaw = previousReturnWatchIDs
             do {
                 try modelContext.save()
                 persistenceError = saveError
@@ -1305,12 +1307,15 @@ struct MediaDetailView: View {
             entry.nextEpisodeCode = nextEpisodeToAir?.displayCode
             entry.nextEpisodeAirDate = nextEpisodeToAir?.airDate
         }
+        let previousReturnWatchIDs = returnWatchIDsRaw
+        if item.kind == .television && status == .watched { setReturnWatchEnabled(true) }
         modelContext.insert(entry)
         do {
             try modelContext.save()
             persistenceError = nil
         } catch {
             let saveError = error.localizedDescription
+            returnWatchIDsRaw = previousReturnWatchIDs
             modelContext.delete(entry)
             do {
                 try modelContext.save()
@@ -1322,12 +1327,15 @@ struct MediaDetailView: View {
     }
 
     private func removeFromLibrary(_ entry: LibraryEntry) {
+        let previousReturnWatchIDs = returnWatchIDsRaw
+        if item.kind == .television { setReturnWatchEnabled(false) }
         modelContext.delete(entry)
         do {
             try modelContext.save()
             persistenceError = nil
         } catch {
             let saveError = error.localizedDescription
+            returnWatchIDsRaw = previousReturnWatchIDs
             modelContext.insert(entry)
             do {
                 try modelContext.save()
