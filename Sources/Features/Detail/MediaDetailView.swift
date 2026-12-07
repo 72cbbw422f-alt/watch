@@ -171,19 +171,6 @@ struct MediaDetailView: View {
         .toolbar(.visible, for: .navigationBar)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button {
-                    dismiss()
-                } label: {
-                    Label("Tillbaka", systemImage: "chevron.left")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(WatchlistColor.accent)
-                }
-                .accessibilityLabel("Gå tillbaka en sida")
-            }
-        }
         .task(id: item.stableID) {
             // Keep the first render focused on the title itself. Credits are loaded
             // only when the cast section approaches the viewport.
