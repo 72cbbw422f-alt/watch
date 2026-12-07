@@ -176,7 +176,7 @@ struct ProgressDashboardView: View {
         nextEpisodes = result
     }
 
-    @MainActor private func updateReturnWatchIfCaughtUp(entry: LibraryEntry) async {
+    @MainActor private func updateReturnWatchIfCaughtUp(entry: LibraryEntry, justWatchedID: String) async {
         guard TMDBConfiguration.isConfigured else { return }
         do {
             let client = TMDBConfiguration.makeClient()
@@ -188,7 +188,8 @@ struct ProgressDashboardView: View {
                     airedEpisodeKeys.insert(EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber))
                 }
             }
-            guard !airedEpisodeKeys.isEmpty, airedEpisodeKeys.isSubset(of: watchedKeys) else { return }
+            let currentWatchedKeys = watchedKeys.union([justWatchedID])
+            guard !airedEpisodeKeys.isEmpty, airedEpisodeKeys.isSubset(of: currentWatchedKeys) else { return }
             var ids = Set(returnWatchIDsRaw.split(separator: ",").compactMap { Int($0) })
             ids.insert(entry.tmdbID)
             returnWatchIDsRaw = ids.sorted().map(String.init).joined(separator: ",")
@@ -213,7 +214,7 @@ struct ProgressDashboardView: View {
             try modelContext.save()
             nextEpisodes[entry.tmdbID] = nil
             Task {
-                await updateReturnWatchIfCaughtUp(entry: entry)
+                await updateReturnWatchIfCaughtUp(entry: entry, justWatchedID: key)
                 await loadNextEpisodes()
             }
         } catch { loadError = "Avsnittet kunde inte markeras som sett." }
