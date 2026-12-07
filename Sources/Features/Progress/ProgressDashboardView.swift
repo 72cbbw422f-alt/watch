@@ -17,6 +17,7 @@ struct ProgressDashboardView: View {
     @State private var selectedSegment = 0
     @State private var searchText = ""
     @State private var loadError: String?
+    @AppStorage("watchlist.returnWatch.ids") private var returnWatchIDsRaw = ""
 
     private var seriesEntries: [LibraryEntry] {
         entries.filter { ($0.mediaKind == "tv" || $0.mediaKind == "television") && ($0.status == .watching || $0.status == .monitoring) }
@@ -175,6 +176,28 @@ struct ProgressDashboardView: View {
         nextEpisodes = result
     }
 
+    @MainActor private func updateReturnWatchIfCaughtUp(entry: LibraryEntry) async {
+        guard TMDBConfiguration.isConfigured else { return }
+        do {
+            let client = TMDBConfiguration.makeClient()
+            let details = try await client.televisionDetails(id: entry.tmdbID)
+            var airedEpisodeKeys = Set<String>()
+            for season in details.regularSeasons {
+                let seasonDetails = try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
+                for episode in seasonDetails.episodes where episode.episodeNumber > 0 && (episode.airDate ?? "9999-99-99") <= Self.todayISODate {
+                    airedEpisodeKeys.insert(EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber))
+                }
+            }
+            guard !airedEpisodeKeys.isEmpty, airedEpisodeKeys.isSubset(of: watchedKeys) else { return }
+            var ids = Set(returnWatchIDsRaw.split(separator: ",").compactMap { Int($0) })
+            ids.insert(entry.tmdbID)
+            returnWatchIDsRaw = ids.sorted().map(String.init).joined(separator: ",")
+            entry.status = .watched
+            try modelContext.save()
+        } catch {
+            loadError = "Seriens återkomstbevakning kunde inte uppdateras just nu."
+        }
+    }
     private static var todayISODate: String {
         let formatter = DateFormatter(); formatter.locale = Locale(identifier: "en_US_POSIX"); formatter.timeZone = .current; formatter.dateFormat = "yyyy-MM-dd"
         return formatter.string(from: .now)
@@ -189,7 +212,10 @@ struct ProgressDashboardView: View {
             modelContext.insert(EpisodeWatchEvent(seriesID: entry.tmdbID, episode: episode))
             try modelContext.save()
             nextEpisodes[entry.tmdbID] = nil
-            Task { await loadNextEpisodes() }
+            Task {
+                await updateReturnWatchIfCaughtUp(entry: entry)
+                await loadNextEpisodes()
+            }
         } catch { loadError = "Avsnittet kunde inte markeras som sett." }
     }
 }
