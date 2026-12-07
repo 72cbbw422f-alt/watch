@@ -39,11 +39,22 @@ struct UpcomingView: View {
         return formatter.string(from: .now)
     }
 
+    private func returnWatchDateLabel(for entry: LibraryEntry) -> String {
+        guard let date = entry.nextEpisodeAirDate, !date.isEmpty, date >= Self.todayISODate else {
+            return "Premiärdatum saknas"
+        }
+        if let code = entry.nextEpisodeCode, !code.isEmpty {
+            return "Nästa avsnitt · \(code) · \(date)"
+        }
+        return "Nästa avsnitt · \(date)"
+    }
+
     private var datedEpisodes: [LibraryEntry] {
         let ids = returnWatchIDs
         let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return series.filter { entry in
-            guard !ids.contains(entry.tmdbID), let date = entry.nextEpisodeAirDate, !date.isEmpty else { return false }
+            guard !ids.contains(entry.tmdbID), let date = entry.nextEpisodeAirDate,
+                  !date.isEmpty, date >= Self.todayISODate else { return false }
             return term.isEmpty || entry.title.localizedCaseInsensitiveContains(term)
         }.sorted { ($0.nextEpisodeAirDate ?? "9999") < ($1.nextEpisodeAirDate ?? "9999") }
     }
@@ -87,7 +98,11 @@ struct UpcomingView: View {
                         LazyVStack(spacing: 14) {
                             ForEach(returningSeries) { entry in
                                 NavigationLink(value: entry.mediaItem) {
-                                    upcomingRow(entry, subtitle: "Bevakar nästa säsong", detail: entry.nextEpisodeAirDate ?? "Premiärdatum saknas")
+                                    upcomingRow(
+                                        entry,
+                                        subtitle: "Bevakar seriens återkomst",
+                                        detail: returnWatchDateLabel(for: entry)
+                                    )
                                 }.buttonStyle(.plain)
                             }
                         }
