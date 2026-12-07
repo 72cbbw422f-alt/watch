@@ -130,17 +130,39 @@ struct ProgressDashboardView: View {
 
     private func episodeRow(_ entry: LibraryEntry, episode: TVEpisode) -> some View {
         HStack(spacing: 12) {
-            poster(entry)
+            ZStack(alignment: .bottomLeading) {
+                poster(entry)
+                LinearGradient(colors: [.clear, .black.opacity(0.62)], startPoint: .center, endPoint: .bottom)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                Text("NU")
+                    .font(.system(size: 8, weight: .heavy, design: .rounded)).tracking(1)
+                    .foregroundStyle(.white).padding(.horizontal, 7).padding(.vertical, 4)
+                    .background(WatchlistColor.accent, in: Capsule()).padding(6)
+            }
             VStack(alignment: .leading, spacing: 5) {
-                Text(entry.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(WatchlistColor.primaryText).lineLimit(1)
-                Text(episode.displayCode + " · " + episode.name).font(.system(size: 10, weight: .semibold)).foregroundStyle(WatchlistColor.accent).lineLimit(2)
-                if let runtime = episode.runtime { Text("\(runtime) min").font(.system(size: 9)).foregroundStyle(WatchlistColor.secondaryText) }
+                Text(entry.title).font(.system(size: 14, weight: .bold)).foregroundStyle(WatchlistColor.primaryText).lineLimit(1)
+                Text(episode.displayCode).font(.system(size: 10, weight: .heavy, design: .rounded)).foregroundStyle(WatchlistColor.accent)
+                Text(episode.name).font(.system(size: 10, weight: .medium)).foregroundStyle(WatchlistColor.secondaryText).lineLimit(2)
+                if let runtime = episode.runtime { Label("\(runtime) min", systemImage: "clock").font(.system(size: 9)).foregroundStyle(WatchlistColor.mutedText) }
             }
             Spacer(minLength: 0)
-            Button { markWatched(entry: entry, episode: episode) } label: {
-                Image(systemName: "checkmark.circle").font(.system(size: 27, weight: .light)).foregroundStyle(WatchlistColor.accent)
+            Button {
+                withAnimation(.spring(response: 0.38, dampingFraction: 0.76)) { markWatched(entry: entry, episode: episode) }
+            } label: {
+                Image(systemName: "checkmark.circle.fill")
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(WatchlistColor.accent, WatchlistColor.accent.opacity(0.14))
+                    .font(.system(size: 29, weight: .light))
+                    .contentTransition(.symbolEffect(.replace))
             }.buttonStyle(.plain).accessibilityLabel("Markera \(episode.displayCode) som sett")
-        }.padding(11).background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 13))
+        }
+        .padding(12)
+        .background {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(LinearGradient(colors: [WatchlistColor.surfaceElevated, WatchlistColor.surface], startPoint: .topLeading, endPoint: .bottomTrailing))
+        }
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(WatchlistColor.hairline.opacity(0.75), lineWidth: 1))
+        .shadow(color: .black.opacity(0.18), radius: 12, y: 5)
     }
 
     private func poster(_ entry: LibraryEntry) -> some View {
