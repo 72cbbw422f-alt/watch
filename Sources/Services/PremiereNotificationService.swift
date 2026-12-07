@@ -35,12 +35,9 @@ enum PremiereNotificationSchedule {
             value: -leadDays,
             to: premiereDate
         ) ?? premiereDate
-        let scheduledDate = calendar.date(
-            bySettingHour: 9,
-            minute: 0,
-            second: 0,
-            of: reminderDate
-        ) ?? reminderDate
+        // Reminder lead time determines the calendar day; delivery is date-based,
+        // not tied to a fixed morning hour.
+        let scheduledDate = calendar.startOfDay(for: reminderDate)
 
         guard scheduledDate > now else {
             throw PremiereNotificationError.reminderTooLate
