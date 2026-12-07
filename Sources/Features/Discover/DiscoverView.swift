@@ -25,7 +25,7 @@ struct DiscoverView: View {
     }
 
     private var visibleTrendingItems: [MediaItem] {
-        trendingItems.filter { $0.kind == selectedKind }
+        trendingItems.filter { $0.kind == selectedKind && $0.isAllowedForDiscovery }
     }
 
     var body: some View {
@@ -308,7 +308,7 @@ struct DiscoverView: View {
         do {
             let results = try await TMDBConfiguration.makeClient().trendingThisWeek()
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
-            trendingItems = results
+            trendingItems = results.filter(\.isAllowedForDiscovery)
         } catch {
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             trendingError = error.localizedDescription
@@ -373,7 +373,7 @@ struct DiscoverView: View {
             // Ignore stale responses if the user cleared the query, changed media type,
             // or started a newer search while this request was in flight.
             guard searchRequestID == requestID else { return }
-            results = fetchedResults
+            results = fetchedResults.filter(\.isAllowedForDiscovery)
         } catch {
             guard searchRequestID == requestID else { return }
             errorMessage = error.localizedDescription
