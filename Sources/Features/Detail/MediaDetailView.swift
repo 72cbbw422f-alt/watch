@@ -2688,13 +2688,16 @@ struct MediaDetailView: View {
             }
         case "trakt":
             HStack(spacing: 5) {
-                // Trakt's mark is a red check, not a video/play symbol.
-                Image(systemName: "checkmark.seal.fill")
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(Color(hex: 0xED1C24))
+                TraktRatingGlyph()
+                    .stroke(
+                        Color(hex: 0xED1C24),
+                        style: StrokeStyle(lineWidth: 3.2, lineCap: .round, lineJoin: .round)
+                    )
+                    .frame(width: 19, height: 19)
                 Text("trakt")
-                    .font(.system(size: 11, weight: .black))
-                    .foregroundStyle(DetailPalette.primaryText)
+                    .font(.system(size: 12, weight: .black, design: .rounded))
+                    .tracking(-0.45)
+                    .foregroundStyle(Color(hex: 0xED1C24))
             }
         case "tmdb":
             HStack(spacing: 5) {
@@ -2728,6 +2731,16 @@ struct MediaDetailView: View {
             Text(ratingMarkText(source))
                 .font(.system(size: 11, weight: .black, design: .rounded))
                 .foregroundStyle(DetailPalette.primaryText)
+        }
+    }
+
+    private struct TraktRatingGlyph: Shape {
+        func path(in rect: CGRect) -> Path {
+            var path = Path()
+            path.move(to: CGPoint(x: rect.width * 0.12, y: rect.height * 0.53))
+            path.addLine(to: CGPoint(x: rect.width * 0.39, y: rect.height * 0.80))
+            path.addLine(to: CGPoint(x: rect.width * 0.89, y: rect.height * 0.20))
+            return path
         }
     }
 
