@@ -1,5 +1,12 @@
 import SwiftUI
 
+enum DiscoveryMangaPreferences {
+    static let storageKey = "watchlist.discovery.showManga"
+    static var isEnabled: Bool {
+        UserDefaults.standard.object(forKey: storageKey) as? Bool ?? true
+    }
+}
+
 enum DiscoveryCountryPreferences {
     static let storageKey = "watchlist.discovery.hiddenOriginCountries"
     static let defaultCodes = [
@@ -18,6 +25,9 @@ enum DiscoveryCountryPreferences {
 struct DiscoveryCountrySettingsView: View {
     @AppStorage(DiscoveryCountryPreferences.storageKey)
     private var hiddenCountries = DiscoveryCountryPreferences.defaultCodes.joined(separator: ",")
+
+    @AppStorage(DiscoveryMangaPreferences.storageKey)
+    private var showManga = true
 
     private struct Country: Identifiable {
         let code: String
@@ -92,6 +102,34 @@ struct DiscoveryCountrySettingsView: View {
                             .font(.system(size: 12))
                             .foregroundStyle(WatchlistColor.secondaryText)
                             .lineSpacing(3)
+                    }
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("INNEHÅLLSTYP")
+                            .font(.system(size: 9, weight: .bold))
+                            .tracking(1.5)
+                            .foregroundStyle(WatchlistColor.mutedText)
+                        HStack(spacing: 12) {
+                            Image(systemName: "book.closed")
+                                .font(.system(size: 17, weight: .medium))
+                                .foregroundStyle(WatchlistColor.accent)
+                                .frame(width: 38, height: 38)
+                                .background(WatchlistColor.backgroundElevated, in: RoundedRectangle(cornerRadius: 11))
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Visa manga i Upptäck")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(WatchlistColor.primaryText)
+                                Text("Populära japanska serier från AniList")
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(WatchlistColor.secondaryText)
+                            }
+                            Spacer()
+                            Toggle("Visa manga", isOn: $showManga)
+                                .labelsHidden()
+                                .tint(WatchlistColor.accent)
+                        }
+                        .padding(14)
+                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
                     }
 
                     HStack {
