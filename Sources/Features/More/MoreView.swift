@@ -67,6 +67,17 @@ struct MoreView: View {
                             .buttonStyle(.plain)
 
                             NavigationLink {
+                                DiscoveryCountrySettingsView()
+                            } label: {
+                                moreRow(
+                                    title: "Ursprungsländer",
+                                    subtitle: "Välj vilka länder som ska döljas i upptäcktsflödet",
+                                    symbol: "globe.europe.africa"
+                                )
+                            }
+                            .buttonStyle(.plain)
+
+                            NavigationLink {
                                 MDBListSettingsView()
                             } label: {
                                 moreRow(
