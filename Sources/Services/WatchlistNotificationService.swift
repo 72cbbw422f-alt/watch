@@ -97,7 +97,8 @@ enum WatchlistNotificationService {
         )
         let entries = try context.fetch(descriptor).filter { entry in
             entry.statusRawValue != LibraryStatus.watched.rawValue ||
-                (entry.mediaKind == MediaKind.television.rawValue && returnWatchIDs.contains(entry.tmdbID))
+                ((entry.mediaKind == MediaKind.television.rawValue || entry.mediaKind == "tv") &&
+                    returnWatchIDs.contains(entry.tmdbID))
         }
         var requests: [UNNotificationRequest] = []
         var streamingSnapshotsToCommit: [String: (key: String, providerIDs: [Int])] = [:]
