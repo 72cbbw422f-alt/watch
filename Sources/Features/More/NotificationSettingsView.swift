@@ -11,29 +11,12 @@ struct NotificationSettingsView: View {
     @AppStorage(WatchlistNotificationPreferences.seasonsKey) private var newSeasons = true
     @AppStorage(WatchlistNotificationPreferences.streamingKey) private var streamingAvailability = false
     @AppStorage(WatchlistNotificationPreferences.soundKey) private var soundEnabled = true
-    @AppStorage(WatchlistNotificationPreferences.hourKey) private var notificationHour = 9
-    @AppStorage(WatchlistNotificationPreferences.minuteKey) private var notificationMinute = 0
 
     @State private var authorizationStatus: UNAuthorizationStatus = .notDetermined
     @State private var isRequestingPermission = false
     @State private var isSynchronizing = false
     @State private var feedback: String?
     @State private var feedbackIsError = false
-
-    private var notificationTime: Binding<Date> {
-        Binding(
-            get: {
-                Calendar.current.date(
-                    from: DateComponents(hour: notificationHour, minute: notificationMinute)
-                ) ?? .now
-            },
-            set: {
-                let components = Calendar.current.dateComponents([.hour, .minute], from: $0)
-                notificationHour = components.hour ?? 9
-                notificationMinute = components.minute ?? 0
-            }
-        )
-    }
 
     var body: some View {
         ZStack {
@@ -48,7 +31,7 @@ struct NotificationSettingsView: View {
                         Text("Notiser")
                             .font(.system(size: 29, weight: .bold, design: .rounded))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text("Välj vad Watchlist ska hålla koll på. Notiser schemaläggs på enheten utifrån premiärdatum, avsnittsinformation och svenska streaminguppgifter från TMDB.")
+                        Text("Välj vad Watchlist ska hålla koll på. Notiser följer premiärdatum, nya avsnitt och svenska streaminguppgifter från TMDB.")
                             .font(.system(size: 12))
                             .foregroundStyle(WatchlistColor.secondaryText)
                             .lineSpacing(3)
