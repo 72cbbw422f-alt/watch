@@ -74,11 +74,32 @@ struct UpcomingView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 8) {
             Text("HÅLL KOLL PÅ FRAMTIDEN").font(.system(size: 9, weight: .bold)).tracking(2).foregroundStyle(WatchlistColor.accent)
-            Text("Kommande").font(.system(size: 31, weight: .bold, design: .rounded)).tracking(-0.8).foregroundStyle(WatchlistColor.primaryText)
+            Text("Kommande").font(.system(size: 34, weight: .bold, design: .rounded)).tracking(-1).foregroundStyle(WatchlistColor.primaryText)
             Text("Nya avsnitt, premiärer och seriernas återkomst.").font(.system(size: 12)).foregroundStyle(WatchlistColor.secondaryText)
+            HStack(spacing: 7) {
+                Label("\(datedEpisodes.count) datum", systemImage: "calendar")
+                Text("·")
+                Label("\(returningSeries.count) bevakningar", systemImage: "bell.badge")
+            }
+            .font(.system(size: 10, weight: .semibold)).foregroundStyle(WatchlistColor.accent)
+            .padding(.horizontal, 12).padding(.vertical, 9)
+            .background(WatchlistColor.accent.opacity(0.10), in: Capsule())
         }
+        .padding(18)
+        .background {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(LinearGradient(colors: [WatchlistColor.surfaceElevated, WatchlistColor.surface, WatchlistColor.background], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(alignment: .topTrailing) {
+                    Image(systemName: "calendar.badge.clock")
+                        .font(.system(size: 72, weight: .ultraLight))
+                        .foregroundStyle(WatchlistColor.accent.opacity(0.12))
+                        .rotationEffect(.degrees(-9)).offset(x: -8, y: 8)
+                }
+        }
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(WatchlistColor.hairline.opacity(0.7), lineWidth: 1))
+        .shadow(color: WatchlistColor.accent.opacity(0.07), radius: 20, y: 8)
     }
 
     private func sectionHeader(_ title: String, count: Int) -> some View {
@@ -91,21 +112,37 @@ struct UpcomingView: View {
 
     private func upcomingRow(_ entry: LibraryEntry, subtitle: String, detail: String) -> some View {
         HStack(spacing: 13) {
-            Group {
-                if let url = entry.mediaItem.posterURL {
-                    LazyImage(url: url) { state in
-                        if let image = state.image { image.resizable().scaledToFill() } else { posterPlaceholder }
-                    }
-                } else { posterPlaceholder }
-            }.frame(width: 68, height: 98).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            ZStack(alignment: .bottomLeading) {
+                Group {
+                    if let url = entry.mediaItem.posterURL {
+                        LazyImage(url: url) { state in
+                            if let image = state.image { image.resizable().scaledToFill() } else { posterPlaceholder }
+                        }
+                    } else { posterPlaceholder }
+                }
+                .frame(width: 72, height: 104)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .center, endPoint: .bottom)
+                    .frame(width: 72, height: 104).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                Image(systemName: "calendar")
+                    .font(.system(size: 10, weight: .bold)).foregroundStyle(.white)
+                    .padding(6).background(WatchlistColor.accent, in: Circle()).padding(6)
+            }
             VStack(alignment: .leading, spacing: 6) {
-                Text(entry.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(WatchlistColor.primaryText).lineLimit(2)
-                Text(subtitle).font(.system(size: 10, weight: .semibold)).foregroundStyle(WatchlistColor.accent)
+                Text(entry.title).font(.system(size: 14, weight: .bold)).foregroundStyle(WatchlistColor.primaryText).lineLimit(2)
+                Text(subtitle).font(.system(size: 10, weight: .bold)).foregroundStyle(WatchlistColor.accent)
                 Text(detail).font(.system(size: 10)).foregroundStyle(WatchlistColor.secondaryText)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(WatchlistColor.mutedText)
-        }.padding(11).background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+        }
+        .padding(12)
+        .background {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(LinearGradient(colors: [WatchlistColor.surfaceElevated, WatchlistColor.surface], startPoint: .topLeading, endPoint: .bottomTrailing))
+        }
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(WatchlistColor.hairline.opacity(0.75), lineWidth: 1))
+        .shadow(color: .black.opacity(0.16), radius: 12, y: 5)
     }
 
     private var posterPlaceholder: some View {
