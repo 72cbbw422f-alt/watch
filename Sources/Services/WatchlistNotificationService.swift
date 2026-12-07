@@ -11,8 +11,6 @@ enum WatchlistNotificationPreferences {
     static let seasonsKey = "watchlist.notifications.seasons"
     static let streamingKey = "watchlist.notifications.streaming"
     static let soundKey = "watchlist.notifications.sound"
-    static let hourKey = "watchlist.notifications.hour"
-    static let minuteKey = "watchlist.notifications.minute"
 
     static var enabled: Bool { UserDefaults.standard.object(forKey: masterKey) as? Bool ?? true }
     static var movies: Bool { UserDefaults.standard.object(forKey: moviesKey) as? Bool ?? true }
@@ -20,8 +18,6 @@ enum WatchlistNotificationPreferences {
     static var seasons: Bool { UserDefaults.standard.object(forKey: seasonsKey) as? Bool ?? true }
     static var streaming: Bool { UserDefaults.standard.object(forKey: streamingKey) as? Bool ?? false }
     static var sound: Bool { UserDefaults.standard.object(forKey: soundKey) as? Bool ?? true }
-    static var hour: Int { min(23, max(0, UserDefaults.standard.object(forKey: hourKey) as? Int ?? 9)) }
-    static var minute: Int { min(59, max(0, UserDefaults.standard.object(forKey: minuteKey) as? Int ?? 0)) }
 }
 
 struct WatchlistNotificationSyncResult {
@@ -281,19 +277,16 @@ enum WatchlistNotificationService {
     private static func makeRequest(id: String, title: String, body: String, date: Date) -> UNNotificationRequest? {
         let calendar = Calendar.current
         guard calendar.startOfDay(for: date) >= calendar.startOfDay(for: .now) else { return nil }
-        var components = calendar.dateComponents([.year, .month, .day], from: date)
-        components.hour = WatchlistNotificationPreferences.hour
-        components.minute = WatchlistNotificationPreferences.minute
-        guard let scheduledDate = calendar.date(from: components) else { return nil }
-        if scheduledDate <= .now {
-            guard calendar.isDateInToday(date) else { return nil }
+        if calendar.isDateInToday(date) {
             return makeImmediateRequest(id: id, title: title, body: body)
         }
+        let components = calendar.dateComponents([.year, .month, .day], from: date)
+        guard calendar.date(from: components) != nil else { return nil }
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         content.sound = WatchlistNotificationPreferences.sound ? .default : nil
-        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        // Date-only trigger: deliver at the start of the local calendar day, not at a user-selected digest time.\n        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         return UNNotificationRequest(identifier: identifierPrefix + id, content: content, trigger: trigger)
     }
 
