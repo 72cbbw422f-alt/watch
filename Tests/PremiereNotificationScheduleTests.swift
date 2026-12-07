@@ -53,7 +53,7 @@ final class PremiereNotificationScheduleTests: XCTestCase {
 
         let components = calendar.dateComponents([.day, .hour], from: scheduled)
         XCTAssertEqual(components.day, 13)
-        XCTAssertNil(components.hour)
+        XCTAssertEqual(components.hour, 0)
     }
 
     func testPastReminderDateIsRejected() {
@@ -101,7 +101,7 @@ final class PremiereNotificationScheduleTests: XCTestCase {
         XCTAssertEqual(components.year, 2027)
         XCTAssertEqual(components.month, 3)
         XCTAssertEqual(components.day, 29)
-        XCTAssertNil(components.hour)
+        XCTAssertEqual(components.hour, 0)
         XCTAssertEqual(stockholm.timeZone.secondsFromGMT(for: scheduled), 7_200)
     }
 }
