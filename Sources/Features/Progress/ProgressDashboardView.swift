@@ -136,27 +136,34 @@ struct ProgressDashboardView: View {
                 .font(.system(size: 31, weight: .bold, design: .rounded))
                 .tracking(-0.8)
                 .foregroundStyle(WatchlistColor.primaryText)
-            HStack {
-                Text("\(seriesCount) serier i biblioteket")
-                    .font(.system(size: 12))
-                    .foregroundStyle(WatchlistColor.secondaryText)
-                Spacer()
-                HStack(spacing: 14) {
-                    NavigationLink {
-                        WatchStatsView()
-                    } label: {
-                        Label("Årsöversikt", systemImage: "chart.bar.xaxis")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(WatchlistColor.accent)
-                    }
-                    NavigationLink {
-                        EpisodeHistoryView()
-                    } label: {
-                        Label("Historik", systemImage: "clock.arrow.circlepath")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(WatchlistColor.accent)
-                    }
+            Text("\(seriesCount) serier i biblioteket")
+                .font(.system(size: 12))
+                .foregroundStyle(WatchlistColor.secondaryText)
+
+            HStack(spacing: 10) {
+                NavigationLink {
+                    WatchStatsView()
+                } label: {
+                    Label("Årsöversikt", systemImage: "chart.bar.xaxis")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(WatchlistColor.accent)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                 }
+                .buttonStyle(.plain)
+
+                NavigationLink {
+                    EpisodeHistoryView()
+                } label: {
+                    Label("Historik", systemImage: "clock.arrow.circlepath")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(WatchlistColor.accent)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                }
+                .buttonStyle(.plain)
             }
         }
         .padding(.horizontal, 20)
