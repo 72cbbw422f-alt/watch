@@ -60,6 +60,7 @@ struct MediaDetailView: View {
     @State private var hasLoadedWatchProviders = false
     @State private var optimisticWatchedStates: [String: Bool] = [:]
     @State private var pendingEpisodeWrites: Set<String> = []
+    @AppStorage("watchlist.returnWatch.ids") private var returnWatchIDsRaw = ""
 
     init(item: MediaItem) {
         self.item = item
@@ -1140,6 +1141,18 @@ struct MediaDetailView: View {
             }
             .buttonStyle(.plain)
             favoriteButton(isFavorite: libraryEntry?.isFavorite ?? false)
+            if item.kind == .television, libraryEntry != nil {
+                Button {
+                    setReturnWatchEnabled(!isReturnWatchEnabled)
+                } label: {
+                    Label(isReturnWatchEnabled ? "Bevakar seriens återkomst" : "Bevaka nästa säsong", systemImage: isReturnWatchEnabled ? "bell.badge.fill" : "bell.badge")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(DetailPalette.accent)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 8)
+                }
+                .buttonStyle(.plain)
+            }
         }
         .padding(.horizontal, 20)
         .confirmationDialog(
@@ -1252,10 +1265,22 @@ struct MediaDetailView: View {
         }
     }
 
+    private var isReturnWatchEnabled: Bool {
+        Set(returnWatchIDsRaw.split(separator: ",").compactMap { Int($0) }).contains(item.id)
+    }
+
+    private func setReturnWatchEnabled(_ enabled: Bool) {
+        var ids = Set(returnWatchIDsRaw.split(separator: ",").compactMap { Int($0) })
+        if enabled { ids.insert(item.id) } else { ids.remove(item.id) }
+        returnWatchIDsRaw = ids.sorted().map(String.init).joined(separator: ",")
+    }
+
     private func setLibraryStatus(_ status: LibraryStatus, for entry: LibraryEntry) {
         let previousStatus = entry.statusRawValue
         let previousUpdatedAt = entry.dateUpdated
         entry.status = status
+        if item.kind == .television && status == .watched { setReturnWatchEnabled(true) }
+        if item.kind == .television && status == .watching { setReturnWatchEnabled(false) }
         do {
             try modelContext.save()
             persistenceError = nil
