@@ -82,9 +82,9 @@ struct HomeView: View {
 
     private var visibleTrendingItems: [MediaItem] {
         switch selectedFilter {
-        case "Filmer": trendingItems.filter { $0.kind == .movie }
-        case "Serier": trendingItems.filter { $0.kind == .television }
-        default: trendingItems
+        case "Filmer": trendingItems.filter { $0.kind == .movie && $0.isAllowedForDiscovery }
+        case "Serier": trendingItems.filter { $0.kind == .television && $0.isAllowedForDiscovery }
+        default: trendingItems.filter(\.isAllowedForDiscovery)
         }
     }
 
@@ -97,12 +97,12 @@ struct HomeView: View {
 
         var tonightSeen = recommendationIDs
         if let featuredID { tonightSeen.insert(featuredID) }
-        let tonight = trendingItems.filter {
+        let tonight = trendingItems.filter { $0.isAllowedForDiscovery &&
             tonightSeen.insert($0.stableID).inserted && !savedIDs.contains($0.stableID)
         }.prefix(8).map { $0 }
 
         let hidden = hiddenGemItems
-            .filter { !savedIDs.contains($0.stableID) && !trendingIDs.contains($0.stableID) }
+            .filter { $0.isAllowedForDiscovery && !savedIDs.contains($0.stableID) && !trendingIDs.contains($0.stableID) }
             .prefix(10)
             .map { $0 }
 
@@ -847,7 +847,7 @@ struct HomeView: View {
         do {
             let results = try await trending
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
-            trendingItems = results
+            trendingItems = results.filter(\.isAllowedForDiscovery)
         } catch {
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             trendingError = error.localizedDescription
@@ -856,7 +856,7 @@ struct HomeView: View {
         do {
             let results = try await gems
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
-            hiddenGemItems = results
+            hiddenGemItems = results.filter(\.isAllowedForDiscovery)
         } catch {
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             hiddenGemItems = []
@@ -865,7 +865,7 @@ struct HomeView: View {
         do {
             let results = try await popular
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
-            popularItems = results
+            popularItems = results.filter(\.isAllowedForDiscovery)
         } catch {
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             popularItems = []
