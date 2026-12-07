@@ -14,6 +14,7 @@ struct ProgressDashboardView: View {
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var watchedProgress: [EpisodeProgress]
     @State private var nextEpisodes: [Int: TVEpisode] = [:]
     @State private var isLoading = false
+    @State private var episodeLoadRequestID = UUID()
     @State private var selectedSegment = 0
     @State private var searchText = ""
     @State private var loadError: String?
@@ -192,31 +193,58 @@ struct ProgressDashboardView: View {
     }
 
     @MainActor private func loadNextEpisodes() async {
-        guard !isLoading, TMDBConfiguration.isConfigured else { return }
+        guard TMDBConfiguration.isConfigured else { return }
+        let requestID = UUID()
+        episodeLoadRequestID = requestID
         isLoading = true
-        defer { isLoading = false }
+        loadError = nil
+        defer {
+            if episodeLoadRequestID == requestID { isLoading = false }
+        }
+
         let client = TMDBConfiguration.makeClient()
         let watched = watchedKeys
+        let queueEntries = seriesEntries
         var result: [Int: TVEpisode] = [:]
-        for entry in seriesEntries {
-            if Task.isCancelled { return }
+
+        for entry in queueEntries {
+            guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
             do {
                 let details = try await client.televisionDetails(id: entry.tmdbID)
-                for season in details.regularSeasons {
+                guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
+
+                // TMDB season order is not guaranteed; always walk chronologically.
+                for season in details.regularSeasons.sorted(by: { $0.seasonNumber < $1.seasonNumber }) {
+                    guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
                     let seasonDetails = try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
+                    guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
                     let ordered = seasonDetails.episodes.sorted { $0.episodeNumber < $1.episodeNumber }
                     if let next = ordered.first(where: { episode in
                         let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
                         let released = (episode.airDate ?? "9999-99-99") <= Self.todayISODate
                         return !watched.contains(key) && released && episode.episodeNumber > 0
-                    }) { result[entry.tmdbID] = next; break }
+                    }) {
+                        result[entry.tmdbID] = next
+                        break
+                    }
                 }
+
                 if let next = details.nextEpisodeToAir, result[entry.tmdbID] == nil {
                     let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: next.seasonNumber, episodeNumber: next.episodeNumber)
-                    if !watched.contains(key) { entry.nextEpisodeTitle = next.name; entry.nextEpisodeCode = next.displayCode; entry.nextEpisodeAirDate = next.airDate }
+                    if !watched.contains(key) {
+                        entry.nextEpisodeTitle = next.name
+                        entry.nextEpisodeCode = next.displayCode
+                        entry.nextEpisodeAirDate = next.airDate
+                    }
                 }
-            } catch { loadError = "Vissa avsnitt kunde inte hämtas. Försök igen senare." }
+            } catch {
+                if !Task.isCancelled, episodeLoadRequestID == requestID {
+                    loadError = "Vissa avsnitt kunde inte hämtas. Försök igen senare."
+                }
+            }
         }
+
+        guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
         nextEpisodes = result
     }
 
