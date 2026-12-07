@@ -14,7 +14,7 @@ final class PremiereNotificationScheduleTests: XCTestCase {
         ))!
     }
 
-    func testSameDayReminderIsScheduledAtNineInTheMorning() throws {
+    func testSameDayReminderUsesCalendarDateWithoutFixedHour() throws {
         let scheduled = try PremiereNotificationSchedule.scheduledDate(
             premiereDate: date(2026, 12, 20),
             leadDays: 0,
@@ -26,8 +26,8 @@ final class PremiereNotificationScheduleTests: XCTestCase {
         XCTAssertEqual(components.year, 2026)
         XCTAssertEqual(components.month, 12)
         XCTAssertEqual(components.day, 20)
-        XCTAssertEqual(components.hour, 9)
-        XCTAssertEqual(components.minute, 0)
+        XCTAssertNil(components.hour)
+        XCTAssertNil(components.minute)
     }
 
     func testOneDayReminderUsesPreviousCalendarDay() throws {
@@ -40,7 +40,7 @@ final class PremiereNotificationScheduleTests: XCTestCase {
 
         let components = calendar.dateComponents([.day, .hour], from: scheduled)
         XCTAssertEqual(components.day, 19)
-        XCTAssertEqual(components.hour, 9)
+        XCTAssertNil(components.hour)
     }
 
     func testSevenDayReminderUsesPreviousCalendarWeek() throws {
@@ -53,7 +53,7 @@ final class PremiereNotificationScheduleTests: XCTestCase {
 
         let components = calendar.dateComponents([.day, .hour], from: scheduled)
         XCTAssertEqual(components.day, 13)
-        XCTAssertEqual(components.hour, 9)
+        XCTAssertNil(components.hour)
     }
 
     func testPastReminderDateIsRejected() {
@@ -101,7 +101,7 @@ final class PremiereNotificationScheduleTests: XCTestCase {
         XCTAssertEqual(components.year, 2027)
         XCTAssertEqual(components.month, 3)
         XCTAssertEqual(components.day, 29)
-        XCTAssertEqual(components.hour, 9)
+        XCTAssertNil(components.hour)
         XCTAssertEqual(stockholm.timeZone.secondsFromGMT(for: scheduled), 7_200)
     }
 }
