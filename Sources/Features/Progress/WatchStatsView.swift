@@ -7,6 +7,18 @@ private struct WatchSeriesStat: Identifiable {
     let count: Int
 }
 
+
+private struct WatchStatsSnapshot {
+    var years: [Int] = []
+    var totalEvents = 0
+    var uniqueEpisodes = 0
+    var uniqueMovies = 0
+    var rewatchEvents = 0
+    var monthlyCounts = Array(repeating: 0, count: 12)
+    var topSeries: [WatchSeriesStat] = []
+    var topMovies: [(id: Int, title: String, count: Int)] = []
+}
+
 struct WatchStatsView: View {
     @Query(sort: \EpisodeWatchEvent.watchedAt, order: .reverse)
     private var events: [EpisodeWatchEvent]
@@ -18,63 +30,15 @@ struct WatchStatsView: View {
     private let calendar = Calendar.current
     private let monthSymbols = Calendar.current.monthSymbols
 
-    private var years: [Int] {
-        Array(Set(events.map { calendar.component(.year, from: $0.watchedAt) }).union(movieEvents.map { calendar.component(.year, from: $0.watchedAt) })).sorted(by: >)
-    }
+    @State private var snapshot = WatchStatsSnapshot()
 
-    private var yearEvents: [EpisodeWatchEvent] {
-        events.filter { calendar.component(.year, from: $0.watchedAt) == selectedYear }
-    }
-
-    private var yearMovieEvents: [MovieWatchEvent] {
-        movieEvents.filter { calendar.component(.year, from: $0.watchedAt) == selectedYear }
-    }
-
-    private var uniqueMovies: Int {
-        WatchStatisticsCalculator.uniqueMovieCount(yearMovieEvents.map(\.tmdbID))
-    }
-
-    private var uniqueEpisodes: Int {
-        WatchStatisticsCalculator.uniqueEpisodeCount(yearEvents.map(\.episodeStableID))
-    }
-
-    private var rewatchEvents: Int {
-        WatchStatisticsCalculator.additionalViewingCount(
-            totalEvents: yearEvents.count + yearMovieEvents.count,
-            uniqueEpisodes: uniqueEpisodes,
-            uniqueMovies: uniqueMovies
-        )
-    }
-
-    private var monthlyCounts: [Int] {
-        WatchStatisticsCalculator.monthlyCounts(
-            episodeDates: yearEvents.map(\.watchedAt),
-            movieDates: yearMovieEvents.map(\.watchedAt),
-            calendar: calendar
-        )
-    }
-
-    private var topSeries: [WatchSeriesStat] {
-        let names = Dictionary(entries.filter { $0.mediaKind == "tv" || $0.mediaKind == "television" }.map { ($0.tmdbID, $0.title) }, uniquingKeysWith: { first, _ in first })
-        let grouped = Dictionary(grouping: yearEvents, by: \.seriesID)
-        return grouped.map { id, values in
-            WatchSeriesStat(id: id, title: names[id] ?? "Serie", count: values.count)
-        }.sorted {
-            if $0.count != $1.count { return $0.count > $1.count }
-            return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
-        }.prefix(5).map { $0 }
-    }
-
-    private var topMovies: [(id: Int, title: String, count: Int)] {
-        let grouped = Dictionary(grouping: yearMovieEvents, by: \.tmdbID)
-        return grouped.map { id, values in
-            (id: id, title: values.first?.title ?? "Film", count: values.count)
-        }.sorted {
-            if $0.count != $1.count { return $0.count > $1.count }
-            return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
-        }.prefix(5).map { $0 }
-    }
-
+    private var years: [Int] { snapshot.years }
+    private var uniqueMovies: Int { snapshot.uniqueMovies }
+    private var uniqueEpisodes: Int { snapshot.uniqueEpisodes }
+    private var rewatchEvents: Int { snapshot.rewatchEvents }
+    private var monthlyCounts: [Int] { snapshot.monthlyCounts }
+    private var topSeries: [WatchSeriesStat] { snapshot.topSeries }
+    private var topMovies: [(id: Int, title: String, count: Int)] { snapshot.topMovies }
     private var maxMonthlyCount: Int { max(monthlyCounts.max() ?? 0, 1) }
 
     private var mostActiveMonth: String? {
@@ -86,13 +50,71 @@ struct WatchStatsView: View {
         WatchStatisticsCalculator.averagePerActiveMonth(monthlyCounts)
     }
 
+    private func refreshSnapshot() {
+        var yearSet = Set<Int>()
+        var selectedEpisodes: [EpisodeWatchEvent] = []
+        var selectedMovies: [MovieWatchEvent] = []
+
+        for event in events {
+            let year = calendar.component(.year, from: event.watchedAt)
+            yearSet.insert(year)
+            if year == selectedYear { selectedEpisodes.append(event) }
+        }
+        for event in movieEvents {
+            let year = calendar.component(.year, from: event.watchedAt)
+            yearSet.insert(year)
+            if year == selectedYear { selectedMovies.append(event) }
+        }
+
+        let uniqueEpisodeCount = WatchStatisticsCalculator.uniqueEpisodeCount(selectedEpisodes.map(\\.episodeStableID))
+        let uniqueMovieCount = WatchStatisticsCalculator.uniqueMovieCount(selectedMovies.map(\\.tmdbID))
+        let monthly = WatchStatisticsCalculator.monthlyCounts(
+            episodeDates: selectedEpisodes.map(\\.watchedAt),
+            movieDates: selectedMovies.map(\\.watchedAt),
+            calendar: calendar
+        )
+        let names = Dictionary(
+            entries.filter { $0.mediaKind == "tv" || $0.mediaKind == "television" }.map { ($0.tmdbID, $0.title) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let groupedSeries = Dictionary(grouping: selectedEpisodes, by: \\.seriesID)
+        let series = groupedSeries.map { id, values in
+            WatchSeriesStat(id: id, title: names[id] ?? "Serie", count: values.count)
+        }.sorted {
+            if $0.count != $1.count { return $0.count > $1.count }
+            return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
+        }.prefix(5).map { $0 }
+        let groupedMovies = Dictionary(grouping: selectedMovies, by: \\.tmdbID)
+        let movies = groupedMovies.map { id, values in
+            (id: id, title: values.first?.title ?? "Film", count: values.count)
+        }.sorted {
+            if $0.count != $1.count { return $0.count > $1.count }
+            return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
+        }.prefix(5).map { $0 }
+
+        snapshot = WatchStatsSnapshot(
+            years: yearSet.sorted(by: >),
+            totalEvents: selectedEpisodes.count + selectedMovies.count,
+            uniqueEpisodes: uniqueEpisodeCount,
+            uniqueMovies: uniqueMovieCount,
+            rewatchEvents: WatchStatisticsCalculator.additionalViewingCount(
+                totalEvents: selectedEpisodes.count + selectedMovies.count,
+                uniqueEpisodes: uniqueEpisodeCount,
+                uniqueMovies: uniqueMovieCount
+            ),
+            monthlyCounts: monthly,
+            topSeries: Array(series),
+            topMovies: Array(movies)
+        )
+    }
+
     var body: some View {
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 22) {
                     header
-                    if events.isEmpty && movieEvents.isEmpty {
+                    if snapshot.years.isEmpty {
                         emptyState
                     } else {
                         metrics
@@ -114,8 +136,13 @@ struct WatchStatsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .onAppear {
+            refreshSnapshot()
             if !years.contains(selectedYear), let latest = years.first { selectedYear = latest }
         }
+        .onChange(of: selectedYear) { refreshSnapshot() }
+        .onChange(of: events.count) { refreshSnapshot() }
+        .onChange(of: movieEvents.count) { refreshSnapshot() }
+        .onChange(of: entries.count) { refreshSnapshot() }
     }
 
     private var header: some View {
@@ -150,7 +177,7 @@ struct WatchStatsView: View {
 
     private var metrics: some View {
         HStack(spacing: 0) {
-            metric(value: yearEvents.count + yearMovieEvents.count, label: "TILLFÄLLEN")
+            metric(value: snapshot.totalEvents, label: "TILLFÄLLEN")
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 36)
             metric(value: uniqueEpisodes, label: "UNIKA AVSNITT")
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 36)
