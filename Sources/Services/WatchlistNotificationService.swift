@@ -84,9 +84,21 @@ enum WatchlistNotificationService {
         }
 
         let descriptor = FetchDescriptor<LibraryEntry>(
-            predicate: #Predicate { $0.statusRawValue == "monitoring" || $0.statusRawValue == "watching" }
+            predicate: #Predicate {
+                $0.statusRawValue == "monitoring" ||
+                $0.statusRawValue == "watching" ||
+                $0.statusRawValue == "watched"
+            }
         )
-        let entries = try context.fetch(descriptor)
+        let returnWatchIDs = Set(
+            (UserDefaults.standard.string(forKey: "watchlist.returnWatch.ids") ?? "")
+                .split(separator: ",")
+                .compactMap { Int($0) }
+        )
+        let entries = try context.fetch(descriptor).filter { entry in
+            entry.statusRawValue != LibraryStatus.watched.rawValue ||
+                (entry.mediaKind == MediaKind.television.rawValue && returnWatchIDs.contains(entry.tmdbID))
+        }
         var requests: [UNNotificationRequest] = []
         var streamingSnapshotsToCommit: [String: (key: String, providerIDs: [Int])] = [:]
 
