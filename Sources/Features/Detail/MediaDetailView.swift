@@ -200,7 +200,7 @@ struct MediaDetailView: View {
 
     private func detailSectionNavigation(action: @escaping (String) -> Void) -> some View {
         let sections: [(String, String, String)] = [
-            ("ÖVERSIKT", "detail-overview", "info.circle"),
+            ("ÖVERSIKT", "detail-overview", "info.circle"),\n            ("VAR DU KAN SE", "detail-streaming", "play.tv"),
             ("TRAILER", "detail-trailers", "play.rectangle"),
             ("RECENSIONER", "detail-reviews", "text.quote"),
             ("ROLLISTA", "detail-cast", "person.2"),
