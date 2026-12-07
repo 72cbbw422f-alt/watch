@@ -177,9 +177,6 @@ struct HomeView: View {
         .task(id: recommendationSeedKey) {
             await loadPersonalRecommendations()
         }
-        .task(id: continueWatchingSeedKey) {
-            await loadContinueWatchingEpisodes()
-        }
     }
 
     private var header: some View {
