@@ -48,15 +48,33 @@ struct ProgressDashboardView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text("DIN TITTNING").font(.system(size: 9, weight: .bold)).tracking(2).foregroundStyle(WatchlistColor.accent)
-            Text("Progress").font(.system(size: 31, weight: .bold, design: .rounded)).tracking(-0.8).foregroundStyle(WatchlistColor.primaryText)
-            Text("Nästa avsnitt. Nästa film. Inget onödigt letande.").font(.system(size: 12)).foregroundStyle(WatchlistColor.secondaryText)
-            HStack(spacing: 10) {
-                NavigationLink { WatchStatsView() } label: { Label("Årsöversikt", systemImage: "chart.bar.xaxis") }
-                NavigationLink { EpisodeHistoryView() } label: { Label("Historik", systemImage: "clock.arrow.circlepath") }
-            }.font(.system(size: 11, weight: .semibold)).foregroundStyle(WatchlistColor.accent)
-        }.padding(.horizontal, 20)
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 7) {
+                Text("DIN TITTNING").font(.system(size: 9, weight: .bold)).tracking(2).foregroundStyle(WatchlistColor.accent)
+                Text("Progress").font(.system(size: 34, weight: .bold, design: .rounded)).tracking(-1).foregroundStyle(WatchlistColor.primaryText)
+                Text("Dina nästa avsnitt och filmer – redo när du är det.").font(.system(size: 12)).foregroundStyle(WatchlistColor.secondaryText)
+            }
+            HStack(spacing: 8) {
+                Label("\(nextEpisodes.count) avsnitt redo", systemImage: "play.fill").foregroundStyle(WatchlistColor.accent)
+                Spacer()
+                NavigationLink { WatchStatsView() } label: { Image(systemName: "chart.bar.xaxis") }.accessibilityLabel("Årsöversikt")
+                NavigationLink { EpisodeHistoryView() } label: { Image(systemName: "clock.arrow.circlepath") }.accessibilityLabel("Historik")
+            }
+            .font(.system(size: 12, weight: .semibold))
+            .padding(.horizontal, 13).padding(.vertical, 11)
+            .background(WatchlistColor.surface.opacity(0.85), in: Capsule())
+        }
+        .padding(18)
+        .background {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(LinearGradient(colors: [WatchlistColor.surfaceElevated, WatchlistColor.surface, WatchlistColor.background], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(alignment: .topTrailing) {
+                    Circle().fill(WatchlistColor.accent.opacity(0.14)).frame(width: 150, height: 150).blur(radius: 42).offset(x: 45, y: -55)
+                }
+        }
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(WatchlistColor.hairline.opacity(0.7), lineWidth: 1))
+        .shadow(color: WatchlistColor.accent.opacity(0.08), radius: 20, y: 8)
+        .padding(.horizontal, 20)
     }
 
     private func segment(_ title: String, value: Int) -> some View {
