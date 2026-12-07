@@ -34,9 +34,9 @@ struct HomeCollectionView: View {
 
     private var visibleItems: [MediaItem] {
         switch selectedKind {
-        case "Filmer": items.filter { $0.kind == .movie }
-        case "Serier": items.filter { $0.kind == .television }
-        default: items
+        case "Filmer": items.filter { $0.kind == .movie && $0.isAllowedForDiscovery }
+        case "Serier": items.filter { $0.kind == .television && $0.isAllowedForDiscovery }
+        default: items.filter(\.isAllowedForDiscovery)
         }
     }
     private let columns = [GridItem(.adaptive(minimum: 112), spacing: 14)]
