@@ -87,8 +87,8 @@ struct AppRootView: View {
             Task { await synchronizeNotifications() }
         }
         .onChange(of: selectedTab) { _, tab in
-            guard tab == 4 else { return }
-            Task { await synchronizeNotifications() }
+            guard tab == 3 || tab == 5 else { return }
+            Task { await synchronizeNotifications(force: true) }
         }
     }
 
