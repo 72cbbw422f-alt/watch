@@ -23,6 +23,22 @@ struct UpcomingView: View {
             .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
     }
 
+    private var upcomingMovies: [LibraryEntry] {
+        let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return entries.filter { entry in
+            guard entry.mediaKind == "movie", entry.status == .wantToWatch,
+                  let date = entry.releaseDate, date >= Self.todayISODate else { return false }
+            return term.isEmpty || entry.title.localizedCaseInsensitiveContains(term)
+        }.sorted { ($0.releaseDate ?? "9999") < ($1.releaseDate ?? "9999") }
+    }
+
+    private static var todayISODate: String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: .now)
+    }
+
     private var datedEpisodes: [LibraryEntry] {
         let ids = returnWatchIDs
         let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -46,6 +62,18 @@ struct UpcomingView: View {
                             ForEach(datedEpisodes) { entry in
                                 NavigationLink(value: entry.mediaItem) {
                                     upcomingRow(entry, subtitle: entry.nextEpisodeCode ?? "Kommande avsnitt", detail: entry.nextEpisodeAirDate ?? "")
+                                }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    sectionHeader("FILMPREMIÄRER", count: upcomingMovies.count)
+                    if upcomingMovies.isEmpty {
+                        emptySection("Inga kommande filmpremiärer i din lista", symbol: "film")
+                    } else {
+                        LazyVStack(spacing: 14) {
+                            ForEach(upcomingMovies) { entry in
+                                NavigationLink(value: entry.mediaItem) {
+                                    upcomingRow(entry, subtitle: "Film · premiär", detail: entry.releaseDate ?? "Datum saknas")
                                 }.buttonStyle(.plain)
                             }
                         }
@@ -79,7 +107,7 @@ struct UpcomingView: View {
             Text("Kommande").font(.system(size: 34, weight: .bold, design: .rounded)).tracking(-1).foregroundStyle(WatchlistColor.primaryText)
             Text("Nya avsnitt, premiärer och seriernas återkomst.").font(.system(size: 12)).foregroundStyle(WatchlistColor.secondaryText)
             HStack(spacing: 7) {
-                Label("\(datedEpisodes.count) datum", systemImage: "calendar")
+                Label("\(datedEpisodes.count + upcomingMovies.count) datum", systemImage: "calendar")
                 Text("·")
                 Label("\(returningSeries.count) bevakningar", systemImage: "bell.badge")
             }
