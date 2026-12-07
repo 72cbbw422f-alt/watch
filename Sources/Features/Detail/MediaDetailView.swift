@@ -139,6 +139,7 @@ struct MediaDetailView: View {
                     addToCustomListSection
                     watchProvidersSection
                         .task { await loadWatchProviders() }
+                        .id("detail-streaming")
                     movieHistorySection
                     trailersSection
                         .task { await loadVideos() }
