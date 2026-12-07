@@ -2,421 +2,194 @@ import SwiftUI
 import SwiftData
 import NukeUI
 
-private struct ViewingSummary {
-    let total: Int
-    let countsBySeries: [Int: Int]
-    let latestBySeries: [Int: EpisodeWatchEvent]
+private struct ProgressEpisodeRow: Identifiable {
+    let entry: LibraryEntry
+    let episode: TVEpisode
+    var id: String { EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber) }
 }
 
 struct ProgressDashboardView: View {
-    @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
-    @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgress: [EpisodeProgress]
-    @Query(sort: \EpisodeWatchEvent.watchedAt, order: .reverse) private var episodeWatchEvents: [EpisodeWatchEvent]
-    @State private var selectedFilter = ProgressFilter.watching
+    @Environment(\.modelContext) private var modelContext
+    @Query(sort: \\LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
+    @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var watchedProgress: [EpisodeProgress]
+    @State private var nextEpisodes: [Int: TVEpisode] = [:]
+    @State private var isLoading = false
+    @State private var selectedSegment = 0
     @State private var searchText = ""
-    @State private var sortByTitle = false
+    @State private var loadError: String?
 
     private var seriesEntries: [LibraryEntry] {
-        entries.filter { $0.mediaKind == "tv" || $0.mediaKind == "television" }
+        entries.filter { ($0.mediaKind == "tv" || $0.mediaKind == "television") && ($0.status == .watching || $0.status == .monitoring) }
     }
-
-    private var filteredEntries: [LibraryEntry] {
-        let matching = seriesEntries.filter { entry in
-            let matchesFilter: Bool
-            switch selectedFilter {
-            case .watching: matchesFilter = entry.status == .watching
-            case .planned: matchesFilter = entry.status == .wantToWatch
-            case .watched: matchesFilter = entry.status == .watched
-            }
-            let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-            return matchesFilter && (term.isEmpty || entry.title.localizedCaseInsensitiveContains(term))
-        }
-        if sortByTitle {
-            return matching.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
-        }
-        return matching.sorted { $0.dateUpdated > $1.dateUpdated }
+    private var movieEntries: [LibraryEntry] {
+        entries.filter { $0.mediaKind == "movie" && $0.status == .wantToWatch && (searchText.isEmpty || $0.title.localizedCaseInsensitiveContains(searchText)) }
     }
-
-    // Build all progress lookups in one pass over each source collection.
-    // The immutable event log is authoritative; EpisodeProgress fills legacy gaps.
-    private func makeViewingSummary() -> ViewingSummary {
-        var uniqueEpisodeIDs = Set<String>()
-        var countsBySeries: [Int: Int] = [:]
-        var latestBySeries: [Int: EpisodeWatchEvent] = [:]
-
-        for event in episodeWatchEvents {
-            if latestBySeries[event.seriesID] == nil {
-                latestBySeries[event.seriesID] = event
-            }
-            if uniqueEpisodeIDs.insert(event.episodeStableID).inserted {
-                countsBySeries[event.seriesID, default: 0] += 1
-            }
-        }
-
-        for progress in episodeProgress where uniqueEpisodeIDs.insert(progress.stableID).inserted {
-            countsBySeries[progress.seriesID, default: 0] += 1
-        }
-
-        return ViewingSummary(
-            total: uniqueEpisodeIDs.count,
-            countsBySeries: countsBySeries,
-            latestBySeries: latestBySeries
-        )
-    }
+    private var watchedKeys: Set<String> { Set(watchedProgress.map(\.stableID)) }
 
     var body: some View {
-        // Derive each library collection once per render. The former computed-view
-        // properties repeatedly filtered and sorted the same SwiftData query results.
-        let series = entries.filter { $0.mediaKind == "tv" || $0.mediaKind == "television" }
-        let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let matching = series.filter { entry in
-            let matchesStatus: Bool
-            switch selectedFilter {
-            case .watching: matchesStatus = entry.status == .watching
-            case .planned: matchesStatus = entry.status == .wantToWatch
-            case .watched: matchesStatus = entry.status == .watched
-            }
-            return matchesStatus && (term.isEmpty || entry.title.localizedCaseInsensitiveContains(term))
-        }
-        let visibleEntries = matching.sorted {
-            sortByTitle
-                ? $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
-                : $0.dateUpdated > $1.dateUpdated
-        }
-        let watchingCount = series.filter { $0.status == .watching }.count
-        let plannedCount = series.filter { $0.status == .wantToWatch }.count
-        let watchedCount = series.filter { $0.status == .watched }.count
-        let viewingSummary = makeViewingSummary()
-        let watchedCounts = viewingSummary.countsBySeries
-        let latestWatched = viewingSummary.latestBySeries
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 22) {
-                    header(seriesCount: series.count)
-                    summary(watching: watchingCount, watchedEpisodes: viewingSummary.total, planned: plannedCount)
-                    filterBar(watching: watchingCount, planned: plannedCount, watched: watchedCount)
-                    listControls(count: visibleEntries.count)
-                    if visibleEntries.isEmpty {
-                        emptyState
-                    } else {
-                        LazyVStack(spacing: 17) {
-                            ForEach(visibleEntries) { entry in
-                                NavigationLink(value: entry.mediaItem) {
-                                    ProgressSeriesRow(
-                                        entry: entry,
-                                        watchedCount: watchedCounts[entry.tmdbID, default: 0],
-                                        latestWatchedEpisode: latestWatched[entry.tmdbID]
-                                    )
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                        .padding(.horizontal, 20)
-                    }
-                }
-                .padding(.top, 22)
-                .padding(.bottom, 40)
+                    header
+                    HStack(spacing: 8) {
+                        segment("Avsnitt", value: 0)
+                        segment("Filmer", value: 1)
+                    }.padding(.horizontal, 20)
+                    if selectedSegment == 0 { episodeQueue } else { movieQueue }
+                }.padding(.top, 22).padding(.bottom, 50)
             }
         }
-        .searchable(text: $searchText, prompt: "Sök bland dina serier")
-        .navigationDestination(for: MediaItem.self) { item in
-            MediaDetailView(item: item)
-        }
+        .searchable(text: $searchText, prompt: selectedSegment == 0 ? "Sök bland serier" : "Sök bland filmer")
+        .navigationDestination(for: MediaItem.self) { MediaDetailView(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
+        .task(id: seriesEntries.map(\.tmdbID).sorted().map(String.init).joined(separator: ",")) { await loadNextEpisodes() }
     }
 
-    private func header(seriesCount: Int) -> some View {
+    private var header: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text("DIN TITTNING")
-                .font(.system(size: 9, weight: .bold))
-                .tracking(2)
-                .foregroundStyle(WatchlistColor.accent)
-            Text("Progress")
-                .font(.system(size: 31, weight: .bold, design: .rounded))
-                .tracking(-0.8)
-                .foregroundStyle(WatchlistColor.primaryText)
-            Text("\(seriesCount) serier i biblioteket")
-                .font(.system(size: 12))
-                .foregroundStyle(WatchlistColor.secondaryText)
-
+            Text("DIN TITTNING").font(.system(size: 9, weight: .bold)).tracking(2).foregroundStyle(WatchlistColor.accent)
+            Text("Progress").font(.system(size: 31, weight: .bold, design: .rounded)).tracking(-0.8).foregroundStyle(WatchlistColor.primaryText)
+            Text("Nästa avsnitt. Nästa film. Inget onödigt letande.").font(.system(size: 12)).foregroundStyle(WatchlistColor.secondaryText)
             HStack(spacing: 10) {
-                NavigationLink {
-                    WatchStatsView()
-                } label: {
-                    Label("Årsöversikt", systemImage: "chart.bar.xaxis")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(WatchlistColor.accent)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                }
-                .buttonStyle(.plain)
-
-                NavigationLink {
-                    EpisodeHistoryView()
-                } label: {
-                    Label("Historik", systemImage: "clock.arrow.circlepath")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(WatchlistColor.accent)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .contentShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(.horizontal, 20)
+                NavigationLink { WatchStatsView() } label: { Label("Årsöversikt", systemImage: "chart.bar.xaxis") }
+                NavigationLink { EpisodeHistoryView() } label: { Label("Historik", systemImage: "clock.arrow.circlepath") }
+            }.font(.system(size: 11, weight: .semibold)).foregroundStyle(WatchlistColor.accent)
+        }.padding(.horizontal, 20)
     }
 
-    private func summary(watching: Int, watchedEpisodes: Int, planned: Int) -> some View {
-        HStack(spacing: 0) {
-            metric(value: watching, label: "PÅGÅR")
-            Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 34)
-            metric(value: watchedEpisodes, label: "SEDDA AVSNITT")
-            Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 34)
-            metric(value: planned, label: "VILL SE")
-        }
-        .padding(.vertical, 15)
-        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 15))
-        .padding(.horizontal, 20)
+    private func segment(_ title: String, value: Int) -> some View {
+        Button { selectedSegment = value } label: {
+            Text(title).font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(selectedSegment == value ? WatchlistColor.accent : WatchlistColor.secondaryText)
+                .frame(maxWidth: .infinity).padding(.vertical, 11)
+                .background(selectedSegment == value ? WatchlistColor.accent.opacity(0.12) : WatchlistColor.surface, in: Capsule())
+                .overlay(Capsule().stroke(selectedSegment == value ? WatchlistColor.accent.opacity(0.65) : WatchlistColor.hairline, lineWidth: 1))
+        }.buttonStyle(.plain)
     }
 
-    private func metric(value: Int, label: String) -> some View {
-        VStack(spacing: 5) {
-            Text("\(value)")
-                .font(.system(size: 20, weight: .semibold, design: .rounded))
-                .foregroundStyle(WatchlistColor.primaryText)
-                .contentTransition(.numericText())
-            Text(label)
-                .font(.system(size: 8, weight: .bold))
-                .tracking(0.7)
-                .foregroundStyle(WatchlistColor.mutedText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private func listControls(count: Int) -> some View {
-        HStack {
-            Text("\(count) SERIER")
-                .font(.system(size: 9, weight: .bold))
-                .tracking(1)
-                .foregroundStyle(WatchlistColor.mutedText)
-            Spacer()
-            Menu {
-                Button {
-                    sortByTitle = false
-                } label: {
-                    Label("Senast uppdaterade", systemImage: sortByTitle ? "clock" : "checkmark")
-                }
-                Button {
-                    sortByTitle = true
-                } label: {
-                    Label("Titel A–Ö", systemImage: sortByTitle ? "checkmark" : "textformat")
-                }
-            } label: {
-                Label(sortByTitle ? "Titel A–Ö" : "Senast uppdaterade", systemImage: "arrow.up.arrow.down")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(WatchlistColor.accent)
-            }
-        }
-        .padding(.horizontal, 20)
-    }
-
-    private func filterBar(watching: Int, planned: Int, watched: Int) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(ProgressFilter.allCases) { filter in
-                    Button {
-                        selectedFilter = filter
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text(filter.title)
-                            Text("\(count(for: filter, watching: watching, planned: planned, watched: watched))")
-                                .foregroundStyle(selectedFilter == filter ? WatchlistColor.primaryText.opacity(0.75) : WatchlistColor.mutedText)
-                        }
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(selectedFilter == filter ? filter.accentColor : WatchlistColor.secondaryText)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .background(selectedFilter == filter ? filter.accentColor.opacity(0.13) : Color.clear, in: Capsule())
-                        .overlay(Capsule().stroke(selectedFilter == filter ? filter.accentColor.opacity(0.72) : WatchlistColor.hairline, lineWidth: 1))
+    private var episodeQueue: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            sectionTitle("NÄSTA TILLGÄNGLIGA AVSNITT", count: nextEpisodes.count)
+            if isLoading && nextEpisodes.isEmpty { ProgressView().tint(WatchlistColor.accent).frame(maxWidth: .infinity).padding(35) }
+            else if nextEpisodes.isEmpty { emptyState("Inga tillgängliga avsnitt just nu", detail: "När nya avsnitt släpps eller en serie får en ny säsong dyker nästa avsnitt upp här.") }
+            else {
+                LazyVStack(spacing: 12) {
+                    ForEach(seriesEntries.filter { nextEpisodes[$0.tmdbID] != nil && (searchText.isEmpty || $0.title.localizedCaseInsensitiveContains(searchText)) }) { entry in
+                        if let episode = nextEpisodes[entry.tmdbID] { episodeRow(entry, episode: episode) }
                     }
-                    .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 20)
-        }
+            if let loadError { Text(loadError).font(.system(size: 10)).foregroundStyle(WatchlistColor.secondaryText) }
+        }.padding(.horizontal, 20)
     }
 
-    private func count(for filter: ProgressFilter, watching: Int, planned: Int, watched: Int) -> Int {
-        switch filter {
-        case .watching: watching
-        case .planned: planned
-        case .watched: watched
-        }
-    }
-
-    private var emptyState: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "play.rectangle")
-                .font(.system(size: 32, weight: .light))
-                .foregroundStyle(WatchlistColor.accent)
-            Text("Inga serier här ännu")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(WatchlistColor.primaryText)
-            Text("Serier du lägger till i biblioteket visas här med sin avsnittsprogress.")
-                .font(.system(size: 12))
-                .foregroundStyle(WatchlistColor.secondaryText)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 40)
-        .padding(.vertical, 60)
-    }
-}
-
-private enum ProgressFilter: String, CaseIterable, Identifiable {
-    case watching, planned, watched
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .watching: "Pågår"
-        case .planned: "Vill se"
-        case .watched: "Sedda"
-        }
-    }
-
-    var accentColor: Color {
-        switch self {
-        case .watching: Color(hex: 0x58B7A0)
-        case .planned: Color(hex: 0xD6B15E)
-        case .watched: Color(hex: 0x79B96A)
-        }
-    }
-}
-
-private struct ProgressSeriesRow: View {
-    let entry: LibraryEntry
-    let watchedCount: Int
-    let latestWatchedEpisode: EpisodeWatchEvent?
-
-    private var total: Int? { entry.episodeTotalCount }
-
-    private static var todayISODate: String {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = .current
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: .now)
-    }
-    private var fraction: Double {
-        guard let total, total > 0 else { return 0 }
-        return min(Double(watchedCount) / Double(total), 1)
-    }
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 13) {
-            poster
-            VStack(alignment: .leading, spacing: 8) {
-                Text(entry.title)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(WatchlistColor.primaryText)
-                    .lineLimit(2)
-                HStack(spacing: 6) {
-                    Text(entry.status.title.uppercased())
-                    if let year = entry.releaseDate?.prefix(4), !year.isEmpty {
-                        Text("·")
-                        Text(String(year))
+    private var movieQueue: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            sectionTitle("FILMER ATT SE", count: movieEntries.count)
+            if movieEntries.isEmpty { emptyState("Din filmlista är tom", detail: "Filmer du lägger till med statusen Vill se hamnar här.") }
+            else {
+                LazyVStack(spacing: 12) {
+                    ForEach(movieEntries) { entry in
+                        NavigationLink(value: entry.mediaItem) {
+                            HStack(spacing: 13) {
+                                poster(entry)
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text(entry.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(WatchlistColor.primaryText)
+                                    Text(entry.releaseDate?.prefix(4).description ?? "Film").font(.system(size: 10)).foregroundStyle(WatchlistColor.secondaryText)
+                                    Text("Vill se").font(.system(size: 10, weight: .semibold)).foregroundStyle(WatchlistColor.accent)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").foregroundStyle(WatchlistColor.mutedText)
+                            }.padding(11).background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 13))
+                        }.buttonStyle(.plain)
                     }
                 }
-                .font(.system(size: 8, weight: .bold))
-                .tracking(0.8)
-                .foregroundStyle(WatchlistColor.mutedText)
+            }
+        }.padding(.horizontal, 20)
+    }
 
-                if let total, total > 0 {
-                    ProgressView(value: fraction)
-                        .tint(WatchlistColor.accent)
-                        .background(WatchlistColor.surfaceElevated)
-                    Text("\(watchedCount) av \(total) avsnitt · \(Int(fraction * 100)) %")
-                        .font(.system(size: 10, weight: .medium, design: .rounded))
-                        .foregroundStyle(WatchlistColor.secondaryText)
-                } else if watchedCount > 0 {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("\(watchedCount) sedda avsnitt")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(WatchlistColor.secondaryText)
-                        if let latestWatchedEpisode {
-                            Text("Senast: S\(String(format: "%02d", latestWatchedEpisode.seasonNumber)):E\(String(format: "%02d", latestWatchedEpisode.episodeNumber)) · \(latestWatchedEpisode.episodeTitle)")
-                                .font(.system(size: 9, weight: .semibold))
-                                .foregroundStyle(WatchlistColor.accent)
-                                .lineLimit(1)
-                        }
-                    }
-                } else {
-                    Text("Ingen avsnittsprogress registrerad")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(WatchlistColor.secondaryText)
-                }
-                if let nextCode = entry.nextEpisodeCode {
-                    HStack(spacing: 5) {
-                        Image(systemName: "play.fill").foregroundStyle(WatchlistColor.accent)
-                        Text("Nästa: \(nextCode)").foregroundStyle(WatchlistColor.primaryText)
-                        if let date = entry.nextEpisodeAirDate, !date.isEmpty {
-                            Text("· \(date)").foregroundStyle(WatchlistColor.mutedText)
-                            Text(date <= Self.todayISODate ? "DATUM PASSERAT" : "VÄNTAR")
-                                .foregroundStyle(date <= Self.todayISODate ? WatchlistColor.accent : WatchlistColor.mutedText)
-                        }
-                    }
-                    .font(.system(size: 9, weight: .semibold))
-                    .lineLimit(1)
-                }
+    private func episodeRow(_ entry: LibraryEntry, episode: TVEpisode) -> some View {
+        HStack(spacing: 12) {
+            poster(entry)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(entry.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(WatchlistColor.primaryText).lineLimit(1)
+                Text(episode.displayCode + " · " + episode.name).font(.system(size: 10, weight: .semibold)).foregroundStyle(WatchlistColor.accent).lineLimit(2)
+                if let runtime = episode.runtime { Text("\(runtime) min").font(.system(size: 9)).foregroundStyle(WatchlistColor.secondaryText) }
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(WatchlistColor.mutedText)
-                .padding(.top, 4)
-        }
-        .padding(.vertical, 5)
+            Button { markWatched(entry: entry, episode: episode) } label: {
+                Image(systemName: "checkmark.circle").font(.system(size: 27, weight: .light)).foregroundStyle(WatchlistColor.accent)
+            }.buttonStyle(.plain).accessibilityLabel("Markera \(episode.displayCode) som sett")
+        }.padding(11).background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 13))
     }
 
-    private var poster: some View {
+    private func poster(_ entry: LibraryEntry) -> some View {
         Group {
             if let url = entry.mediaItem.posterURL {
-                LazyImage(url: url) { state in
-                    if let image = state.image {
-                        image.resizable().scaledToFill()
-                    } else if state.error != nil {
-                        artworkLoadFailurePlaceholder
-                    } else {
-                        placeholder
-                    }
+                LazyImage(url: url) { state in if let image = state.image { image.resizable().scaledToFill() } else { posterPlaceholder } }
+            } else { posterPlaceholder }
+        }.frame(width: 62, height: 90).clipShape(RoundedRectangle(cornerRadius: 8))
+    }
+
+    private var posterPlaceholder: some View { RoundedRectangle(cornerRadius: 8).fill(WatchlistColor.surfaceElevated).overlay(Image(systemName: "tv").foregroundStyle(WatchlistColor.mutedText)) }
+
+    private func sectionTitle(_ title: String, count: Int) -> some View {
+        HStack { Text(title).font(.system(size: 9, weight: .bold)).tracking(1).foregroundStyle(WatchlistColor.mutedText); Spacer(); Text(String(count)).font(.system(size: 11, weight: .semibold)).foregroundStyle(WatchlistColor.secondaryText) }
+    }
+
+    private func emptyState(_ title: String, detail: String) -> some View {
+        VStack(spacing: 8) {
+            Image(systemName: "play.rectangle").font(.system(size: 28, weight: .light)).foregroundStyle(WatchlistColor.accent)
+            Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(WatchlistColor.primaryText)
+            Text(detail).font(.system(size: 11)).foregroundStyle(WatchlistColor.secondaryText).multilineTextAlignment(.center)
+        }.frame(maxWidth: .infinity).padding(28).background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    @MainActor private func loadNextEpisodes() async {
+        guard !isLoading, TMDBConfiguration.isConfigured else { return }
+        isLoading = true
+        defer { isLoading = false }
+        let client = TMDBConfiguration.makeClient()
+        let watched = watchedKeys
+        var result: [Int: TVEpisode] = [:]
+        for entry in seriesEntries {
+            if Task.isCancelled { return }
+            do {
+                let details = try await client.televisionDetails(id: entry.tmdbID)
+                for season in details.regularSeasons {
+                    let seasonDetails = try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
+                    let ordered = seasonDetails.episodes.sorted { $0.episodeNumber < $1.episodeNumber }
+                    if let next = ordered.first(where: { episode in
+                        let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
+                        let released = (episode.airDate ?? "9999-99-99") <= Self.todayISODate
+                        return !watched.contains(key) && released && episode.episodeNumber > 0
+                    }) { result[entry.tmdbID] = next; break }
                 }
-            } else {
-                placeholder
-            }
+                if let next = details.nextEpisodeToAir, result[entry.tmdbID] == nil {
+                    let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: next.seasonNumber, episodeNumber: next.episodeNumber)
+                    if !watched.contains(key) { entry.nextEpisodeTitle = next.name; entry.nextEpisodeCode = next.displayCode; entry.nextEpisodeAirDate = next.airDate }
+                }
+            } catch { loadError = "Vissa avsnitt kunde inte hämtas. Försök igen senare." }
         }
-        .frame(width: 78, height: 112)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        nextEpisodes = result
     }
 
-    private var artworkLoadFailurePlaceholder: some View {
-        RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(WatchlistColor.surfaceElevated)
-            .overlay {
-                Image(systemName: "photo.badge.exclamationmark")
-                    .font(.system(size: 18, weight: .light))
-                    .foregroundStyle(WatchlistColor.mutedText)
-            }
+    private static var todayISODate: String {
+        let formatter = DateFormatter(); formatter.locale = Locale(identifier: "en_US_POSIX"); formatter.timeZone = .current; formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: .now)
     }
 
-    private var placeholder: some View {
-        RoundedRectangle(cornerRadius: 10)
-            .fill(WatchlistColor.surfaceElevated)
-            .overlay(Image(systemName: "tv").foregroundStyle(WatchlistColor.mutedText))
+    private func markWatched(entry: LibraryEntry, episode: TVEpisode) {
+        let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
+        let descriptor = FetchDescriptor<EpisodeProgress>(predicate: #Predicate { $0.stableID == key })
+        do {
+            if let existing = try modelContext.fetch(descriptor).first { existing.setWatched(true) }
+            else { modelContext.insert(EpisodeProgress(seriesID: entry.tmdbID, episode: episode, isWatched: true)) }
+            modelContext.insert(EpisodeWatchEvent(seriesID: entry.tmdbID, episode: episode))
+            try modelContext.save()
+            nextEpisodes[entry.tmdbID] = nil
+            Task { await loadNextEpisodes() }
+        } catch { loadError = "Avsnittet kunde inte markeras som sett." }
     }
 }
