@@ -79,25 +79,21 @@ struct NotificationSettingsView: View {
                     }
 
                     settingsGroup(title: "LEVERANS") {
-                        HStack(spacing: 12) {
-                            Image(systemName: "clock")
-                                .font(.system(size: 16))
+                        HStack(spacing: 11) {
+                            Image(systemName: "calendar.badge.clock")
+                                .font(.system(size: 15))
                                 .foregroundStyle(WatchlistColor.accent)
-                                .frame(width: 28)
+                                .frame(width: 27)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("Notistid")
-                                    .font(.system(size: 13, weight: .semibold))
+                                Text("Händelsestyrda notiser")
+                                    .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
-                                Text("Notiser levereras vid vald lokal tid")
+                                Text("Premiärer och avsnitt följer respektive släppdatum")
                                     .font(.system(size: 10))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             }
-                            Spacer()
-                            DatePicker("Notistid", selection: notificationTime, displayedComponents: .hourAndMinute)
-                                .labelsHidden()
-                                .tint(WatchlistColor.accent)
-                                .colorScheme(.dark)
                         }
+                        .padding(.vertical, 12)
                         divider
                         settingRow(
                             title: "Ljud",
@@ -129,7 +125,7 @@ struct NotificationSettingsView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    Text("Viktigt: iOS kan bara visa lokala notiser för datum som Watchlist redan känner till. Nya besked och ändrade premiärdatum upptäcks när du öppnar appen och Watchlist uppdaterar informationen. Automatisk bakgrundsuppdatering är ännu inte aktiverad.")
+                    Text("Viktigt: iOS kan bara visa lokala notiser för datum som Watchlist redan känner till. Nya besked och ändrade premiärdatum upptäcks när appen synkroniserar informationen. Automatisk bakgrundsuppdatering är ännu inte aktiverad.")
                         .font(.system(size: 10))
                         .foregroundStyle(WatchlistColor.mutedText)
                         .lineSpacing(3)
@@ -146,8 +142,6 @@ struct NotificationSettingsView: View {
         .onChange(of: newEpisodes) { _, _ in synchronize() }
         .onChange(of: newSeasons) { _, _ in synchronize() }
         .onChange(of: streamingAvailability) { _, _ in synchronize() }
-        .onChange(of: notificationHour) { _, _ in synchronize() }
-        .onChange(of: notificationMinute) { _, _ in synchronize() }
         .onChange(of: soundEnabled) { _, _ in synchronize() }
     }
 
