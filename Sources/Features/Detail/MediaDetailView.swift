@@ -525,7 +525,7 @@ struct MediaDetailView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
                         ForEach(providers) { provider in
-                            VStack(spacing: 5) {
+                            let tile = VStack(spacing: 5) {
                                 Group {
                                     if let logoURL = provider.logoURL {
                                         LazyImage(url: logoURL) { state in
@@ -552,6 +552,16 @@ struct MediaDetailView: View {
                                     .lineLimit(2)
                                     .multilineTextAlignment(.center)
                                     .frame(width: 66, height: 25, alignment: .top)
+                            }
+                            if let link {
+                                Link(destination: link) {
+                                    tile
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Se \(provider.providerName) på TMDB")
+                            } else {
+                                tile
+                                    .accessibilityLabel(provider.providerName)
                             }
                         }
                     }
