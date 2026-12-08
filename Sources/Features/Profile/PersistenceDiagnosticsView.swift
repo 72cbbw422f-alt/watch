@@ -207,7 +207,7 @@ struct PersistenceDiagnosticsView: View {
         Task {
             do {
                 let data = try await Task.detached(priority: .userInitiated) {
-                    try Self.makeReadOnlySnapshot(at: storeURL)
+                    try await Self.makeReadOnlySnapshot(at: storeURL)
                 }.value
                 snapshotDocument = PersistenceSnapshotDocument(data: data)
                 isExportingSnapshot = true
