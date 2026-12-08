@@ -81,7 +81,12 @@ struct UpcomingView: View {
             guard entry.mediaKind == "movie", entry.status == .wantToWatch,
                   let date = entry.releaseDate, UpcomingDateFormatting.isOnOrAfter(date, today: Self.todayISODate) else { return false }
             return term.isEmpty || entry.title.localizedCaseInsensitiveContains(term)
-        }.sorted { ($0.releaseDate ?? "9999") < ($1.releaseDate ?? "9999") }
+        }.sorted {
+            let lhsDate = $0.releaseDate ?? "9999-12-31"
+            let rhsDate = $1.releaseDate ?? "9999-12-31"
+            if lhsDate != rhsDate { return lhsDate < rhsDate }
+            return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
+        }
     }
 
     private static var todayISODate: String {
@@ -95,7 +100,7 @@ struct UpcomingView: View {
 
     private func formattedDateOrFallback(_ isoDate: String?) -> String {
         guard let isoDate, !isoDate.isEmpty else { return "Datum saknas" }
-        return UpcomingDateFormatting.displayDate(from: isoDate) ?? isoDate
+        return UpcomingDateFormatting.displayDate(from: isoDate) ?? "Ogiltigt datum"
     }
 
     private func returnWatchDateLabel(for entry: LibraryEntry) -> String {
@@ -122,7 +127,12 @@ struct UpcomingView: View {
             ), let date = entry.nextEpisodeAirDate,
                UpcomingDateFormatting.isOnOrAfter(date, today: Self.todayISODate) else { return false }
             return term.isEmpty || entry.title.localizedCaseInsensitiveContains(term)
-        }.sorted { ($0.nextEpisodeAirDate ?? "9999") < ($1.nextEpisodeAirDate ?? "9999") }
+        }.sorted {
+            let lhsDate = $0.nextEpisodeAirDate ?? "9999-12-31"
+            let rhsDate = $1.nextEpisodeAirDate ?? "9999-12-31"
+            if lhsDate != rhsDate { return lhsDate < rhsDate }
+            return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
+        }
     }
 
     var body: some View {
@@ -177,7 +187,7 @@ struct UpcomingView: View {
                 .padding(.horizontal, 20).padding(.top, 24).padding(.bottom, 48)
             }
         }
-        .searchable(text: $searchText, prompt: "Sök bland kommande serier")
+        .searchable(text: $searchText, prompt: "Sök bland kommande titlar")
         .navigationDestination(for: MediaItem.self) { MediaDetailView(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
     }
