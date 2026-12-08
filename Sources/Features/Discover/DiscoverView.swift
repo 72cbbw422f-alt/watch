@@ -12,6 +12,7 @@ struct DiscoverView: View {
     @State private var isLoadingSuggestions = false
     @State private var suggestionRequestID = UUID()
     @State private var isSearching = false
+    @State private var hasSubmittedSearch = false
     @State private var errorMessage: String?
     @State private var searchRequestID = UUID()
     @State private var trendingItems: [MediaItem] = []
@@ -59,6 +60,8 @@ struct DiscoverView: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         discoveryLanding
+                    } else if !hasSubmittedSearch {
+                        EmptyView()
                     } else if results.isEmpty {
                         emptyState
                         Spacer()
@@ -156,6 +159,8 @@ struct DiscoverView: View {
                     searchRequestID = UUID()
                     isSearching = false
                     query = ""
+                    hasSubmittedSearch = false
+                    liveSuggestions = []
                     results = []
                     errorMessage = nil
                 } label: {
@@ -270,6 +275,7 @@ struct DiscoverView: View {
             searchRequestID = UUID()
             isSearching = false
             selectedKind = kind
+            hasSubmittedSearch = false
             results = []
             errorMessage = nil
             if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -451,6 +457,7 @@ struct DiscoverView: View {
         let requestID = UUID()
         let requestedKind = selectedKind
         searchRequestID = requestID
+        hasSubmittedSearch = true
         isSearching = true
         errorMessage = nil
 
