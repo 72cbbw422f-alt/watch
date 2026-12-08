@@ -101,6 +101,77 @@ final class TMDBSimilarTitlesTests: XCTestCase {
         XCTAssertEqual(StubURLProtocol.lastRequest?.url?.path, "/3/trending/all/week")
     }
 
+    func testMovieSearchAppliesOriginCountryFilter() async throws {
+        let defaults = UserDefaults.standard
+        let key = DiscoveryCountryPreferences.storageKey
+        let previousValue = defaults.object(forKey: key)
+        defaults.set("JP", forKey: key)
+        defer {
+            if let previousValue {
+                defaults.set(previousValue, forKey: key)
+            } else {
+                defaults.removeObject(forKey: key)
+            }
+        }
+
+        StubURLProtocol.responseData = """
+        {
+          "results": [
+            {
+              "id": 201,
+              "title": "Japanese film",
+              "origin_country": ["JP"]
+            },
+            {
+              "id": 202,
+              "title": "American film",
+              "origin_country": ["US"]
+            }
+          ]
+        }
+        """.data(using: .utf8)!
+        StubURLProtocol.statusCode = 200
+
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+
+        let client = TMDBClient(accessToken: "test-token", session: session)
+        let results = try await client.searchMovies(query: "film")
+
+        XCTAssertEqual(results.map(\\.id), [202])
+        XCTAssertEqual(results.first?.originCountry, ["US"])
+        XCTAssertEqual(StubURLProtocol.lastRequest?.url?.path, "/3/search/movie")
+    }
+
+    func testTelevisionSearchPreservesOriginCountryMetadata() async throws {
+        StubURLProtocol.responseData = """
+        {
+          "results": [
+            {
+              "id": 203,
+              "name": "Example series",
+              "origin_country": ["SE"]
+            }
+          ]
+        }
+        """.data(using: .utf8)!
+        StubURLProtocol.statusCode = 200
+
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+
+        let client = TMDBClient(accessToken: "test-token", session: session)
+        let results = try await client.searchTelevision(query: "series")
+
+        XCTAssertEqual(results.first?.kind, .television)
+        XCTAssertEqual(results.first?.originCountry, ["SE"])
+        XCTAssertEqual(StubURLProtocol.lastRequest?.url?.path, "/3/search/tv")
+    }
+
     func testSimilarTelevisionUsesTelevisionEndpoint() async throws {
         StubURLProtocol.responseData = """
         {
