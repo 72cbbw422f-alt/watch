@@ -1,0 +1,49 @@
+import XCTest
+@testable import WATCHLIST
+
+final class WatchlistNotificationSyncPolicyTests: XCTestCase {
+    private let referenceDate = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func testMissingPreviousSyncAllowsInitialSynchronization() {
+        XCTAssertTrue(
+            WatchlistNotificationSyncPolicy.shouldSynchronize(
+                lastSync: nil,
+                now: referenceDate
+            )
+        )
+    }
+
+    func testSynchronizationIsThrottledBeforeSixHours() {
+        let lastSync = referenceDate
+        let now = lastSync.addingTimeInterval(6 * 60 * 60 - 1)
+
+        XCTAssertFalse(
+            WatchlistNotificationSyncPolicy.shouldSynchronize(
+                lastSync: lastSync,
+                now: now
+            )
+        )
+    }
+
+    func testSynchronizationIsAllowedAtSixHourBoundary() {
+        let lastSync = referenceDate
+        let now = lastSync.addingTimeInterval(6 * 60 * 60)
+
+        XCTAssertTrue(
+            WatchlistNotificationSyncPolicy.shouldSynchronize(
+                lastSync: lastSync,
+                now: now
+            )
+        )
+    }
+
+    func testForcedSynchronizationBypassesThrottle() {
+        XCTAssertTrue(
+            WatchlistNotificationSyncPolicy.shouldSynchronize(
+                lastSync: referenceDate,
+                now: referenceDate.addingTimeInterval(60),
+                force: true
+            )
+        )
+    }
+}
