@@ -4,6 +4,29 @@ import NukeUI
 import Nuke
 import WebKit
 
+enum TMDBReleaseDateFormatting {
+    /// TMDB release dates are calendar dates, not instants. Keep parsing and
+    /// display in UTC so the user's timezone cannot shift the displayed day.
+    static func displayDate(from isoDate: String) -> String? {
+        let input = DateFormatter()
+        input.locale = Locale(identifier: "en_US_POSIX")
+        input.calendar = Calendar(identifier: .gregorian)
+        input.timeZone = TimeZone(secondsFromGMT: 0)
+        input.dateFormat = "yyyy-MM-dd"
+        input.isLenient = false
+
+        guard let date = input.date(from: isoDate),
+              input.string(from: date) == isoDate else { return nil }
+
+        let output = DateFormatter()
+        output.locale = Locale(identifier: "sv_SE")
+        output.calendar = Calendar(identifier: .gregorian)
+        output.timeZone = TimeZone(secondsFromGMT: 0)
+        output.dateStyle = .long
+        return output.string(from: date)
+    }
+}
+
 struct MediaDetailView: View {
     let item: MediaItem
     @Environment(\.dismiss) private var dismiss
@@ -2787,15 +2810,8 @@ struct MediaDetailView: View {
     }
 
     private var formattedReleaseDate: String? {
-        guard let rawDate = item.releaseDate, !rawDate.isEmpty else { return nil }
-        let input = DateFormatter()
-        input.locale = Locale(identifier: "en_US_POSIX")
-        input.dateFormat = "yyyy-MM-dd"
-        guard let date = input.date(from: rawDate) else { return nil }
-        let output = DateFormatter()
-        output.locale = Locale(identifier: "sv_SE")
-        output.dateStyle = .long
-        return output.string(from: date)
+        guard let rawDate = item.releaseDate else { return nil }
+        return TMDBReleaseDateFormatting.displayDate(from: rawDate)
     }
 
     @ViewBuilder
