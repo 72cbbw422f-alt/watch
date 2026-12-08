@@ -20,6 +20,7 @@ struct HomeView: View {
     @State private var internationalStreamingProviders: [String: [TMDBWatchProvider]] = [:]
     @State private var isLoadingInternationalStreaming = false
     @State private var internationalStreamingError: String?
+    @State private var internationalStreamingProviderLookupFailed = false
     @State private var internationalStreamingRequestID = UUID()
     @State private var hiddenGemItems: [MediaItem] = []
     @State private var isLoadingTrending = false
@@ -1065,7 +1066,7 @@ struct HomeView: View {
                     .foregroundStyle(WatchlistColor.secondaryText)
                     .padding(.horizontal, 20)
             } else if streamingProviderShelves.isEmpty {
-                Text(isLoadingInternationalStreaming ? "Hämtar utbud från streamingtjänster …" : "Inga aktuella abonnemangstitlar kunde matchas mot tjänsterna.")
+                Text(isLoadingInternationalStreaming ? "Hämtar utbud från streamingtjänster …" : (internationalStreamingProviderLookupFailed ? "Streamingtjänsternas utbud kunde inte verifieras just nu. Försök igen senare." : "Inga aktuella abonnemangstitlar kunde matchas mot tjänsterna."))
                     .font(.system(size: 11))
                     .foregroundStyle(WatchlistColor.secondaryText)
                     .padding(.horizontal, 20)
@@ -1136,6 +1137,7 @@ struct HomeView: View {
         internationalStreamingRequestID = requestID
         internationalStreaming = []
         internationalStreamingProviders = [:]
+        internationalStreamingProviderLookupFailed = false
         isLoadingInternationalStreaming = true
         internationalStreamingError = nil
         defer {
@@ -1180,17 +1182,18 @@ struct HomeView: View {
                         group.addTask {
                             do {
                                 let result = try await client.watchProviders(for: release.item, country: region)
-                                return (release.id, result?.flatrate ?? [])
+                                return (release.id, result?.flatrate ?? [], false)
                             } catch {
-                                return (release.id, [])
+                                return (release.id, [], true)
                             }
                         }
                     }
-                    for await (stableID, providers) in group {
+                    for await (stableID, providers, failed) in group {
                         guard !Task.isCancelled,
                               internationalStreamingRequestID == requestID,
                               selectedStreamingRegion == region else { continue }
                         internationalStreamingProviders[stableID] = providers
+                        if failed { internationalStreamingProviderLookupFailed = true }
                     }
                 }
             }
