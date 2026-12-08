@@ -96,7 +96,7 @@ final class TMDBSimilarTitlesTests: XCTestCase {
         let client = TMDBClient(accessToken: "test-token", session: session)
         let results = try await client.trendingThisWeek()
 
-        XCTAssertEqual(results.map(\\.id), [102])
+        XCTAssertEqual(results.map(\.id), [102])
         XCTAssertEqual(results.first?.originCountry, ["US"])
         XCTAssertEqual(StubURLProtocol.lastRequest?.url?.path, "/3/trending/all/week")
     }
@@ -140,7 +140,7 @@ final class TMDBSimilarTitlesTests: XCTestCase {
         let client = TMDBClient(accessToken: "test-token", session: session)
         let results = try await client.searchMovies(query: "film")
 
-        XCTAssertEqual(results.map(\\.id), [202])
+        XCTAssertEqual(results.map(\.id), [202])
         XCTAssertEqual(results.first?.originCountry, ["US"])
         XCTAssertEqual(StubURLProtocol.lastRequest?.url?.path, "/3/search/movie")
     }
