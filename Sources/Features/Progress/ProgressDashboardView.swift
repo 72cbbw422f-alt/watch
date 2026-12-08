@@ -229,7 +229,17 @@ struct ProgressDashboardView: View {
                         entry.nextEpisodeTitle = next.name
                         entry.nextEpisodeCode = next.displayCode
                         entry.nextEpisodeAirDate = next.airDate
+                    } else {
+                        entry.nextEpisodeTitle = nil
+                        entry.nextEpisodeCode = nil
+                        entry.nextEpisodeAirDate = nil
                     }
+                } else {
+                    // Clear metadata for a former next episode when TMDB no longer
+                    // reports a future episode (e.g. a finished or cancelled series).
+                    entry.nextEpisodeTitle = nil
+                    entry.nextEpisodeCode = nil
+                    entry.nextEpisodeAirDate = nil
                 }
             } catch {
                 if !Task.isCancelled, episodeLoadRequestID == requestID {
