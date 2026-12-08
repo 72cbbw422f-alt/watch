@@ -69,15 +69,6 @@ enum WatchlistNotificationDateParser {
 enum WatchlistNotificationService {
     private static let identifierPrefix = "watchlist-auto-"
     private static let lastSyncKey = "watchlist.notifications.lastLibrarySync"
-    private static let dateFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.timeZone = TimeZone.current
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.isLenient = false
-        return formatter
-    }()
 
     static func requestPermission() async throws -> Bool {
         let center = UNUserNotificationCenter.current()
