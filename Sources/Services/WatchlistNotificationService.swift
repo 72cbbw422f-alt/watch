@@ -185,9 +185,11 @@ enum WatchlistNotificationService {
                             UserDefaults.standard.set(currentProviderIDs.sorted(), forKey: snapshotKey)
                         }
                     } else {
-                        // A missing Swedish result is treated as an empty baseline.
-                        let snapshotKey = "watchlist.notifications.streamingProviders.\(entry.stableID)"
-                        UserDefaults.standard.set([Int](), forKey: snapshotKey)
+                        // No country result is unknown, not proof that the title
+                        // has no subscription providers. Preserve the last known
+                        // snapshot so a temporary catalogue gap cannot create a
+                        // false "newly available" notification later.
+                        hadTransientFailure = true
                     }
                 } catch {
                     hadTransientFailure = true
