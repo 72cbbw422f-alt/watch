@@ -459,7 +459,10 @@ private struct PremiereEvent: Identifiable {
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.timeZone = TimeZone(secondsFromGMT: 0)
         formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.date(from: value)
+        formatter.isLenient = false
+        guard let date = formatter.date(from: value),
+              formatter.string(from: date) == value else { return nil }
+        return date
     }
 }
 
