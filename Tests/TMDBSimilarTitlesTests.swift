@@ -55,6 +55,52 @@ final class TMDBSimilarTitlesTests: XCTestCase {
         XCTAssertEqual(StubURLProtocol.lastRequest?.value(forHTTPHeaderField: "Authorization"), "Bearer test-token")
     }
 
+    func testTrendingSearchPreservesOriginCountryForDiscoveryFiltering() async throws {
+        let defaults = UserDefaults.standard
+        let key = DiscoveryCountryPreferences.storageKey
+        let previousValue = defaults.object(forKey: key)
+        defaults.set("JP", forKey: key)
+        defer {
+            if let previousValue {
+                defaults.set(previousValue, forKey: key)
+            } else {
+                defaults.removeObject(forKey: key)
+            }
+        }
+
+        StubURLProtocol.responseData = """
+        {
+          "results": [
+            {
+              "id": 101,
+              "media_type": "movie",
+              "title": "Japanese production",
+              "origin_country": ["JP"]
+            },
+            {
+              "id": 102,
+              "media_type": "movie",
+              "title": "American production",
+              "origin_country": ["US"]
+            }
+          ]
+        }
+        """.data(using: .utf8)!
+        StubURLProtocol.statusCode = 200
+
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+
+        let client = TMDBClient(accessToken: "test-token", session: session)
+        let results = try await client.trendingThisWeek()
+
+        XCTAssertEqual(results.map(\\.id), [102])
+        XCTAssertEqual(results.first?.originCountry, ["US"])
+        XCTAssertEqual(StubURLProtocol.lastRequest?.url?.path, "/3/trending/all/week")
+    }
+
     func testSimilarTelevisionUsesTelevisionEndpoint() async throws {
         StubURLProtocol.responseData = """
         {
