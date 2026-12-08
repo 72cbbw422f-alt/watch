@@ -9,6 +9,7 @@ struct PremiereCalendarView: View {
     @State private var errorMessage: String?
     @State private var reminderError: String?
     @State private var selectedMediaItem: MediaItem?
+    @State private var isDetailPresented = false
     @State private var calendarMode = CalendarMode.agenda
     @State private var displayedMonth = Calendar.current.dateInterval(of: .month, for: .now)?.start ?? .now
     @State private var selectedDate = Calendar.current.startOfDay(for: .now)
@@ -94,8 +95,10 @@ struct PremiereCalendarView: View {
                 .accessibilityLabel("Uppdatera premiärer")
             }
         }
-        .navigationDestination(item: $selectedMediaItem) { item in
-            MediaDetailView(item: item)
+        .navigationDestination(isPresented: $isDetailPresented) {
+            if let selectedMediaItem {
+                MediaDetailView(item: selectedMediaItem)
+            }
         }
         .task { await loadEvents() }
         .alert("Kunde inte hantera påminnelse", isPresented: Binding(
@@ -223,6 +226,7 @@ struct PremiereCalendarView: View {
         HStack(spacing: 8) {
             Button {
                 selectedMediaItem = event.item
+                isDetailPresented = true
             } label: {
                 PremiereCalendarRow(event: event)
                     .frame(maxWidth: .infinity, alignment: .leading)
