@@ -129,6 +129,23 @@ final class MediaItemTests: XCTestCase {
         XCTAssertEqual(decoded, original)
     }
 
+    func testEncodesAndDecodesOriginCountryMetadata() throws {
+        let original = MediaItem(
+            id: 321,
+            kind: .television,
+            title: "Nordic Series",
+            overview: "A series",
+            originalLanguage: "sv",
+            originCountry: ["SE", "NO"]
+        )
+
+        let data = try JSONEncoder().encode(original)
+        let decoded = try JSONDecoder().decode(MediaItem.self, from: data)
+
+        XCTAssertEqual(decoded.originCountry, ["SE", "NO"])
+        XCTAssertEqual(decoded, original)
+    }
+
     func testEmptyPosterPathProducesNoURL() {
         let item = MediaItem(
             id: 1,
