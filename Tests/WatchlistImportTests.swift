@@ -65,7 +65,7 @@ final class WatchlistImportTests: XCTestCase {
     func testPreviewCountsNewAndMatchingLibraryRecords() async throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
-            EpisodeWatchEvent.self, MovieWatchEvent.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
+            EpisodeWatchEvent.self, MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
             configurations: configuration)
         let context = ModelContext(container)
         let existing = LibraryEntry(item: item(id: 1, title: "Existing"))
@@ -90,7 +90,7 @@ final class WatchlistImportTests: XCTestCase {
     func testMergeAddsNewItemsWithoutOverwritingExistingItems() async throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
-            EpisodeWatchEvent.self, MovieWatchEvent.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
+            EpisodeWatchEvent.self, MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
             configurations: configuration)
         let context = ModelContext(container)
         let existing = LibraryEntry(item: item(id: 1, title: "My original title"))
@@ -120,7 +120,7 @@ final class WatchlistImportTests: XCTestCase {
     func testPreviewCountsLocalOnlyItemsAndMergePreservesThem() async throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
-            EpisodeWatchEvent.self, MovieWatchEvent.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
+            EpisodeWatchEvent.self, MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
             configurations: configuration)
         let context = ModelContext(container)
         context.insert(LibraryEntry(item: item(id: 10, title: "Only on this device")))
@@ -145,7 +145,7 @@ final class WatchlistImportTests: XCTestCase {
     func testInvalidBackupIsRejectedBeforeAnyRecordsAreInserted() async throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
-            EpisodeWatchEvent.self, MovieWatchEvent.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
+            EpisodeWatchEvent.self, MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
             configurations: configuration)
         let context = ModelContext(container)
 
@@ -184,7 +184,7 @@ final class WatchlistImportTests: XCTestCase {
     func testRepeatedImportIsIdempotent() async throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
-            EpisodeWatchEvent.self, MovieWatchEvent.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
+            EpisodeWatchEvent.self, MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
             configurations: configuration)
         let context = ModelContext(container)
         let viewedAt = Date(timeIntervalSince1970: 1_700_000_000)
@@ -250,7 +250,7 @@ final class WatchlistImportTests: XCTestCase {
     func testMergeRestoresEpisodeProgressHistoryListsAndReminders() async throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
-            EpisodeWatchEvent.self, MovieWatchEvent.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
+            EpisodeWatchEvent.self, MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
             configurations: configuration)
         let context = ModelContext(container)
 
