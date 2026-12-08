@@ -118,11 +118,14 @@ enum WatchlistNotificationService {
         }
         var requests: [UNNotificationRequest] = []
         var streamingSnapshotsToCommit: [String: (key: String, providerIDs: [Int])] = [:]
+        // Resolve the Keychain-backed token once and reuse one client across the
+        // whole library pass instead of rebuilding it for every title.
+        let tmdbClient = TMDBConfiguration.isConfigured ? TMDBConfiguration.makeClient() : nil
 
         for entry in entries {
-            if WatchlistNotificationPreferences.streaming, TMDBConfiguration.isConfigured {
+            if WatchlistNotificationPreferences.streaming, let tmdbClient {
                 do {
-                    if let availability = try await TMDBConfiguration.makeClient().watchProviders(for: entry.mediaItem, country: "SE") {
+                    if let availability = try await tmdbClient.watchProviders(for: entry.mediaItem, country: "SE") {
                         let currentProviderIDs = Set((availability.flatrate ?? []).map(\.providerID))
                         let snapshotKey = "watchlist.notifications.streamingProviders.\(entry.stableID)"
                         let hasPreviousSnapshot = UserDefaults.standard.object(forKey: snapshotKey) != nil
@@ -178,9 +181,9 @@ enum WatchlistNotificationService {
                 // Refresh the next announced episode while the app is active so
                 // newly published episode and season dates can be scheduled.
                 var upcomingSeason: TVSeason?
-                if TMDBConfiguration.isConfigured {
+                if let tmdbClient {
                     do {
-                        let details = try await TMDBConfiguration.makeClient().televisionDetails(id: entry.tmdbID)
+                        let details = try await tmdbClient.televisionDetails(id: entry.tmdbID)
                         let knownSeasonKey = "watchlist.notifications.knownSeasonCount.\(entry.tmdbID)"
                         let currentSeasonCount = details.regularSeasons.count
                         if let knownCount = UserDefaults.standard.object(forKey: knownSeasonKey) as? Int {
