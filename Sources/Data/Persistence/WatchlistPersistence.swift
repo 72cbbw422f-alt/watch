@@ -14,6 +14,7 @@ enum WatchlistPersistence {
         let schema = Schema([
             LibraryEntry.self,
             EpisodeProgress.self,
+            CachedNextEpisode.self,
             EpisodeWatchEvent.self,
             MovieWatchEvent.self,
             ImportedWorkRating.self,
