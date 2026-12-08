@@ -15,6 +15,10 @@ struct HomeView: View {
     @State private var isLoadingUpcomingReleases = false
     @State private var recentlyAvailable: [HomeUpcomingRelease] = []
     @State private var isLoadingRecentlyAvailable = false
+    @State private var selectedStreamingRegion = "US"
+    @State private var internationalStreaming: [HomeUpcomingRelease] = []
+    @State private var isLoadingInternationalStreaming = false
+    @State private var internationalStreamingError: String?
     @State private var hiddenGemItems: [MediaItem] = []
     @State private var isLoadingTrending = false
     @State private var hasLoadedTrending = false
@@ -138,6 +142,7 @@ struct HomeView: View {
                         header
                         featured
                         newToWatchSection
+                        internationalStreamingSection
                         upcomingReleaseSection
                         recommendations
                         tonightPicks(items: shelves.tonight)
@@ -176,6 +181,9 @@ struct HomeView: View {
         }
         .task(id: recommendationSeedKey) {
             await loadPersonalRecommendations()
+        }
+        .task(id: selectedStreamingRegion) {
+            await loadInternationalStreaming(region: selectedStreamingRegion)
         }
     }
 
@@ -936,6 +944,127 @@ struct HomeView: View {
                     .padding(.horizontal, 20)
                 }
             }
+        }
+    }
+
+    private let streamingRegions: [(code: String, label: String)] = [
+        ("US", "USA"), ("GB", "UK"), ("DE", "Tyskland"),
+        ("FR", "Frankrike"), ("ES", "Spanien"), ("IT", "Italien"),
+        ("NL", "Nederländerna"), ("SE", "Sverige")
+    ]
+
+    private var internationalStreamingSection: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("INTERNATIONELL STREAMING")
+                    .font(.system(size: 8, weight: .heavy))
+                    .tracking(1.6)
+                    .foregroundStyle(WatchlistColor.accent)
+                HStack {
+                    Text("Streaming just nu")
+                        .font(.system(size: 21, weight: .semibold, design: .serif))
+                        .foregroundStyle(WatchlistColor.primaryText)
+                    Spacer()
+                    Text(selectedStreamingRegion)
+                        .font(.system(size: 9, weight: .heavy))
+                        .foregroundStyle(WatchlistColor.accent)
+                        .padding(.horizontal, 9).padding(.vertical, 6)
+                        .background(WatchlistColor.accent.opacity(0.12), in: Capsule())
+                }
+                Text("Nya filmer och serier som finns på abonnemangstjänster i vald region.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(WatchlistColor.secondaryText)
+            }
+            .padding(.horizontal, 20)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(streamingRegions, id: \.code) { region in
+                        Button {
+                            selectedStreamingRegion = region.code
+                        } label: {
+                            Text(region.label)
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(selectedStreamingRegion == region.code ? WatchlistColor.primaryText : WatchlistColor.secondaryText)
+                                .padding(.horizontal, 12).padding(.vertical, 8)
+                                .background(selectedStreamingRegion == region.code ? WatchlistColor.surfaceElevated : WatchlistColor.surface, in: Capsule())
+                                .overlay(Capsule().stroke(selectedStreamingRegion == region.code ? WatchlistColor.accent.opacity(0.55) : WatchlistColor.hairline, lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 20)
+            }
+
+            if isLoadingInternationalStreaming && internationalStreaming.isEmpty {
+                ProgressView().tint(WatchlistColor.accent).padding(.horizontal, 20)
+            } else if internationalStreaming.isEmpty {
+                Text(internationalStreamingError ?? "Inga nya streamingtitlar hittades för den här regionen just nu.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(WatchlistColor.secondaryText)
+                    .padding(.horizontal, 20)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 13) {
+                        ForEach(Array(internationalStreaming.prefix(18).enumerated()), id: \.element.id) { index, release in
+                            NavigationLink(value: release.item) {
+                                VStack(alignment: .leading, spacing: 7) {
+                                    ZStack(alignment: .topLeading) {
+                                        MediaPosterTile(item: release.item, rank: index + 1, savedEntry: nil)
+                                        Text(release.kindLabel.uppercased())
+                                            .font(.system(size: 7, weight: .heavy))
+                                            .tracking(0.55)
+                                            .foregroundStyle(.white)
+                                            .padding(.horizontal, 7).padding(.vertical, 5)
+                                            .background(WatchlistColor.accent.opacity(0.95), in: Capsule())
+                                            .padding(7)
+                                    }
+                                    .frame(width: 132)
+                                    Text(release.dateLabel)
+                                        .font(.system(size: 9, weight: .bold))
+                                        .foregroundStyle(WatchlistColor.accent)
+                                        .lineLimit(1)
+                                }
+                                .frame(width: 132, alignment: .leading)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private func loadInternationalStreaming(region: String) async {
+        guard TMDBConfiguration.isConfigured else { return }
+        isLoadingInternationalStreaming = true
+        internationalStreamingError = nil
+        defer { isLoadingInternationalStreaming = false }
+        do {
+            let client = TMDBConfiguration.makeClient()
+            async let movies = client.newlyStreamingMovies(region: region)
+            async let series = client.newlyStreamingTelevision(region: region)
+            let (movieItems, seriesItems) = try await (movies, series)
+            var merged: [HomeUpcomingRelease] = []
+            var seen = Set<String>()
+            for (items, label) in [(movieItems, "FILM"), (seriesItems, "SERIE")] {
+                for item in items where item.isAllowedForDiscovery && seen.insert(item.stableID).inserted {
+                    let date = item.releaseDate ?? ""
+                    merged.append(HomeUpcomingRelease(
+                        item: item,
+                        kindLabel: label,
+                        dateLabel: Self.homeReleaseDate(date),
+                        sortDate: date
+                    ))
+                }
+            }
+            guard selectedStreamingRegion == region else { return }
+            internationalStreaming = merged.sorted { $0.sortDate > $1.sortDate }
+        } catch {
+            guard selectedStreamingRegion == region else { return }
+            internationalStreamingError = "Streamingutbudet kunde inte hämtas just nu."
         }
     }
 
