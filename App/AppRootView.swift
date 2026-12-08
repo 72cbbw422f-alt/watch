@@ -2,8 +2,8 @@ import SwiftUI
 import SwiftData
 
 struct AppRootView: View {
-    @Environment(\.modelContext) private var modelContext
-    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\\.modelContext) private var modelContext
+    @Environment(\\.scenePhase) private var scenePhase
     @State private var selectedTab = 0
     @State private var isCalendarPresented = false
 
@@ -96,7 +96,8 @@ struct AppRootView: View {
 
     @MainActor
     private func synchronizeNotifications(force: Bool = false) async {
-        guard WatchlistNotificationPreferences.enabled else { return }
+        // Always call the service: when notifications are disabled it must
+        // remove previously scheduled app-managed requests before returning.
         do {
             _ = try await WatchlistNotificationService.synchronize(in: modelContext, force: force)
         } catch {
