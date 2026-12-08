@@ -278,6 +278,12 @@ final class WatchlistImportTests: XCTestCase {
             source: "manual"
         )
         let movieEvent = MovieWatchEvent(tmdbID: 550, title: "Fight Club", watchedAt: viewedAt)
+        let importedRating = ImportedWorkRating(
+            stableID: "episode|101|1396|1|1|1700000000|9.5|Pilot|Great episode|false",
+            kind: "episode", tmdbID: 101, seriesID: 1396, seasonNumber: 1,
+            episodeNumber: 1, title: "Pilot", score: 9.5,
+            review: "Great episode", isSpoiler: false, createdAt: viewedAt
+        )
         let list = CustomList(id: "list-favorites", name: "Favoriter",
             createdAt: viewedAt, updatedAt: viewedAt)
         let movie = item(id: 550, title: "Fight Club")
@@ -297,6 +303,7 @@ final class WatchlistImportTests: XCTestCase {
             episodeProgress: [EpisodeProgressRecord(progress)],
             episodeHistory: [EpisodeHistoryRecord(event)],
             movieHistory: [MovieHistoryRecord(movieEvent)],
+            importedWorkRatings: [ImportedWorkRatingRecord(importedRating)],
             customLists: [CustomListRecord(list)],
             customListItems: [CustomListItemRecord(membership)],
             premiereReminders: [PremiereReminderRecord(reminder)]
@@ -307,6 +314,7 @@ final class WatchlistImportTests: XCTestCase {
         XCTAssertEqual(summary.newEpisodeStates, 1)
         XCTAssertEqual(summary.newHistoryEvents, 1)
         XCTAssertEqual(summary.newMovieHistoryEvents, 1)
+        XCTAssertEqual(summary.newImportedWorkRatings, 1)
         XCTAssertEqual(summary.newCustomLists, 1)
         XCTAssertEqual(summary.newCustomListItems, 1)
         XCTAssertEqual(summary.newReminders, 1)
@@ -314,6 +322,7 @@ final class WatchlistImportTests: XCTestCase {
         let restoredProgress = try context.fetch(FetchDescriptor<EpisodeProgress>())
         let restoredHistory = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
         let restoredMovieHistory = try context.fetch(FetchDescriptor<MovieWatchEvent>())
+        let restoredRatings = try context.fetch(FetchDescriptor<ImportedWorkRating>())
         let restoredLists = try context.fetch(FetchDescriptor<CustomList>())
         let restoredItems = try context.fetch(FetchDescriptor<CustomListItem>())
         let restoredReminders = try context.fetch(FetchDescriptor<PremiereReminder>())
@@ -324,6 +333,10 @@ final class WatchlistImportTests: XCTestCase {
         XCTAssertEqual(restoredHistory.first?.watchedAt, viewedAt)
         XCTAssertEqual(restoredMovieHistory.first?.tmdbID, 550)
         XCTAssertEqual(restoredMovieHistory.first?.watchedAt, viewedAt)
+        XCTAssertEqual(restoredRatings.count, 1)
+        XCTAssertEqual(restoredRatings.first?.stableID, importedRating.stableID)
+        XCTAssertEqual(restoredRatings.first?.review, "Great episode")
+        XCTAssertEqual(restoredRatings.first?.score, 9.5)
         XCTAssertEqual(restoredLists.first?.id, list.id)
         XCTAssertEqual(restoredItems.first?.stableID, membership.stableID)
         XCTAssertEqual(restoredReminders.first?.stableID, reminder.stableID)
