@@ -328,10 +328,25 @@ struct PersistenceDiagnosticsView: View {
             throw NSError(domain: "WatchlistDiagnostics", code: Int(sqlite3_errcode(destination)),
                           userInfo: [NSLocalizedDescriptionKey: String(cString: sqlite3_errmsg(destination))])
         }
-        let stepResult = sqlite3_backup_step(backup, -1)
+        // A live SwiftData store may briefly hold a write lock. Retry transient
+        // BUSY/LOCKED responses instead of failing a valid export immediately.
+        var stepResult: Int32 = SQLITE_OK
+        var retries = 0
+        repeat {
+            stepResult = sqlite3_backup_step(backup, 256)
+            if stepResult == SQLITE_BUSY || stepResult == SQLITE_LOCKED {
+                retries += 1
+                if retries <= 20 {
+                    Thread.sleep(forTimeInterval: 0.05)
+                }
+            }
+        } while (stepResult == SQLITE_OK ||
+                 stepResult == SQLITE_BUSY ||
+                 stepResult == SQLITE_LOCKED) && retries <= 20
+
         let finishResult = sqlite3_backup_finish(backup)
         guard stepResult == SQLITE_DONE, finishResult == SQLITE_OK else {
-            throw NSError(domain: "WatchlistDiagnostics", code: Int(finishResult),
+            throw NSError(domain: "WatchlistDiagnostics", code: Int(stepResult),
                           userInfo: [NSLocalizedDescriptionKey: "SQLite-kopieringen misslyckades (steg \(stepResult), avslut \(finishResult))."])
         }
         return try Data(contentsOf: destinationURL, options: [.mappedIfSafe])
