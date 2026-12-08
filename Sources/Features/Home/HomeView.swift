@@ -951,7 +951,10 @@ struct HomeView: View {
     private let streamingRegions: [(code: String, label: String)] = [
         ("US", "USA"), ("GB", "UK"), ("DE", "Tyskland"),
         ("FR", "Frankrike"), ("ES", "Spanien"), ("IT", "Italien"),
-        ("NL", "Nederländerna"), ("SE", "Sverige")
+        ("NL", "Nederländerna"), ("SE", "Sverige"), ("NO", "Norge"),
+        ("DK", "Danmark"), ("FI", "Finland"), ("BE", "Belgien"),
+        ("AT", "Österrike"), ("PL", "Polen"), ("PT", "Portugal"),
+        ("CH", "Schweiz"), ("IE", "Irland")
     ]
 
     private var internationalStreamingSection: some View {
