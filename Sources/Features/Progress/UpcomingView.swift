@@ -23,6 +23,24 @@ enum UpcomingDateFormatting {
         display.dateFormat = "EEEE d MMMM"
         return display.string(from: date)
     }
+
+    /// Compares date-only ISO values after strict validation. The caller supplies
+    /// today's date in the user's local calendar, avoiding UTC/local-day drift.
+    static func isOnOrAfter(_ isoDate: String, today: String) -> Bool {
+        guard isValidISODate(isoDate), isValidISODate(today) else { return false }
+        return isoDate >= today
+    }
+
+    static func isValidISODate(_ isoDate: String) -> Bool {
+        let parser = DateFormatter()
+        parser.locale = Locale(identifier: "en_US_POSIX")
+        parser.calendar = Calendar(identifier: .gregorian)
+        parser.timeZone = TimeZone(secondsFromGMT: 0)
+        parser.dateFormat = "yyyy-MM-dd"
+        parser.isLenient = false
+        guard let date = parser.date(from: isoDate) else { return false }
+        return parser.string(from: date) == isoDate
+    }
 }
 
 enum UpcomingSeriesSelection {
@@ -61,7 +79,7 @@ struct UpcomingView: View {
         let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return entries.filter { entry in
             guard entry.mediaKind == "movie", entry.status == .wantToWatch,
-                  let date = entry.releaseDate, date >= Self.todayISODate else { return false }
+                  let date = entry.releaseDate, UpcomingDateFormatting.isOnOrAfter(date, today: Self.todayISODate) else { return false }
             return term.isEmpty || entry.title.localizedCaseInsensitiveContains(term)
         }.sorted { ($0.releaseDate ?? "9999") < ($1.releaseDate ?? "9999") }
     }
@@ -69,6 +87,8 @@ struct UpcomingView: View {
     private static var todayISODate: String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = .current
         formatter.dateFormat = "yyyy-MM-dd"
         return formatter.string(from: .now)
     }
@@ -82,7 +102,7 @@ struct UpcomingView: View {
         guard let date = entry.nextEpisodeAirDate, !date.isEmpty else {
             return "Premiärdatum saknas"
         }
-        let isFutureDate = date >= Self.todayISODate
+        let isFutureDate = UpcomingDateFormatting.isOnOrAfter(date, today: Self.todayISODate)
         let prefix = isFutureDate ? "Nästa avsnitt" : "Senast kända avsnitt"
         let displayDate = formattedDateOrFallback(date)
         if let code = entry.nextEpisodeCode, !code.isEmpty {
@@ -100,7 +120,7 @@ struct UpcomingView: View {
                 tmdbID: entry.tmdbID,
                 returnWatchIDs: ids
             ), let date = entry.nextEpisodeAirDate,
-               !date.isEmpty, date >= Self.todayISODate else { return false }
+               UpcomingDateFormatting.isOnOrAfter(date, today: Self.todayISODate) else { return false }
             return term.isEmpty || entry.title.localizedCaseInsensitiveContains(term)
         }.sorted { ($0.nextEpisodeAirDate ?? "9999") < ($1.nextEpisodeAirDate ?? "9999") }
     }
