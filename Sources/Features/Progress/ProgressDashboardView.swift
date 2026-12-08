@@ -350,7 +350,10 @@ struct ProgressDashboardView: View {
                 }
                 try modelContext.save()
 
-                let refreshed = (existingRows.map(\.episode) + refreshedEpisodes).sorted {
+                let untouchedEpisodes = existingRows
+                    .filter { !refreshedSeasonNumbers.contains($0.seasonNumber) }
+                    .map(\.episode)
+                let refreshed = (untouchedEpisodes + refreshedEpisodes).sorted {
                     if $0.seasonNumber != $1.seasonNumber { return $0.seasonNumber < $1.seasonNumber }
                     return $0.episodeNumber < $1.episodeNumber
                 }
