@@ -436,6 +436,22 @@ private enum PremiereCategory: String {
     }
 }
 
+enum PremiereCalendarDate {
+    /// TMDB premiere values are date-only strings. Parse in UTC and require an
+    /// exact round trip so invalid dates cannot roll into the following month.
+    static func parse(_ value: String) -> Date? {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyy-MM-dd"
+        formatter.isLenient = false
+        guard let date = formatter.date(from: value),
+              formatter.string(from: date) == value else { return nil }
+        return date
+    }
+}
+
 private struct PremiereEvent: Identifiable {
     let item: MediaItem
     let date: Date
@@ -447,22 +463,10 @@ private struct PremiereEvent: Identifiable {
         self.category = category
         guard
             let rawDate = item.releaseDate,
-            let parsedDate = Self.parseDate(rawDate)
+            let parsedDate = PremiereCalendarDate.parse(rawDate)
         else { return nil }
         self.item = item
         date = parsedDate
-    }
-
-    private static func parseDate(_ value: String) -> Date? {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "yyyy-MM-dd"
-        formatter.isLenient = false
-        guard let date = formatter.date(from: value),
-              formatter.string(from: date) == value else { return nil }
-        return date
     }
 }
 
