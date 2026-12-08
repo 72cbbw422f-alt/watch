@@ -2363,6 +2363,9 @@ struct MediaDetailView: View {
         do {
             try modelContext.save()
             persistenceError = nil
+            if watched, item.kind == .television, let entry = libraryEntry {
+                Task { @MainActor in await updateReturnWatchIfCaughtUpAfterBulkMark(entry: entry) }
+            }
         } catch {
             let saveError = error.localizedDescription
             inserted.forEach { modelContext.delete($0) }
@@ -2380,6 +2383,56 @@ struct MediaDetailView: View {
                 persistenceError = "Säsongens status kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
             }
         }
+    }
+
+    @MainActor
+    private func updateReturnWatchIfCaughtUpAfterBulkMark(entry: LibraryEntry) async {
+        guard TMDBConfiguration.isConfigured else { return }
+        do {
+            let client = TMDBConfiguration.makeClient()
+            let details = try await client.televisionDetails(id: entry.tmdbID)
+            var airedKeys = Set<String>()
+            for season in details.regularSeasons.sorted(by: { $0.seasonNumber < $1.seasonNumber }) {
+                let seasonDetails = try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
+                for episode in seasonDetails.episodes where episode.episodeNumber > 0 && (episode.airDate ?? "9999-99-99") <= Self.todayISODate {
+                    airedKeys.insert(EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber))
+                }
+            }
+            guard !airedKeys.isEmpty else { return }
+            let seriesID = entry.tmdbID
+            let descriptor = FetchDescriptor<EpisodeProgress>(predicate: #Predicate { $0.seriesID == seriesID && $0.isWatched })
+            let watchedKeys = Set(try modelContext.fetch(descriptor).map(\.stableID))
+            guard airedKeys.isSubset(of: watchedKeys) else { return }
+
+            let previousIDs = returnWatchIDsRaw
+            let previousStatus = entry.statusRawValue
+            let previousUpdatedAt = entry.dateUpdated
+            setReturnWatchEnabled(true)
+            entry.status = .watched
+            do {
+                try modelContext.save()
+                persistenceError = nil
+            } catch {
+                returnWatchIDsRaw = previousIDs
+                entry.statusRawValue = previousStatus
+                entry.dateUpdated = previousUpdatedAt
+                do { try modelContext.save() }
+                catch { persistenceError = "Seriens återkomstbevakning kunde inte återställas: \(error.localizedDescription)" }
+                throw error
+            }
+        } catch {
+            if persistenceError == nil {
+                persistenceError = "Seriens återkomstbevakning kunde inte uppdateras just nu."
+            }
+        }
+    }
+
+    private static var todayISODate: String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: .now)
     }
 
     private func registerEpisodeRewatch(_ episode: TVEpisode) {
