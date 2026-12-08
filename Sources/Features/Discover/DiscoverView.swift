@@ -95,12 +95,22 @@ struct DiscoverView: View {
             MediaDetailView(item: item)
         }
         .onChange(of: query) { _, _ in
-            // Do not leave results for an older query visible while the user edits.
+            // Invalidate both submitted searches and live suggestions immediately.
+            // Otherwise a previous term can remain visible during the debounce delay.
             searchRequestID = UUID()
+            suggestionRequestID = UUID()
             isSearching = false
+            isLoadingSuggestions = false
+            liveSuggestions = []
             hasSubmittedSearch = false
             results = []
             errorMessage = nil
+        }
+        .onChange(of: selectedKind) { _, _ in
+            // Suggestions belong to a media type as well as a search term.
+            suggestionRequestID = UUID()
+            isLoadingSuggestions = false
+            liveSuggestions = []
         }
         .task {
             await loadTrending()
