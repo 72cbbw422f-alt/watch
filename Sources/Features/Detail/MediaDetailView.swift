@@ -85,6 +85,8 @@ struct MediaDetailView: View {
     @State private var isLoadingWatchProviders = false
     @State private var watchProvidersError: String?
     @State private var hasLoadedWatchProviders = false
+    @State private var selectedProviderCountry = "SE"
+    @State private var providerRequestID = UUID()
     @State private var optimisticWatchedStates: [String: Bool] = [:]
     @State private var pendingEpisodeWrites: Set<String> = []
     @AppStorage("watchlist.returnWatch.ids") private var returnWatchIDsRaw = ""
@@ -166,7 +168,7 @@ struct MediaDetailView: View {
                         .id("detail-reviews")
                     addToCustomListSection
                     watchProvidersSection
-                        .task { await loadWatchProviders() }
+                        .task(id: selectedProviderCountry) { await loadWatchProviders(country: selectedProviderCountry) }
                         .id("detail-streaming")
                     movieHistorySection
                     trailersSection
@@ -452,7 +454,7 @@ struct MediaDetailView: View {
         if watchProviderResult == nil && !hasLoadedWatchProviders && watchProvidersError == nil {
             VStack(alignment: .leading, spacing: 12) {
                 sectionLabel("VAR DU KAN SE")
-                Text("Hämtar streamingalternativ i Sverige …")
+                Text("Hämtar streamingalternativ …")
                     .font(.system(size: 11))
                     .foregroundStyle(DetailPalette.secondaryText)
                 ProgressView().tint(DetailPalette.accent)
@@ -471,19 +473,33 @@ struct MediaDetailView: View {
                             .foregroundStyle(DetailPalette.mutedText)
                     }
                     Spacer()
-                    HStack(spacing: 5) {
-                        Image(systemName: "location.fill")
-                            .font(.system(size: 8, weight: .bold))
-                        Text("SVERIGE")
-                            .font(.system(size: 9, weight: .heavy))
-                            .tracking(1)
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 8, weight: .bold))
+                    Menu {
+                        ForEach(providerCountries, id: \.code) { country in
+                            Button {
+                                selectedProviderCountry = country.code
+                            } label: {
+                                if selectedProviderCountry == country.code {
+                                    Label(country.name, systemImage: "checkmark")
+                                } else {
+                                    Text(country.name)
+                                }
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "globe.europe.africa")
+                                .font(.system(size: 9, weight: .bold))
+                            Text(providerCountries.first(where: { $0.code == selectedProviderCountry })?.name.uppercased() ?? selectedProviderCountry)
+                                .font(.system(size: 9, weight: .heavy))
+                                .tracking(0.8)
+                            Image(systemName: "chevron.down")
+                                .font(.system(size: 8, weight: .bold))
+                        }
+                        .foregroundStyle(DetailPalette.accent)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 8)
+                        .background(DetailPalette.accent.opacity(0.10), in: Capsule())
                     }
-                    .foregroundStyle(DetailPalette.accent)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .background(DetailPalette.accent.opacity(0.10), in: Capsule())
                 }
 
                 if let result = watchProviderResult, result.hasAnyProvider {
@@ -503,7 +519,7 @@ struct MediaDetailView: View {
                         }
                     }
                 } else if watchProvidersError == nil {
-                    Text("Vi hittar inga aktuella streamingalternativ i Sverige för den här titeln.")
+                    Text("Vi hittar inga aktuella streamingalternativ i \(providerCountries.first(where: { $0.code == selectedProviderCountry })?.name ?? selectedProviderCountry) för den här titeln.")
                         .font(.system(size: 12))
                         .foregroundStyle(DetailPalette.secondaryText)
                         .padding(14)
@@ -516,7 +532,7 @@ struct MediaDetailView: View {
                         .font(.system(size: 11))
                         .foregroundStyle(DetailPalette.secondaryText)
                     Button("Försök igen") {
-                        Task { await loadWatchProviders() }
+                        Task { await loadWatchProviders(country: selectedProviderCountry) }
                     }
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(DetailPalette.accent)
@@ -595,20 +611,37 @@ struct MediaDetailView: View {
             }
     }
 
+    private let providerCountries: [(code: String, name: String)] = [
+        ("SE", "Sverige"), ("US", "USA"), ("GB", "Storbritannien"),
+        ("DE", "Tyskland"), ("FR", "Frankrike"), ("ES", "Spanien"),
+        ("IT", "Italien"), ("NL", "Nederländerna"), ("NO", "Norge"),
+        ("DK", "Danmark"), ("FI", "Finland"), ("BE", "Belgien"),
+        ("AT", "Österrike"), ("PL", "Polen"), ("PT", "Portugal"),
+        ("CH", "Schweiz"), ("IE", "Irland")
+    ]
+
     @MainActor
-    private func loadWatchProviders() async {
-        guard !isLoadingWatchProviders, !hasLoadedWatchProviders else { return }
+    private func loadWatchProviders(country: String) async {
         guard TMDBConfiguration.isConfigured else {
             watchProvidersError = "Lägg till din TMDB-token för att visa streamingtjänster."
             return
         }
+        let requestID = UUID()
+        providerRequestID = requestID
         isLoadingWatchProviders = true
+        hasLoadedWatchProviders = false
         watchProvidersError = nil
-        defer { isLoadingWatchProviders = false }
+        watchProviderResult = nil
+        defer {
+            if providerRequestID == requestID { isLoadingWatchProviders = false }
+        }
         do {
-            watchProviderResult = try await TMDBConfiguration.makeClient().watchProviders(for: item)
+            let result = try await TMDBConfiguration.makeClient().watchProviders(for: item, country: country)
+            guard !Task.isCancelled, providerRequestID == requestID, selectedProviderCountry == country else { return }
+            watchProviderResult = result
             hasLoadedWatchProviders = true
         } catch {
+            guard !Task.isCancelled, providerRequestID == requestID, selectedProviderCountry == country else { return }
             watchProvidersError = "Streaminginformationen kunde inte hämtas just nu."
         }
     }
