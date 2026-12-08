@@ -5,7 +5,8 @@ import SwiftData
 /// Progress rendering between app launches.
 @Model
 final class CachedNextEpisode {
-    @Attribute(.unique) var seriesID: Int
+    @Attribute(.unique) var stableID: String
+    var seriesID: Int
     var episodeID: Int
     var name: String
     var overview: String
@@ -19,6 +20,7 @@ final class CachedNextEpisode {
 
     init(seriesID: Int, episode: TVEpisode, fetchedAt: Date = .now) {
         self.seriesID = seriesID
+        stableID = EpisodeProgress.makeStableID(seriesID: seriesID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
         episodeID = episode.id
         name = episode.name
         overview = episode.overview
