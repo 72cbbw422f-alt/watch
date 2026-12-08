@@ -42,6 +42,7 @@ struct MediaDetailView: View {
     @State private var creditsError: String?
     @State private var isLoadingSimilar = false
     @State private var hasLoadedSimilar = false
+    @State private var similarError: String?
     @State private var tmdbVideos: [TMDBVideo] = []
     @State private var isLoadingVideos = false
     @State private var videosError: String?
@@ -1040,7 +1041,7 @@ struct MediaDetailView: View {
 
     @ViewBuilder
     private var similarTitlesSection: some View {
-        if !hasLoadedSimilar || isLoadingSimilar || !similarItems.isEmpty {
+        if !hasLoadedSimilar || isLoadingSimilar || !similarItems.isEmpty || similarError != nil {
             VStack(alignment: .leading, spacing: 13) {
                 sectionLabel("DU KANSKE OCKSÅ GILLAR")
                 if (!hasLoadedSimilar || isLoadingSimilar) && similarItems.isEmpty {
@@ -1061,6 +1062,20 @@ struct MediaDetailView: View {
                         .padding(.horizontal, 20)
                     }
                     .padding(.horizontal, -20)
+                } else if let similarError {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(similarError)
+                            .font(.system(size: 11))
+                            .foregroundStyle(DetailPalette.secondaryText)
+                        Button("Försök igen") {
+                            Task { await loadSimilarTitles() }
+                        }
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(DetailPalette.accent)
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 14))
                 } else {
                     Text("Vi hittade inga liknande titlar just nu.")
                         .font(.system(size: 12))
@@ -1076,8 +1091,14 @@ struct MediaDetailView: View {
 
     @MainActor
     private func loadSimilarTitles() async {
-        guard !isLoadingSimilar, !hasLoadedSimilar else { return }
+        guard !isLoadingSimilar, (!hasLoadedSimilar || similarError != nil) else { return }
+        guard TMDBConfiguration.isConfigured else {
+            similarError = "Lägg till din TMDB-token för att visa liknande titlar."
+            hasLoadedSimilar = true
+            return
+        }
         isLoadingSimilar = true
+        similarError = nil
         defer { isLoadingSimilar = false }
         do {
             let results = try await TMDBConfiguration.makeClient().similarTitles(to: item)
@@ -1087,7 +1108,7 @@ struct MediaDetailView: View {
             }
             hasLoadedSimilar = true
         } catch {
-            similarItems = []
+            similarError = "Liknande titlar kunde inte hämtas just nu."
             hasLoadedSimilar = true
         }
     }
