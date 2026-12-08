@@ -19,6 +19,7 @@ struct HomeView: View {
     @State private var internationalStreaming: [HomeUpcomingRelease] = []
     @State private var isLoadingInternationalStreaming = false
     @State private var internationalStreamingError: String?
+    @State private var internationalStreamingRequestID = UUID()
     @State private var hiddenGemItems: [MediaItem] = []
     @State private var isLoadingTrending = false
     @State private var hasLoadedTrending = false
@@ -1039,9 +1040,14 @@ struct HomeView: View {
     @MainActor
     private func loadInternationalStreaming(region: String) async {
         guard TMDBConfiguration.isConfigured else { return }
+        let requestID = UUID()
+        internationalStreamingRequestID = requestID
+        internationalStreaming = []
         isLoadingInternationalStreaming = true
         internationalStreamingError = nil
-        defer { isLoadingInternationalStreaming = false }
+        defer {
+            if internationalStreamingRequestID == requestID { isLoadingInternationalStreaming = false }
+        }
         do {
             let client = TMDBConfiguration.makeClient()
             async let movies = client.newlyStreamingMovies(region: region)
@@ -1060,10 +1066,10 @@ struct HomeView: View {
                     ))
                 }
             }
-            guard selectedStreamingRegion == region else { return }
+            guard !Task.isCancelled, internationalStreamingRequestID == requestID, selectedStreamingRegion == region else { return }
             internationalStreaming = merged.sorted { $0.sortDate > $1.sortDate }
         } catch {
-            guard selectedStreamingRegion == region else { return }
+            guard !Task.isCancelled, internationalStreamingRequestID == requestID, selectedStreamingRegion == region else { return }
             internationalStreamingError = "Streamingutbudet kunde inte hämtas just nu."
         }
     }
