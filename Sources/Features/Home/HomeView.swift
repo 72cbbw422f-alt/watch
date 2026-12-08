@@ -1105,22 +1105,33 @@ struct HomeView: View {
 
             // Provider details are secondary: render the shelf immediately,
             // then hydrate a small first-page set concurrently.
-            await withTaskGroup(of: (String, [TMDBWatchProvider]).self) { group in
-                for release in sorted.prefix(18) {
-                    group.addTask {
-                        do {
-                            let result = try await client.watchProviders(for: release.item, country: region)
-                            return (release.id, result?.flatrate ?? [])
-                        } catch {
-                            return (release.id, [])
+            // Limit provider lookups to small batches. The TMDB actor can
+            // service concurrent requests, but launching all 18 at once creates
+            // an avoidable burst when the region changes or the home view refreshes.
+            let visibleReleases = Array(sorted.prefix(18))
+            for batchStart in stride(from: 0, to: visibleReleases.count, by: 4) {
+                guard !Task.isCancelled,
+                      internationalStreamingRequestID == requestID,
+                      selectedStreamingRegion == region else { return }
+                let batchEnd = min(batchStart + 4, visibleReleases.count)
+                let batch = Array(visibleReleases[batchStart..<batchEnd])
+                await withTaskGroup(of: (String, [TMDBWatchProvider]).self) { group in
+                    for release in batch {
+                        group.addTask {
+                            do {
+                                let result = try await client.watchProviders(for: release.item, country: region)
+                                return (release.id, result?.flatrate ?? [])
+                            } catch {
+                                return (release.id, [])
+                            }
                         }
                     }
-                }
-                for await (stableID, providers) in group {
-                    guard !Task.isCancelled,
-                          internationalStreamingRequestID == requestID,
-                          selectedStreamingRegion == region else { continue }
-                    internationalStreamingProviders[stableID] = providers
+                    for await (stableID, providers) in group {
+                        guard !Task.isCancelled,
+                              internationalStreamingRequestID == requestID,
+                              selectedStreamingRegion == region else { continue }
+                        internationalStreamingProviders[stableID] = providers
+                    }
                 }
             }
         } catch {
