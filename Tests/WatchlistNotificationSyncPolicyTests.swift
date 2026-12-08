@@ -46,4 +46,25 @@ final class WatchlistNotificationSyncPolicyTests: XCTestCase {
             )
         )
     }
+
+    func testSuccessfulSyncUsesCurrentTimeAsCompletionTimestamp() {
+        XCTAssertEqual(
+            WatchlistNotificationSyncPolicy.completionTimestamp(
+                now: referenceDate,
+                hadTransientFailure: false
+            ),
+            referenceDate
+        )
+    }
+
+    func testTransientFailureSchedulesRetryAfterThirtyMinutes() {
+        let timestamp = WatchlistNotificationSyncPolicy.completionTimestamp(
+            now: referenceDate,
+            hadTransientFailure: true
+        )
+        XCTAssertEqual(
+            timestamp.addingTimeInterval(WatchlistNotificationSyncPolicy.minimumInterval),
+            referenceDate.addingTimeInterval(WatchlistNotificationSyncPolicy.retryInterval)
+        )
+    }
 }
