@@ -78,8 +78,17 @@ enum PremiereNotificationService {
         let settings = await center.notificationSettings()
         switch settings.authorizationStatus {
         case .authorized, .provisional, .ephemeral:
-            try await addNotification(for: reminder, using: center)
-            return true
+            do {
+                try await addNotification(for: reminder, using: center)
+                return true
+            } catch PremiereNotificationError.reminderTooLate {
+                // A revised premiere date can move the selected lead-time day
+                // into the past. Keep the saved reminder date accurate, but
+                // remove its obsolete pending notification instead of failing
+                // the entire calendar reconciliation.
+                center.removePendingNotificationRequests(withIdentifiers: [reminder.notificationID])
+                return false
+            }
         case .notDetermined, .denied:
             // Remove any stale request when permission is unavailable.
             // Otherwise a previously scheduled date could fire if permission is enabled later.
