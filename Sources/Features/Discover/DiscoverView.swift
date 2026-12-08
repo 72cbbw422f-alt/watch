@@ -107,10 +107,17 @@ struct DiscoverView: View {
             errorMessage = nil
         }
         .onChange(of: selectedKind) { _, _ in
-            // Suggestions belong to a media type as well as a search term.
+            // Both submitted results and live suggestions belong to a media type.
+            // Invalidate in-flight requests so a response for the previous type
+            // cannot repopulate the screen after the picker changes.
+            searchRequestID = UUID()
             suggestionRequestID = UUID()
+            isSearching = false
             isLoadingSuggestions = false
+            hasSubmittedSearch = false
+            results = []
             liveSuggestions = []
+            errorMessage = nil
         }
         .task {
             await loadTrending()
