@@ -21,9 +21,21 @@ struct MDBListRating: Decodable, Identifiable, Sendable {
         }
     }
     var displayValue: String {
-        if let value, !value.isEmpty { return value }
+        if let value, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return value }
         if let score { return String(format: "%.1f", score) }
         return "—"
+    }
+
+    /// Describes the provider's native scale without converting or guessing
+    /// the meaning of its raw rating value.
+    var scaleLabel: String? {
+        switch source.lowercased() {
+        case "imdb", "tmdb", "trakt", "myanimelist", "metacriticuser": "AV 10"
+        case "letterboxd": "AV 5"
+        case "metacritic": "AV 100"
+        case "rottentomatoes", "tomatoes", "tomato": "POSITIVA"
+        default: nil
+        }
     }
 
     enum CodingKeys: String, CodingKey { case source, value, score, votes, url }
