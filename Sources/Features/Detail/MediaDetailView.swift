@@ -2941,6 +2941,11 @@ struct MediaDetailView: View {
             return
         }
 
+        // Only one season request may be active at a time. Without this guard,
+        // tapping another season could replace loadingSeasonNumber and let the
+        // first request's defer clear the indicator while the second is running.
+        guard loadingSeasonNumber == nil else { return }
+
         expandedSeason = season.seasonNumber
         guard episodesBySeason[season.seasonNumber] == nil else { return }
 
