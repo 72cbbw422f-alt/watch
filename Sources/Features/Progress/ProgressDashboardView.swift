@@ -50,27 +50,36 @@ struct ProgressDashboardView: View {
                 Text("Dina nästa avsnitt och filmer – redo när du är det.").font(.system(size: 12)).foregroundStyle(WatchlistColor.secondaryText)
             }
             HStack(spacing: 10) {
-                Label("\(nextEpisodes.count) avsnitt redo", systemImage: "play.fill")
-                    .font(.system(size: 12, weight: .semibold))
+                Label("\(nextEpisodes.count) redo", systemImage: "play.fill")
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(WatchlistColor.accent)
-                Spacer(minLength: 4)
+                    .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 2)
                 NavigationLink { WatchStatsView() } label: {
-                    Label("Statistik", systemImage: "chart.bar.xaxis")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(WatchlistColor.primaryText)
-                        .padding(.horizontal, 12).padding(.vertical, 10)
-                        .background(WatchlistColor.accent.opacity(0.14), in: Capsule())
-                        .overlay(Capsule().stroke(WatchlistColor.accent.opacity(0.45), lineWidth: 1))
+                    HStack(spacing: 6) {
+                        Image(systemName: "chart.bar.xaxis")
+                        Text("Statistik").lineLimit(1).fixedSize()
+                    }
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(WatchlistColor.primaryText)
+                    .padding(.horizontal, 10).padding(.vertical, 10)
+                    .background(WatchlistColor.accent.opacity(0.14), in: Capsule())
+                    .overlay(Capsule().stroke(WatchlistColor.accent.opacity(0.45), lineWidth: 1))
                 }
+                .fixedSize(horizontal: true, vertical: false)
                 .accessibilityLabel("Öppna statistik och årsöversikt")
                 NavigationLink { EpisodeHistoryView() } label: {
-                    Label("Historik", systemImage: "clock.arrow.circlepath")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(WatchlistColor.primaryText)
-                        .padding(.horizontal, 12).padding(.vertical, 10)
-                        .background(WatchlistColor.accent.opacity(0.14), in: Capsule())
-                        .overlay(Capsule().stroke(WatchlistColor.accent.opacity(0.45), lineWidth: 1))
+                    HStack(spacing: 6) {
+                        Image(systemName: "clock.arrow.circlepath")
+                        Text("Historik").lineLimit(1).fixedSize()
+                    }
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(WatchlistColor.primaryText)
+                    .padding(.horizontal, 10).padding(.vertical, 10)
+                    .background(WatchlistColor.accent.opacity(0.14), in: Capsule())
+                    .overlay(Capsule().stroke(WatchlistColor.accent.opacity(0.45), lineWidth: 1))
                 }
+                .fixedSize(horizontal: true, vertical: false)
                 .accessibilityLabel("Öppna avsnittshistorik")
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
@@ -174,8 +183,14 @@ struct ProgressDashboardView: View {
             VStack(alignment: .leading, spacing: 5) {
                 Text(entry.title).font(.system(size: 14, weight: .bold)).foregroundStyle(WatchlistColor.primaryText).lineLimit(1)
                 Text(episode.displayCode).font(.system(size: 10, weight: .heavy, design: .rounded)).foregroundStyle(WatchlistColor.accent)
-                Text(episode.name).font(.system(size: 10, weight: .medium)).foregroundStyle(WatchlistColor.secondaryText).lineLimit(2)
-                if let runtime = episode.runtime { Label("\(runtime) min", systemImage: "clock").font(.system(size: 9)).foregroundStyle(WatchlistColor.mutedText) }
+                Text(episode.name).font(.system(size: 10, weight: .medium)).foregroundStyle(WatchlistColor.secondaryText).lineLimit(1)
+                if let airDate = episode.airDate, let dateLabel = Self.displayEpisodeDate(airDate) {
+                    Label("Släppt \(dateLabel)", systemImage: "calendar")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(WatchlistColor.accent)
+                        .lineLimit(1).minimumScaleFactor(0.85)
+                }
+                if let runtime = episode.runtime { Label("\(runtime) min", systemImage: "clock").font(.system(size: 9)).foregroundStyle(WatchlistColor.mutedText).lineLimit(1) }
             }
             Spacer(minLength: 0)
             Button {
@@ -196,6 +211,19 @@ struct ProgressDashboardView: View {
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(WatchlistColor.hairline.opacity(0.75), lineWidth: 1))
         .shadow(color: .black.opacity(0.18), radius: 12, y: 5)
         .transition(.opacity)
+    }
+
+    private static func displayEpisodeDate(_ isoDate: String) -> String? {
+        let parser = DateFormatter()
+        parser.locale = Locale(identifier: "en_US_POSIX")
+        parser.timeZone = TimeZone(secondsFromGMT: 0)
+        parser.dateFormat = "yyyy-MM-dd"
+        guard let date = parser.date(from: isoDate), parser.string(from: date) == isoDate else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "sv_SE")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "d MMM yyyy"
+        return formatter.string(from: date)
     }
 
     private func poster(_ entry: LibraryEntry) -> some View {
