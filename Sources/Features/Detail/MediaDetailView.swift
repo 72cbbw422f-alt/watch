@@ -24,6 +24,7 @@ struct MediaDetailView: View {
     @State private var mdblistRatingsError: String?
     @State private var isLoadingTitleDetails = false
     @State private var hasLoadedTitleDetails = false
+    @State private var titleDetailsError: String?
     @State private var televisionSeasons: [TVSeason] = []
     @State private var nextEpisodeToAir: TVNextEpisode?
     @State private var lastEpisodeToAir: TVNextEpisode?
@@ -2567,15 +2568,19 @@ struct MediaDetailView: View {
     }
 
     private func loadTitleDetails() async {
-        guard !isLoadingTitleDetails, !hasLoadedTitleDetails else { return }
-        guard TMDBConfiguration.isConfigured else { return }
+        guard !isLoadingTitleDetails, (!hasLoadedTitleDetails || titleDetailsError != nil) else { return }
+        guard TMDBConfiguration.isConfigured else {
+            titleDetailsError = "Lägg till din TMDB-token för att visa titelns fakta."
+            return
+        }
         isLoadingTitleDetails = true
+        titleDetailsError = nil
         defer { isLoadingTitleDetails = false }
         do {
             titleDetails = try await TMDBConfiguration.makeClient().titleDetails(for: item)
             hasLoadedTitleDetails = true
         } catch {
-            hasLoadedTitleDetails = true
+            titleDetailsError = "Titelns fakta kunde inte hämtas just nu."
         }
     }
 
@@ -2628,6 +2633,23 @@ struct MediaDetailView: View {
                         .font(.system(size: 10))
                         .foregroundStyle(DetailPalette.mutedText)
                 }
+            }
+
+            if let titleDetailsError {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(titleDetailsError)
+                        .font(.system(size: 10))
+                        .foregroundStyle(DetailPalette.mutedText)
+                    Button {
+                        Task { await loadTitleDetails() }
+                    } label: {
+                        Label("Försök igen", systemImage: "arrow.clockwise")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(DetailPalette.accent)
+                    }
+                    .disabled(isLoadingTitleDetails)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             VStack(alignment: .leading, spacing: 13) {
