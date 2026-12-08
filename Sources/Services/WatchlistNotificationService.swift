@@ -25,6 +25,22 @@ struct WatchlistNotificationSyncResult {
     let skipped: Int
 }
 
+/// Keeps notification metadata refreshes from repeating on every tab or
+/// foreground transition while still allowing an explicit forced refresh.
+enum WatchlistNotificationSyncPolicy {
+    static let minimumInterval: TimeInterval = 6 * 60 * 60
+
+    static func shouldSynchronize(
+        lastSync: Date?,
+        now: Date = .now,
+        force: Bool = false
+    ) -> Bool {
+        guard !force else { return true }
+        guard let lastSync else { return true }
+        return now.timeIntervalSince(lastSync) >= minimumInterval
+    }
+}
+
 @MainActor
 enum WatchlistNotificationService {
     private static let identifierPrefix = "watchlist-auto-"
