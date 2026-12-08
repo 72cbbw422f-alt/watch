@@ -863,8 +863,10 @@ struct MediaDetailView: View {
         defer { isLoadingReviews = false }
         do {
             let page = try await TMDBConfiguration.makeClient().reviews(for: item, page: requestedPage)
-            let existingReviewIDs = Set(tmdbReviews.map(\.id))
-            let newReviews = page.results.filter { !existingReviewIDs.contains($0.id) }
+            // Deduplicate against both previously loaded pages and duplicates
+            // that may occur inside this response page itself.
+            var seenReviewIDs = Set(tmdbReviews.map(\.id))
+            let newReviews = page.results.filter { seenReviewIDs.insert($0.id).inserted }
             tmdbReviews.append(contentsOf: newReviews)
             reviewPage = page.page
             totalReviewPages = page.totalPages
