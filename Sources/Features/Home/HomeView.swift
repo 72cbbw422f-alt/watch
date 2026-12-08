@@ -1174,7 +1174,7 @@ struct HomeView: View {
                       selectedStreamingRegion == region else { return }
                 let batchEnd = min(batchStart + 6, visibleReleases.count)
                 let batch = Array(visibleReleases[batchStart..<batchEnd])
-                await withTaskGroup(of: (String, [TMDBWatchProvider]).self) { group in
+                await withTaskGroup(of: (String, [TMDBWatchProvider], Bool).self) { group in
                     for release in batch {
                         group.addTask {
                             do {
