@@ -19,7 +19,8 @@ final class TMDBSimilarTitlesTests: XCTestCase {
               "title": "Pulp Fiction",
               "overview": "Similar title",
               "release_date": "1994-10-14",
-              "vote_average": 8.5
+              "vote_average": 8.5,
+              "origin_country": ["US"]
             }
           ]
         }
@@ -44,6 +45,7 @@ final class TMDBSimilarTitlesTests: XCTestCase {
         let results = try await client.similarTitles(to: source)
 
         XCTAssertEqual(results.map(\.id), [680])
+        XCTAssertEqual(results.first?.originCountry, ["US"], "Discovery filtering must preserve origin-country metadata.")
         XCTAssertEqual(StubURLProtocol.lastRequest?.url?.path, "/3/movie/550/similar")
         XCTAssertEqual(
             URLComponents(url: try XCTUnwrap(StubURLProtocol.lastRequest?.url), resolvingAgainstBaseURL: false)?
