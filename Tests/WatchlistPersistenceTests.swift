@@ -117,4 +117,52 @@ final class WatchlistPersistenceTests: XCTestCase {
 
         XCTAssertTrue(secondEntries.isEmpty)
     }
+    func testCachedEpisodesSurviveContainerRecreation() throws {
+        let directory = try temporarySupportDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let container = try WatchlistPersistence.makeContainer(applicationSupportDirectory: directory)
+        let context = ModelContext(container)
+        let first = TVEpisode(
+            id: 9001,
+            name: "Pilot",
+            overview: "First episode",
+            episodeNumber: 1,
+            seasonNumber: 1,
+            airDate: "2026-01-01",
+            runtime: 48,
+            stillPath: nil,
+            voteAverage: 7.8
+        )
+        let second = TVEpisode(
+            id: 9002,
+            name: "The Second",
+            overview: "Second episode",
+            episodeNumber: 2,
+            seasonNumber: 1,
+            airDate: "2026-01-08",
+            runtime: 51,
+            stillPath: "/episode-still.jpg",
+            voteAverage: 8.1
+        )
+        context.insert(CachedNextEpisode(seriesID: 1396, episode: first))
+        context.insert(CachedNextEpisode(seriesID: 1396, episode: second))
+        try context.save()
+
+        let reopenedContainer = try WatchlistPersistence.makeContainer(applicationSupportDirectory: directory)
+        let reopenedContext = ModelContext(reopenedContainer)
+        let cached = try reopenedContext.fetch(FetchDescriptor<CachedNextEpisode>(
+            sortBy: [SortDescriptor(\\CachedNextEpisode.seasonNumber), SortDescriptor(\\CachedNextEpisode.episodeNumber)]
+        ))
+
+        XCTAssertEqual(cached.count, 2)
+        XCTAssertEqual(cached.map(\\.stableID), [
+            EpisodeProgress.makeStableID(seriesID: 1396, seasonNumber: 1, episodeNumber: 1),
+            EpisodeProgress.makeStableID(seriesID: 1396, seasonNumber: 1, episodeNumber: 2)
+        ])
+        XCTAssertEqual(cached[0].episode.name, "Pilot")
+        XCTAssertEqual(cached[1].episode.id, 9002)
+        XCTAssertEqual(cached[1].episode.stillPath, "/episode-still.jpg")
+    }
+
 }
