@@ -2,6 +2,75 @@ import XCTest
 @testable import WATCHLIST
 
 final class MediaItemTests: XCTestCase {
+    func testDiscoveryCountryFilterUsesOriginCountryNotLanguage() {
+        let defaults = UserDefaults.standard
+        let key = DiscoveryCountryPreferences.storageKey
+        let previousValue = defaults.object(forKey: key)
+        defaults.set("JP", forKey: key)
+        defer {
+            if let previousValue {
+                defaults.set(previousValue, forKey: key)
+            } else {
+                defaults.removeObject(forKey: key)
+            }
+        }
+
+        let missingCountry = MediaItem(
+            id: 101,
+            kind: .television,
+            title: "Unknown origin",
+            overview: "",
+            originalLanguage: "ja"
+        )
+        let japaneseOrigin = MediaItem(
+            id: 102,
+            kind: .television,
+            title: "Japanese origin",
+            overview: "",
+            originalLanguage: "en",
+            originCountry: ["jp"]
+        )
+
+        XCTAssertTrue(missingCountry.isAllowedForDiscovery, "Missing origin-country metadata must not be inferred from language.")
+        XCTAssertFalse(japaneseOrigin.isAllowedForDiscovery, "Country codes must be compared case-insensitively.")
+    }
+
+    func testDiscoveryCountryFilterHidesTitleWhenAnyOriginCountryIsHidden() {
+        let defaults = UserDefaults.standard
+        let key = DiscoveryCountryPreferences.storageKey
+        let previousValue = defaults.object(forKey: key)
+        defaults.set("JP,KR", forKey: key)
+        defer {
+            if let previousValue {
+                defaults.set(previousValue, forKey: key)
+            } else {
+                defaults.removeObject(forKey: key)
+            }
+        }
+
+        let item = MediaItem(
+            id: 103,
+            kind: .movie,
+            title: "International production",
+            overview: "",
+            originCountry: ["US", "KR"]
+        )
+
+        XCTAssertFalse(item.isAllowedForDiscovery)
+    }
+
+    func testDiscoveryCountryFilterAlwaysExcludesAdultTitles() {
+        let item = MediaItem(
+            id: 104,
+            kind: .movie,
+            title: "Adult title",
+            overview: "",
+            isAdult: true
+        )
+
+        XCTAssertFalse(item.isAllowedForDiscovery)
+    }
+
     func testDecodesMovieResult() throws {
         let json = """
         {
