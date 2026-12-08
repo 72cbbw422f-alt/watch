@@ -17,6 +17,7 @@ struct HomeView: View {
     @State private var isLoadingRecentlyAvailable = false
     @State private var selectedStreamingRegion = "US"
     @State private var internationalStreaming: [HomeUpcomingRelease] = []
+    @State private var internationalStreamingProviders: [String: [TMDBWatchProvider]] = [:]
     @State private var isLoadingInternationalStreaming = false
     @State private var internationalStreamingError: String?
     @State private var internationalStreamingRequestID = UUID()
@@ -936,6 +937,33 @@ struct HomeView: View {
                                         .font(.system(size: 9, weight: .bold))
                                         .foregroundStyle(WatchlistColor.accent)
                                         .lineLimit(1)
+                                    let providers = internationalStreamingProviders[release.id] ?? []
+                                    if !providers.isEmpty {
+                                        HStack(spacing: 5) {
+                                            ForEach(providers.prefix(3)) { provider in
+                                                if let url = provider.logoURL {
+                                                    LazyImage(url: url) { state in
+                                                        if let image = state.image {
+                                                            image.resizable().scaledToFit()
+                                                        } else {
+                                                            Text(provider.providerName)
+                                                                .font(.system(size: 7, weight: .medium))
+                                                                .foregroundStyle(WatchlistColor.secondaryText)
+                                                        }
+                                                    }
+                                                    .frame(width: 21, height: 21)
+                                                    .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                                                    .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
+                                                    .accessibilityLabel(provider.providerName)
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        Text("Hämtar tjänster …")
+                                            .font(.system(size: 8, weight: .medium))
+                                            .foregroundStyle(WatchlistColor.mutedText)
+                                            .lineLimit(1)
+                                    }
                                 }
                                 .frame(width: 132, alignment: .leading)
                             }
@@ -1046,6 +1074,7 @@ struct HomeView: View {
         let requestID = UUID()
         internationalStreamingRequestID = requestID
         internationalStreaming = []
+        internationalStreamingProviders = [:]
         isLoadingInternationalStreaming = true
         internationalStreamingError = nil
         defer {
@@ -1070,7 +1099,29 @@ struct HomeView: View {
                 }
             }
             guard !Task.isCancelled, internationalStreamingRequestID == requestID, selectedStreamingRegion == region else { return }
-            internationalStreaming = merged.sorted { $0.sortDate > $1.sortDate }
+            let sorted = merged.sorted { $0.sortDate > $1.sortDate }
+            internationalStreaming = sorted
+
+            // Provider details are secondary: render the shelf immediately,
+            // then hydrate a small first-page set concurrently.
+            await withTaskGroup(of: (String, [TMDBWatchProvider]).self) { group in
+                for release in sorted.prefix(10) {
+                    group.addTask {
+                        do {
+                            let result = try await client.watchProviders(for: release.item, country: region)
+                            return (release.id, result?.flatrate ?? [])
+                        } catch {
+                            return (release.id, [])
+                        }
+                    }
+                }
+                for await (stableID, providers) in group {
+                    guard !Task.isCancelled,
+                          internationalStreamingRequestID == requestID,
+                          selectedStreamingRegion == region else { continue }
+                    internationalStreamingProviders[stableID] = providers
+                }
+            }
         } catch {
             guard !Task.isCancelled, internationalStreamingRequestID == requestID, selectedStreamingRegion == region else { return }
             internationalStreamingError = "Streamingutbudet kunde inte hämtas just nu."
