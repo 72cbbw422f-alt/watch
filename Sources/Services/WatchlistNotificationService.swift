@@ -67,6 +67,7 @@ enum WatchlistNotificationDateParser {
 
 @MainActor
 enum WatchlistNotificationService {
+    private static var isSynchronizing = false
     private static let identifierPrefix = "watchlist-auto-"
     private static let lastSyncKey = "watchlist.notifications.lastLibrarySync"
 
@@ -95,6 +96,15 @@ enum WatchlistNotificationService {
         in context: ModelContext,
         force: Bool = false
     ) async throws -> WatchlistNotificationSyncResult {
+        // Main-actor isolation does not prevent re-entry across async suspension.
+        // Prevent overlapping foreground/tab refreshes from racing on snapshots
+        // and replacing each other's pending notification set.
+        guard !isSynchronizing else {
+            return WatchlistNotificationSyncResult(scheduled: 0, skipped: 0)
+        }
+        isSynchronizing = true
+        defer { isSynchronizing = false }
+
         let center = UNUserNotificationCenter.current()
         let settings = await center.notificationSettings()
         let authorized = settings.authorizationStatus == .authorized ||
