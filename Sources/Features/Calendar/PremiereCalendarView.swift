@@ -228,8 +228,11 @@ struct PremiereCalendarView: View {
             Menu {
                 Section(savedReminders.contains(where: { $0.stableID == event.item.stableID }) ? "Ändra påminnelse" : "Påminn mig") {
                     Button("En vecka före") { Task { await addReminder(for: event, leadDays: 7) } }
+                        .disabled(!canScheduleReminder(for: event, leadDays: 7))
                     Button("Dagen före") { Task { await addReminder(for: event, leadDays: 1) } }
+                        .disabled(!canScheduleReminder(for: event, leadDays: 1))
                     Button("Samma dag") { Task { await addReminder(for: event, leadDays: 0) } }
+                        .disabled(!canScheduleReminder(for: event, leadDays: 0))
                 }
                 if let saved = savedReminders.first(where: { $0.stableID == event.item.stableID }) {
                     Button(role: .destructive) { removeReminder(saved) } label: {
@@ -334,8 +337,21 @@ struct PremiereCalendarView: View {
         }
     }
 
+    private func canScheduleReminder(for event: PremiereEvent, leadDays: Int) -> Bool {
+        (try? PremiereNotificationSchedule.scheduledDate(
+            premiereDate: event.date,
+            leadDays: leadDays,
+            now: .now,
+            calendar: .current
+        )) != nil
+    }
+
     @MainActor
     private func addReminder(for event: PremiereEvent, leadDays: Int) async {
+        guard canScheduleReminder(for: event, leadDays: leadDays) else {
+            reminderError = PremiereNotificationError.reminderTooLate.localizedDescription
+            return
+        }
         let reminder = PremiereReminder(item: event.item, premiereDate: event.date, leadDays: leadDays)
         if let existing = savedReminders.first(where: { $0.stableID == event.item.stableID }) {
             let previousDate = existing.premiereDate
