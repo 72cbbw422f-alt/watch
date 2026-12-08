@@ -659,7 +659,7 @@ struct MediaDetailView: View {
 
     @MainActor
     private func loadVideos() async {
-        guard !isLoadingVideos, !hasLoadedVideos else { return }
+        guard !isLoadingVideos, (!hasLoadedVideos || videosError != nil) else { return }
         guard TMDBConfiguration.isConfigured else {
             videosError = "Lägg till din TMDB-token för att visa trailers."
             hasLoadedVideos = true
@@ -818,7 +818,7 @@ struct MediaDetailView: View {
 
     @MainActor
     private func loadReviews() async {
-        guard !isLoadingReviews, !hasLoadedReviews else { return }
+        guard !isLoadingReviews, (!hasLoadedReviews || reviewsError != nil) else { return }
         guard TMDBConfiguration.isConfigured else {
             reviewsError = "Lägg till din TMDB-token för att läsa recensioner."
             hasLoadedReviews = true
@@ -1008,7 +1008,7 @@ struct MediaDetailView: View {
 
     @MainActor
     private func loadCredits() async {
-        guard !isLoadingCredits, !hasLoadedCredits else { return }
+        guard !isLoadingCredits, (!hasLoadedCredits || creditsError != nil) else { return }
         isLoadingCredits = true
         creditsError = nil
         defer { isLoadingCredits = false }
