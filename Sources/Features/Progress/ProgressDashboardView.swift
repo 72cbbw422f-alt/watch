@@ -262,26 +262,29 @@ struct ProgressDashboardView: View {
 
         let watched = watchedKeys
         let queueEntries = seriesEntries
-        let cacheBySeries = Dictionary(cachedNextEpisodes.map { ($0.seriesID, $0) }, uniquingKeysWith: { first, _ in first })
+        let cacheBySeries = Dictionary(grouping: cachedNextEpisodes, by: \.seriesID)
         let now = Date.now
         let cacheLifetime: TimeInterval = 12 * 60 * 60
         var result: [Int: TVEpisode] = [:]
         var needsRefresh: [LibraryEntry] = []
 
-        // Hydrate from SwiftData first; only missing, expired or watched entries
-        // require a network refresh.
+        // All fetched season episodes are stored locally. Select the next
+        // unwatched episode from that cache before deciding whether TMDB is needed.
         for entry in queueEntries {
-            guard let cached = cacheBySeries[entry.tmdbID] else {
-                needsRefresh.append(entry)
-                continue
+            let cached = cacheBySeries[entry.tmdbID] ?? []
+            let ordered = cached.sorted {
+                if $0.seasonNumber != $1.seasonNumber { return $0.seasonNumber < $1.seasonNumber }
+                return $0.episodeNumber < $1.episodeNumber
             }
-            let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: cached.seasonNumber, episodeNumber: cached.episodeNumber)
-            if watched.contains(key) {
-                needsRefresh.append(entry)
-                continue
+            if let next = ordered.first(where: { row in
+                let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: row.seasonNumber, episodeNumber: row.episodeNumber)
+                let released = (row.airDate ?? "9999-99-99") <= Self.todayISODate
+                return !watched.contains(key) && released && row.episodeNumber > 0
+            }) {
+                result[entry.tmdbID] = next.episode
             }
-            result[entry.tmdbID] = cached.episode
-            if now.timeIntervalSince(cached.fetchedAt) >= cacheLifetime {
+            let newestFetch = cached.map(\.fetchedAt).max()
+            if cached.isEmpty || newestFetch.map({ now.timeIntervalSince($0) >= cacheLifetime }) ?? true {
                 needsRefresh.append(entry)
             }
         }
@@ -300,7 +303,6 @@ struct ProgressDashboardView: View {
             do {
                 let details = try await client.televisionDetails(id: entry.tmdbID)
                 guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
-
                 let seasons = details.regularSeasons.sorted { $0.seasonNumber < $1.seasonNumber }
                 let seasonResponses = try await withThrowingTaskGroup(of: TVSeasonDetails.self) { group in
                     for season in seasons {
@@ -314,26 +316,20 @@ struct ProgressDashboardView: View {
                 }
                 guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
 
-                var next: TVEpisode?
-                for seasonDetails in seasonResponses {
-                    let ordered = seasonDetails.episodes.sorted { $0.episodeNumber < $1.episodeNumber }
-                    if let candidate = ordered.first(where: { episode in
-                        let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
-                        let released = (episode.airDate ?? "9999-99-99") <= Self.todayISODate
-                        return !watched.contains(key) && released && episode.episodeNumber > 0
-                    }) {
-                        next = candidate
-                        break
-                    }
-                }
+                let allEpisodes = seasonResponses.flatMap(\.episodes).filter { $0.seasonNumber > 0 && $0.episodeNumber > 0 }
+                let existingRows = cacheBySeries[entry.tmdbID] ?? []
+                let existingByID = Dictionary(existingRows.map { ($0.stableID, $0) }, uniquingKeysWith: { first, _ in first })
+                let incomingIDs = Set(allEpisodes.map {
+                    EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: $0.seasonNumber, episodeNumber: $0.episodeNumber)
+                })
 
-                if let next {
-                    result[entry.tmdbID] = next
-                    if let cached = cacheBySeries[entry.tmdbID] { cached.update(with: next) }
-                    else { modelContext.insert(CachedNextEpisode(seriesID: entry.tmdbID, episode: next)) }
-                } else {
-                    result[entry.tmdbID] = nil
-                    if let cached = cacheBySeries[entry.tmdbID] { modelContext.delete(cached) }
+                for episode in allEpisodes {
+                    let stableID = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
+                    if let row = existingByID[stableID] { row.update(with: episode, fetchedAt: now) }
+                    else { modelContext.insert(CachedNextEpisode(seriesID: entry.tmdbID, episode: episode, fetchedAt: now)) }
+                }
+                for row in existingRows where !incomingIDs.contains(row.stableID) {
+                    modelContext.delete(row)
                 }
 
                 if let upcoming = details.nextEpisodeToAir {
@@ -345,11 +341,20 @@ struct ProgressDashboardView: View {
                     entry.nextEpisodeCode = nil
                     entry.nextEpisodeAirDate = nil
                 }
-                nextEpisodes = result
                 try modelContext.save()
+
+                let refreshed = allEpisodes.sorted {
+                    if $0.seasonNumber != $1.seasonNumber { return $0.seasonNumber < $1.seasonNumber }
+                    return $0.episodeNumber < $1.episodeNumber
+                }
+                result[entry.tmdbID] = refreshed.first(where: { episode in
+                    let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
+                    return !watched.contains(key) && (episode.airDate ?? "9999-99-99") <= Self.todayISODate
+                })
+                nextEpisodes = result
             } catch {
                 if !Task.isCancelled, episodeLoadRequestID == requestID {
-                    loadError = "Vissa avsnitt kunde inte hämtas. Sparade avsnitt visas fortfarande."
+                    loadError = "Vissa avsnitt kunde inte uppdateras. Sparade avsnitt visas fortfarande."
                 }
             }
         }
@@ -431,10 +436,8 @@ struct ProgressDashboardView: View {
                 modelContext.insert(EpisodeWatchEvent(seriesID: entry.tmdbID, episode: episode))
             }
             try modelContext.save()
-            if let cached = cachedNextEpisodes.first(where: { $0.seriesID == entry.tmdbID }) {
-                modelContext.delete(cached)
-                try modelContext.save()
-            }
+            // Keep the episode catalogue. The just-watched key is excluded from
+            // the next local selection, so no network request is needed here.
             nextEpisodes[entry.tmdbID] = nil
             Task {
                 // Refresh the lightweight queue first. The expensive full-season
