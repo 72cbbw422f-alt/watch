@@ -3,6 +3,19 @@ import XCTest
 @testable import WATCHLIST
 
 final class TMDBDetailsTests: XCTestCase {
+    func testReleaseDateFormattingUsesSwedishCalendarDate() {
+        XCTAssertEqual(
+            TMDBReleaseDateFormatting.displayDate(from: "1999-10-15"),
+            "15 oktober 1999"
+        )
+    }
+
+    func testReleaseDateFormattingRejectsInvalidAndNonISOValues() {
+        XCTAssertNil(TMDBReleaseDateFormatting.displayDate(from: "2026-02-30"))
+        XCTAssertNil(TMDBReleaseDateFormatting.displayDate(from: "15/10/1999"))
+        XCTAssertNil(TMDBReleaseDateFormatting.displayDate(from: ""))
+    }
+
     func testDetailsUsesEnglishFallbackWhenLocalizedPosterIsMissing() async throws {
         let localized = """
         {
