@@ -2664,32 +2664,45 @@ struct MediaDetailView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            VStack(alignment: .leading, spacing: 13) {
-                Text("FAKTA")
-                    .font(.system(size: 9, weight: .heavy))
-                    .tracking(1.5)
-                    .foregroundStyle(DetailPalette.accent)
+            if hasAvailableTitleFacts {
+                VStack(alignment: .leading, spacing: 13) {
+                    Text("FAKTA")
+                        .font(.system(size: 9, weight: .heavy))
+                        .tracking(1.5)
+                        .foregroundStyle(DetailPalette.accent)
 
-                LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: 15) {
-                    if let runtime = titleDetails?.displayRuntime, runtime > 0 {
-                        factLine(icon: "clock", title: item.kind == .movie ? "Speltid" : "Avsnittslängd", value: "\(runtime) min")
-                    }
-                    if item.kind == .television, let seasons = titleDetails?.numberOfSeasons {
-                        factLine(icon: "rectangle.stack", title: "Säsonger", value: "\(seasons)")
-                        factLine(icon: "play.rectangle", title: "Avsnitt", value: "\(titleDetails?.numberOfEpisodes ?? 0)")
-                    }
-                    if let date = formattedReleaseDate {
-                        factLine(icon: "calendar", title: item.kind == .movie ? "Premiär" : "Startade", value: date)
-                    }
-                    if let status = titleDetails?.status, !status.isEmpty {
-                        factLine(icon: "dot.radiowaves.left.and.right", title: "Status", value: status)
+                    LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: 15) {
+                        if let runtime = titleDetails?.displayRuntime, runtime > 0 {
+                            factLine(icon: "clock", title: item.kind == .movie ? "Speltid" : "Avsnittslängd", value: "\(runtime) min")
+                        }
+                        if item.kind == .television, let seasons = titleDetails?.numberOfSeasons {
+                            factLine(icon: "rectangle.stack", title: "Säsonger", value: "\(seasons)")
+                            factLine(icon: "play.rectangle", title: "Avsnitt", value: "\(titleDetails?.numberOfEpisodes ?? 0)")
+                        }
+                        if let date = formattedReleaseDate {
+                            factLine(icon: "calendar", title: item.kind == .movie ? "Premiär" : "Startade", value: date)
+                        }
+                        if let status = titleDetails?.status, !status.isEmpty {
+                            factLine(icon: "dot.radiowaves.left.and.right", title: "Status", value: status)
+                        }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(17)
+                .background(LinearGradient(colors: [Color(hex: 0x263D56), DetailPalette.surface], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(DetailPalette.accent.opacity(0.22), lineWidth: 1))
+            } else if hasLoadedTitleDetails && titleDetailsError == nil {
+                HStack(spacing: 10) {
+                    Image(systemName: "info.circle")
+                        .foregroundStyle(DetailPalette.mutedText)
+                    Text("Fakta saknas för den här titeln.")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(DetailPalette.mutedText)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(15)
+                .background(DetailPalette.surfaceElevated, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(17)
-            .background(LinearGradient(colors: [Color(hex: 0x263D56), DetailPalette.surface], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(DetailPalette.accent.opacity(0.22), lineWidth: 1))
 
             if let genres = titleDetails?.genres, !genres.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -2727,6 +2740,14 @@ struct MediaDetailView: View {
         .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
         .padding(.horizontal, 20)
         .task(id: item.stableID) { await loadMDBListRatings() }
+    }
+
+    private var hasAvailableTitleFacts: Bool {
+        let hasRuntime = (titleDetails?.displayRuntime ?? 0) > 0
+        let hasTelevisionCounts = item.kind == .television && titleDetails?.numberOfSeasons != nil
+        let hasDate = formattedReleaseDate != nil
+        let hasStatus = !(titleDetails?.status?.isEmpty ?? true)
+        return hasRuntime || hasTelevisionCounts || hasDate || hasStatus
     }
 
     private func factLine(icon: String, title: String, value: String) -> some View {
