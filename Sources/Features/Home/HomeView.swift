@@ -15,7 +15,7 @@ struct HomeView: View {
     @State private var isLoadingUpcomingReleases = false
     @State private var recentlyAvailable: [HomeUpcomingRelease] = []
     @State private var isLoadingRecentlyAvailable = false
-    @State private var selectedStreamingRegion = "US"
+    @AppStorage("watchlist.streaming.region") private var selectedStreamingRegion = "SE"
     @State private var internationalStreaming: [HomeUpcomingRelease] = []
     @State private var internationalStreamingProviders: [String: [TMDBWatchProvider]] = [:]
     @State private var isLoadingInternationalStreaming = false
