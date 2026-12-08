@@ -54,6 +54,7 @@ struct MediaDetailView: View {
     @State private var hasLoadedReviews = false
     @State private var reviewPage = 1
     @State private var totalReviewPages = 1
+    @State private var failedReviewPage: Int?
     @State private var expandedReviewIDs: Set<String> = []
     @State private var selectedTrailerID: String?
     @State private var watchProviderResult: TMDBWatchProviderResult?
@@ -725,7 +726,13 @@ struct MediaDetailView: View {
                         .font(.system(size: 11))
                         .foregroundStyle(DetailPalette.secondaryText)
                     Button("Försök igen") {
-                        Task { await loadReviews() }
+                        Task {
+                            if failedReviewPage != nil {
+                                await loadMoreReviews()
+                            } else {
+                                await loadReviews()
+                            }
+                        }
                     }
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(DetailPalette.accent)
@@ -843,15 +850,19 @@ struct MediaDetailView: View {
 
     @MainActor
     private func loadMoreReviews() async {
-        guard !isLoadingReviews, reviewPage < totalReviewPages else { return }
+        let requestedPage = failedReviewPage ?? (reviewPage + 1)
+        guard !isLoadingReviews, requestedPage <= totalReviewPages else { return }
         isLoadingReviews = true
+        reviewsError = nil
         defer { isLoadingReviews = false }
         do {
-            let page = try await TMDBConfiguration.makeClient().reviews(for: item, page: reviewPage + 1)
+            let page = try await TMDBConfiguration.makeClient().reviews(for: item, page: requestedPage)
             tmdbReviews.append(contentsOf: page.results)
             reviewPage = page.page
             totalReviewPages = page.totalPages
+            failedReviewPage = nil
         } catch {
+            failedReviewPage = requestedPage
             reviewsError = "Fler recensioner kunde inte hämtas. Försök igen."
         }
     }
