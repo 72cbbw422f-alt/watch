@@ -88,7 +88,9 @@ struct AppRootView: View {
         }
         .onChange(of: selectedTab) { _, tab in
             guard tab == 3 || tab == 5 else { return }
-            Task { await synchronizeNotifications(force: true) }
+            // Respect the service's six-hour throttle. Forcing a full TMDB scan
+            // every time these tabs open would create avoidable network traffic.
+            Task { await synchronizeNotifications() }
         }
     }
 
