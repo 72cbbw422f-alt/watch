@@ -175,9 +175,6 @@ struct HomeView: View {
             NavigationStack { HomeCollectionView(collection: collection) }
                 .preferredColorScheme(.dark)
         }
-        .navigationDestination(for: MediaItem.self) { item in
-            MediaDetailView(item: item)
-        }
         .task {
             await loadTrending()
             await loadRecentlyAvailable()
