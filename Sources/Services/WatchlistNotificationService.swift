@@ -29,6 +29,7 @@ struct WatchlistNotificationSyncResult {
 /// foreground transition while still allowing an explicit forced refresh.
 enum WatchlistNotificationSyncPolicy {
     static let minimumInterval: TimeInterval = 6 * 60 * 60
+    static let retryInterval: TimeInterval = 30 * 60
 
     static func shouldSynchronize(
         lastSync: Date?,
@@ -38,6 +39,14 @@ enum WatchlistNotificationSyncPolicy {
         guard !force else { return true }
         guard let lastSync else { return true }
         return now.timeIntervalSince(lastSync) >= minimumInterval
+    }
+
+    static func completionTimestamp(
+        now: Date = .now,
+        hadTransientFailure: Bool
+    ) -> Date {
+        guard hadTransientFailure else { return now }
+        return now.addingTimeInterval(-(minimumInterval - retryInterval))
     }
 }
 
@@ -93,9 +102,8 @@ enum WatchlistNotificationService {
             return WatchlistNotificationSyncResult(scheduled: 0, skipped: oldIDs.count)
         }
 
-        if !force,
-           let lastSync = UserDefaults.standard.object(forKey: lastSyncKey) as? Date,
-           Date.now.timeIntervalSince(lastSync) < 6 * 60 * 60 {
+        let lastSync = UserDefaults.standard.object(forKey: lastSyncKey) as? Date
+        guard WatchlistNotificationSyncPolicy.shouldSynchronize(lastSync: lastSync, force: force) else {
             return WatchlistNotificationSyncResult(scheduled: oldIDs.count, skipped: 0)
         }
 
@@ -121,6 +129,7 @@ enum WatchlistNotificationService {
         // Resolve the Keychain-backed token once and reuse one client across the
         // whole library pass instead of rebuilding it for every title.
         let tmdbClient = TMDBConfiguration.isConfigured ? TMDBConfiguration.makeClient() : nil
+        var hadTransientFailure = false
 
         for entry in entries {
             if WatchlistNotificationPreferences.streaming, let tmdbClient {
@@ -162,7 +171,8 @@ enum WatchlistNotificationService {
                         UserDefaults.standard.set([Int](), forKey: snapshotKey)
                     }
                 } catch {
-                    // Provider availability is optional; retry on the next foreground refresh.
+                    hadTransientFailure = true
+                    // Provider availability is optional; retry after a shorter backoff.
                 }
             }
 
@@ -223,6 +233,7 @@ enum WatchlistNotificationService {
                             .sorted { $0.seasonNumber < $1.seasonNumber }
                             .first
                     } catch {
+                        hadTransientFailure = true
                         // Keep the last known metadata; a later foreground sync can retry.
                     }
                 }
@@ -280,7 +291,10 @@ enum WatchlistNotificationService {
         let retainedIDs = Set(limitedRequests.map { request in request.identifier })
         center.removePendingNotificationRequests(withIdentifiers: oldIDs.filter { !retainedIDs.contains($0) })
         try context.save()
-        UserDefaults.standard.set(Date.now, forKey: lastSyncKey)
+        UserDefaults.standard.set(
+            WatchlistNotificationSyncPolicy.completionTimestamp(hadTransientFailure: hadTransientFailure),
+            forKey: lastSyncKey
+        )
         return WatchlistNotificationSyncResult(
             scheduled: limitedRequests.count,
             skipped: max(0, requests.count - limitedRequests.count)
