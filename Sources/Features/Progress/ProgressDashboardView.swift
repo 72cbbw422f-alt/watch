@@ -303,9 +303,16 @@ struct ProgressDashboardView: View {
             do {
                 let details = try await client.televisionDetails(id: entry.tmdbID)
                 guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
-                let seasons = details.regularSeasons.sorted { $0.seasonNumber < $1.seasonNumber }
+                let existingRows = cacheBySeries[entry.tmdbID] ?? []
+                let cachedSeasonNumbers = Set(existingRows.map(\.seasonNumber))
+                let latestSeasonNumber = details.regularSeasons.map(\.seasonNumber).max()
+                // Older seasons remain local. Refresh only seasons not yet cached
+                // plus the newest season, where new episodes are most likely to appear.
+                let seasonsToFetch = details.regularSeasons.filter {
+                    !cachedSeasonNumbers.contains($0.seasonNumber) || $0.seasonNumber == latestSeasonNumber
+                }.sorted { $0.seasonNumber < $1.seasonNumber }
                 let seasonResponses = try await withThrowingTaskGroup(of: TVSeasonDetails.self) { group in
-                    for season in seasons {
+                    for season in seasonsToFetch {
                         group.addTask {
                             try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
                         }
@@ -316,19 +323,19 @@ struct ProgressDashboardView: View {
                 }
                 guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
 
-                let allEpisodes = seasonResponses.flatMap(\.episodes).filter { $0.seasonNumber > 0 && $0.episodeNumber > 0 }
-                let existingRows = cacheBySeries[entry.tmdbID] ?? []
+                let refreshedEpisodes = seasonResponses.flatMap(\.episodes).filter { $0.seasonNumber > 0 && $0.episodeNumber > 0 }
                 let existingByID = Dictionary(existingRows.map { ($0.stableID, $0) }, uniquingKeysWith: { first, _ in first })
-                let incomingIDs = Set(allEpisodes.map {
+                let incomingIDs = Set(refreshedEpisodes.map {
                     EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: $0.seasonNumber, episodeNumber: $0.episodeNumber)
                 })
 
-                for episode in allEpisodes {
+                for episode in refreshedEpisodes {
                     let stableID = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
                     if let row = existingByID[stableID] { row.update(with: episode, fetchedAt: now) }
                     else { modelContext.insert(CachedNextEpisode(seriesID: entry.tmdbID, episode: episode, fetchedAt: now)) }
                 }
-                for row in existingRows where !incomingIDs.contains(row.stableID) {
+                let refreshedSeasonNumbers = Set(seasonsToFetch.map(\.seasonNumber))
+                for row in existingRows where refreshedSeasonNumbers.contains(row.seasonNumber) && !incomingIDs.contains(row.stableID) {
                     modelContext.delete(row)
                 }
 
@@ -343,7 +350,7 @@ struct ProgressDashboardView: View {
                 }
                 try modelContext.save()
 
-                let refreshed = allEpisodes.sorted {
+                let refreshed = (existingRows.map(\.episode) + refreshedEpisodes).sorted {
                     if $0.seasonNumber != $1.seasonNumber { return $0.seasonNumber < $1.seasonNumber }
                     return $0.episodeNumber < $1.episodeNumber
                 }
