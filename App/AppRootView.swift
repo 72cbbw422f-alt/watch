@@ -17,6 +17,9 @@ struct AppRootView: View {
                 .navigationDestination(isPresented: $isCalendarPresented) {
                     PremiereCalendarView()
                 }
+                .navigationDestination(for: MediaItem.self) { item in
+                    MediaDetailView(item: item)
+                }
             }
             .toolbarBackground(WatchlistColor.background, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
