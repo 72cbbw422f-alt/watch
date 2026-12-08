@@ -218,8 +218,12 @@ struct PremiereCalendarView: View {
 
     private func eventRow(_ event: PremiereEvent) -> some View {
         HStack(spacing: 8) {
-            NavigationLink(value: event.item) { PremiereCalendarRow(event: event) }
-                .buttonStyle(.plain)
+            NavigationLink(destination: MediaDetailView(item: event.item)) {
+                PremiereCalendarRow(event: event)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
             Menu {
                 Section(savedReminders.contains(where: { $0.stableID == event.item.stableID }) ? "Ändra påminnelse" : "Påminn mig") {
                     Button("En vecka före") { Task { await addReminder(for: event, leadDays: 7) } }
