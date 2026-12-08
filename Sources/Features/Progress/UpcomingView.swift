@@ -2,6 +2,29 @@ import SwiftUI
 import SwiftData
 import NukeUI
 
+enum UpcomingDateFormatting {
+    /// TMDB provides date-only values. Parse and format in UTC so a local
+    /// timezone offset can never move a premiere to the previous/next day.
+    static func displayDate(from isoDate: String) -> String? {
+        let parser = DateFormatter()
+        parser.locale = Locale(identifier: "en_US_POSIX")
+        parser.calendar = Calendar(identifier: .gregorian)
+        parser.timeZone = TimeZone(secondsFromGMT: 0)
+        parser.dateFormat = "yyyy-MM-dd"
+        parser.isLenient = false
+
+        guard let date = parser.date(from: isoDate),
+              parser.string(from: date) == isoDate else { return nil }
+
+        let display = DateFormatter()
+        display.locale = Locale(identifier: "sv_SE")
+        display.calendar = Calendar(identifier: .gregorian)
+        display.timeZone = TimeZone(secondsFromGMT: 0)
+        display.dateFormat = "EEEE d MMMM"
+        return display.string(from: date)
+    }
+}
+
 enum UpcomingSeriesSelection {
     static func shouldShowDatedEpisode(
         status: LibraryStatus,
@@ -56,10 +79,11 @@ struct UpcomingView: View {
         }
         let isFutureDate = date >= Self.todayISODate
         let prefix = isFutureDate ? "Nästa avsnitt" : "Senast kända avsnitt"
+        let displayDate = UpcomingDateFormatting.displayDate(from: date) ?? date
         if let code = entry.nextEpisodeCode, !code.isEmpty {
-            return "\(prefix) · \(code) · \(date)"
+            return "\(prefix) · \(code) · \(displayDate)"
         }
-        return "\(prefix) · \(date)"
+        return "\(prefix) · \(displayDate)"
     }
 
     private var datedEpisodes: [LibraryEntry] {
@@ -89,7 +113,7 @@ struct UpcomingView: View {
                         LazyVStack(spacing: 14) {
                             ForEach(datedEpisodes) { entry in
                                 NavigationLink(value: entry.mediaItem) {
-                                    upcomingRow(entry, subtitle: entry.nextEpisodeCode ?? "Kommande avsnitt", detail: entry.nextEpisodeAirDate ?? "")
+                                    upcomingRow(entry, subtitle: entry.nextEpisodeCode ?? "Kommande avsnitt", detail: UpcomingDateFormatting.displayDate(from: entry.nextEpisodeAirDate ?? "") ?? entry.nextEpisodeAirDate ?? "")
                                 }.buttonStyle(.plain)
                             }
                         }
@@ -101,7 +125,7 @@ struct UpcomingView: View {
                         LazyVStack(spacing: 14) {
                             ForEach(upcomingMovies) { entry in
                                 NavigationLink(value: entry.mediaItem) {
-                                    upcomingRow(entry, subtitle: "Film · premiär", detail: entry.releaseDate ?? "Datum saknas")
+                                    upcomingRow(entry, subtitle: "Film · premiär", detail: UpcomingDateFormatting.displayDate(from: entry.releaseDate ?? "") ?? entry.releaseDate ?? "Datum saknas")
                                 }.buttonStyle(.plain)
                             }
                         }
