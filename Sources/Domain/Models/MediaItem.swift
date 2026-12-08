@@ -77,21 +77,11 @@ struct MediaItem: Identifiable, Codable, Hashable, Sendable {
         guard !isAdult else { return false }
         let hiddenCountries = DiscoveryCountryPreferences.hiddenCountryCodes
         guard !hiddenCountries.isEmpty else { return true }
+        // Discovery preferences are explicitly based on TMDB origin-country
+        // metadata, never on audio/original language. If TMDB omits countries,
+        // keep the title visible rather than guessing its production market.
         let countries = Set((originCountry ?? []).map { $0.uppercased() })
-        // TMDB sometimes omits origin_country on similar-title responses.
-        // In that case, use a small, conservative language fallback for
-        // languages that strongly identify the relevant production market.
-        let inferredCountry: String? = {
-            guard countries.isEmpty else { return nil }
-            switch originalLanguage?.lowercased() {
-            case "ja": return "JP"
-            case "ko": return "KR"
-            case "hi": return "IN"
-            default: return nil
-            }
-        }()
-        let effectiveCountries = countries.union(inferredCountry.map { [$0] } ?? [])
-        return effectiveCountries.isDisjoint(with: hiddenCountries)
+        return countries.isDisjoint(with: hiddenCountries)
     }
 
     var stableID: String { "\(kind.rawValue)-\(id)" }
