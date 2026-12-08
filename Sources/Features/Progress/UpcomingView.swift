@@ -58,6 +58,8 @@ enum UpcomingSeriesSelection {
 struct UpcomingView: View {
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
     @AppStorage("watchlist.returnWatch.ids") private var returnWatchIDsRaw = ""
+    @AppStorage("watchlist.returnWatch.lastCheck") private var returnWatchLastCheckRaw = ""
+    @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var watchedProgress: [EpisodeProgress]
     @State private var searchText = ""
     @State private var selectedSegment = 0
 
@@ -196,6 +198,103 @@ struct UpcomingView: View {
         .searchable(text: $searchText, prompt: selectedSegment == 0 ? "Sök bland kommande serier" : "Sök bland filmpremiärer")
         .navigationDestination(for: MediaItem.self) { MediaDetailView(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
+        .task { await refreshReturningSeriesIfNeeded() }
+    }
+
+
+    /// Rechecks only completed series that the user explicitly chose to follow
+    /// after finishing. A per-series 24-hour cooldown avoids a TMDB request on
+    /// every visit while still discovering newly announced seasons automatically.
+    @MainActor
+    private func refreshReturningSeriesIfNeeded() async {
+        guard TMDBConfiguration.isConfigured else { return }
+        let ids = returnWatchIDs
+        guard !ids.isEmpty else { return }
+
+        let now = Date.now
+        var lastChecks = Dictionary(uniqueKeysWithValues: returnWatchLastCheckRaw
+            .split(separator: ",")
+            .compactMap { pair -> (Int, TimeInterval)? in
+                let parts = pair.split(separator: ":", maxSplits: 1)
+                guard parts.count == 2,
+                      let id = Int(parts[0]),
+                      let timestamp = TimeInterval(parts[1]) else { return nil }
+                return (id, timestamp)
+            })
+        let dueIDs = ids.filter { id in
+            guard let checkedAt = lastChecks[id] else { return true }
+            return now.timeIntervalSince1970 - checkedAt >= 24 * 60 * 60
+        }
+        guard !dueIDs.isEmpty else { return }
+
+        let client = TMDBConfiguration.makeClient()
+        var reactivatedIDs = Set<Int>()
+        let watchedBySeries = Dictionary(grouping: watchedProgress, by: \.seriesID)
+
+        for id in dueIDs.sorted() {
+            guard !Task.isCancelled else { return }
+            lastChecks[id] = now.timeIntervalSince1970
+            guard let entry = entries.first(where: { $0.tmdbID == id && ($0.mediaKind == "tv" || $0.mediaKind == "television") }) else {
+                continue
+            }
+
+            do {
+                let details = try await client.televisionDetails(id: id)
+                let watchedKeys = Set((watchedBySeries[id] ?? []).map(\.stableID))
+                let highestWatchedSeason = (watchedBySeries[id] ?? []).map(\.seasonNumber).max() ?? 0
+
+                if let next = details.nextEpisodeToAir,
+                   let date = next.airDate,
+                   UpcomingDateFormatting.isValidISODate(date),
+                   date >= Self.todayISODate {
+                    entry.nextEpisodeTitle = next.name
+                    entry.nextEpisodeCode = next.displayCode
+                    entry.nextEpisodeAirDate = date
+                    entry.status = .monitoring
+                    reactivatedIDs.insert(id)
+                    continue
+                }
+
+                // TMDB can announce a season before its first episode has a
+                // next_episode_to_air record. Use the season premiere date as
+                // the fallback signal, but only for a season beyond the user's
+                // highest watched season.
+                if let announcedSeason = details.regularSeasons.first(where: { season in
+                    season.seasonNumber > highestWatchedSeason
+                        && season.episodeCount > 0
+                        && season.airDate.map { UpcomingDateFormatting.isValidISODate($0) && $0 >= Self.todayISODate } == true
+                }), let date = announcedSeason.airDate {
+                    entry.nextEpisodeTitle = announcedSeason.displayName
+                    entry.nextEpisodeCode = String(format: "S%02d", announcedSeason.seasonNumber)
+                    entry.nextEpisodeAirDate = date
+                    entry.status = .monitoring
+                    reactivatedIDs.insert(id)
+                } else {
+                    // A previous date may have become stale after a season was
+                    // postponed or removed from TMDB. Keep it in return tracking.
+                    entry.nextEpisodeTitle = nil
+                    entry.nextEpisodeCode = nil
+                    entry.nextEpisodeAirDate = nil
+                }
+            } catch {
+                // A failed lookup must not remove a title from return tracking.
+                continue
+            }
+        }
+
+        if !reactivatedIDs.isEmpty {
+            let remainingIDs = ids.subtracting(reactivatedIDs)
+            returnWatchIDsRaw = remainingIDs.sorted().map(String.init).joined(separator: ",")
+        }
+        returnWatchLastCheckRaw = lastChecks.keys.sorted().compactMap { id in
+            lastChecks[id].map { "\(id):\($0)" }
+        }.joined(separator: ",")
+        do {
+            try modelContext.save()
+        } catch {
+            // Keep the tracking list intact if the local state could not be saved.
+            returnWatchIDsRaw = ids.sorted().map(String.init).joined(separator: ",")
+        }
     }
 
     private func segment(_ title: String, value: Int, count: Int) -> some View {
