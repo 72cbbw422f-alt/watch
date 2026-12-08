@@ -152,11 +152,11 @@ final class WatchlistPersistenceTests: XCTestCase {
         let reopenedContainer = try WatchlistPersistence.makeContainer(applicationSupportDirectory: directory)
         let reopenedContext = ModelContext(reopenedContainer)
         let cached = try reopenedContext.fetch(FetchDescriptor<CachedNextEpisode>(
-            sortBy: [SortDescriptor(\\CachedNextEpisode.seasonNumber), SortDescriptor(\\CachedNextEpisode.episodeNumber)]
+            sortBy: [SortDescriptor(\CachedNextEpisode.seasonNumber), SortDescriptor(\CachedNextEpisode.episodeNumber)]
         ))
 
         XCTAssertEqual(cached.count, 2)
-        XCTAssertEqual(cached.map(\\.stableID), [
+        XCTAssertEqual(cached.map(\.stableID), [
             EpisodeProgress.makeStableID(seriesID: 1396, seasonNumber: 1, episodeNumber: 1),
             EpisodeProgress.makeStableID(seriesID: 1396, seasonNumber: 1, episodeNumber: 2)
         ])
