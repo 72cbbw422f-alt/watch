@@ -94,6 +94,14 @@ struct DiscoverView: View {
         .navigationDestination(for: MediaItem.self) { item in
             MediaDetailView(item: item)
         }
+        .onChange(of: query) { _, _ in
+            // Do not leave results for an older query visible while the user edits.
+            searchRequestID = UUID()
+            isSearching = false
+            hasSubmittedSearch = false
+            results = []
+            errorMessage = nil
+        }
         .task {
             await loadTrending()
         }
