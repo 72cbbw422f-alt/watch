@@ -2225,11 +2225,23 @@ struct MediaDetailView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 16)
         } else if let error = seasonEpisodeErrors[season.seasonNumber] {
-            Text("Kunde inte hämta avsnitten. Tryck på säsongen för att försöka igen.\\n\(error)")
-                .font(.system(size: 10))
-                .foregroundStyle(DetailPalette.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.vertical, 12)
+            VStack(alignment: .leading, spacing: 9) {
+                Text("Kunde inte hämta avsnitten.\\n\(error)")
+                    .font(.system(size: 10))
+                    .foregroundStyle(DetailPalette.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Button {
+                    Task { await toggleSeason(season) }
+                } label: {
+                    Label("Försök igen", systemImage: "arrow.clockwise")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(DetailPalette.accent)
+                }
+                .disabled(loadingSeasonNumber != nil)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 12)
         }
     }
 
