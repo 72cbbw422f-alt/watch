@@ -1747,9 +1747,19 @@ struct MediaDetailView: View {
                     ProgressView("Hämtar säsonger…")
                         .tint(DetailPalette.accent)
                 } else if let seasonError {
-                    Text(seasonError)
-                        .font(.system(size: 12))
-                        .foregroundStyle(DetailPalette.secondaryText)
+                    VStack(alignment: .leading, spacing: 9) {
+                        Text(seasonError)
+                            .font(.system(size: 12))
+                            .foregroundStyle(DetailPalette.secondaryText)
+                        Button {
+                            Task { await loadTelevisionSeasons() }
+                        } label: {
+                            Label("Försök hämta säsonger igen", systemImage: "arrow.clockwise")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(DetailPalette.accent)
+                        }
+                        .disabled(isLoadingSeasons)
+                    }
                 } else if televisionSeasons.isEmpty {
                     Text("Ingen säsongsinformation finns tillgänglig.")
                         .font(.system(size: 12))
