@@ -7,7 +7,8 @@ on:
 
 concurrency:
   group: ios-build-${{ github.ref_name }}
-  cancel-in-progress: true
+  # Let the active verification finish; rapid follow-up commits must not cancel tests.
+  cancel-in-progress: false
 
 jobs:
   build-and-test:
