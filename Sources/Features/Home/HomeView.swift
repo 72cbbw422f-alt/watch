@@ -978,23 +978,51 @@ struct HomeView: View {
     }
 
     private let streamingRegions: [(code: String, label: String)] = [
-        ("US", "USA"), ("GB", "UK"), ("DE", "Tyskland"),
-        ("FR", "Frankrike"), ("ES", "Spanien"), ("IT", "Italien"),
-        ("NL", "Nederländerna"), ("SE", "Sverige"), ("NO", "Norge"),
-        ("DK", "Danmark"), ("FI", "Finland"), ("BE", "Belgien"),
+        ("SE", "Sverige"), ("NO", "Norge"), ("DK", "Danmark"),
+        ("FI", "Finland"), ("GB", "UK"), ("US", "USA"),
+        ("DE", "Tyskland"), ("FR", "Frankrike"), ("ES", "Spanien"),
+        ("IT", "Italien"), ("NL", "Nederländerna"), ("BE", "Belgien"),
         ("AT", "Österrike"), ("PL", "Polen"), ("PT", "Portugal"),
         ("CH", "Schweiz"), ("IE", "Irland")
     ]
 
+    private var streamingProviderShelves: [HomeStreamingProviderShelf] {
+        var grouped: [Int: HomeStreamingProviderShelf] = [:]
+        for release in internationalStreaming {
+            for provider in internationalStreamingProviders[release.id] ?? [] {
+                if grouped[provider.providerID] == nil {
+                    grouped[provider.providerID] = HomeStreamingProviderShelf(provider: provider, releases: [])
+                }
+                grouped[provider.providerID]?.releases.append(release)
+            }
+        }
+        return grouped.values
+            .map { shelf in
+                HomeStreamingProviderShelf(
+                    provider: shelf.provider,
+                    releases: Array(shelf.releases.sorted { $0.sortDate > $1.sortDate }.prefix(10))
+                )
+            }
+            .filter { !$0.releases.isEmpty }
+            .sorted {
+                if $0.provider.displayPriority != $1.provider.displayPriority {
+                    return $0.provider.displayPriority < $1.provider.displayPriority
+                }
+                return $0.provider.providerName.localizedCaseInsensitiveCompare($1.provider.providerName) == .orderedAscending
+            }
+            .prefix(10)
+            .map { $0 }
+    }
+
     private var internationalStreamingSection: some View {
-        VStack(alignment: .leading, spacing: 13) {
+        VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 5) {
-                Text("INTERNATIONELL STREAMING")
+                Text("STREAMING")
                     .font(.system(size: 8, weight: .heavy))
                     .tracking(1.6)
                     .foregroundStyle(WatchlistColor.accent)
                 HStack {
-                    Text("Streaming just nu")
+                    Text("Senast på streaming")
                         .font(.system(size: 21, weight: .semibold, design: .serif))
                         .foregroundStyle(WatchlistColor.primaryText)
                     Spacer()
@@ -1004,7 +1032,7 @@ struct HomeView: View {
                         .padding(.horizontal, 9).padding(.vertical, 6)
                         .background(WatchlistColor.accent.opacity(0.12), in: Capsule())
                 }
-                Text("Nya filmer och serier som finns på abonnemangstjänster i vald region.")
+                Text("Nya filmer och serier per streamingtjänst i vald region.")
                     .font(.system(size: 10))
                     .foregroundStyle(WatchlistColor.secondaryText)
             }
@@ -1036,34 +1064,66 @@ struct HomeView: View {
                     .font(.system(size: 11))
                     .foregroundStyle(WatchlistColor.secondaryText)
                     .padding(.horizontal, 20)
+            } else if streamingProviderShelves.isEmpty {
+                Text(isLoadingInternationalStreaming ? "Hämtar utbud från streamingtjänster …" : "Inga aktuella abonnemangstitlar kunde matchas mot tjänsterna.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(WatchlistColor.secondaryText)
+                    .padding(.horizontal, 20)
             } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 13) {
-                        ForEach(Array(internationalStreaming.prefix(18).enumerated()), id: \.element.id) { index, release in
-                            NavigationLink(value: release.item) {
-                                VStack(alignment: .leading, spacing: 7) {
-                                    ZStack(alignment: .topLeading) {
-                                        MediaPosterTile(item: release.item, rank: index + 1, savedEntry: nil)
-                                        Text(release.kindLabel.uppercased())
-                                            .font(.system(size: 7, weight: .heavy))
-                                            .tracking(0.55)
-                                            .foregroundStyle(.white)
-                                            .padding(.horizontal, 7).padding(.vertical, 5)
-                                            .background(WatchlistColor.accent.opacity(0.95), in: Capsule())
-                                            .padding(7)
+                ForEach(streamingProviderShelves) { shelf in
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 9) {
+                            if let logoURL = shelf.provider.logoURL {
+                                LazyImage(url: logoURL) { state in
+                                    if let image = state.image {
+                                        image.resizable().scaledToFit()
+                                    } else {
+                                        RoundedRectangle(cornerRadius: 6).fill(WatchlistColor.surfaceElevated)
                                     }
-                                    .frame(width: 132)
-                                    Text(release.dateLabel)
-                                        .font(.system(size: 9, weight: .bold))
-                                        .foregroundStyle(WatchlistColor.accent)
-                                        .lineLimit(1)
                                 }
-                                .frame(width: 132, alignment: .leading)
+                                .frame(width: 27, height: 27)
+                                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                             }
-                            .buttonStyle(.plain)
+                            Text(shelf.provider.providerName)
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(WatchlistColor.primaryText)
+                            Spacer()
+                            Text("NYTT")
+                                .font(.system(size: 7, weight: .heavy))
+                                .tracking(1)
+                                .foregroundStyle(WatchlistColor.accent)
+                        }
+                        .padding(.horizontal, 20)
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(alignment: .top, spacing: 12) {
+                                ForEach(Array(shelf.releases.enumerated()), id: \.element.id) { index, release in
+                                    NavigationLink(value: release.item) {
+                                        VStack(alignment: .leading, spacing: 6) {
+                                            ZStack(alignment: .topLeading) {
+                                                MediaPosterTile(item: release.item, rank: index + 1, savedEntry: nil)
+                                                Text(release.kindLabel)
+                                                    .font(.system(size: 7, weight: .heavy))
+                                                    .tracking(0.45)
+                                                    .foregroundStyle(.white)
+                                                    .padding(.horizontal, 6).padding(.vertical, 4)
+                                                    .background(WatchlistColor.accent.opacity(0.95), in: Capsule())
+                                                    .padding(6)
+                                            }
+                                            .frame(width: 112)
+                                            Text(release.dateLabel)
+                                                .font(.system(size: 9, weight: .bold))
+                                                .foregroundStyle(WatchlistColor.accent)
+                                                .lineLimit(1)
+                                        }
+                                        .frame(width: 112, alignment: .leading)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(.horizontal, 20)
                         }
                     }
-                    .padding(.horizontal, 20)
                 }
             }
         }
@@ -1108,12 +1168,12 @@ struct HomeView: View {
             // Limit provider lookups to small batches. The TMDB actor can
             // service concurrent requests, but launching all 18 at once creates
             // an avoidable burst when the region changes or the home view refreshes.
-            let visibleReleases = Array(sorted.prefix(18))
-            for batchStart in stride(from: 0, to: visibleReleases.count, by: 4) {
+            let visibleReleases = Array(sorted.prefix(36))
+            for batchStart in stride(from: 0, to: visibleReleases.count, by: 6) {
                 guard !Task.isCancelled,
                       internationalStreamingRequestID == requestID,
                       selectedStreamingRegion == region else { return }
-                let batchEnd = min(batchStart + 4, visibleReleases.count)
+                let batchEnd = min(batchStart + 6, visibleReleases.count)
                 let batch = Array(visibleReleases[batchStart..<batchEnd])
                 await withTaskGroup(of: (String, [TMDBWatchProvider]).self) { group in
                     for release in batch {
@@ -1809,4 +1869,10 @@ private struct HomeUpcomingRelease: Identifiable {
     let dateLabel: String
     let sortDate: String
     var id: String { item.stableID }
+}
+
+private struct HomeStreamingProviderShelf: Identifiable {
+    let provider: TMDBWatchProvider
+    var releases: [HomeUpcomingRelease]
+    var id: Int { provider.providerID }
 }
