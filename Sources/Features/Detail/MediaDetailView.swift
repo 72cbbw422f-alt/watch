@@ -1129,7 +1129,10 @@ struct MediaDetailView: View {
                 return "\(normalizedKind)-\(entry.tmdbID)"
             })
             similarItems = results.filter {
-                $0.id > 0 && !savedMediaIDs.contains($0.stableID)
+                $0.id > 0
+                    && $0.id != item.id
+                    && $0.isAllowedForDiscovery
+                    && !savedMediaIDs.contains($0.stableID)
             }
             hasLoadedSimilar = true
         } catch {
