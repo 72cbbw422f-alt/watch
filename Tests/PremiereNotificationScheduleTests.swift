@@ -30,6 +30,32 @@ final class PremiereNotificationScheduleTests: XCTestCase {
         XCTAssertEqual(components.minute, 0)
     }
 
+    func testSameDayReminderIsRejectedAfterDeliveryDayHasStarted() {
+        XCTAssertThrowsError(try PremiereNotificationSchedule.scheduledDate(
+            premiereDate: date(2026, 12, 20),
+            leadDays: 0,
+            now: date(2026, 12, 20, hour: 0, minute: 1),
+            calendar: calendar
+        )) { error in
+            guard let error = error as? PremiereNotificationError else {
+                return XCTFail("Unexpected error: \\(error)")
+            }
+            if case .reminderTooLate = error { } else {
+                XCTFail("Expected reminderTooLate, got \\(error)")
+            }
+        }
+    }
+
+    func testSameDayReminderRemainsAvailableBeforeDeliveryDay() throws {
+        let scheduled = try PremiereNotificationSchedule.scheduledDate(
+            premiereDate: date(2026, 12, 21),
+            leadDays: 0,
+            now: date(2026, 12, 20, hour: 23, minute: 59),
+            calendar: calendar
+        )
+        XCTAssertEqual(calendar.startOfDay(for: scheduled), date(2026, 12, 21, hour: 0))
+    }
+
     func testOneDayReminderUsesPreviousCalendarDay() throws {
         let scheduled = try PremiereNotificationSchedule.scheduledDate(
             premiereDate: date(2026, 12, 20),
