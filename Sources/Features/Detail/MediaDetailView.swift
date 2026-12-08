@@ -3042,7 +3042,7 @@ struct MediaDetailView: View {
     }
 
     private func loadMDBListRatings() async {
-        guard MDBListConfiguration.isConfigured else { return }
+        guard !isLoadingMDBListRatings, MDBListConfiguration.isConfigured else { return }
         isLoadingMDBListRatings = true
         mdblistRatingsError = nil
         defer { isLoadingMDBListRatings = false }
