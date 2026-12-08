@@ -94,7 +94,7 @@ struct DiscoverView: View {
         .task {
             await loadTrending()
         }
-        .task(id: query) {
+        .task(id: "\(query)|\(selectedKind.rawValue)") {
             let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
             guard term.count >= 2 else {
                 liveSuggestions = []
