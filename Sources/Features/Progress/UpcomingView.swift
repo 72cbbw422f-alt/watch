@@ -56,6 +56,7 @@ enum UpcomingSeriesSelection {
 
 /// A dedicated home for upcoming episodes, premieres and series return tracking.
 struct UpcomingView: View {
+    @Environment(\.modelContext) private var modelContext
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
     @AppStorage("watchlist.returnWatch.ids") private var returnWatchIDsRaw = ""
     @AppStorage("watchlist.returnWatch.lastCheck") private var returnWatchLastCheckRaw = ""
