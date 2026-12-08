@@ -506,6 +506,7 @@ private struct TMDBSearchResult: Decodable {
     let voteAverage: Double?
     let mediaType: String?
     let originalLanguage: String?
+    let originCountry: [String]?
     let isAdult: Bool?
 
     enum CodingKeys: String, CodingKey {
@@ -517,6 +518,7 @@ private struct TMDBSearchResult: Decodable {
         case voteAverage = "vote_average"
         case mediaType = "media_type"
         case originalLanguage = "original_language"
+        case originCountry = "origin_country"
         case isAdult = "adult"
     }
 
@@ -539,6 +541,7 @@ private struct TMDBSearchResult: Decodable {
             releaseDate: kind == .movie ? releaseDate : firstAirDate,
             voteAverage: voteAverage ?? 0,
             originalLanguage: originalLanguage,
+            originCountry: originCountry,
             isAdult: isAdult ?? false
         )
     }
