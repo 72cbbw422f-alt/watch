@@ -21,6 +21,7 @@ struct MediaDetailView: View {
     @State private var titleDetails: TMDBTitleDetails?
     @State private var mdblistRatings: [MDBListRating] = []
     @State private var isLoadingMDBListRatings = false
+    @State private var hasLoadedMDBListRatings = false
     @State private var mdblistRatingsError: String?
     @State private var isLoadingTitleDetails = false
     @State private var hasLoadedTitleDetails = false
@@ -3042,12 +3043,15 @@ struct MediaDetailView: View {
     }
 
     private func loadMDBListRatings() async {
-        guard !isLoadingMDBListRatings, MDBListConfiguration.isConfigured else { return }
+        guard !isLoadingMDBListRatings,
+              (!hasLoadedMDBListRatings || mdblistRatingsError != nil),
+              MDBListConfiguration.isConfigured else { return }
         isLoadingMDBListRatings = true
         mdblistRatingsError = nil
         defer { isLoadingMDBListRatings = false }
         do {
             mdblistRatings = try await MDBListConfiguration.makeClient().ratings(for: item)
+            hasLoadedMDBListRatings = true
         } catch {
             mdblistRatingsError = error.localizedDescription
         }
