@@ -63,4 +63,24 @@ final class UpcomingSeriesSelectionTests: XCTestCase {
             )
         )
     }
+
+    func testFormatsDateInSwedishWithoutChangingCalendarDay() {
+        XCTAssertEqual(
+            UpcomingDateFormatting.displayDate(from: "2026-12-08"),
+            "tisdag 8 december"
+        )
+    }
+
+    func testFormatsLeapDay() {
+        XCTAssertEqual(
+            UpcomingDateFormatting.displayDate(from: "2024-02-29"),
+            "torsdag 29 februari"
+        )
+    }
+
+    func testRejectsInvalidOrNonISODateValues() {
+        XCTAssertNil(UpcomingDateFormatting.displayDate(from: "2026-02-30"))
+        XCTAssertNil(UpcomingDateFormatting.displayDate(from: "08/12/2026"))
+        XCTAssertNil(UpcomingDateFormatting.displayDate(from: ""))
+    }
 }
