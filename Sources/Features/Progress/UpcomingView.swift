@@ -52,6 +52,20 @@ enum UpcomingSeriesSelection {
         guard !returnWatchIDs.contains(tmdbID) else { return false }
         return status == .monitoring || status == .watching
     }
+
+    static func announcedSeasonToReactivate(
+        in seasons: [TVSeason],
+        highestWatchedSeason: Int
+    ) -> TVSeason? {
+        seasons
+            .filter { season in
+                season.seasonNumber > highestWatchedSeason
+                    && season.episodeCount > 0
+                    && season.airDate.map(UpcomingDateFormatting.isValidISODate) == true
+            }
+            .sorted { $0.seasonNumber < $1.seasonNumber }
+            .first
+    }
 }
 
 /// A dedicated home for upcoming episodes, premieres and series return tracking.
@@ -61,6 +75,7 @@ struct UpcomingView: View {
     @AppStorage("watchlist.returnWatch.ids") private var returnWatchIDsRaw = ""
     @AppStorage("watchlist.returnWatch.lastCheck") private var returnWatchLastCheckRaw = ""
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var watchedProgress: [EpisodeProgress]
+    @Query private var cachedEpisodes: [CachedNextEpisode]
     @State private var searchText = ""
     @State private var selectedSegment = 0
 
@@ -260,15 +275,19 @@ struct UpcomingView: View {
                 // next_episode_to_air record. Use the season premiere date as
                 // the fallback signal, but only for a season beyond the user's
                 // highest watched season.
-                if let announcedSeason = details.regularSeasons.first(where: { season in
-                    season.seasonNumber > highestWatchedSeason
-                        && season.episodeCount > 0
-                        && season.airDate.map { UpcomingDateFormatting.isValidISODate($0) && $0 >= Self.todayISODate } == true
-                }), let date = announcedSeason.airDate {
+                if let announcedSeason = UpcomingSeriesSelection.announcedSeasonToReactivate(
+                    in: details.regularSeasons,
+                    highestWatchedSeason: highestWatchedSeason
+                ), let date = announcedSeason.airDate {
                     entry.nextEpisodeTitle = announcedSeason.displayName
                     entry.nextEpisodeCode = String(format: "S%02d", announcedSeason.seasonNumber)
                     entry.nextEpisodeAirDate = date
                     entry.status = .monitoring
+                    // Force the Progress cache to refresh immediately so an
+                    // already-released season appears without waiting 12 hours.
+                    for cached in cachedEpisodes where cached.seriesID == id {
+                        cached.fetchedAt = .distantPast
+                    }
                     reactivatedIDs.insert(id)
                 } else {
                     // A previous date may have become stale after a season was
