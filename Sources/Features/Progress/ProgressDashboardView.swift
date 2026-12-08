@@ -105,18 +105,35 @@ struct ProgressDashboardView: View {
             else {
                 LazyVStack(spacing: 12) {
                     ForEach(movieEntries) { entry in
-                        NavigationLink(value: entry.mediaItem) {
-                            HStack(spacing: 13) {
-                                poster(entry)
-                                VStack(alignment: .leading, spacing: 5) {
-                                    Text(entry.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(WatchlistColor.primaryText)
-                                    Text(entry.releaseDate?.prefix(4).description ?? "Film").font(.system(size: 10)).foregroundStyle(WatchlistColor.secondaryText)
-                                    Text("Vill se").font(.system(size: 10, weight: .semibold)).foregroundStyle(WatchlistColor.accent)
+                        HStack(spacing: 13) {
+                            NavigationLink(value: entry.mediaItem) {
+                                HStack(spacing: 13) {
+                                    poster(entry)
+                                    VStack(alignment: .leading, spacing: 5) {
+                                        Text(entry.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(WatchlistColor.primaryText).lineLimit(2)
+                                        Text(entry.releaseDate?.prefix(4).description ?? "Film").font(.system(size: 10)).foregroundStyle(WatchlistColor.secondaryText)
+                                        Text("Vill se").font(.system(size: 10, weight: .semibold)).foregroundStyle(WatchlistColor.accent)
+                                    }
+                                    Spacer(minLength: 4)
+                                    Image(systemName: "chevron.right").foregroundStyle(WatchlistColor.mutedText)
                                 }
-                                Spacer()
-                                Image(systemName: "chevron.right").foregroundStyle(WatchlistColor.mutedText)
-                            }.padding(11).background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 13))
-                        }.buttonStyle(.plain)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            Button {
+                                markMovieWatched(entry)
+                            } label: {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 27, weight: .light))
+                                    .foregroundStyle(WatchlistColor.accent)
+                                    .frame(width: 38, height: 48)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Markera \(entry.title) som sedd")
+                        }
+                        .padding(11)
+                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 13))
                     }
                 }
             }
@@ -142,7 +159,7 @@ struct ProgressDashboardView: View {
             }
             Spacer(minLength: 0)
             Button {
-                withAnimation(.spring(response: 0.38, dampingFraction: 0.76)) { markWatched(entry: entry, episode: episode) }
+                markWatched(entry: entry, episode: episode)
             } label: {
                 Image(systemName: "checkmark.circle.fill")
                     .symbolRenderingMode(.palette)
@@ -158,10 +175,7 @@ struct ProgressDashboardView: View {
         }
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(WatchlistColor.hairline.opacity(0.75), lineWidth: 1))
         .shadow(color: .black.opacity(0.18), radius: 12, y: 5)
-        .transition(.asymmetric(
-            insertion: .move(edge: .top).combined(with: .opacity),
-            removal: .move(edge: .trailing).combined(with: .opacity)
-        ))
+        .transition(.opacity)
     }
 
     private func poster(_ entry: LibraryEntry) -> some View {
@@ -318,6 +332,19 @@ struct ProgressDashboardView: View {
     private static var todayISODate: String {
         let formatter = DateFormatter(); formatter.locale = Locale(identifier: "en_US_POSIX"); formatter.timeZone = .current; formatter.dateFormat = "yyyy-MM-dd"
         return formatter.string(from: .now)
+    }
+
+    private func markMovieWatched(_ entry: LibraryEntry) {
+        let previousStatus = entry.statusRawValue
+        let previousUpdatedAt = entry.dateUpdated
+        entry.status = .watched
+        do {
+            try modelContext.save()
+        } catch {
+            entry.statusRawValue = previousStatus
+            entry.dateUpdated = previousUpdatedAt
+            loadError = "Filmen kunde inte markeras som sedd."
+        }
     }
 
     private func markWatched(entry: LibraryEntry, episode: TVEpisode) {
