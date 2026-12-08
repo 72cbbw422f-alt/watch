@@ -238,6 +238,7 @@ actor TMDBClient: MediaSearching {
             releaseDate: hasValue(localized.releaseDate) ? localized.releaseDate : fallback.releaseDate,
             voteAverage: localized.voteAverage > 0 ? localized.voteAverage : fallback.voteAverage,
             originalLanguage: localized.originalLanguage ?? fallback.originalLanguage,
+            originCountry: localized.originCountry ?? fallback.originCountry,
             isAdult: localized.isAdult || fallback.isAdult
         )
     }
