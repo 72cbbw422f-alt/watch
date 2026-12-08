@@ -133,6 +133,8 @@ enum WatchlistNotificationService {
         }
         var requests: [UNNotificationRequest] = []
         var streamingSnapshotsToCommit: [String: (key: String, providerIDs: [Int])] = [:]
+        var seasonCountSnapshotsToCommit: [String: Int] = [:]
+        var seasonCountNotificationSnapshots: [String: (key: String, count: Int)] = [:]
         // Resolve the Keychain-backed token once and reuse one client across the
         // whole library pass instead of rebuilding it for every title.
         let tmdbClient = TMDBConfiguration.isConfigured ? TMDBConfiguration.makeClient() : nil
@@ -203,16 +205,23 @@ enum WatchlistNotificationService {
                         let details = try await tmdbClient.televisionDetails(id: entry.tmdbID)
                         let knownSeasonKey = "watchlist.notifications.knownSeasonCount.\(entry.tmdbID)"
                         let currentSeasonCount = details.regularSeasons.count
-                        if let knownCount = UserDefaults.standard.object(forKey: knownSeasonKey) as? Int {
-                            if currentSeasonCount > knownCount && WatchlistNotificationPreferences.seasons {
-                                requests.append(makeImmediateRequest(
-                                    id: "season-announced-\(entry.tmdbID)-\(currentSeasonCount)",
-                                    title: "Ny säsong bekräftad",
-                                    body: "\(entry.title) har fått en ny säsong."
-                                ))
-                            }
+                        if let knownCount = UserDefaults.standard.object(forKey: knownSeasonKey) as? Int,
+                           currentSeasonCount > knownCount,
+                           WatchlistNotificationPreferences.seasons {
+                            let request = makeImmediateRequest(
+                                id: "season-announced-\(entry.tmdbID)-\(currentSeasonCount)",
+                                title: "Ny säsong bekräftad",
+                                body: "\(entry.title) har fått en ny säsong."
+                            )
+                            requests.append(request)
+                            seasonCountNotificationSnapshots[request.identifier] = (
+                                key: knownSeasonKey,
+                                count: currentSeasonCount
+                            )
+                        } else {
+                            // Commit the baseline only after the synchronization succeeds.
+                            seasonCountSnapshotsToCommit[knownSeasonKey] = currentSeasonCount
                         }
-                        UserDefaults.standard.set(currentSeasonCount, forKey: knownSeasonKey)
                         if let next = details.nextEpisodeToAir {
                             entry.nextEpisodeTitle = next.name
                             entry.nextEpisodeCode = next.displayCode
@@ -294,6 +303,12 @@ enum WatchlistNotificationService {
             if let snapshot = streamingSnapshotsToCommit[request.identifier] {
                 UserDefaults.standard.set(snapshot.providerIDs, forKey: snapshot.key)
             }
+            if let snapshot = seasonCountNotificationSnapshots[request.identifier] {
+                UserDefaults.standard.set(snapshot.count, forKey: snapshot.key)
+            }
+        }
+        for (key, count) in seasonCountSnapshotsToCommit {
+            UserDefaults.standard.set(count, forKey: key)
         }
         let retainedIDs = Set(limitedRequests.map { request in request.identifier })
         center.removePendingNotificationRequests(withIdentifiers: oldIDs.filter { !retainedIDs.contains($0) })
