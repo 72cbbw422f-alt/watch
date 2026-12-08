@@ -1659,7 +1659,6 @@ struct MediaDetailView: View {
     }
 
     private func remove(_ mediaItem: MediaItem, from list: CustomList) {
-        let stableID = "\(list.id)::\(mediaItem.stableID)"
         guard let membership = customListItems.first(where: {
             $0.listID == list.id && $0.tmdbID == mediaItem.id &&
             (($0.mediaKind == "movie") == (mediaItem.kind == .movie))
