@@ -200,6 +200,7 @@ struct ProgressDashboardView: View {
         let watched = watchedKeys
         let queueEntries = seriesEntries
         var result: [Int: TVEpisode] = [:]
+        var previousMetadata: [Int: (title: String?, code: String?, airDate: String?)] = [:]
 
         for entry in queueEntries {
             guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
@@ -226,10 +227,14 @@ struct ProgressDashboardView: View {
                 if let next = details.nextEpisodeToAir, result[entry.tmdbID] == nil {
                     let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: next.seasonNumber, episodeNumber: next.episodeNumber)
                     if !watched.contains(key) {
-                        entry.nextEpisodeTitle = next.name
-                        entry.nextEpisodeCode = next.displayCode
-                        entry.nextEpisodeAirDate = next.airDate
-                    } else {
+                        if entry.nextEpisodeTitle != next.name || entry.nextEpisodeCode != next.displayCode || entry.nextEpisodeAirDate != next.airDate {
+                            previousMetadata[entry.tmdbID] = (entry.nextEpisodeTitle, entry.nextEpisodeCode, entry.nextEpisodeAirDate)
+                            entry.nextEpisodeTitle = next.name
+                            entry.nextEpisodeCode = next.displayCode
+                            entry.nextEpisodeAirDate = next.airDate
+                        }
+                    } else if entry.nextEpisodeTitle != nil || entry.nextEpisodeCode != nil || entry.nextEpisodeAirDate != nil {
+                        previousMetadata[entry.tmdbID] = (entry.nextEpisodeTitle, entry.nextEpisodeCode, entry.nextEpisodeAirDate)
                         entry.nextEpisodeTitle = nil
                         entry.nextEpisodeCode = nil
                         entry.nextEpisodeAirDate = nil
@@ -237,9 +242,12 @@ struct ProgressDashboardView: View {
                 } else {
                     // Clear metadata for a former next episode when TMDB no longer
                     // reports a future episode (e.g. a finished or cancelled series).
-                    entry.nextEpisodeTitle = nil
-                    entry.nextEpisodeCode = nil
-                    entry.nextEpisodeAirDate = nil
+                    if entry.nextEpisodeTitle != nil || entry.nextEpisodeCode != nil || entry.nextEpisodeAirDate != nil {
+                        previousMetadata[entry.tmdbID] = (entry.nextEpisodeTitle, entry.nextEpisodeCode, entry.nextEpisodeAirDate)
+                        entry.nextEpisodeTitle = nil
+                        entry.nextEpisodeCode = nil
+                        entry.nextEpisodeAirDate = nil
+                    }
                 }
             } catch {
                 if !Task.isCancelled, episodeLoadRequestID == requestID {
@@ -249,6 +257,23 @@ struct ProgressDashboardView: View {
         }
 
         guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
+        if !previousMetadata.isEmpty {
+            do {
+                try modelContext.save()
+            } catch {
+                // Restore only the metadata touched by this refresh; do not roll back
+                // unrelated edits made elsewhere in the library.
+                for entry in queueEntries {
+                    guard let previous = previousMetadata[entry.tmdbID] else { continue }
+                    entry.nextEpisodeTitle = previous.title
+                    entry.nextEpisodeCode = previous.code
+                    entry.nextEpisodeAirDate = previous.airDate
+                }
+                do { try modelContext.save() }
+                catch { loadError = "Avsnittens metadata kunde inte återställas efter ett sparfel." }
+                if loadError == nil { loadError = "Avsnittens metadata kunde inte sparas." }
+            }
+        }
         nextEpisodes = result
     }
 
