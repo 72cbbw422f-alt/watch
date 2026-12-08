@@ -8,6 +8,7 @@ struct PremiereCalendarView: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var reminderError: String?
+    @State private var loadRequestID = UUID()
     @State private var calendarMode = CalendarMode.agenda
     @State private var displayedMonth = Calendar.current.dateInterval(of: .month, for: .now)?.start ?? .now
     @State private var selectedDate = Calendar.current.startOfDay(for: .now)
@@ -250,14 +251,22 @@ struct PremiereCalendarView: View {
 
     @MainActor
     private func loadEvents() async {
+        let requestID = UUID()
+        loadRequestID = requestID
+
         guard TMDBConfiguration.isConfigured else {
             errorMessage = "Lägg till din TMDB-token för att visa premiärdatum."
+            isLoading = false
             return
         }
 
         isLoading = true
         errorMessage = nil
-        defer { isLoading = false }
+        defer {
+            if loadRequestID == requestID {
+                isLoading = false
+            }
+        }
 
         do {
             // Resolve the client at request time so a token saved after this view was created is picked up.
@@ -266,6 +275,9 @@ struct PremiereCalendarView: View {
             async let digital = client.upcomingDigitalMovies()
             async let television = client.upcomingTelevisionPremieres()
             let fetched = try await (movies, digital, television)
+            // A manual refresh can overlap the initial task. Only the newest
+            // request may publish results or reconcile saved reminder dates.
+            guard loadRequestID == requestID, !Task.isCancelled else { return }
             let today = Calendar.current.startOfDay(for: .now)
 
             let movieEvents: [PremiereEvent] = fetched.0.compactMap { item in
@@ -288,6 +300,7 @@ struct PremiereCalendarView: View {
             }
             await reconcileReminderDates()
         } catch {
+            guard loadRequestID == requestID, !Task.isCancelled else { return }
             errorMessage = error.localizedDescription
         }
     }
