@@ -100,4 +100,72 @@ final class UpcomingSeriesSelectionTests: XCTestCase {
         XCTAssertTrue(UpcomingDateFormatting.isOnOrAfter("2027-01-01", today: "2026-12-31"))
         XCTAssertFalse(UpcomingDateFormatting.isOnOrAfter("2026-12-30", today: "2026-12-31"))
     }
+    func testReactivatesWhenNewSeasonHasAlreadyStarted() {
+        let season = TVSeason(
+            id: 300,
+            name: "Season 3",
+            overview: "",
+            seasonNumber: 3,
+            episodeCount: 8,
+            posterPath: nil,
+            airDate: "2026-11-20"
+        )
+
+        XCTAssertEqual(
+            UpcomingSeriesSelection.announcedSeasonToReactivate(
+                in: [season],
+                highestWatchedSeason: 2
+            )?.seasonNumber,
+            3
+        )
+    }
+
+    func testReactivatesWhenNewSeasonIsAnnouncedForFuture() {
+        let season = TVSeason(
+            id: 400,
+            name: "Season 4",
+            overview: "",
+            seasonNumber: 4,
+            episodeCount: 10,
+            posterPath: nil,
+            airDate: "2027-03-01"
+        )
+
+        XCTAssertEqual(
+            UpcomingSeriesSelection.announcedSeasonToReactivate(
+                in: [season],
+                highestWatchedSeason: 3
+            )?.seasonNumber,
+            4
+        )
+    }
+
+    func testDoesNotReactivateForPreviouslyWatchedSeasonOrMissingDate() {
+        let oldSeason = TVSeason(
+            id: 200,
+            name: "Season 2",
+            overview: "",
+            seasonNumber: 2,
+            episodeCount: 8,
+            posterPath: nil,
+            airDate: "2025-04-01"
+        )
+        let undatedSeason = TVSeason(
+            id: 300,
+            name: "Season 3",
+            overview: "",
+            seasonNumber: 3,
+            episodeCount: 8,
+            posterPath: nil,
+            airDate: nil
+        )
+
+        XCTAssertNil(
+            UpcomingSeriesSelection.announcedSeasonToReactivate(
+                in: [oldSeason, undatedSeason],
+                highestWatchedSeason: 2
+            )
+        )
+    }
+
 }
