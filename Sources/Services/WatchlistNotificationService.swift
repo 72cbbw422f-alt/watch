@@ -143,6 +143,7 @@ enum WatchlistNotificationService {
         }
         var requests: [UNNotificationRequest] = []
         var streamingSnapshotsToCommit: [String: (key: String, providerIDs: [Int])] = [:]
+        var streamingBaselineSnapshotsToCommit: [String: [Int]] = [:]
         var seasonCountSnapshotsToCommit: [String: Int] = [:]
         var seasonCountNotificationSnapshots: [String: (key: String, count: Int)] = [:]
         // Resolve the Keychain-backed token once and reuse one client across the
@@ -178,11 +179,13 @@ enum WatchlistNotificationService {
                                     providerIDs: currentProviderIDs.sorted()
                                 )
                             } else {
-                                UserDefaults.standard.set(currentProviderIDs.sorted(), forKey: snapshotKey)
+                                // Stage the refreshed baseline until notification scheduling and
+                                // the SwiftData save both complete successfully.
+                                streamingBaselineSnapshotsToCommit[snapshotKey] = currentProviderIDs.sorted()
                             }
                         } else {
                             // First successful lookup establishes a baseline without sending a false alert.
-                            UserDefaults.standard.set(currentProviderIDs.sorted(), forKey: snapshotKey)
+                            streamingBaselineSnapshotsToCommit[snapshotKey] = currentProviderIDs.sorted()
                         }
                     } else {
                         // No country result is unknown, not proof that the title
@@ -312,19 +315,29 @@ enum WatchlistNotificationService {
         let limitedRequests: [UNNotificationRequest] = Array(orderedRequests.prefix(60))
         for request in limitedRequests {
             try await center.add(request)
-            if let snapshot = streamingSnapshotsToCommit[request.identifier] {
+        }
+
+        // Persist library metadata before advancing any comparison snapshots.
+        // If scheduling or saving fails, the next sync can safely retry without
+        // treating an uncommitted provider/season change as already notified.
+        try context.save()
+
+        for (key, providerIDs) in streamingBaselineSnapshotsToCommit {
+            UserDefaults.standard.set(providerIDs, forKey: key)
+        }
+        let retainedIDs = Set(limitedRequests.map(\.identifier))
+        for requestID in retainedIDs {
+            if let snapshot = streamingSnapshotsToCommit[requestID] {
                 UserDefaults.standard.set(snapshot.providerIDs, forKey: snapshot.key)
             }
-            if let snapshot = seasonCountNotificationSnapshots[request.identifier] {
+            if let snapshot = seasonCountNotificationSnapshots[requestID] {
                 UserDefaults.standard.set(snapshot.count, forKey: snapshot.key)
             }
         }
         for (key, count) in seasonCountSnapshotsToCommit {
             UserDefaults.standard.set(count, forKey: key)
         }
-        let retainedIDs = Set(limitedRequests.map { request in request.identifier })
         center.removePendingNotificationRequests(withIdentifiers: oldIDs.filter { !retainedIDs.contains($0) })
-        try context.save()
         UserDefaults.standard.set(
             WatchlistNotificationSyncPolicy.completionTimestamp(hadTransientFailure: hadTransientFailure),
             forKey: lastSyncKey
