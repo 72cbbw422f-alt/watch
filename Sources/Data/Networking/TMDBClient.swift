@@ -118,7 +118,7 @@ actor TMDBClient: MediaSearching {
     }
 
     /// Recently released movies with subscription streaming availability in Sweden.
-    func newlyStreamingMovies(from date: Date = .now) async throws -> [MediaItem] {
+    func newlyStreamingMovies(from date: Date = .now, region: String = "SE") async throws -> [MediaItem] {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.calendar = Calendar(identifier: .gregorian)
@@ -130,8 +130,8 @@ actor TMDBClient: MediaSearching {
             as: TMDBPagedMediaResponse.self,
             queryItems: [
                 URLQueryItem(name: "language", value: "sv-SE"),
-                URLQueryItem(name: "region", value: "SE"),
-                URLQueryItem(name: "watch_region", value: "SE"),
+                URLQueryItem(name: "region", value: region),
+                URLQueryItem(name: "watch_region", value: region),
                 URLQueryItem(name: "with_watch_monetization_types", value: "flatrate"),
                 URLQueryItem(name: "release_date.lte", value: today),
                 URLQueryItem(name: "release_date.gte", value: Calendar(identifier: .gregorian).date(byAdding: .day, value: -45, to: date).map { formatter.string(from: $0) } ?? today),
@@ -143,7 +143,7 @@ actor TMDBClient: MediaSearching {
     }
 
     /// Recently premiered television with subscription streaming availability in Sweden.
-    func newlyStreamingTelevision(from date: Date = .now) async throws -> [MediaItem] {
+    func newlyStreamingTelevision(from date: Date = .now, region: String = "SE") async throws -> [MediaItem] {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.calendar = Calendar(identifier: .gregorian)
@@ -156,7 +156,7 @@ actor TMDBClient: MediaSearching {
             as: TMDBPagedMediaResponse.self,
             queryItems: [
                 URLQueryItem(name: "language", value: "sv-SE"),
-                URLQueryItem(name: "watch_region", value: "SE"),
+                URLQueryItem(name: "watch_region", value: region),
                 URLQueryItem(name: "with_watch_monetization_types", value: "flatrate"),
                 URLQueryItem(name: "first_air_date.gte", value: since),
                 URLQueryItem(name: "first_air_date.lte", value: today),
