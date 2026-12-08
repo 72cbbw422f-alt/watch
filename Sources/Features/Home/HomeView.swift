@@ -1097,7 +1097,7 @@ struct HomeView: View {
 
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(alignment: .top, spacing: 12) {
-                                ForEach(Array(shelf.releases.enumerated()), id: \.element.id) { index, release in
+                                ForEach(shelf.releases) { release in
                                     NavigationLink(value: release.item) {
                                         VStack(alignment: .leading, spacing: 6) {
                                             ZStack(alignment: .topLeading) {
