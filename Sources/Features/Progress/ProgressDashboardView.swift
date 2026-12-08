@@ -185,7 +185,7 @@ struct ProgressDashboardView: View {
                 Text(episode.displayCode).font(.system(size: 10, weight: .heavy, design: .rounded)).foregroundStyle(WatchlistColor.accent)
                 Text(episode.name).font(.system(size: 10, weight: .medium)).foregroundStyle(WatchlistColor.secondaryText).lineLimit(1)
                 if let airDate = episode.airDate, let dateLabel = Self.displayEpisodeDate(airDate) {
-                    Label("Släppt \(dateLabel)", systemImage: "calendar")
+                    Label(dateLabel, systemImage: "calendar")
                         .font(.system(size: 9, weight: .semibold))
                         .foregroundStyle(WatchlistColor.accent)
                         .lineLimit(1).minimumScaleFactor(0.85)
@@ -223,7 +223,10 @@ struct ProgressDashboardView: View {
         formatter.locale = Locale(identifier: "sv_SE")
         formatter.timeZone = TimeZone(secondsFromGMT: 0)
         formatter.dateFormat = "d MMM yyyy"
-        return formatter.string(from: date)
+        let label = formatter.string(from: date)
+        let today = Calendar(identifier: .gregorian).startOfDay(for: .now)
+        let episodeDay = Calendar(identifier: .gregorian).startOfDay(for: date)
+        return episodeDay > today ? "Kommer \(label)" : "Släppt \(label)"
     }
 
     private func poster(_ entry: LibraryEntry) -> some View {
