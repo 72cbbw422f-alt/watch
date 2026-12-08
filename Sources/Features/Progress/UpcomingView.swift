@@ -2,6 +2,17 @@ import SwiftUI
 import SwiftData
 import NukeUI
 
+enum UpcomingSeriesSelection {
+    static func shouldShowDatedEpisode(
+        status: LibraryStatus,
+        tmdbID: Int,
+        returnWatchIDs: Set<Int>
+    ) -> Bool {
+        guard !returnWatchIDs.contains(tmdbID) else { return false }
+        return status == .monitoring || status == .watching
+    }
+}
+
 /// A dedicated home for upcoming episodes, premieres and series return tracking.
 struct UpcomingView: View {
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
@@ -40,21 +51,27 @@ struct UpcomingView: View {
     }
 
     private func returnWatchDateLabel(for entry: LibraryEntry) -> String {
-        guard let date = entry.nextEpisodeAirDate, !date.isEmpty, date >= Self.todayISODate else {
+        guard let date = entry.nextEpisodeAirDate, !date.isEmpty else {
             return "Premiärdatum saknas"
         }
+        let isFutureDate = date >= Self.todayISODate
+        let prefix = isFutureDate ? "Nästa avsnitt" : "Senast kända avsnitt"
         if let code = entry.nextEpisodeCode, !code.isEmpty {
-            return "Nästa avsnitt · \(code) · \(date)"
+            return "\(prefix) · \(code) · \(date)"
         }
-        return "Nästa avsnitt · \(date)"
+        return "\(prefix) · \(date)"
     }
 
     private var datedEpisodes: [LibraryEntry] {
         let ids = returnWatchIDs
         let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         return series.filter { entry in
-            guard !ids.contains(entry.tmdbID), let date = entry.nextEpisodeAirDate,
-                  !date.isEmpty, date >= Self.todayISODate else { return false }
+            guard UpcomingSeriesSelection.shouldShowDatedEpisode(
+                status: entry.status,
+                tmdbID: entry.tmdbID,
+                returnWatchIDs: ids
+            ), let date = entry.nextEpisodeAirDate,
+               !date.isEmpty, date >= Self.todayISODate else { return false }
             return term.isEmpty || entry.title.localizedCaseInsensitiveContains(term)
         }.sorted { ($0.nextEpisodeAirDate ?? "9999") < ($1.nextEpisodeAirDate ?? "9999") }
     }
