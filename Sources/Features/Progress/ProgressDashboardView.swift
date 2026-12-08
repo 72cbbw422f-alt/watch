@@ -49,14 +49,31 @@ struct ProgressDashboardView: View {
                 Text("Progress").font(.system(size: 34, weight: .bold, design: .rounded)).tracking(-1).foregroundStyle(WatchlistColor.primaryText)
                 Text("Dina nästa avsnitt och filmer – redo när du är det.").font(.system(size: 12)).foregroundStyle(WatchlistColor.secondaryText)
             }
-            HStack(spacing: 8) {
-                Label("\(nextEpisodes.count) avsnitt redo", systemImage: "play.fill").foregroundStyle(WatchlistColor.accent)
-                Spacer()
-                NavigationLink { WatchStatsView() } label: { Image(systemName: "chart.bar.xaxis") }.accessibilityLabel("Årsöversikt")
-                NavigationLink { EpisodeHistoryView() } label: { Image(systemName: "clock.arrow.circlepath") }.accessibilityLabel("Historik")
+            HStack(spacing: 10) {
+                Label("\(nextEpisodes.count) avsnitt redo", systemImage: "play.fill")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(WatchlistColor.accent)
+                Spacer(minLength: 4)
+                NavigationLink { WatchStatsView() } label: {
+                    Label("Statistik", systemImage: "chart.bar.xaxis")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(WatchlistColor.primaryText)
+                        .padding(.horizontal, 12).padding(.vertical, 10)
+                        .background(WatchlistColor.accent.opacity(0.14), in: Capsule())
+                        .overlay(Capsule().stroke(WatchlistColor.accent.opacity(0.45), lineWidth: 1))
+                }
+                .accessibilityLabel("Öppna statistik och årsöversikt")
+                NavigationLink { EpisodeHistoryView() } label: {
+                    Label("Historik", systemImage: "clock.arrow.circlepath")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(WatchlistColor.primaryText)
+                        .padding(.horizontal, 12).padding(.vertical, 10)
+                        .background(WatchlistColor.accent.opacity(0.14), in: Capsule())
+                        .overlay(Capsule().stroke(WatchlistColor.accent.opacity(0.45), lineWidth: 1))
+                }
+                .accessibilityLabel("Öppna avsnittshistorik")
             }
-            .font(.system(size: 12, weight: .semibold))
-            .padding(.horizontal, 13).padding(.vertical, 11)
+            .padding(.horizontal, 12).padding(.vertical, 10)
             .background(WatchlistColor.surface.opacity(0.85), in: Capsule())
         }
         .padding(18)
@@ -183,7 +200,10 @@ struct ProgressDashboardView: View {
             if let url = entry.mediaItem.posterURL {
                 LazyImage(url: url) { state in if let image = state.image { image.resizable().scaledToFill() } else { posterPlaceholder } }
             } else { posterPlaceholder }
-        }.frame(width: 62, height: 90).clipShape(RoundedRectangle(cornerRadius: 8))
+        }.frame(width: 76, height: 108, alignment: .center)
+            .clipped()
+            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .fixedSize(horizontal: true, vertical: true)
     }
 
     private var posterPlaceholder: some View { RoundedRectangle(cornerRadius: 8).fill(WatchlistColor.surfaceElevated).overlay(Image(systemName: "tv").foregroundStyle(WatchlistColor.mutedText)) }
@@ -222,11 +242,23 @@ struct ProgressDashboardView: View {
                 let details = try await client.televisionDetails(id: entry.tmdbID)
                 guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
 
-                // TMDB season order is not guaranteed; always walk chronologically.
-                for season in details.regularSeasons.sorted(by: { $0.seasonNumber < $1.seasonNumber }) {
-                    guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
-                    let seasonDetails = try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
-                    guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
+                // Fetch seasons concurrently, then restore chronological order.
+                let seasons = details.regularSeasons.sorted { $0.seasonNumber < $1.seasonNumber }
+                let seasonResponses = try await withThrowingTaskGroup(of: TVSeasonDetails.self) { group in
+                    for season in seasons {
+                        group.addTask {
+                            try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
+                        }
+                    }
+                    var responses: [TVSeasonDetails] = []
+                    for try await response in group {
+                        responses.append(response)
+                    }
+                    return responses.sorted { $0.seasonNumber < $1.seasonNumber }
+                }
+                guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
+
+                for seasonDetails in seasonResponses {
                     let ordered = seasonDetails.episodes.sorted { $0.episodeNumber < $1.episodeNumber }
                     if let next = ordered.first(where: { episode in
                         let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
@@ -237,6 +269,9 @@ struct ProgressDashboardView: View {
                         break
                     }
                 }
+                // Show results as each series completes instead of waiting for
+                // every followed series to finish its network requests.
+                nextEpisodes = result
 
                 if let next = details.nextEpisodeToAir, result[entry.tmdbID] == nil {
                     let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: next.seasonNumber, episodeNumber: next.episodeNumber)
