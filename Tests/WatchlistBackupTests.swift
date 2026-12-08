@@ -44,7 +44,7 @@ final class WatchlistBackupTests: XCTestCase {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(
             for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self, MovieWatchEvent.self,
-            CustomList.self, CustomListItem.self, PremiereReminder.self,
+            ImportedWorkRating.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
             configurations: configuration
         )
         let context = ModelContext(container)
