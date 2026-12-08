@@ -438,6 +438,7 @@ actor TMDBClient: MediaSearching {
                     releaseDate: item.releaseDate,
                     voteAverage: item.voteAverage,
                     originalLanguage: item.originalLanguage,
+                    originCountry: item.originCountry,
                     isAdult: item.isAdult
                 )
             }
