@@ -93,9 +93,6 @@ struct PremiereCalendarView: View {
                 .accessibilityLabel("Uppdatera premiärer")
             }
         }
-        .navigationDestination(for: MediaItem.self) { item in
-            MediaDetailView(item: item)
-        }
         .task { await loadEvents() }
         .alert("Kunde inte hantera påminnelse", isPresented: Binding(
             get: { reminderError != nil },
