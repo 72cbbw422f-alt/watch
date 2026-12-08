@@ -12,7 +12,8 @@ final class TMDBDetailsTests: XCTestCase {
           "poster_path": "   ",
           "backdrop_path": "   ",
           "release_date": "1999-10-15",
-          "vote_average": 8.4
+          "vote_average": 8.4,
+          "origin_country": ["SE"]
         }
         """.data(using: .utf8)!
 
@@ -24,7 +25,8 @@ final class TMDBDetailsTests: XCTestCase {
           "poster_path": "/poster-en.jpg",
           "backdrop_path": "/backdrop-en.jpg",
           "release_date": "1999-10-15",
-          "vote_average": 8.4
+          "vote_average": 8.4,
+          "origin_country": ["US"]
         }
         """.data(using: .utf8)!
 
@@ -42,6 +44,7 @@ final class TMDBDetailsTests: XCTestCase {
         XCTAssertEqual(result.posterPath, "/poster-en.jpg")
         XCTAssertEqual(result.backdropPath, "/backdrop-en.jpg")
         XCTAssertEqual(result.overview, "English overview")
+        XCTAssertEqual(result.originCountry, ["SE"])
         XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["sv-SE", "en-US"])
     }
     
