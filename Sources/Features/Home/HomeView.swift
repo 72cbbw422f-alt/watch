@@ -1106,7 +1106,7 @@ struct HomeView: View {
             // Provider details are secondary: render the shelf immediately,
             // then hydrate a small first-page set concurrently.
             await withTaskGroup(of: (String, [TMDBWatchProvider]).self) { group in
-                for release in sorted.prefix(10) {
+                for release in sorted.prefix(18) {
                     group.addTask {
                         do {
                             let result = try await client.watchProviders(for: release.item, country: region)
