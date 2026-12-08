@@ -164,7 +164,8 @@ struct HomeView: View {
                     await loadTrending()
                     await loadRecentlyAvailable()
                     await loadPersonalRecommendations()
-                        }
+                    await loadInternationalStreaming(region: selectedStreamingRegion)
+                }
                 .scrollClipDisabled(false)
             }
         }
