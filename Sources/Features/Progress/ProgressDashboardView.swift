@@ -2,12 +2,6 @@ import SwiftUI
 import SwiftData
 import NukeUI
 
-private struct ProgressEpisodeRow: Identifiable {
-    let entry: LibraryEntry
-    let episode: TVEpisode
-    var id: String { EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber) }
-}
-
 struct ProgressDashboardView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
@@ -295,9 +289,19 @@ struct ProgressDashboardView: View {
         let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
         let descriptor = FetchDescriptor<EpisodeProgress>(predicate: #Predicate { $0.stableID == key })
         do {
-            if let existing = try modelContext.fetch(descriptor).first { existing.setWatched(true) }
-            else { modelContext.insert(EpisodeProgress(seriesID: entry.tmdbID, episode: episode, isWatched: true)) }
-            modelContext.insert(EpisodeWatchEvent(seriesID: entry.tmdbID, episode: episode))
+            let existing = try modelContext.fetch(descriptor).first
+            let wasWatched = existing?.isWatched ?? false
+            if let existing {
+                existing.setWatched(true)
+            } else {
+                modelContext.insert(EpisodeProgress(seriesID: entry.tmdbID, episode: episode, isWatched: true))
+            }
+
+            // Progress is idempotent: reopening or refreshing the queue must not
+            // create a second history event for an episode already marked as seen.
+            if !wasWatched {
+                modelContext.insert(EpisodeWatchEvent(seriesID: entry.tmdbID, episode: episode))
+            }
             try modelContext.save()
             nextEpisodes[entry.tmdbID] = nil
             Task {
@@ -308,6 +312,9 @@ struct ProgressDashboardView: View {
                 await updateReturnWatchIfCaughtUp(entry: entry, justWatchedID: key)
                 await loadNextEpisodes()
             }
-        } catch { loadError = "Avsnittet kunde inte markeras som sett." }
+        } catch {
+            modelContext.rollback()
+            loadError = "Avsnittet kunde inte markeras som sett."
+        }
     }
 }
