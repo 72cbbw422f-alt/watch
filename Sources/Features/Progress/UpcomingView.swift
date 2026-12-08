@@ -73,13 +73,18 @@ struct UpcomingView: View {
         return formatter.string(from: .now)
     }
 
+    private func formattedDateOrFallback(_ isoDate: String?) -> String {
+        guard let isoDate, !isoDate.isEmpty else { return "Datum saknas" }
+        return UpcomingDateFormatting.displayDate(from: isoDate) ?? isoDate
+    }
+
     private func returnWatchDateLabel(for entry: LibraryEntry) -> String {
         guard let date = entry.nextEpisodeAirDate, !date.isEmpty else {
             return "Premiärdatum saknas"
         }
         let isFutureDate = date >= Self.todayISODate
         let prefix = isFutureDate ? "Nästa avsnitt" : "Senast kända avsnitt"
-        let displayDate = UpcomingDateFormatting.displayDate(from: date) ?? date
+        let displayDate = formattedDateOrFallback(date)
         if let code = entry.nextEpisodeCode, !code.isEmpty {
             return "\(prefix) · \(code) · \(displayDate)"
         }
@@ -113,7 +118,7 @@ struct UpcomingView: View {
                         LazyVStack(spacing: 14) {
                             ForEach(datedEpisodes) { entry in
                                 NavigationLink(value: entry.mediaItem) {
-                                    upcomingRow(entry, subtitle: entry.nextEpisodeCode ?? "Kommande avsnitt", detail: UpcomingDateFormatting.displayDate(from: entry.nextEpisodeAirDate ?? "") ?? entry.nextEpisodeAirDate ?? "")
+                                    upcomingRow(entry, subtitle: entry.nextEpisodeCode ?? "Kommande avsnitt", detail: formattedDateOrFallback(entry.nextEpisodeAirDate))
                                 }.buttonStyle(.plain)
                             }
                         }
@@ -125,7 +130,7 @@ struct UpcomingView: View {
                         LazyVStack(spacing: 14) {
                             ForEach(upcomingMovies) { entry in
                                 NavigationLink(value: entry.mediaItem) {
-                                    upcomingRow(entry, subtitle: "Film · premiär", detail: UpcomingDateFormatting.displayDate(from: entry.releaseDate ?? "") ?? entry.releaseDate ?? "Datum saknas")
+                                    upcomingRow(entry, subtitle: "Film · premiär", detail: formattedDateOrFallback(entry.releaseDate))
                                 }.buttonStyle(.plain)
                             }
                         }
