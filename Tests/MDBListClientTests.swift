@@ -47,6 +47,32 @@ final class MDBListClientTests: XCTestCase {
         XCTAssertNil(ratings[1].url)
     }
 
+    func testRatingScaleLabelsPreserveProviderNativeValues() throws {
+        let payload = """
+        [
+          {"source":"imdb","value":"8.8","score":8.8},
+          {"source":"letterboxd","value":"4.2","score":4.2},
+          {"source":"metacritic","value":"67","score":67},
+          {"source":"rottentomatoes","value":"79%","score":79},
+          {"source":"tmdb","value":"84","score":8.4},
+          {"source":"unknownsource","value":"A+","score":null}
+        ]
+        """.data(using: .utf8)!
+
+        let ratings = try JSONDecoder().decode([MDBListRating].self, from: payload)
+
+        XCTAssertEqual(ratings.map(\.displayValue), ["8.8", "4.2", "67", "79%", "84", "A+"])
+        XCTAssertEqual(ratings.map(\.scaleLabel), ["AV 10", "AV 5", "AV 100", "POSITIVA", "AV 10", nil])
+    }
+
+    func testWhitespaceOnlyRatingValueFallsBackToNumericScore() throws {
+        let payload = #"{"source":"imdb","value":"   ","score":7.6}"#.data(using: .utf8)!
+        let rating = try JSONDecoder().decode(MDBListRating.self, from: payload)
+
+        XCTAssertEqual(rating.displayValue, "7.6")
+        XCTAssertEqual(rating.scaleLabel, "AV 10")
+    }
+
     func testTelevisionUsesShowMediaType() async throws {
         MDBListStubURLProtocol.configure(statusCode: 200, body: #"{"ratings":[]}"#)
         let session = makeSession()
