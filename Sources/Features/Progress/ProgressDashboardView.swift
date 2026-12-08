@@ -301,6 +301,10 @@ struct ProgressDashboardView: View {
             try modelContext.save()
             nextEpisodes[entry.tmdbID] = nil
             Task {
+                // Refresh the lightweight queue first. The expensive full-season
+                // catch-up check is only needed when no released episode remains.
+                await loadNextEpisodes()
+                guard nextEpisodes[entry.tmdbID] == nil else { return }
                 await updateReturnWatchIfCaughtUp(entry: entry, justWatchedID: key)
                 await loadNextEpisodes()
             }
