@@ -59,6 +59,7 @@ struct UpcomingView: View {
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
     @AppStorage("watchlist.returnWatch.ids") private var returnWatchIDsRaw = ""
     @State private var searchText = ""
+    @State private var selectedSegment = 0
 
     private var returnWatchIDs: Set<Int> {
         Set(returnWatchIDsRaw.split(separator: ",").compactMap { Int($0) })
@@ -139,47 +140,52 @@ struct UpcomingView: View {
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 22) {
                     header
-                    sectionHeader("AVSNITT OCH PREMIÄRER", count: datedEpisodes.count)
-                    if datedEpisodes.isEmpty {
-                        emptySection("Inga kommande avsnitt med känt datum", symbol: "calendar")
-                    } else {
-                        LazyVStack(spacing: 14) {
-                            ForEach(datedEpisodes) { entry in
-                                NavigationLink(value: entry.mediaItem) {
-                                    upcomingRow(entry, subtitle: entry.nextEpisodeCode ?? "Kommande avsnitt", detail: formattedDateOrFallback(entry.nextEpisodeAirDate))
-                                }.buttonStyle(.plain)
+                    HStack(spacing: 8) {
+                        segment("Serier", value: 0, count: datedEpisodes.count + returningSeries.count)
+                        segment("Filmer", value: 1, count: upcomingMovies.count)
+                    }
+                    .padding(.horizontal, 20)
+
+                    if selectedSegment == 0 {
+                        sectionHeader("AVSNITT OCH PREMIÄRER", count: datedEpisodes.count)
+                        if datedEpisodes.isEmpty {
+                            emptySection("Inga kommande avsnitt med känt datum", symbol: "calendar")
+                        } else {
+                            LazyVStack(spacing: 14) {
+                                ForEach(datedEpisodes) { entry in
+                                    NavigationLink(value: entry.mediaItem) {
+                                        upcomingRow(entry, subtitle: entry.nextEpisodeCode ?? "Kommande avsnitt", detail: formattedDateOrFallback(entry.nextEpisodeAirDate))
+                                    }.buttonStyle(.plain)
+                                }
                             }
                         }
-                    }
-                    sectionHeader("FILMPREMIÄRER", count: upcomingMovies.count)
-                    if upcomingMovies.isEmpty {
-                        emptySection("Inga kommande filmpremiärer i din lista", symbol: "film")
-                    } else {
-                        LazyVStack(spacing: 14) {
-                            ForEach(upcomingMovies) { entry in
-                                NavigationLink(value: entry.mediaItem) {
-                                    upcomingRow(entry, subtitle: "Film · premiär", detail: formattedDateOrFallback(entry.releaseDate))
-                                }.buttonStyle(.plain)
+                        sectionHeader("SERIER VI VÄNTAR PÅ", count: returningSeries.count)
+                        Text("Serier du vill följa även efter att senaste säsongen är färdigtittad. De ligger kvar här när nästa säsong ännu saknar premiärdatum.")
+                            .font(.system(size: 11)).foregroundStyle(WatchlistColor.secondaryText)
+                        if returningSeries.isEmpty {
+                            emptySection("Lägg till serier här för att bevaka deras återkomst", symbol: "bell.badge")
+                        } else {
+                            LazyVStack(spacing: 14) {
+                                ForEach(returningSeries) { entry in
+                                    NavigationLink(value: entry.mediaItem) {
+                                        upcomingRow(entry, subtitle: "Bevakar seriens återkomst", detail: returnWatchDateLabel(for: entry))
+                                    }.buttonStyle(.plain)
+                                }
                             }
                         }
-                    }
-                    sectionHeader("SERIER VI VÄNTAR PÅ", count: returningSeries.count)
-                    Text("Serier du vill följa även efter att senaste säsongen är färdigtittad. De ligger kvar här när nästa säsong ännu saknar premiärdatum.")
-                        .font(.system(size: 11)).foregroundStyle(WatchlistColor.secondaryText)
-                    if returningSeries.isEmpty {
-                        emptySection("Lägg till serier här för att bevaka deras återkomst", symbol: "bell.badge")
                     } else {
-                        LazyVStack(spacing: 14) {
-                            ForEach(returningSeries) { entry in
-                                NavigationLink(value: entry.mediaItem) {
-                                    upcomingRow(
-                                        entry,
-                                        subtitle: "Bevakar seriens återkomst",
-                                        detail: returnWatchDateLabel(for: entry)
-                                    )
-                                }.buttonStyle(.plain)
+                        sectionHeader("FILMPREMIÄRER", count: upcomingMovies.count)
+                        if upcomingMovies.isEmpty {
+                            emptySection("Inga kommande filmpremiärer i din lista", symbol: "film")
+                        } else {
+                            LazyVStack(spacing: 14) {
+                                ForEach(upcomingMovies) { entry in
+                                    NavigationLink(value: entry.mediaItem) {
+                                        upcomingRow(entry, subtitle: "Film · premiär", detail: formattedDateOrFallback(entry.releaseDate))
+                                    }.buttonStyle(.plain)
+                                }
                             }
                         }
                     }
@@ -187,9 +193,32 @@ struct UpcomingView: View {
                 .padding(.horizontal, 20).padding(.top, 24).padding(.bottom, 48)
             }
         }
-        .searchable(text: $searchText, prompt: "Sök bland kommande titlar")
+        .searchable(text: $searchText, prompt: selectedSegment == 0 ? "Sök bland kommande serier" : "Sök bland filmpremiärer")
         .navigationDestination(for: MediaItem.self) { MediaDetailView(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private func segment(_ title: String, value: Int, count: Int) -> some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.18)) {
+                selectedSegment = value
+                searchText = ""
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(title)
+                Text(String(count))
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                    .opacity(selectedSegment == value ? 0.9 : 0.65)
+            }
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(selectedSegment == value ? WatchlistColor.accent : WatchlistColor.secondaryText)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .background(selectedSegment == value ? WatchlistColor.accent.opacity(0.12) : WatchlistColor.surface, in: Capsule())
+            .overlay(Capsule().stroke(selectedSegment == value ? WatchlistColor.accent.opacity(0.65) : WatchlistColor.hairline, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
     }
 
     private var header: some View {
