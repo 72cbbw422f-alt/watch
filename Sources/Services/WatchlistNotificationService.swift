@@ -50,6 +50,21 @@ enum WatchlistNotificationSyncPolicy {
     }
 }
 
+/// Parses TMDB's date-only values without accepting normalized or malformed dates.
+enum WatchlistNotificationDateParser {
+    static func parse(_ value: String) -> Date? {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = TimeZone.current
+        formatter.dateFormat = "yyyy-MM-dd"
+        formatter.isLenient = false
+        guard let date = formatter.date(from: value),
+              formatter.string(from: date) == value else { return nil }
+        return date
+    }
+}
+
 @MainActor
 enum WatchlistNotificationService {
     private static let identifierPrefix = "watchlist-auto-"
@@ -60,6 +75,7 @@ enum WatchlistNotificationService {
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.timeZone = TimeZone.current
         formatter.dateFormat = "yyyy-MM-dd"
+        formatter.isLenient = false
         return formatter
     }()
 
@@ -179,7 +195,7 @@ enum WatchlistNotificationService {
             if entry.mediaKind == MediaKind.movie.rawValue {
                 guard WatchlistNotificationPreferences.movies,
                       let rawDate = entry.releaseDate,
-                      let releaseDate = dateFormatter.date(from: rawDate),
+                      let releaseDate = WatchlistNotificationDateParser.parse(rawDate),
                       let request = makeRequest(
                         id: "movie-\(entry.tmdbID)",
                         title: "Premiär idag",
@@ -227,7 +243,7 @@ enum WatchlistNotificationService {
                             .filter { $0.seasonNumber > latestRelevantSeason }
                             .filter { season in
                                 guard let date = season.airDate,
-                                      let parsed = dateFormatter.date(from: date) else { return false }
+                                      let parsed = WatchlistNotificationDateParser.parse(date) else { return false }
                                 return Calendar.current.startOfDay(for: parsed) >= Calendar.current.startOfDay(for: .now)
                             }
                             .sorted { $0.seasonNumber < $1.seasonNumber }
@@ -240,7 +256,7 @@ enum WatchlistNotificationService {
 
                 if WatchlistNotificationPreferences.seasons,
                    let season = upcomingSeason,
-                   let seasonDate = season.airDate.flatMap({ dateFormatter.date(from: $0) }) {
+                   let seasonDate = season.airDate.flatMap({ WatchlistNotificationDateParser.parse($0) }) {
                     if let request = makeRequest(
                         id: "season-\(entry.tmdbID)-\(season.seasonNumber)",
                         title: "Ny säsong",
@@ -248,7 +264,7 @@ enum WatchlistNotificationService {
                         date: seasonDate
                     ) { requests.append(request) }
                 } else if let rawDate = entry.nextEpisodeAirDate,
-                          let airDate = dateFormatter.date(from: rawDate) {
+                          let airDate = WatchlistNotificationDateParser.parse(rawDate) {
                     let code = entry.nextEpisodeCode ?? ""
                     let seasonNumberValue = seasonNumber(from: code)
                     let episodeNumberValue = episodeNumber(from: code)
