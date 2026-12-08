@@ -923,7 +923,7 @@ struct HomeView: View {
                             NavigationLink(value: release.item) {
                                 VStack(alignment: .leading, spacing: 7) {
                                     ZStack(alignment: .topLeading) {
-                                        MediaPosterTile(item: release.item, rank: index + 1, savedEntry: nil)
+                                        MediaPosterTile(item: release.item, rank: nil, savedEntry: nil)
                                         Text(release.kindLabel.uppercased())
                                             .font(.system(size: 7, weight: .heavy))
                                             .tracking(0.65)
@@ -1110,13 +1110,13 @@ struct HomeView: View {
                                                     .background(WatchlistColor.accent.opacity(0.95), in: Capsule())
                                                     .padding(6)
                                             }
-                                            .frame(width: 112)
+                                            .frame(width: 132)
                                             Text(release.dateLabel)
                                                 .font(.system(size: 9, weight: .bold))
                                                 .foregroundStyle(WatchlistColor.accent)
                                                 .lineLimit(1)
                                         }
-                                        .frame(width: 112, alignment: .leading)
+                                        .frame(width: 132, alignment: .leading)
                                     }
                                     .buttonStyle(.plain)
                                 }
@@ -1605,7 +1605,7 @@ private struct LibraryHomePoster: View {
 
 private struct MediaPosterTile: View {
     let item: MediaItem
-    let rank: Int
+    let rank: Int?
     let savedEntry: LibraryEntry?
 
     @Environment(\.modelContext) private var modelContext
@@ -1615,10 +1615,12 @@ private struct MediaPosterTile: View {
             ZStack(alignment: .bottomLeading) {
                 posterArtwork
                 LinearGradient(colors: [.clear, .black.opacity(0.78)], startPoint: .center, endPoint: .bottom)
-                Text(String(format: "%02d", rank))
-                    .font(.system(size: 31, weight: .black, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.9))
-                    .padding(11)
+                if let rank {
+                    Text(String(format: "%02d", rank))
+                        .font(.system(size: 31, weight: .black, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.9))
+                        .padding(11)
+                }
             }
             .frame(width: 132, height: 184)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
