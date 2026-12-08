@@ -8,9 +8,15 @@ final class PremiereNotificationScheduleTests: XCTestCase {
         return value
     }
 
-    private func date(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12) -> Date {
+    private func date(
+        _ year: Int,
+        _ month: Int,
+        _ day: Int,
+        hour: Int = 12,
+        minute: Int = 0
+    ) -> Date {
         calendar.date(from: DateComponents(
-            year: year, month: month, day: day, hour: hour
+            year: year, month: month, day: day, hour: hour, minute: minute
         ))!
     }
 
