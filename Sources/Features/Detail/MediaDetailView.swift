@@ -839,7 +839,7 @@ struct MediaDetailView: View {
         defer { isLoadingReviews = false }
         do {
             let page = try await TMDBConfiguration.makeClient().reviews(for: item)
-            tmdbReviews = page.results
+            tmdbReviews = uniqueReviews(page.results)
             hasLoadedReviews = true
             reviewPage = page.page
             totalReviewPages = page.totalPages
@@ -850,6 +850,11 @@ struct MediaDetailView: View {
     }
 
     @MainActor
+    private func uniqueReviews(_ reviews: [TMDBReview]) -> [TMDBReview] {
+        var seenIDs = Set<String>()
+        return reviews.filter { seenIDs.insert($0.id).inserted }
+    }
+
     private func loadMoreReviews() async {
         let requestedPage = failedReviewPage ?? (reviewPage + 1)
         guard !isLoadingReviews, requestedPage <= totalReviewPages else { return }
@@ -858,7 +863,9 @@ struct MediaDetailView: View {
         defer { isLoadingReviews = false }
         do {
             let page = try await TMDBConfiguration.makeClient().reviews(for: item, page: requestedPage)
-            tmdbReviews.append(contentsOf: page.results)
+            let existingReviewIDs = Set(tmdbReviews.map(\.id))
+            let newReviews = page.results.filter { !existingReviewIDs.contains($0.id) }
+            tmdbReviews.append(contentsOf: newReviews)
             reviewPage = page.page
             totalReviewPages = page.totalPages
             failedReviewPage = nil
