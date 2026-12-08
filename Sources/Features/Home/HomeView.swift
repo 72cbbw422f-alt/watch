@@ -1101,7 +1101,7 @@ struct HomeView: View {
                                     NavigationLink(value: release.item) {
                                         VStack(alignment: .leading, spacing: 6) {
                                             ZStack(alignment: .topLeading) {
-                                                MediaPosterTile(item: release.item, rank: index + 1, savedEntry: nil)
+                                                MediaPosterTile(item: release.item, rank: nil, savedEntry: nil)
                                                 Text(release.kindLabel)
                                                     .font(.system(size: 7, weight: .heavy))
                                                     .tracking(0.45)
