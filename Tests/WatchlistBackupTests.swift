@@ -431,4 +431,56 @@ final class WatchlistBackupTests: XCTestCase {
 
         XCTAssertThrowsError(try WatchlistBackupService.encode(backup))
     }
+
+    func testRejectsImportedRatingOutsideZeroToTen() throws {
+        let rating = ImportedWorkRating(
+            stableID: "episode|101|1396|1|1|1700000000|11|Pilot||false",
+            kind: "episode",
+            tmdbID: 101,
+            seriesID: 1396,
+            seasonNumber: 1,
+            episodeNumber: 1,
+            title: "Pilot",
+            score: 11,
+            review: nil,
+            isSpoiler: false,
+            createdAt: Date(timeIntervalSince1970: 1_700_000_000)
+        )
+        let backup = WatchlistBackup(
+            library: [],
+            episodeProgress: [],
+            episodeHistory: [],
+            customLists: [],
+            customListItems: [],
+            premiereReminders: [],
+            importedWorkRatings: [ImportedWorkRatingRecord(rating)]
+        )
+
+        XCTAssertThrowsError(try WatchlistBackupService.encode(backup))
+    }
+
+    func testRejectsDuplicatePremiereReminderIdentities() throws {
+        let reminder = PremiereReminder(
+            stableID: "movie-550",
+            tmdbID: 550,
+            mediaKind: MediaKind.movie.rawValue,
+            title: "Fight Club",
+            premiereDate: Date(timeIntervalSince1970: 1_800_000_000),
+            leadDays: 1,
+            notificationID: "premiere-movie-550",
+            dateCreated: Date(timeIntervalSince1970: 1_700_000_000)
+        )
+        let record = PremiereReminderRecord(reminder)
+        let backup = WatchlistBackup(
+            library: [],
+            episodeProgress: [],
+            episodeHistory: [],
+            customLists: [],
+            customListItems: [],
+            premiereReminders: [record, record]
+        )
+
+        XCTAssertThrowsError(try WatchlistBackupService.encode(backup))
+    }
+
 }
