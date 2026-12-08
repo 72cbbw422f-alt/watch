@@ -162,12 +162,15 @@ struct ProgressDashboardView: View {
             ZStack(alignment: .bottomLeading) {
                 poster(entry)
                 LinearGradient(colors: [.clear, .black.opacity(0.62)], startPoint: .center, endPoint: .bottom)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .frame(width: 76, height: 108)
+                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 Text("NU")
                     .font(.system(size: 8, weight: .heavy, design: .rounded)).tracking(1)
                     .foregroundStyle(.white).padding(.horizontal, 7).padding(.vertical, 4)
                     .background(WatchlistColor.accent, in: Capsule()).padding(6)
             }
+            .frame(width: 76, height: 108, alignment: .leading)
+            .clipped()
             VStack(alignment: .leading, spacing: 5) {
                 Text(entry.title).font(.system(size: 14, weight: .bold)).foregroundStyle(WatchlistColor.primaryText).lineLimit(1)
                 Text(episode.displayCode).font(.system(size: 10, weight: .heavy, design: .rounded)).foregroundStyle(WatchlistColor.accent)
