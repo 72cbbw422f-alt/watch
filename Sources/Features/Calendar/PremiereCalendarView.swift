@@ -8,6 +8,7 @@ struct PremiereCalendarView: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var reminderError: String?
+    @State private var selectedMediaItem: MediaItem?
     @State private var calendarMode = CalendarMode.agenda
     @State private var displayedMonth = Calendar.current.dateInterval(of: .month, for: .now)?.start ?? .now
     @State private var selectedDate = Calendar.current.startOfDay(for: .now)
@@ -93,7 +94,9 @@ struct PremiereCalendarView: View {
                 .accessibilityLabel("Uppdatera premiärer")
             }
         }
-        .navigationDestination(for: MediaItem.self) { item in MediaDetailView(item: item) }
+        .navigationDestination(item: $selectedMediaItem) { item in
+            MediaDetailView(item: item)
+        }
         .task { await loadEvents() }
         .alert("Kunde inte hantera påminnelse", isPresented: Binding(
             get: { reminderError != nil },
@@ -218,12 +221,15 @@ struct PremiereCalendarView: View {
 
     private func eventRow(_ event: PremiereEvent) -> some View {
         HStack(spacing: 8) {
-            NavigationLink(destination: MediaDetailView(item: event.item)) {
+            Button {
+                selectedMediaItem = event.item
+            } label: {
                 PremiereCalendarRow(event: event)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityHint("Öppnar titelns detaljsida")
             Menu {
                 Section(savedReminders.contains(where: { $0.stableID == event.item.stableID }) ? "Ändra påminnelse" : "Påminn mig") {
                     Button("En vecka före") { Task { await addReminder(for: event, leadDays: 7) } }
