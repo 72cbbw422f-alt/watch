@@ -163,7 +163,8 @@ struct HomeView: View {
                 .frame(width: geometry.size.width, alignment: .leading)
                 .refreshable {
                     await loadTrending()
-                    await loadRecentlyAvailable()
+                    await loadRecentlyAvailable(force: true)
+                    await loadUpcomingReleases(force: true)
                     await loadPersonalRecommendations()
                     await loadInternationalStreaming(region: selectedStreamingRegion)
                 }
@@ -1201,8 +1202,10 @@ struct HomeView: View {
     }
 
     @MainActor
-    private func loadRecentlyAvailable() async {
-        guard TMDBConfiguration.isConfigured, recentlyAvailable.isEmpty, !isLoadingRecentlyAvailable else { return }
+    private func loadRecentlyAvailable(force: Bool = false) async {
+        guard TMDBConfiguration.isConfigured,
+              !isLoadingRecentlyAvailable,
+              force || recentlyAvailable.isEmpty else { return }
         isLoadingRecentlyAvailable = true
         defer { isLoadingRecentlyAvailable = false }
         let client = TMDBConfiguration.makeClient()
@@ -1210,6 +1213,7 @@ struct HomeView: View {
         async let streamingMovies = try? client.newlyStreamingMovies()
         async let streamingSeries = try? client.newlyStreamingTelevision()
         let (cinemaItems, movieItems, seriesItems) = await (cinema, streamingMovies, streamingSeries)
+        guard !Task.isCancelled else { return }
         var merged: [HomeUpcomingRelease] = []
         var seen = Set<String>()
         func append(_ items: [MediaItem]?, label: String) {
@@ -1307,8 +1311,10 @@ struct HomeView: View {
     }
 
     @MainActor
-    private func loadUpcomingReleases() async {
-        guard TMDBConfiguration.isConfigured, upcomingReleases.isEmpty, !isLoadingUpcomingReleases else { return }
+    private func loadUpcomingReleases(force: Bool = false) async {
+        guard TMDBConfiguration.isConfigured,
+              !isLoadingUpcomingReleases,
+              force || upcomingReleases.isEmpty else { return }
         isLoadingUpcomingReleases = true
         defer { isLoadingUpcomingReleases = false }
         let client = TMDBConfiguration.makeClient()
@@ -1316,6 +1322,7 @@ struct HomeView: View {
         async let streaming = try? client.upcomingDigitalMovies()
         async let series = try? client.upcomingTelevisionPremieres()
         let (cinemaItems, streamingItems, seriesItems) = await (cinema, streaming, series)
+        guard !Task.isCancelled else { return }
         var merged: [HomeUpcomingRelease] = []
         var seen = Set<String>()
         func append(_ items: [MediaItem]?, label: String) {
