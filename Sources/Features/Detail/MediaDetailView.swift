@@ -2816,33 +2816,48 @@ struct MediaDetailView: View {
 
     @ViewBuilder
     private func ratingSourceTile(_ rating: MDBListRating) -> some View {
-        let tile = VStack(alignment: .leading, spacing: 10) {
+        let tile = VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 8) {
                 ratingSourceMark(rating.source)
                     .fixedSize(horizontal: true, vertical: false)
-                Spacer(minLength: 5)
-                Text(normalizedRatingValue(rating))
-
-                    .font(.system(size: 19, weight: .bold, design: .rounded))
-                    .foregroundStyle(DetailPalette.primaryText)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                Spacer(minLength: 4)
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(rating.displayValue)
+                        .font(.system(size: 21, weight: .bold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(DetailPalette.primaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    if let scale = rating.scaleLabel {
+                        Text(scale)
+                            .font(.system(size: 7, weight: .heavy))
+                            .tracking(0.8)
+                            .foregroundStyle(DetailPalette.accent)
+                    }
+                }
             }
-            if let votes = rating.votes, votes > 0 {
-                Text("\(votes.formatted()) röster")
-                    .font(.system(size: 8, weight: .medium))
-                    .foregroundStyle(DetailPalette.mutedText)
-                    .lineLimit(1)
-            } else {
-                Text(rating.displaySource.uppercased())
-                    .font(.system(size: 8, weight: .semibold))
-                    .tracking(0.5)
-                    .foregroundStyle(DetailPalette.mutedText)
-                    .lineLimit(1)
+            HStack(spacing: 5) {
+                if let votes = rating.votes, votes > 0 {
+                    Image(systemName: "person.2")
+                        .font(.system(size: 8, weight: .semibold))
+                    Text("\(votes.formatted()) röster")
+                        .font(.system(size: 8, weight: .medium))
+                } else {
+                    Text(rating.displaySource.uppercased())
+                        .font(.system(size: 8, weight: .semibold))
+                        .tracking(0.5)
+                }
+                Spacer(minLength: 0)
+                if verifiedMDBListSourceURL(rating.url) != nil {
+                    Image(systemName: "arrow.up.right")
+                        .font(.system(size: 8, weight: .bold))
+                }
             }
+            .foregroundStyle(DetailPalette.mutedText)
+            .lineLimit(1)
         }
         .padding(13)
-        .frame(maxWidth: .infinity, minHeight: 82, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 91, alignment: .leading)
         .background(DetailPalette.surfaceElevated, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(DetailPalette.hairline, lineWidth: 1))
 
@@ -2984,18 +2999,6 @@ struct MediaDetailView: View {
         }
     }
 
-    private func normalizedRatingValue(_ rating: MDBListRating) -> String {
-        if rating.source.lowercased() == "tmdb" {
-            let raw = rating.displayValue.replacingOccurrences(of: ",", with: ".")
-            if let score = Double(raw), score > 10 {
-                return String(format: "%.1f", score / 10).replacingOccurrences(of: ".", with: ",")
-            }
-            if let score = Double(raw) {
-                return String(format: "%.1f", score).replacingOccurrences(of: ".", with: ",")
-            }
-        }
-        return rating.displayValue
-    }
 
     private func ratingMarkText(_ source: String) -> String {
         switch source.lowercased() {
