@@ -1122,9 +1122,14 @@ struct MediaDetailView: View {
         defer { isLoadingSimilar = false }
         do {
             let results = try await TMDBConfiguration.makeClient().similarTitles(to: item)
-            let savedIDs = Set(libraryEntries.map(\.stableID))
+            // Compare by TMDB identity rather than persisted stableID alone.
+            // Legacy TV entries may still use the historical "tv-<id>" key.
+            let savedMediaIDs = Set(libraryEntries.map { entry in
+                let normalizedKind = entry.mediaKind == "tv" ? MediaKind.television.rawValue : entry.mediaKind
+                return "\(normalizedKind)-\(entry.tmdbID)"
+            })
             similarItems = results.filter {
-                $0.id > 0 && !savedIDs.contains($0.stableID)
+                $0.id > 0 && !savedMediaIDs.contains($0.stableID)
             }
             hasLoadedSimilar = true
         } catch {
