@@ -8,6 +8,9 @@ struct DiscoverView: View {
     @State private var query = ""
     @State private var selectedKind: MediaKind = .movie
     @State private var results: [MediaItem] = []
+    @State private var liveSuggestions: [MediaItem] = []
+    @State private var isLoadingSuggestions = false
+    @State private var suggestionRequestID = UUID()
     @State private var isSearching = false
     @State private var errorMessage: String?
     @State private var searchRequestID = UUID()
@@ -37,6 +40,9 @@ struct DiscoverView: View {
                 VStack(alignment: .leading, spacing: 25) {
                     header
                     searchField
+                    if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        liveSearchSuggestions
+                    }
                     mediaPicker
 
                     if let errorMessage {
@@ -87,6 +93,16 @@ struct DiscoverView: View {
         }
         .task {
             await loadTrending()
+        }
+        .task(id: query) {
+            let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard term.count >= 2 else {
+                liveSuggestions = []
+                isLoadingSuggestions = false
+                return
+            }
+            do { try await Task.sleep(for: .milliseconds(320)) } catch { return }
+            await updateLiveSuggestions(for: term)
         }
     }
 
@@ -153,6 +169,80 @@ struct DiscoverView: View {
         .frame(height: 52)
         .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
+    }
+
+    private var liveSearchSuggestions: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("FÖRSLAG").font(.system(size: 9, weight: .bold)).tracking(1.3)
+                    .foregroundStyle(WatchlistColor.mutedText)
+                Spacer()
+                if isLoadingSuggestions { ProgressView().controlSize(.mini).tint(WatchlistColor.accent) }
+                else if !liveSuggestions.isEmpty {
+                    Text("\(liveSuggestions.count) träffar").font(.system(size: 9, weight: .medium))
+                        .foregroundStyle(WatchlistColor.mutedText)
+                }
+            }.padding(.horizontal, 12).padding(.vertical, 9)
+            ForEach(liveSuggestions.prefix(10)) { item in
+                NavigationLink(value: item) {
+                    HStack(spacing: 10) {
+                        suggestionPoster(item)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(item.title).font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(WatchlistColor.primaryText).lineLimit(1)
+                            HStack(spacing: 6) {
+                                Text(item.kind.displayName)
+                                if let year = item.releaseDate?.prefix(4), !year.isEmpty { Text("· \(year)") }
+                                if item.voteAverage > 0 { Text("· ★ \(String(format: "%.1f", item.voteAverage))") }
+                            }.font(.system(size: 9, weight: .medium)).foregroundStyle(WatchlistColor.secondaryText)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "arrow.up.left").font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(WatchlistColor.mutedText)
+                    }.padding(.horizontal, 11).padding(.vertical, 7).contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
+        }
+        .background(WatchlistColor.surface.opacity(0.75), in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(WatchlistColor.hairline, lineWidth: 1))
+    }
+
+    @ViewBuilder
+    private func suggestionPoster(_ item: MediaItem) -> some View {
+        if let url = item.posterURL {
+            LazyImage(url: url) { state in
+                if let image = state.image { image.resizable().scaledToFill() }
+                else { suggestionPosterPlaceholder(item) }
+            }.frame(width: 30, height: 44).clipShape(RoundedRectangle(cornerRadius: 5))
+        } else { suggestionPosterPlaceholder(item) }
+    }
+
+    private func suggestionPosterPlaceholder(_ item: MediaItem) -> some View {
+        RoundedRectangle(cornerRadius: 5).fill(WatchlistColor.surfaceElevated)
+            .overlay(Image(systemName: item.kind == .movie ? "film" : "tv")
+                .font(.system(size: 11)).foregroundStyle(WatchlistColor.mutedText))
+            .frame(width: 30, height: 44)
+    }
+
+    @MainActor
+    private func updateLiveSuggestions(for term: String) async {
+        guard TMDBConfiguration.isConfigured else { return }
+        let requestID = UUID()
+        suggestionRequestID = requestID
+        isLoadingSuggestions = true
+        defer { if suggestionRequestID == requestID { isLoadingSuggestions = false } }
+        do {
+            let client = TMDBConfiguration.makeClient()
+            let fetched = selectedKind == .movie
+                ? try await client.searchMovies(query: term)
+                : try await client.searchTelevision(query: term)
+            guard !Task.isCancelled, suggestionRequestID == requestID,
+                  query.trimmingCharacters(in: .whitespacesAndNewlines) == term else { return }
+            liveSuggestions = Array(fetched.filter(\.isAllowedForDiscovery).prefix(10))
+        } catch {
+            guard suggestionRequestID == requestID else { return }
+            liveSuggestions = []
+        }
     }
 
     private var mediaPicker: some View {
