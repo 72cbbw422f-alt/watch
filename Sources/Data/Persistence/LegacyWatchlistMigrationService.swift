@@ -29,7 +29,11 @@ enum LegacyWatchlistMigrationService {
 
         // The importer is additive and idempotent: a retry after interruption
         // skips identities already written in the destination.
-        _ = try await WatchlistImportService.merge(backup, into: importContext)
+        _ = try await WatchlistImportService.merge(
+            backup,
+            into: importContext,
+            replacingExistingLibraryRecords: true
+        )
 
         // Verify through a fresh context after the import actor has committed.
         // Compare complete serialized records, not only IDs: an interrupted or
