@@ -153,7 +153,7 @@ struct NotificationSettingsView: View {
 
     private var permissionCard: some View {
         HStack(spacing: 12) {
-            Image(systemName: authorizationStatus == .authorized || authorizationStatus == .provisional
+            Image(systemName: notificationsAreAuthorized
                   ? "bell.badge.fill" : "bell.slash")
                 .font(.system(size: 20))
                 .foregroundStyle(WatchlistColor.accent)
@@ -195,6 +195,12 @@ struct NotificationSettingsView: View {
         .padding(14)
         .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 15))
         .overlay(RoundedRectangle(cornerRadius: 15).stroke(WatchlistColor.hairline, lineWidth: 1))
+    }
+
+    private var notificationsAreAuthorized: Bool {
+        authorizationStatus == .authorized ||
+            authorizationStatus == .provisional ||
+            authorizationStatus == .ephemeral
     }
 
     private var permissionTitle: String {
