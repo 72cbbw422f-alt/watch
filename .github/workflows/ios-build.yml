@@ -49,27 +49,3 @@ jobs:
           echo "Running tests on simulator $DEVICE_ID"
           xcodebuild -project WATCHLIST.xcodeproj -scheme WATCHLIST -destination "platform=iOS Simulator,id=$DEVICE_ID" -destination-timeout 60 -parallel-testing-enabled NO MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" CODE_SIGNING_ALLOWED=NO test
 
-      - name: Archive unsigned iOS app
-        run: |
-          xcodebuild -project WATCHLIST.xcodeproj -scheme WATCHLIST \
-            -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/Watchlist.xcarchive" \
-            MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" CODE_SIGNING_ALLOWED=NO archive
-
-      - name: Package unsigned IPA
-        run: |
-          APP_PATH="$RUNNER_TEMP/Watchlist.xcarchive/Products/Applications/WATCHLIST.app"
-          test -d "$APP_PATH"
-          mkdir -p "$RUNNER_TEMP/ipa/Payload"
-          cp -R "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/WATCHLIST.app"
-          IPA_NAME="Watchlist-v${APP_VERSION}-build${BUILD_NUMBER}-unsigned.ipa"
-          (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qr "$GITHUB_WORKSPACE/$IPA_NAME" Payload)
-          echo "Created $IPA_NAME"
-
-      - name: Upload unsigned IPA artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: Watchlist-v${{ env.APP_VERSION }}-build${{ env.BUILD_NUMBER }}-unsigned-IPA
-          path: Watchlist-v${{ env.APP_VERSION }}-build${{ env.BUILD_NUMBER }}-unsigned.ipa
-          if-no-files-found: error
-          retention-days: 7
