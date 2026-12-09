@@ -154,7 +154,9 @@ struct MediaDetailView: View {
                         .id("detail-cast")
                     PersonalReviewSection(
                         rating: libraryEntry?.personalRating,
-                        onRatingChange: updatePersonalRating
+                        notes: libraryEntry?.personalNotes ?? "",
+                        onRatingChange: updatePersonalRating,
+                        onNotesSave: updatePersonalNotes
                     )
                     .padding(.horizontal, 20)
                     if item.kind == .television {
@@ -3176,6 +3178,32 @@ struct MediaDetailView: View {
         Text(value)
             .font(.system(size: 11, weight: .medium))
             .foregroundStyle(DetailPalette.secondaryText)
+    }
+
+    private func updatePersonalNotes(_ notes: String) {
+        let existingEntry = libraryEntry
+        let previousNotes = existingEntry?.personalNotes
+        let previousUpdatedAt = existingEntry?.dateUpdated
+        let entry = existingEntry ?? LibraryEntry(item: item)
+        if existingEntry == nil {
+            modelContext.insert(entry)
+        }
+        entry.personalNotes = notes
+        entry.dateUpdated = .now
+
+        do {
+            try modelContext.save()
+            persistenceError = nil
+        } catch {
+            let saveError = error.localizedDescription
+            if let previousUpdatedAt {
+                entry.personalNotes = previousNotes ?? ""
+                entry.dateUpdated = previousUpdatedAt
+            } else {
+                modelContext.delete(entry)
+            }
+            persistenceError = saveError
+        }
     }
 
     private func updatePersonalRating(_ rating: Int?) {
