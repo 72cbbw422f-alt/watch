@@ -2238,6 +2238,16 @@ struct MediaDetailView: View {
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(DetailPalette.accent)
                 }
+                // A single-episode write uses a separate SwiftData actor. Do not
+                // start a bulk write in the view context until those writes finish.
+                .disabled(episodes.contains { episode in
+                    let stableID = EpisodeProgress.makeStableID(
+                        seriesID: item.id,
+                        seasonNumber: episode.seasonNumber,
+                        episodeNumber: episode.episodeNumber
+                    )
+                    return pendingEpisodeWrites.contains(stableID)
+                })
             }
             .padding(.horizontal, 4)
             .padding(.vertical, 10)
