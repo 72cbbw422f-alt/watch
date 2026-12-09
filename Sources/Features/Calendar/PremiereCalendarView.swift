@@ -323,18 +323,18 @@ struct PremiereCalendarView: View {
             do {
                 // Persist the new date before replacing the pending notification.
                 try modelContext.save()
-                // Reconciliation must not prompt for permission during a background refresh.
-                // Keep the updated premiere date even when notifications are currently unavailable.
-                _ = try await PremiereNotificationService.scheduleIfAuthorized(reminder)
             } catch {
                 reminder.premiereDate = previousDate
-                do {
-                    try modelContext.save()
-                } catch {
-                    reminderError = "Datumet för \(reminder.title) kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
-                    continue
-                }
-                reminderError = "Datumet för \(reminder.title) har ändrats, men påminnelsen kunde inte uppdateras: \(error.localizedDescription)"
+                reminderError = "Datumet för \(reminder.title) kunde inte sparas: \(error.localizedDescription)"
+                continue
+            }
+
+            do {
+                // Reconciliation must not prompt for permission during a background refresh.
+                // Keep the saved premiere date even when notifications are unavailable.
+                _ = try await PremiereNotificationService.scheduleIfAuthorized(reminder)
+            } catch {
+                reminderError = "Datumet för \(reminder.title) sparades, men påminnelsen kunde inte uppdateras: \(error.localizedDescription)"
             }
         }
     }
@@ -370,35 +370,35 @@ struct PremiereCalendarView: View {
 
             do {
                 try modelContext.save()
-                try await PremiereNotificationService.schedule(existing)
             } catch {
                 existing.premiereDate = previousDate
                 existing.leadDays = previousLeadDays
                 existing.title = previousTitle
                 existing.tmdbID = previousTMDBID
                 existing.mediaKind = previousMediaKind
-                do {
-                    try modelContext.save()
-                } catch {
-                    reminderError = "Påminnelsen kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
-                    return
-                }
-                reminderError = error.localizedDescription
+                reminderError = "Påminnelsen kunde inte sparas: \(error.localizedDescription)"
+                return
+            }
+
+            do {
+                try await PremiereNotificationService.schedule(existing)
+            } catch {
+                reminderError = "Påminnelsen sparades, men notisen kunde inte schemaläggas: \(error.localizedDescription)"
             }
         } else {
             modelContext.insert(reminder)
             do {
                 try modelContext.save()
-                try await PremiereNotificationService.schedule(reminder)
             } catch {
                 modelContext.delete(reminder)
-                do {
-                    try modelContext.save()
-                } catch {
-                    reminderError = "Påminnelsen kunde inte tas bort efter ett sparfel: \(error.localizedDescription)"
-                    return
-                }
-                reminderError = error.localizedDescription
+                reminderError = "Påminnelsen kunde inte sparas: \(error.localizedDescription)"
+                return
+            }
+
+            do {
+                try await PremiereNotificationService.schedule(reminder)
+            } catch {
+                reminderError = "Påminnelsen sparades, men notisen kunde inte schemaläggas: \(error.localizedDescription)"
             }
         }
     }
@@ -409,14 +409,8 @@ struct PremiereCalendarView: View {
             try modelContext.save()
             PremiereNotificationService.cancel(reminder)
         } catch {
-            // Restore the model if persistence failed; do not leave the reminder deleted locally.
+            // Restore only the reminder in memory. Do not retry a context-wide save.
             modelContext.insert(reminder)
-            do {
-                try modelContext.save()
-            } catch {
-                reminderError = "Påminnelsen kunde inte återställas: \(error.localizedDescription)"
-                return
-            }
             reminderError = error.localizedDescription
         }
     }
@@ -654,11 +648,6 @@ private struct SavedPremiereRemindersView: View {
             PremiereNotificationService.cancel(reminder)
         } catch {
             modelContext.insert(reminder)
-            do { try modelContext.save() }
-            catch {
-                errorMessage = "Påminnelsen kunde inte återställas: \(error.localizedDescription)"
-                return
-            }
             errorMessage = error.localizedDescription
         }
     }
