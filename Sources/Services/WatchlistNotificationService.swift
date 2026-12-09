@@ -342,9 +342,16 @@ enum WatchlistNotificationService {
             throw error
         }
 
-        // Add requests only after the metadata transaction has committed. If an
-        // add fails partway through, the next sync can safely replace the same
-        // stable identifiers without having advanced comparison snapshots.
+        // Remove obsolete app-managed requests before adding the replacement set.
+        // Adding first can temporarily exceed iOS's pending-notification limit
+        // when the previous schedule is already full (60 requests).
+        let retainedIDs = Set(limitedRequests.map(\.identifier))
+        let obsoleteIDs = oldIDs.filter { !retainedIDs.contains($0) }
+        center.removePendingNotificationRequests(withIdentifiers: obsoleteIDs)
+
+        // Metadata is committed and obsolete requests are cleared. If an add
+        // fails partway through, the unchanged sync timestamp allows a retry;
+        // stable identifiers make successfully added requests safe to replace.
         for request in limitedRequests {
             try await center.add(request)
         }
@@ -352,7 +359,6 @@ enum WatchlistNotificationService {
         for (key, providerIDs) in streamingBaselineSnapshotsToCommit {
             UserDefaults.standard.set(providerIDs, forKey: key)
         }
-        let retainedIDs = Set(limitedRequests.map(\.identifier))
         for requestID in retainedIDs {
             if let snapshot = streamingSnapshotsToCommit[requestID] {
                 UserDefaults.standard.set(snapshot.providerIDs, forKey: snapshot.key)
