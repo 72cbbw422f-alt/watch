@@ -12,7 +12,7 @@ private enum LibrarySortOrder: Equatable {
 struct LibraryView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \LibraryEntry.dateAdded, order: .reverse) private var entries: [LibraryEntry]
-    @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgress: [EpisodeProgress]
+    @Query private var episodeProgress: [EpisodeProgress]
     // The library only needs distinct episode identities per series; sorting the entire
     // immutable history by timestamp adds persistent-store work without changing counts.
     @Query private var episodeWatchEvents: [EpisodeWatchEvent]
@@ -95,9 +95,9 @@ struct LibraryView: View {
         let watchedCounts = watchedEpisodeCountsBySeries
         // Count alone misses a replacement when one watched episode is reset
         // and another is marked watched in the same update.
-        let watchedEpisodeIdentity = Set(episodeWatchEvents.map(\.episodeStableID))
-            .union(episodeProgress.map(\.stableID))
-            .hashValue
+        let watchedEpisodeIdentity = Set(
+            episodeWatchEvents.map { "event:\($0.episodeStableID)" }
+        ).union(episodeProgress.map { "progress:\($0.stableID):\($0.isWatched)" }).hashValue
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
@@ -238,15 +238,23 @@ struct LibraryView: View {
         // The event log can be large after a Seenr import. Rebuild the lookup
         // only when the number of source records changes, not on every SwiftUI
         // body evaluation caused by scrolling, image loading or selection.
+        // A current progress record takes precedence over immutable history.
+        // This lets an explicit "mark as unwatched" reduce the library progress
+        // count without deleting the historical viewing event.
+        let progressByID = Dictionary(
+            uniqueKeysWithValues: episodeProgress.map { ($0.stableID, $0) }
+        )
         var seenEpisodes = Set<String>()
         var counts: [Int: Int] = [:]
-        for event in episodeWatchEvents {
+        for event in episodeWatchEvents where progressByID[event.episodeStableID] == nil {
             if seenEpisodes.insert(event.episodeStableID).inserted {
                 counts[event.seriesID, default: 0] += 1
             }
         }
-        for progress in episodeProgress where seenEpisodes.insert(progress.stableID).inserted {
-            counts[progress.seriesID, default: 0] += 1
+        for progress in episodeProgress where progress.isWatched {
+            if seenEpisodes.insert(progress.stableID).inserted {
+                counts[progress.seriesID, default: 0] += 1
+            }
         }
         watchedEpisodeCountsBySeries = counts
     }
