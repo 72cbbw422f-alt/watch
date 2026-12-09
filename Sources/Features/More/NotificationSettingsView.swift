@@ -5,6 +5,7 @@ import UIKit
 
 struct NotificationSettingsView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage(WatchlistNotificationPreferences.masterKey) private var notificationsEnabled = true
     @AppStorage(WatchlistNotificationPreferences.moviesKey) private var moviePremieres = true
     @AppStorage(WatchlistNotificationPreferences.episodesKey) private var newEpisodes = true
@@ -137,6 +138,10 @@ struct NotificationSettingsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .task { await refreshAuthorizationStatus() }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await refreshAuthorizationStatus() }
+        }
         .onChange(of: notificationsEnabled) { _, _ in synchronize() }
         .onChange(of: moviePremieres) { _, _ in synchronize() }
         .onChange(of: newEpisodes) { _, _ in synchronize() }
