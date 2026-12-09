@@ -284,6 +284,7 @@ final class WatchlistPersistenceTests: XCTestCase {
         )
         let readOnlyContext = ModelContext(readOnlyContainer)
         let backup = try WatchlistBackupService.makeBackup(from: readOnlyContext)
+        try backup.validate()
 
         XCTAssertEqual(backup.library.count, 1)
         XCTAssertEqual(backup.library.first?.stableID, "movie-550")
