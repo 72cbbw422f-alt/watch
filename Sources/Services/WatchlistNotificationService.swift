@@ -106,11 +106,13 @@ enum WatchlistNotificationService {
         force: Bool = false
     ) async throws -> WatchlistNotificationSyncResult {
         // Main-actor isolation does not prevent re-entry across async suspension.
-        // Prevent overlapping foreground/tab refreshes from racing on snapshots
-        // and replacing each other's pending notification set.
-        guard !isSynchronizing else {
-            return WatchlistNotificationSyncResult(scheduled: 0, skipped: 0)
+        // Serialize callers instead of silently dropping a refresh: a settings
+        // change that arrives during an app-start sync must still be applied.
+        while isSynchronizing {
+            try Task.checkCancellation()
+            try await Task.sleep(nanoseconds: 100_000_000)
         }
+        try Task.checkCancellation()
         isSynchronizing = true
         defer { isSynchronizing = false }
 
