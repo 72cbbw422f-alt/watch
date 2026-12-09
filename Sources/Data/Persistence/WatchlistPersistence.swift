@@ -66,7 +66,8 @@ enum WatchlistPersistence {
         // this guard. The legacy source is never modified here.
         let migrationMarkerURL = applicationSupport.appendingPathComponent(migrationMarkerFileName)
         if FileManager.default.fileExists(atPath: legacyStoreURL.path),
-           !FileManager.default.fileExists(atPath: migrationMarkerURL.path) {
+           (!FileManager.default.fileExists(atPath: migrationMarkerURL.path) ||
+            !FileManager.default.fileExists(atPath: storeURL.path)) {
             throw PersistenceStartupError.legacyStoreRequiresMigration(legacyStoreURL)
         }
 
