@@ -99,6 +99,12 @@ final class TMDBSimilarTitlesTests: XCTestCase {
         XCTAssertEqual(results.map(\.id), [102])
         XCTAssertEqual(results.first?.originCountry, ["US"])
         XCTAssertEqual(StubURLProtocol.lastRequest?.url?.path, "/3/trending/all/week")
+        XCTAssertEqual(StubURLProtocol.lastRequest?.value(forHTTPHeaderField: "Authorization"), "Bearer test-token")
+        XCTAssertEqual(
+            URLComponents(url: try XCTUnwrap(StubURLProtocol.lastRequest?.url), resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "language" })?.value,
+            "sv-SE"
+        )
     }
 
     func testMovieSearchAppliesOriginCountryFilter() async throws {
