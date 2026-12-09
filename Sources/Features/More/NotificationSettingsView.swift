@@ -16,6 +16,7 @@ struct NotificationSettingsView: View {
     @State private var authorizationStatus: UNAuthorizationStatus = .notDetermined
     @State private var isRequestingPermission = false
     @State private var isSynchronizing = false
+    @State private var needsResynchronization = false
     @State private var feedback: String?
     @State private var feedbackIsError = false
 
@@ -288,7 +289,12 @@ struct NotificationSettingsView: View {
     }
 
     private func synchronize() {
-        guard !isSynchronizing else { return }
+        guard !isSynchronizing else {
+            // A preference can change while TMDB requests are suspended. Queue
+            // one final pass so the latest settings always win.
+            needsResynchronization = true
+            return
+        }
         isSynchronizing = true
         Task {
             do {
@@ -300,6 +306,10 @@ struct NotificationSettingsView: View {
                 feedbackIsError = true
             }
             isSynchronizing = false
+            if needsResynchronization {
+                needsResynchronization = false
+                synchronize()
+            }
         }
     }
 }
