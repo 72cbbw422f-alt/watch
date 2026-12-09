@@ -3239,6 +3239,14 @@ private struct SimilarTitleTile: View {
 private struct InlineYouTubePlayer: UIViewRepresentable {
     let videoKey: String
 
+    final class Coordinator {
+        var loadedVideoKey: String?
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
     func makeUIView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
@@ -3250,6 +3258,12 @@ private struct InlineYouTubePlayer: UIViewRepresentable {
     }
 
     func updateUIView(_ webView: WKWebView, context: Context) {
+        // SwiftUI can call updateUIView for unrelated state changes while the
+        // user is watching a trailer. Reloading the iframe on every update
+        // resets playback, so only navigate when the selected video changes.
+        guard context.coordinator.loadedVideoKey != videoKey else { return }
+        context.coordinator.loadedVideoKey = videoKey
+
         let safeKey = videoKey.filter { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
         let html = """
         <!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head>
