@@ -50,6 +50,9 @@ struct AppRootView: View {
 
             NavigationStack {
                 UpcomingView()
+                    .navigationDestination(for: MediaItem.self) { item in
+                        MediaDetailView(item: item)
+                    }
             }
             .toolbarBackground(WatchlistColor.background, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
