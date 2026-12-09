@@ -450,10 +450,10 @@ final class WatchlistBackupTests: XCTestCase {
             library: [],
             episodeProgress: [],
             episodeHistory: [],
+            importedWorkRatings: [ImportedWorkRatingRecord(rating)],
             customLists: [],
             customListItems: [],
-            premiereReminders: [],
-            importedWorkRatings: [ImportedWorkRatingRecord(rating)]
+            premiereReminders: []
         )
 
         XCTAssertThrowsError(try WatchlistBackupService.encode(backup))
