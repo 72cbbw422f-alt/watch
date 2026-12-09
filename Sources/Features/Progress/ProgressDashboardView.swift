@@ -278,7 +278,7 @@ struct ProgressDashboardView: View {
             }
             if let next = ordered.first(where: { row in
                 let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: row.seasonNumber, episodeNumber: row.episodeNumber)
-                let released = (row.airDate ?? "9999-99-99") <= Self.todayISODate
+                let released = row.airDate.map { UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate) } == true
                 return !watched.contains(key) && released && row.episodeNumber > 0
             }) {
                 result[entry.tmdbID] = next.episode
@@ -359,7 +359,7 @@ struct ProgressDashboardView: View {
                 }
                 result[entry.tmdbID] = refreshed.first(where: { episode in
                     let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
-                    return !watched.contains(key) && (episode.airDate ?? "9999-99-99") <= Self.todayISODate
+                    return !watched.contains(key) && episode.airDate.map { UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate) } == true
                 })
                 nextEpisodes = result
             } catch {
@@ -380,7 +380,7 @@ struct ProgressDashboardView: View {
             var airedEpisodeKeys = Set<String>()
             for season in details.regularSeasons {
                 let seasonDetails = try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
-                for episode in seasonDetails.episodes where episode.episodeNumber > 0 && (episode.airDate ?? "9999-99-99") <= Self.todayISODate {
+                for episode in seasonDetails.episodes where episode.episodeNumber > 0 && episode.airDate.map({ UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate) }) == true {
                     airedEpisodeKeys.insert(EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber))
                 }
             }
