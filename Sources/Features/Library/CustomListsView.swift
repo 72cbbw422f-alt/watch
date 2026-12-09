@@ -234,7 +234,7 @@ struct CustomListsView: View {
                 modelContext.insert(membership)
             }
 
-            errorMessage = error.localizedDescription
+            errorMessage = saveError
         }
     }
 
@@ -432,10 +432,10 @@ private struct CustomListDetailView: View {
             try modelContext.save()
             errorMessage = nil
         } catch {
+            let saveError = error.localizedDescription
             modelContext.insert(entry)
             list.updatedAt = previousUpdatedAt
-            errorMessage = error.localizedDescription
-            errorMessage = error.localizedDescription
+            errorMessage = saveError
         }
     }
 
@@ -450,9 +450,9 @@ private struct CustomListDetailView: View {
             errorMessage = nil
             showingRename = false
         } catch {
+            let saveError = error.localizedDescription
             list.name = previousName
-            errorMessage = error.localizedDescription
-            errorMessage = error.localizedDescription
+            errorMessage = saveError
         }
     }
 
