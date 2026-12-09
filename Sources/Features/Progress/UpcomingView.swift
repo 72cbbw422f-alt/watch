@@ -262,9 +262,34 @@ struct UpcomingView: View {
         let client = TMDBConfiguration.makeClient()
         var reactivatedIDs = Set<Int>()
         let watchedBySeries = Dictionary(grouping: watchedProgress, by: \.seriesID)
+        let affectedEntries = entries.filter {
+            dueIDs.contains($0.tmdbID) && ($0.mediaKind == "tv" || $0.mediaKind == "television")
+        }
+        let entrySnapshots = affectedEntries.map {
+            (entry: $0, status: $0.statusRawValue, title: $0.nextEpisodeTitle,
+             code: $0.nextEpisodeCode, airDate: $0.nextEpisodeAirDate)
+        }
+        let cacheSnapshots = cachedEpisodes
+            .filter { dueIDs.contains($0.seriesID) }
+            .map { (episode: $0, fetchedAt: $0.fetchedAt) }
+
+        func restorePendingChanges() {
+            for snapshot in entrySnapshots {
+                snapshot.entry.statusRawValue = snapshot.status
+                snapshot.entry.nextEpisodeTitle = snapshot.title
+                snapshot.entry.nextEpisodeCode = snapshot.code
+                snapshot.entry.nextEpisodeAirDate = snapshot.airDate
+            }
+            for snapshot in cacheSnapshots {
+                snapshot.episode.fetchedAt = snapshot.fetchedAt
+            }
+        }
 
         for id in dueIDs.sorted() {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else {
+                restorePendingChanges()
+                return
+            }
             guard let entry = entries.first(where: { $0.tmdbID == id && ($0.mediaKind == "tv" || $0.mediaKind == "television") }) else {
                 continue
             }
@@ -329,7 +354,10 @@ struct UpcomingView: View {
         do {
             try modelContext.save()
         } catch {
-            // Keep both tracking IDs and retry timestamps intact if local state could not be saved.
+            // Restore every SwiftData field changed by this refresh as well as
+            // the UserDefaults tracking state. A later unrelated save must not
+            // accidentally commit a refresh whose own save failed.
+            restorePendingChanges()
             returnWatchIDsRaw = ids.sorted().map(String.init).joined(separator: ",")
             returnWatchLastCheckRaw = originalLastCheckRaw
         }
