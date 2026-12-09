@@ -64,54 +64,63 @@ enum LegacyWatchlistMigrationService {
             .map(PremiereReminderRecord.init).sorted { $0.stableID < $1.stableID }
 
         guard try recordsMatch(
-            backup.library.sorted { $0.stableID < $1.stableID }, library
+            backup.library, library, key: \.stableID
         ) else {
             throw MigrationError.verificationFailed("biblioteket")
         }
         guard try recordsMatch(
-            backup.episodeProgress.sorted { $0.stableID < $1.stableID }, progress
+            backup.episodeProgress, progress, key: \.stableID
         ) else {
             throw MigrationError.verificationFailed("avsnittsprogress")
         }
         guard try recordsMatch(
-            backup.episodeHistory.sorted { $0.id.uuidString < $1.id.uuidString }, episodeHistory
+            backup.episodeHistory, episodeHistory, key: \.id
         ) else {
             throw MigrationError.verificationFailed("avsnittshistoriken")
         }
         guard try recordsMatch(
-            (backup.movieHistory ?? []).sorted { $0.id.uuidString < $1.id.uuidString }, movieHistory
+            (backup.movieHistory ?? []), movieHistory, key: \.id
         ) else {
             throw MigrationError.verificationFailed("filmhistoriken")
         }
         guard try recordsMatch(
-            (backup.importedWorkRatings ?? []).sorted { $0.stableID < $1.stableID }, ratings
+            (backup.importedWorkRatings ?? []), ratings, key: \.stableID
         ) else {
             throw MigrationError.verificationFailed("importerade betyg")
         }
         guard try recordsMatch(
-            backup.customLists.sorted { $0.id < $1.id }, lists
+            backup.customLists, lists, key: \.id
         ) else {
             throw MigrationError.verificationFailed("egna listor")
         }
         guard try recordsMatch(
-            backup.customListItems.sorted { $0.stableID < $1.stableID }, listItems
+            backup.customListItems, listItems, key: \.stableID
         ) else {
             throw MigrationError.verificationFailed("listinnehåll")
         }
         guard try recordsMatch(
-            backup.premiereReminders.sorted { $0.stableID < $1.stableID }, reminders
+            backup.premiereReminders, reminders, key: \.stableID
         ) else {
             throw MigrationError.verificationFailed("premiärpåminnelser")
         }
     }
 
-    private static func recordsMatch<Record: Codable>(
+    private static func recordsMatch<Record: Codable, Key: Hashable>(
         _ expected: [Record],
-        _ actual: [Record]
+        _ actual: [Record],
+        key: (Record) -> Key
     ) throws -> Bool {
+        let actualByKey = Dictionary(actual.map { (key($0), $0) }, uniquingKeysWith: { first, _ in first })
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.sortedKeys]
-        return try encoder.encode(expected) == encoder.encode(actual)
+
+        for expectedRecord in expected {
+            guard let actualRecord = actualByKey[key(expectedRecord)],
+                  try encoder.encode(expectedRecord) == encoder.encode(actualRecord) else {
+                return false
+            }
+        }
+        return true
     }
 }
