@@ -65,7 +65,7 @@ actor WatchlistImportDatabase {
     }
 
     /// Merge is additive: existing local records are never overwritten or deleted.
-    func merge(_ backup: WatchlistBackup) throws -> WatchlistImportPreview {
+    func merge(_ backup: WatchlistBackup, replacingExistingLibraryRecords: Bool = false) throws -> WatchlistImportPreview {
         let summary = try preview(backup)
         try modelContext.transaction {
         let library = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
@@ -85,6 +85,33 @@ actor WatchlistImportDatabase {
         let listIDs = Set(lists.map(\.id))
         let listItemIDs = Set(listItems.map(\.stableID))
         let reminderIDs = Set(reminders.map(\.stableID))
+
+        if replacingExistingLibraryRecords {
+            for record in backup.library {
+                guard let entry = libraryByID[record.stableID] else { continue }
+                // During recovery, the private destination may contain an
+                // interrupted partial row. Restore every legacy field before
+                // verification; ordinary user imports remain additive.
+                entry.tmdbID = record.tmdbID
+                entry.mediaKind = record.mediaKind
+                entry.title = record.title
+                entry.overview = record.overview
+                entry.posterPath = record.posterPath
+                entry.backdropPath = record.backdropPath
+                entry.releaseDate = record.releaseDate
+                entry.voteAverage = record.voteAverage
+                entry.statusRawValue = record.statusRawValue
+                entry.dateAdded = record.dateAdded
+                entry.dateUpdated = record.dateUpdated
+                entry.isFavorite = record.isFavorite
+                entry.personalRating = record.personalRating
+                entry.personalNotes = record.personalNotes
+                entry.episodeTotalCount = record.episodeTotalCount
+                entry.nextEpisodeTitle = record.nextEpisodeTitle
+                entry.nextEpisodeCode = record.nextEpisodeCode
+                entry.nextEpisodeAirDate = record.nextEpisodeAirDate
+            }
+        }
 
         for record in backup.library where libraryByID[record.stableID] == nil {
             let item = MediaItem(
