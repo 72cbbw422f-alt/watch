@@ -41,6 +41,27 @@ final class WatchlistPersistenceTests: XCTestCase {
         XCTAssertEqual(container.configurations.first?.url.standardizedFileURL, expectedURL.standardizedFileURL)
     }
 
+    func testLegacyDefaultStoreBlocksCreationOfAnEmptyPrivateStore() throws {
+        let directory = try temporarySupportDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let legacyURL = directory.appendingPathComponent(WatchlistPersistence.legacyDefaultStoreFileName)
+        try Data("legacy database placeholder".utf8).write(to: legacyURL)
+
+        XCTAssertThrowsError(try WatchlistPersistence.makeContainer(applicationSupportDirectory: directory)) { error in
+            guard case WatchlistPersistence.PersistenceStartupError.legacyStoreRequiresMigration(let detectedURL) = error else {
+                return XCTFail("Fel typ av fel: \(error)")
+            }
+            XCTAssertEqual(detectedURL.standardizedFileURL, legacyURL.standardizedFileURL)
+        }
+
+        let privateStoreURL = directory
+            .appendingPathComponent(WatchlistPersistence.storeDirectoryName, isDirectory: true)
+            .appendingPathComponent(WatchlistPersistence.storeFileName)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: privateStoreURL.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: legacyURL.path))
+    }
+
     func testSavedLibraryEntrySurvivesContainerRecreation() throws {
         let directory = try temporarySupportDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -117,6 +138,7 @@ final class WatchlistPersistenceTests: XCTestCase {
 
         XCTAssertTrue(secondEntries.isEmpty)
     }
+
     func testCachedEpisodesSurviveContainerRecreation() throws {
         let directory = try temporarySupportDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -164,5 +186,4 @@ final class WatchlistPersistenceTests: XCTestCase {
         XCTAssertEqual(cached[1].episode.id, 9002)
         XCTAssertEqual(cached[1].episode.stillPath, "/episode-still.jpg")
     }
-
 }
