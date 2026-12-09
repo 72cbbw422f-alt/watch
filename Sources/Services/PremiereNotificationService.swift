@@ -113,7 +113,7 @@ enum PremiereNotificationService {
         let content = UNMutableNotificationContent()
         content.title = "Kommande premiär"
         content.body = "\(reminder.title) har premiär \(reminder.premiereDate.formatted(date: .abbreviated, time: .omitted))."
-        content.sound = .default
+        content.sound = WatchlistNotificationPreferences.sound ? .default : nil
 
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         let request = UNNotificationRequest(
