@@ -25,6 +25,15 @@ struct WatchlistNotificationSyncResult {
     let skipped: Int
 }
 
+private struct NotificationScheduleReplacementError: LocalizedError {
+    let scheduling: Error
+    let restoration: Error
+
+    var errorDescription: String? {
+        "Notisschemat kunde inte uppdateras (\\(scheduling.localizedDescription)) och det tidigare schemat kunde inte återställas helt (\\(restoration.localizedDescription))."
+    }
+}
+
 /// Keeps notification metadata refreshes from repeating on every tab or
 /// foreground transition while still allowing an explicit forced refresh.
 enum WatchlistNotificationSyncPolicy {
@@ -357,11 +366,37 @@ enum WatchlistNotificationService {
         let obsoleteIDs = oldIDs.filter { !retainedIDs.contains($0) }
         center.removePendingNotificationRequests(withIdentifiers: obsoleteIDs)
 
-        // Metadata is committed and obsolete requests are cleared. If an add
-        // fails partway through, the unchanged sync timestamp allows a retry;
-        // stable identifiers make successfully added requests safe to replace.
-        for request in limitedRequests {
-            try await center.add(request)
+        // Replace the app-managed schedule as a recoverable operation. Keep
+        // the original requests in memory so a partial add failure cannot leave
+        // the user with a silently truncated schedule.
+        do {
+            for request in limitedRequests {
+                try await center.add(request)
+            }
+        } catch {
+            let schedulingError = error
+            let currentRequests = await center.pendingNotificationRequests()
+            let currentManagedIDs = currentRequests.map(\\.identifier)
+                .filter { $0.hasPrefix(identifierPrefix) }
+            center.removePendingNotificationRequests(withIdentifiers: currentManagedIDs)
+
+            var restorationError: Error?
+            for request in existing where request.identifier.hasPrefix(identifierPrefix) {
+                do {
+                    try await center.add(request)
+                } catch {
+                    restorationError = error
+                    break
+                }
+            }
+
+            if let restorationError {
+                throw NotificationScheduleReplacementError(
+                    scheduling: schedulingError,
+                    restoration: restorationError
+                )
+            }
+            throw schedulingError
         }
 
         for (key, providerIDs) in streamingBaselineSnapshotsToCommit {
@@ -378,7 +413,6 @@ enum WatchlistNotificationService {
         for (key, count) in seasonCountSnapshotsToCommit {
             UserDefaults.standard.set(count, forKey: key)
         }
-        center.removePendingNotificationRequests(withIdentifiers: oldIDs.filter { !retainedIDs.contains($0) })
         UserDefaults.standard.set(
             WatchlistNotificationSyncPolicy.completionTimestamp(hadTransientFailure: hadTransientFailure),
             forKey: lastSyncKey
