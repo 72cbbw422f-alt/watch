@@ -82,12 +82,15 @@ struct HomeView: View {
     }
 
     private var recommendationSeedKey: String {
-        // Recommendations are refreshed when the library's latest update or
-        // size changes. The recommendation loader evaluates favorites and
-        // ratings when it runs; sorting the entire library to build a task ID
-        // on every body evaluation was unnecessary O(n log n) work.
+        // Favorites and personal ratings drive the recommendation seeds, but
+        // changing either does not update LibraryEntry.dateUpdated. Include
+        // those inputs explicitly so SwiftUI restarts the task when they change.
         let latestLibraryUpdate = libraryEntries.first?.dateUpdated.timeIntervalSince1970 ?? 0
-        return "\(libraryEntries.count)#updated:\(latestLibraryUpdate)"
+        let seedInputs = libraryEntries
+            .filter { $0.isFavorite || $0.personalRating != nil }
+            .map { "\($0.stableID):\($0.isFavorite ? 1 : 0):\($0.personalRating ?? 0)" }
+            .joined(separator: "|")
+        return "\(libraryEntries.count)#updated:\(latestLibraryUpdate)#seeds:\(seedInputs)"
     }
 
     private var visibleRecentlyAvailable: [HomeUpcomingRelease] {
