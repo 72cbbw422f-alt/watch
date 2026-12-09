@@ -97,12 +97,12 @@ private struct PersistenceRecoveryView: View {
                         .font(.system(size: 44, weight: .light))
                         .foregroundStyle(.orange)
 
-                    Text("Watchlist behöver återställas")
+                    Text("Watchlist kunde inte öppnas")
                         .font(.system(size: 23, weight: .bold, design: .rounded))
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.white)
 
-                    Text("En äldre databas finns kvar. Watchlist har därför stoppat den vanliga starten för att inte öppna ett tomt bibliotek. Dina ursprungliga uppgifter lämnas orörda.")
+                    Text("Watchlist kunde inte öppna sin databas och har därför stoppat starten för att undvika att visa ett tomt bibliotek eller riskera dina uppgifter. Kontrollera felinformationen nedan innan du försöker återställa biblioteket.")
                         .font(.system(size: 15))
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.white.opacity(0.78))
