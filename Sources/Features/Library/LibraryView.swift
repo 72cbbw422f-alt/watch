@@ -93,6 +93,11 @@ struct LibraryView: View {
         let visibleEntries = snapshot.visibleEntries
         let displayedEntries = Array(visibleEntries.prefix(displayedLimit))
         let watchedCounts = watchedEpisodeCountsBySeries
+        // Count alone misses a replacement when one watched episode is reset
+        // and another is marked watched in the same update.
+        let watchedEpisodeIdentity = Set(episodeWatchEvents.map(\.episodeStableID))
+            .union(episodeProgress.map(\.stableID))
+            .hashValue
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
@@ -199,7 +204,7 @@ struct LibraryView: View {
         .navigationDestination(for: MediaItem.self) { item in
             MediaDetailView(item: item)
         }
-        .task(id: "\(episodeWatchEvents.count)-\(episodeProgress.count)") {
+        .task(id: watchedEpisodeIdentity) {
             rebuildWatchedEpisodeCounts()
         }
         .task {
