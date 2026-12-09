@@ -243,7 +243,10 @@ struct DiscoverView: View {
             LazyImage(url: url) { state in
                 if let image = state.image { image.resizable().scaledToFill() }
                 else { suggestionPosterPlaceholder(item) }
-            }.frame(width: 30, height: 44).clipShape(RoundedRectangle(cornerRadius: 5))
+            }
+            .frame(width: 30, height: 44)
+            .clipShape(RoundedRectangle(cornerRadius: 5))
+            .onDisappear(.cancel)
         } else { suggestionPosterPlaceholder(item) }
     }
 
