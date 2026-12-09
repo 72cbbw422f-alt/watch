@@ -132,6 +132,7 @@ private final class AniListStubURLProtocol: URLProtocol {
     private static var storedStatusCode = 200
     private static var storedBody = Data()
     private static var storedRequest: URLRequest?
+    private static var storedRequestBody = Data()
 
     static var lastRequest: URLRequest? {
         lock.lock()
@@ -142,8 +143,7 @@ private final class AniListStubURLProtocol: URLProtocol {
     static var requestedQuery: String? {
         lock.lock()
         defer { lock.unlock() }
-        guard let body = storedRequest?.httpBody,
-              let object = try? JSONSerialization.jsonObject(with: body) as? [String: String] else {
+        guard let object = try? JSONSerialization.jsonObject(with: storedRequestBody) as? [String: String] else {
             return nil
         }
         return object["query"]
@@ -155,6 +155,7 @@ private final class AniListStubURLProtocol: URLProtocol {
         storedStatusCode = statusCode
         storedBody = Data(body.utf8)
         storedRequest = nil
+        storedRequestBody = Data()
     }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -165,6 +166,7 @@ private final class AniListStubURLProtocol: URLProtocol {
         let statusCode = Self.storedStatusCode
         let body = Self.storedBody
         Self.storedRequest = request
+        Self.storedRequestBody = request.httpBody ?? Self.readBodyStream(request.httpBodyStream)
         Self.lock.unlock()
 
         let response = HTTPURLResponse(
@@ -176,6 +178,22 @@ private final class AniListStubURLProtocol: URLProtocol {
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: body)
         client?.urlProtocolDidFinishLoading(self)
+    }
+
+    private static func readBodyStream(_ stream: InputStream?) -> Data {
+        guard let stream else { return Data() }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        let bufferSize = 4_096
+        let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: bufferSize)
+        defer { buffer.deallocate() }
+        while stream.hasBytesAvailable {
+            let count = stream.read(buffer, maxLength: bufferSize)
+            if count <= 0 { break }
+            data.append(buffer, count: count)
+        }
+        return data
     }
 
     override func stopLoading() {}
