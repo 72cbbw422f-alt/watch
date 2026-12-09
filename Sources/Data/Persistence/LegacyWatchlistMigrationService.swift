@@ -112,7 +112,10 @@ enum LegacyWatchlistMigrationService {
     ) throws -> Bool {
         let actualByKey = Dictionary(actual.map { (key($0), $0) }, uniquingKeysWith: { first, _ in first })
         let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
+        encoder.dateEncodingStrategy = .custom { date, encoder in
+            var container = encoder.singleValueContainer()
+            try container.encode(date.timeIntervalSince1970)
+        }
         encoder.outputFormatting = [.sortedKeys]
 
         for expectedRecord in expected {
