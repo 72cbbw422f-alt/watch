@@ -28,7 +28,24 @@ enum WatchlistPersistence {
         try Data("Watchlist legacy migration verified".utf8).write(to: markerURL, options: .atomic)
     }
 
-    static func makeContainer(applicationSupportDirectory: URL? = nil) throws -> ModelContainer {\n        try makeContainer(applicationSupportDirectory: applicationSupportDirectory, allowingLegacyMigration: false)\n    }\n\n    static func makeMigrationDestinationContainer(applicationSupportDirectory: URL) throws -> ModelContainer {\n        try makeContainer(applicationSupportDirectory: applicationSupportDirectory, allowingLegacyMigration: true)\n    }\n\n    private static func makeContainer(\n        applicationSupportDirectory: URL?,\n        allowingLegacyMigration: Bool\n    ) throws -> ModelContainer {
+    static func makeContainer(applicationSupportDirectory: URL? = nil) throws -> ModelContainer {
+        try makeContainer(
+            applicationSupportDirectory: applicationSupportDirectory,
+            allowingLegacyMigration: false
+        )
+    }
+
+    static func makeMigrationDestinationContainer(applicationSupportDirectory: URL) throws -> ModelContainer {
+        try makeContainer(
+            applicationSupportDirectory: applicationSupportDirectory,
+            allowingLegacyMigration: true
+        )
+    }
+
+    private static func makeContainer(
+        applicationSupportDirectory: URL?,
+        allowingLegacyMigration: Bool
+    ) throws -> ModelContainer {
         let schema = Schema([
             LibraryEntry.self,
             EpisodeProgress.self,
@@ -65,7 +82,8 @@ enum WatchlistPersistence {
         // Only a completion marker written after import and verification releases
         // this guard. The legacy source is never modified here.
         let migrationMarkerURL = applicationSupport.appendingPathComponent(migrationMarkerFileName)
-        if FileManager.default.fileExists(atPath: legacyStoreURL.path),
+        if !allowingLegacyMigration,
+           FileManager.default.fileExists(atPath: legacyStoreURL.path),
            (!FileManager.default.fileExists(atPath: migrationMarkerURL.path) ||
             !FileManager.default.fileExists(atPath: storeURL.path)) {
             throw PersistenceStartupError.legacyStoreRequiresMigration(legacyStoreURL)
