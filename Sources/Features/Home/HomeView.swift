@@ -1628,6 +1628,7 @@ private struct MediaPosterTile: View {
     let savedEntry: LibraryEntry?
 
     @Environment(\.modelContext) private var modelContext
+    @State private var actionError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -1692,27 +1693,68 @@ private struct MediaPosterTile: View {
                 }
             }
         }
+        .alert("Kunde inte spara ändringen", isPresented: Binding(
+            get: { actionError != nil },
+            set: { if !$0 { actionError = nil } }
+        )) {
+            Button("OK", role: .cancel) { actionError = nil }
+        } message: {
+            Text(actionError ?? "Ett oväntat fel uppstod.")
+        }
     }
 
     private func toggleFavorite() {
         let entry = savedEntry ?? LibraryEntry(item: item)
-        if savedEntry == nil { modelContext.insert(entry) }
+        let isNew = savedEntry == nil
+        let previousFavorite = entry.isFavorite
+        let previousUpdatedAt = entry.dateUpdated
+        if isNew { modelContext.insert(entry) }
         entry.isFavorite.toggle()
         entry.dateUpdated = .now
-        try? modelContext.save()
+        do {
+            try modelContext.save()
+            actionError = nil
+        } catch {
+            if isNew { modelContext.delete(entry) }
+            else {
+                entry.isFavorite = previousFavorite
+                entry.dateUpdated = previousUpdatedAt
+            }
+            actionError = error.localizedDescription
+        }
     }
 
     private func setStatus(_ status: LibraryStatus) {
         let entry = savedEntry ?? LibraryEntry(item: item, status: status)
-        if savedEntry == nil { modelContext.insert(entry) }
+        let isNew = savedEntry == nil
+        let previousStatus = entry.statusRawValue
+        let previousUpdatedAt = entry.dateUpdated
+        if isNew { modelContext.insert(entry) }
         entry.status = status
-        try? modelContext.save()
+        entry.dateUpdated = .now
+        do {
+            try modelContext.save()
+            actionError = nil
+        } catch {
+            if isNew { modelContext.delete(entry) }
+            else {
+                entry.statusRawValue = previousStatus
+                entry.dateUpdated = previousUpdatedAt
+            }
+            actionError = error.localizedDescription
+        }
     }
 
     private func removeFromLibrary() {
         guard let entry = savedEntry else { return }
         modelContext.delete(entry)
-        try? modelContext.save()
+        do {
+            try modelContext.save()
+            actionError = nil
+        } catch {
+            modelContext.insert(entry)
+            actionError = error.localizedDescription
+        }
     }
 
     @ViewBuilder
