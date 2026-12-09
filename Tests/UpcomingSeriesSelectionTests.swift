@@ -141,6 +141,36 @@ final class UpcomingSeriesSelectionTests: XCTestCase {
         XCTAssertTrue(UpcomingDateFormatting.isOnOrAfter("2027-01-01", today: "2026-12-31"))
         XCTAssertFalse(UpcomingDateFormatting.isOnOrAfter("2026-12-30", today: "2026-12-31"))
     }
+    func testHighestWatchedSeasonIncludesCurrentProgressAndViewingHistory() {
+        XCTAssertEqual(
+            UpcomingSeriesSelection.highestWatchedSeason(
+                progressSeasonNumbers: [1, 2],
+                historySeasonNumbers: [3]
+            ),
+            3
+        )
+    }
+
+    func testHighestWatchedSeasonUsesHistoryAfterProgressWasReset() {
+        XCTAssertEqual(
+            UpcomingSeriesSelection.highestWatchedSeason(
+                progressSeasonNumbers: [],
+                historySeasonNumbers: [1, 2, 4]
+            ),
+            4
+        )
+    }
+
+    func testHighestWatchedSeasonDefaultsToZeroWhenNoViewingExists() {
+        XCTAssertEqual(
+            UpcomingSeriesSelection.highestWatchedSeason(
+                progressSeasonNumbers: [],
+                historySeasonNumbers: []
+            ),
+            0
+        )
+    }
+
     func testReactivatesWhenNewSeasonHasAlreadyStarted() {
         let season = TVSeason(
             id: 300,
