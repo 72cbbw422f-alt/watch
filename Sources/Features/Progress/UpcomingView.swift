@@ -66,6 +66,13 @@ enum UpcomingSeriesSelection {
         return status == .monitoring || status == .watching
     }
 
+    static func highestWatchedSeason(
+        progressSeasonNumbers: [Int],
+        historySeasonNumbers: [Int]
+    ) -> Int {
+        (progressSeasonNumbers + historySeasonNumbers).max() ?? 0
+    }
+
     static func announcedSeasonToReactivate(
         in seasons: [TVSeason],
         highestWatchedSeason: Int
@@ -88,6 +95,7 @@ struct UpcomingView: View {
     @AppStorage("watchlist.returnWatch.ids") private var returnWatchIDsRaw = ""
     @AppStorage("watchlist.returnWatch.lastCheck") private var returnWatchLastCheckRaw = ""
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var watchedProgress: [EpisodeProgress]
+    @Query private var episodeWatchHistory: [EpisodeWatchEvent]
     @Query private var cachedEpisodes: [CachedNextEpisode]
     @State private var searchText = ""
     @State private var selectedSegment = 0
@@ -262,6 +270,7 @@ struct UpcomingView: View {
         let client = TMDBConfiguration.makeClient()
         var reactivatedIDs = Set<Int>()
         let watchedBySeries = Dictionary(grouping: watchedProgress, by: \.seriesID)
+        let historyBySeries = Dictionary(grouping: episodeWatchHistory, by: \.seriesID)
         let affectedEntries = entries.filter {
             dueIDs.contains($0.tmdbID) && ($0.mediaKind == "tv" || $0.mediaKind == "television")
         }
@@ -301,7 +310,10 @@ struct UpcomingView: View {
                 // Only start the 24-hour cooldown after TMDB returned usable details.
                 // A transient failure must be retried on the next visit.
                 lastChecks[id] = now.timeIntervalSince1970
-                let highestWatchedSeason = (watchedBySeries[id] ?? []).map(\.seasonNumber).max() ?? 0
+                let highestWatchedSeason = UpcomingSeriesSelection.highestWatchedSeason(
+                    progressSeasonNumbers: (watchedBySeries[id] ?? []).map(\.seasonNumber),
+                    historySeasonNumbers: (historyBySeries[id] ?? []).map(\.seasonNumber)
+                )
 
                 if let next = details.nextEpisodeToAir,
                    let date = next.airDate,
