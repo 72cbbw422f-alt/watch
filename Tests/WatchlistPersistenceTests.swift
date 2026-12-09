@@ -224,8 +224,9 @@ final class WatchlistPersistenceTests: XCTestCase {
 
         // Simulate the previous app's eight-model schema and default.store location.
         do {
+            // Match SwiftData's implicit default configuration used by the
+            // previous app's .modelContainer(for:) setup: no custom store name.
             let writeConfiguration = ModelConfiguration(
-                "Default",
                 schema: legacySchema,
                 url: legacyURL,
                 allowsSave: true,
@@ -291,7 +292,6 @@ final class WatchlistPersistenceTests: XCTestCase {
 
         // Reopen using the exact same legacy schema, but disallow all saves.
         let readOnlyConfiguration = ModelConfiguration(
-            "Default",
             schema: legacySchema,
             url: legacyURL,
             allowsSave: false,
