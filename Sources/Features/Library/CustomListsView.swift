@@ -234,12 +234,7 @@ struct CustomListsView: View {
                 modelContext.insert(membership)
             }
 
-            do {
-                try modelContext.save()
-                errorMessage = saveError
-            } catch {
-                errorMessage = "Listan kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
-            }
+            errorMessage = error.localizedDescription
         }
     }
 
@@ -439,12 +434,7 @@ private struct CustomListDetailView: View {
         } catch {
             modelContext.insert(entry)
             list.updatedAt = previousUpdatedAt
-            do {
-                try modelContext.save()
-            } catch {
-                errorMessage = "Titeln kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
-                return
-            }
+            errorMessage = error.localizedDescription
             errorMessage = error.localizedDescription
         }
     }
@@ -461,12 +451,7 @@ private struct CustomListDetailView: View {
             showingRename = false
         } catch {
             list.name = previousName
-            do {
-                try modelContext.save()
-            } catch {
-                errorMessage = "Listans namn kunde inte återställas: \(error.localizedDescription)"
-                return
-            }
+            errorMessage = error.localizedDescription
             errorMessage = error.localizedDescription
         }
     }
