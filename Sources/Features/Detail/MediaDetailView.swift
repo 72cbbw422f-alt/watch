@@ -2595,14 +2595,34 @@ struct MediaDetailView: View {
               TMDBConfiguration.isConfigured else { return }
         do {
             let metadata = try await TMDBConfiguration.makeClient().details(for: item)
+            let previous = (
+                title: entry.title,
+                overview: entry.overview,
+                posterPath: entry.posterPath,
+                backdropPath: entry.backdropPath,
+                releaseDate: entry.releaseDate,
+                voteAverage: entry.voteAverage
+            )
             entry.title = metadata.title
             entry.overview = metadata.overview
             entry.posterPath = TMDBArtworkPath.repaired(existing: entry.posterPath, replacement: metadata.posterPath)
             entry.backdropPath = TMDBArtworkPath.repaired(existing: entry.backdropPath, replacement: metadata.backdropPath)
             entry.releaseDate = metadata.releaseDate
             entry.voteAverage = metadata.voteAverage
-            try modelContext.save()
-            persistenceError = nil
+            do {
+                try modelContext.save()
+                persistenceError = nil
+            } catch {
+                // Restore only the metadata touched by this refresh. A global
+                // rollback could discard unrelated pending user changes.
+                entry.title = previous.title
+                entry.overview = previous.overview
+                entry.posterPath = previous.posterPath
+                entry.backdropPath = previous.backdropPath
+                entry.releaseDate = previous.releaseDate
+                entry.voteAverage = previous.voteAverage
+                persistenceError = "Titelinformationen kunde inte sparas: \(error.localizedDescription)"
+            }
         } catch {
             // Keep the imported record intact; metadata can be retried next time.
         }
