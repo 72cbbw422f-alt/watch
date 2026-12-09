@@ -57,6 +57,12 @@ enum UpcomingSeriesSelection {
         return now.timeIntervalSince1970 - lastCheckedAt >= 24 * 60 * 60
     }
 
+    /// A manually selected library status takes precedence over automatic
+    /// return-watch reactivation. Only completed series may be reactivated.
+    static func shouldReactivateReturnWatch(status: LibraryStatus) -> Bool {
+        status == .watched
+    }
+
     static func shouldShowDatedEpisode(
         status: LibraryStatus,
         tmdbID: Int,
@@ -301,7 +307,8 @@ struct UpcomingView: View {
                 restorePendingChanges()
                 return
             }
-            guard let entry = entries.first(where: { $0.tmdbID == id && ($0.mediaKind == "tv" || $0.mediaKind == "television") }) else {
+            guard let entry = entries.first(where: { $0.tmdbID == id && ($0.mediaKind == "tv" || $0.mediaKind == "television") }),
+                  UpcomingSeriesSelection.shouldReactivateReturnWatch(status: $0.status) else {
                 continue
             }
 
