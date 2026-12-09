@@ -297,12 +297,7 @@ struct EpisodeHistoryView: View {
             // rollback could discard unrelated edits elsewhere in the app.
             deletedEvents.forEach { modelContext.insert($0) }
             deletedEpisodes.forEach { modelContext.insert($0) }
-            do {
-                try modelContext.save()
-                historyError = saveError
-            } catch {
-                historyError = "Historiken kunde inte återställas efter sparfelet: \(error.localizedDescription)"
-            }
+            historyError = saveError
         }
     }
 
@@ -321,12 +316,7 @@ struct EpisodeHistoryView: View {
             let saveError = error.localizedDescription
             if let deletedEpisode { modelContext.insert(deletedEpisode) }
             if let deletedMovie { modelContext.insert(deletedMovie) }
-            do {
-                try modelContext.save()
-                historyError = saveError
-            } catch {
-                historyError = "Visningstillfället kunde inte återställas efter sparfelet: \(error.localizedDescription)"
-            }
+            historyError = saveError
         }
     }
 
