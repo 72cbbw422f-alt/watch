@@ -301,7 +301,7 @@ struct EpisodeHistoryView: View {
                 try modelContext.save()
                 historyError = saveError
             } catch {
-                historyError = "Historiken kunde inte återställas efter sparfelet: \\(error.localizedDescription)"
+                historyError = "Historiken kunde inte återställas efter sparfelet: \(error.localizedDescription)"
             }
         }
     }
@@ -325,7 +325,7 @@ struct EpisodeHistoryView: View {
                 try modelContext.save()
                 historyError = saveError
             } catch {
-                historyError = "Visningstillfället kunde inte återställas efter sparfelet: \\(error.localizedDescription)"
+                historyError = "Visningstillfället kunde inte återställas efter sparfelet: \(error.localizedDescription)"
             }
         }
     }
