@@ -2552,7 +2552,24 @@ struct MediaDetailView: View {
         return formatter.string(from: .now)
     }
 
+    @MainActor
     private func registerEpisodeRewatch(_ episode: TVEpisode) {
+        let stableID = EpisodeProgress.makeStableID(
+            seriesID: item.id,
+            seasonNumber: episode.seasonNumber,
+            episodeNumber: episode.episodeNumber
+        )
+
+        // The context-menu action can outlive the row state that created it.
+        // Recheck persisted progress and share the same per-episode write gate
+        // as the watched/unwatched toggle before recording another viewing.
+        guard !pendingEpisodeWrites.contains(stableID),
+              episodeProgressEntries.contains(where: {
+                  $0.stableID == stableID && $0.isWatched
+              }) else { return }
+        guard pendingEpisodeWrites.insert(stableID).inserted else { return }
+        defer { pendingEpisodeWrites.remove(stableID) }
+
         let event = EpisodeWatchEvent(seriesID: item.id, episode: episode)
         modelContext.insert(event)
 
