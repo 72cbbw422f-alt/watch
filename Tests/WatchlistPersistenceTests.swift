@@ -232,6 +232,39 @@ final class WatchlistPersistenceTests: XCTestCase {
             entry.personalRating = 9
             entry.personalNotes = "Ska bevaras vid migrering."
             context.insert(entry)
+
+            let viewedAt = Date(timeIntervalSince1970: 1_700_000_000)
+            let episode = TVEpisode(
+                id: 101, name: "Pilot", overview: "Legacy episode", episodeNumber: 1,
+                seasonNumber: 1, airDate: "2020-01-01", runtime: 45,
+                stillPath: nil, voteAverage: 8.2
+            )
+            let progress = EpisodeProgress(seriesID: 1396, episode: episode, isWatched: true)
+            progress.watchedAt = viewedAt
+            progress.dateUpdated = viewedAt
+            context.insert(progress)
+            context.insert(EpisodeWatchEvent(
+                id: UUID(), seriesID: 1396, episodeID: 101, seasonNumber: 1,
+                episodeNumber: 1, episodeTitle: "Pilot", watchedAt: viewedAt, source: "manual"
+            ))
+            context.insert(MovieWatchEvent(
+                id: UUID(), tmdbID: 550, title: "Fight Club", posterPath: "/fight-club.jpg",
+                watchedAt: viewedAt, source: "manual"
+            ))
+            context.insert(ImportedWorkRating(
+                stableID: "episode|101|1396|1|1|1700000000|9.5|Pilot|Great|false",
+                kind: "episode", tmdbID: 101, seriesID: 1396, seasonNumber: 1,
+                episodeNumber: 1, title: "Pilot", score: 9.5, review: "Great",
+                isSpoiler: false, createdAt: viewedAt
+            ))
+            let list = CustomList(id: "legacy-list", name: "Favoriter", createdAt: viewedAt, updatedAt: viewedAt)
+            context.insert(list)
+            context.insert(CustomListItem(listID: list.id, item: item))
+            context.insert(PremiereReminder(
+                stableID: "movie-550", tmdbID: 550, mediaKind: "movie", title: "Fight Club",
+                premiereDate: Date(timeIntervalSince1970: 1_800_000_000), leadDays: 1,
+                notificationID: "premiere-movie-550", dateCreated: viewedAt
+            ))
             try context.save()
         }
 
@@ -258,6 +291,24 @@ final class WatchlistPersistenceTests: XCTestCase {
         XCTAssertEqual(backup.library.first?.isFavorite, true)
         XCTAssertEqual(backup.library.first?.personalRating, 9)
         XCTAssertEqual(backup.library.first?.personalNotes, "Ska bevaras vid migrering.")
+        XCTAssertEqual(backup.episodeProgress.count, 1)
+        XCTAssertEqual(backup.episodeProgress.first?.watchedAt, Date(timeIntervalSince1970: 1_700_000_000))
+        XCTAssertEqual(backup.episodeHistory.count, 1)
+        XCTAssertEqual(backup.movieHistory?.count, 1)
+        XCTAssertEqual(backup.importedWorkRatings?.count, 1)
+        XCTAssertEqual(backup.customLists.map(\\.id), ["legacy-list"])
+        XCTAssertEqual(backup.customListItems.count, 1)
+        XCTAssertEqual(backup.customListItems.first?.listID, "legacy-list")
+        XCTAssertEqual(backup.premiereReminders.count, 1)
+
+        // A write attempt must fail; reopening must still return the original title.
+        let protectedEntry = try XCTUnwrap(readOnlyContext.fetch(FetchDescriptor<LibraryEntry>()).first)
+        protectedEntry.title = "Must not be saved"
+        XCTAssertThrowsError(try readOnlyContext.save())
+
+        let verificationContext = ModelContext(readOnlyContainer)
+        let unchangedEntry = try XCTUnwrap(verificationContext.fetch(FetchDescriptor<LibraryEntry>()).first)
+        XCTAssertEqual(unchangedEntry.title, "Fight Club")
         XCTAssertTrue(FileManager.default.fileExists(atPath: legacyURL.path))
     }
 
