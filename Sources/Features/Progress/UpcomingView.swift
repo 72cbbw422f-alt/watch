@@ -340,10 +340,20 @@ struct UpcomingView: View {
                     entry.nextEpisodeCode = nil
                     entry.nextEpisodeAirDate = nil
                 }
+            } catch is CancellationError {
+                restorePendingChanges()
+                return
             } catch {
                 // A failed lookup must not remove a title from return tracking.
                 continue
             }
+        }
+
+        // Cancellation can arrive during the final network request, where there
+        // is no next loop iteration to hit the guard at the top.
+        guard !Task.isCancelled else {
+            restorePendingChanges()
+            return
         }
 
         if !reactivatedIDs.isEmpty {
