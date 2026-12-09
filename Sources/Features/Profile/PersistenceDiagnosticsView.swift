@@ -245,8 +245,16 @@ struct PersistenceDiagnosticsView: View {
                     "URL: \(configuration.url.standardizedFileURL.path)"
                 ]
             }
-            fileInventory = Self.inspectStorageFiles(near: storeURLs)
-            sqliteInspection = storeURLs.flatMap { Self.inspectSQLite(at: $0) }
+            // Directory enumeration and full SQLite table counts can be expensive on
+            // larger stores. Keep that forensic work off the main actor so opening
+            // diagnostics never freezes the profile/navigation UI.
+            let storageReport = await Task.detached(priority: .utility) {
+                let inventory = Self.inspectStorageFiles(near: storeURLs)
+                let sqlite = storeURLs.flatMap { Self.inspectSQLite(at: $0) }
+                return (inventory, sqlite)
+            }.value
+            fileInventory = storageReport.0
+            sqliteInspection = storageReport.1
             checkedAt = .now
             isChecking = false
         }
