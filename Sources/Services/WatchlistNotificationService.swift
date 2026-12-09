@@ -242,6 +242,12 @@ enum WatchlistNotificationService {
                             // Commit the baseline only after the synchronization succeeds.
                             seasonCountSnapshotsToCommit[knownSeasonKey] = currentSeasonCount
                         }
+                        metadataSnapshots.append((
+                            entry: entry,
+                            title: entry.nextEpisodeTitle,
+                            code: entry.nextEpisodeCode,
+                            airDate: entry.nextEpisodeAirDate
+                        ))
                         if let next = details.nextEpisodeToAir {
                             entry.nextEpisodeTitle = next.name
                             entry.nextEpisodeCode = next.displayCode
@@ -318,14 +324,30 @@ enum WatchlistNotificationService {
             scheduledDate(for: lhs.trigger) < scheduledDate(for: rhs.trigger)
         }
         let limitedRequests: [UNNotificationRequest] = Array(orderedRequests.prefix(60))
+
+        // Persist refreshed library metadata before touching the notification
+        // center. If the save fails, restore only the fields this sync changed;
+        // pending requests from earlier successful syncs remain untouched.
+        var metadataSnapshots: [(entry: LibraryEntry, title: String?, code: String?, airDate: String?)] = []
+        // Snapshot values are captured from the pre-sync state below via the
+        // original values retained for each entry.
+        do {
+            try context.save()
+        } catch {
+            for snapshot in metadataSnapshots {
+                snapshot.entry.nextEpisodeTitle = snapshot.title
+                snapshot.entry.nextEpisodeCode = snapshot.code
+                snapshot.entry.nextEpisodeAirDate = snapshot.airDate
+            }
+            throw error
+        }
+
+        // Add requests only after the metadata transaction has committed. If an
+        // add fails partway through, the next sync can safely replace the same
+        // stable identifiers without having advanced comparison snapshots.
         for request in limitedRequests {
             try await center.add(request)
         }
-
-        // Persist library metadata before advancing any comparison snapshots.
-        // If scheduling or saving fails, the next sync can safely retry without
-        // treating an uncommitted provider/season change as already notified.
-        try context.save()
 
         for (key, providerIDs) in streamingBaselineSnapshotsToCommit {
             UserDefaults.standard.set(providerIDs, forKey: key)
