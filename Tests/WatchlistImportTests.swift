@@ -215,11 +215,18 @@ final class WatchlistImportTests: XCTestCase {
             watchedAt: viewedAt,
             source: "manual"
         )
+        let importedRating = ImportedWorkRating(
+            stableID: "episode|101|1396|1|1|1700000000|9.5|Pilot|Great episode|false",
+            kind: "episode", tmdbID: 101, seriesID: 1396, seasonNumber: 1,
+            episodeNumber: 1, title: "Pilot", score: 9.5,
+            review: "Great episode", isSpoiler: false, createdAt: viewedAt
+        )
         let backup = WatchlistBackup(
             library: [LibraryRecord(LibraryEntry(item: item(id: 22, title: "Once")))],
             episodeProgress: [EpisodeProgressRecord(episodeProgress)],
             episodeHistory: [EpisodeHistoryRecord(episodeEvent)],
             movieHistory: [MovieHistoryRecord(movieEvent)],
+            importedWorkRatings: [ImportedWorkRatingRecord(importedRating)],
             customLists: [], customListItems: [], premiereReminders: []
         )
 
@@ -229,15 +236,18 @@ final class WatchlistImportTests: XCTestCase {
         let savedProgress = try context.fetch(FetchDescriptor<EpisodeProgress>())
         let savedEpisodeEvents = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
         let savedMovieEvents = try context.fetch(FetchDescriptor<MovieWatchEvent>())
+        let savedImportedRatings = try context.fetch(FetchDescriptor<ImportedWorkRating>())
 
         XCTAssertEqual(first.newLibraryItems, 1)
         XCTAssertEqual(first.newEpisodeStates, 1)
         XCTAssertEqual(first.newHistoryEvents, 1)
         XCTAssertEqual(first.newMovieHistoryEvents, 1)
+        XCTAssertEqual(first.newImportedWorkRatings, 1)
         XCTAssertEqual(second.newLibraryItems, 0)
         XCTAssertEqual(second.newEpisodeStates, 0)
         XCTAssertEqual(second.newHistoryEvents, 0)
         XCTAssertEqual(second.newMovieHistoryEvents, 0)
+        XCTAssertEqual(second.newImportedWorkRatings, 0)
         XCTAssertEqual(saved.count, 1)
         XCTAssertEqual(savedProgress.count, 1)
         XCTAssertEqual(savedProgress.first?.stableID, episodeProgress.stableID)
@@ -245,6 +255,8 @@ final class WatchlistImportTests: XCTestCase {
         XCTAssertEqual(savedEpisodeEvents.first?.id, episodeEvent.id)
         XCTAssertEqual(savedMovieEvents.count, 1)
         XCTAssertEqual(savedMovieEvents.first?.id, movieEvent.id)
+        XCTAssertEqual(savedImportedRatings.count, 1)
+        XCTAssertEqual(savedImportedRatings.first?.stableID, importedRating.stableID)
     }
 
     func testMergeRestoresEpisodeProgressHistoryListsAndReminders() async throws {
