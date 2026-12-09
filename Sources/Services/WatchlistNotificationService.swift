@@ -276,7 +276,14 @@ enum WatchlistNotificationService {
                             predicate: #Predicate { $0.seriesID == watchedSeriesID && $0.isWatched }
                         )
                         let watchedEpisodes = try context.fetch(watchedDescriptor)
-                        let latestWatchedSeason = watchedEpisodes.map(\.seasonNumber).max() ?? 0
+                        let historyDescriptor = FetchDescriptor<EpisodeWatchEvent>(
+                            predicate: #Predicate { $0.seriesID == watchedSeriesID }
+                        )
+                        let watchHistory = try context.fetch(historyDescriptor)
+                        let latestWatchedSeason = UpcomingSeriesSelection.highestWatchedSeason(
+                            progressSeasonNumbers: watchedEpisodes.map(\.seasonNumber),
+                            historySeasonNumbers: watchHistory.map(\.seasonNumber)
+                        )
                         let currentlyScheduledSeason = seasonNumber(from: entry.nextEpisodeCode ?? "")
                         let latestRelevantSeason = max(latestWatchedSeason, currentlyScheduledSeason)
                         upcomingSeason = details.regularSeasons
