@@ -1936,9 +1936,9 @@ struct MediaDetailView: View {
                             DetailPalette.surface
                         }
                     }
+                    .onDisappear(.cancel)
                     .frame(height: 190)
                     .clipped()
-                    .onDisappear(.cancel)
                 } else {
                     DetailPalette.surface.frame(height: 190)
                 }
