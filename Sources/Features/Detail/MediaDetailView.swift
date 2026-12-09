@@ -2466,6 +2466,17 @@ struct MediaDetailView: View {
 
         do {
             try modelContext.save()
+            // Keep the row-level optimistic UI in sync with the committed bulk
+            // operation. A previous single-episode toggle may have left an
+            // optimistic value that would otherwise mask the new database state.
+            for episode in episodes {
+                let id = EpisodeProgress.makeStableID(
+                    seriesID: item.id,
+                    seasonNumber: episode.seasonNumber,
+                    episodeNumber: episode.episodeNumber
+                )
+                optimisticWatchedStates[id] = watched
+            }
             persistenceError = nil
             if watched, item.kind == .television, let entry = libraryEntry {
                 Task { @MainActor in await updateReturnWatchIfCaughtUpAfterBulkMark(entry: entry) }
@@ -2474,7 +2485,13 @@ struct MediaDetailView: View {
             let saveError = error.localizedDescription
             inserted.forEach { modelContext.delete($0) }
             insertedEvents.forEach { modelContext.delete($0) }
-            for (_, existing, wasWatched, watchedAt, dateUpdated) in snapshots {
+            for (episode, existing, wasWatched, watchedAt, dateUpdated) in snapshots {
+                let id = EpisodeProgress.makeStableID(
+                    seriesID: item.id,
+                    seasonNumber: episode.seasonNumber,
+                    episodeNumber: episode.episodeNumber
+                )
+                optimisticWatchedStates[id] = wasWatched
                 guard let existing else { continue }
                 existing.isWatched = wasWatched
                 existing.watchedAt = watchedAt
