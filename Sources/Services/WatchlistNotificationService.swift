@@ -30,7 +30,7 @@ private struct NotificationScheduleReplacementError: LocalizedError {
     let restoration: Error
 
     var errorDescription: String? {
-        "Notisschemat kunde inte uppdateras (\\(scheduling.localizedDescription)) och det tidigare schemat kunde inte återställas helt (\\(restoration.localizedDescription))."
+        "Notisschemat kunde inte uppdateras (\(scheduling.localizedDescription)) och det tidigare schemat kunde inte återställas helt (\(restoration.localizedDescription))."
     }
 }
 
