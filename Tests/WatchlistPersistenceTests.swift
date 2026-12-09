@@ -368,6 +368,7 @@ final class WatchlistPersistenceTests: XCTestCase {
 
         // Simulate an interrupted migration that already created the destination
         // and persisted one valid record, but did not write the completion marker.
+        do {
         let interruptedContainer = try WatchlistPersistence.makeMigrationDestinationContainer(
             applicationSupportDirectory: directory
         )
@@ -388,25 +389,19 @@ final class WatchlistPersistenceTests: XCTestCase {
         partialEntry.personalNotes = "Ska bevaras vid migrering."
         interruptedContext.insert(partialEntry)
         try interruptedContext.save()
+        }
 
         // Exercise the production migration path against the real legacy store.
         // It must complete the partial destination without duplicating its record.
-        let migratedContainer = try await LegacyWatchlistMigrationService.migrate(
+        var migratedContainer: ModelContainer? = try await LegacyWatchlistMigrationService.migrate(
             applicationSupportDirectory: directory
         )
-        let destinationContext = ModelContext(migratedContainer)
-
-        // A second migration is a supported recovery path after an interrupted
-        // attempt. It must not duplicate records or change the legacy source.
-        let retriedContainer = try await LegacyWatchlistMigrationService.migrate(
-            applicationSupportDirectory: directory
-        )
-        let retriedContext = ModelContext(retriedContainer)
+        var destinationContext: ModelContext? = ModelContext(migratedContainer!)
 
         XCTAssertNoThrow(try WatchlistPersistence.makeContainer(applicationSupportDirectory: directory))
 
-        let restoredLibrary = try destinationContext.fetch(FetchDescriptor<LibraryEntry>())
-        let restoredProgress = try destinationContext.fetch(FetchDescriptor<EpisodeProgress>())
+        let restoredLibrary = try destinationContext!.fetch(FetchDescriptor<LibraryEntry>())
+        let restoredProgress = try destinationContext!.fetch(FetchDescriptor<EpisodeProgress>())
         let restoredEpisodeHistory = try destinationContext.fetch(FetchDescriptor<EpisodeWatchEvent>())
         let restoredMovieHistory = try destinationContext.fetch(FetchDescriptor<MovieWatchEvent>())
         let restoredRatings = try destinationContext.fetch(FetchDescriptor<ImportedWorkRating>())
@@ -426,6 +421,23 @@ final class WatchlistPersistenceTests: XCTestCase {
         XCTAssertEqual(restoredListItems.first?.listID, "legacy-list")
         XCTAssertEqual(restoredReminders.first?.notificationID, "premiere-movie-550")
 
+        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<LibraryEntry>()).count, 1)
+        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<EpisodeProgress>()).count, 1)
+        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<EpisodeWatchEvent>()).count, 1)
+        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<MovieWatchEvent>()).count, 1)
+        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<ImportedWorkRating>()).count, 1)
+        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<CustomList>()).count, 1)
+        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<CustomListItem>()).count, 1)
+        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<PremiereReminder>()).count, 1)
+
+        // Release all handles to the destination before reopening it for retry.
+        destinationContext = nil
+        migratedContainer = nil
+
+        let retriedContainer = try await LegacyWatchlistMigrationService.migrate(
+            applicationSupportDirectory: directory
+        )
+        let retriedContext = ModelContext(retriedContainer)
         XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<LibraryEntry>()).count, 1)
         XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<EpisodeProgress>()).count, 1)
         XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<EpisodeWatchEvent>()).count, 1)
