@@ -186,4 +186,79 @@ final class WatchlistPersistenceTests: XCTestCase {
         XCTAssertEqual(cached[1].episode.id, 9002)
         XCTAssertEqual(cached[1].episode.stillPath, "/episode-still.jpg")
     }
+
+    func testLegacySchemaStoreCanBeOpenedReadOnlyAndExported() throws {
+        let directory = try temporarySupportDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        let legacyURL = directory.appendingPathComponent(WatchlistPersistence.legacyDefaultStoreFileName)
+        let legacySchema = Schema([
+            LibraryEntry.self,
+            EpisodeProgress.self,
+            EpisodeWatchEvent.self,
+            MovieWatchEvent.self,
+            ImportedWorkRating.self,
+            CustomList.self,
+            CustomListItem.self,
+            PremiereReminder.self
+        ])
+
+        // Simulate the previous app's eight-model schema and default.store location.
+        do {
+            let writeConfiguration = ModelConfiguration(
+                "Default",
+                schema: legacySchema,
+                url: legacyURL,
+                allowsSave: true,
+                cloudKitDatabase: .none
+            )
+            let legacyContainer = try ModelContainer(
+                for: legacySchema,
+                configurations: [writeConfiguration]
+            )
+            let context = ModelContext(legacyContainer)
+            let item = MediaItem(
+                id: 550,
+                kind: .movie,
+                title: "Fight Club",
+                overview: "Legacy record",
+                posterPath: "/fight-club.jpg",
+                backdropPath: nil,
+                releaseDate: "1999-10-15",
+                voteAverage: 8.4
+            )
+            let entry = LibraryEntry(item: item, status: .watched)
+            entry.isFavorite = true
+            entry.personalRating = 9
+            entry.personalNotes = "Ska bevaras vid migrering."
+            context.insert(entry)
+            try context.save()
+        }
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: legacyURL.path))
+
+        // Reopen using the exact same legacy schema, but disallow all saves.
+        let readOnlyConfiguration = ModelConfiguration(
+            "Default",
+            schema: legacySchema,
+            url: legacyURL,
+            allowsSave: false,
+            cloudKitDatabase: .none
+        )
+        let readOnlyContainer = try ModelContainer(
+            for: legacySchema,
+            configurations: [readOnlyConfiguration]
+        )
+        let readOnlyContext = ModelContext(readOnlyContainer)
+        let backup = try WatchlistBackupService.makeBackup(from: readOnlyContext)
+
+        XCTAssertEqual(backup.library.count, 1)
+        XCTAssertEqual(backup.library.first?.stableID, "movie-550")
+        XCTAssertEqual(backup.library.first?.title, "Fight Club")
+        XCTAssertEqual(backup.library.first?.isFavorite, true)
+        XCTAssertEqual(backup.library.first?.personalRating, 9)
+        XCTAssertEqual(backup.library.first?.personalNotes, "Ska bevaras vid migrering.")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: legacyURL.path))
+    }
+
 }
