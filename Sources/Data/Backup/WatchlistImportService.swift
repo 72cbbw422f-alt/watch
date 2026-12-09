@@ -245,8 +245,15 @@ enum WatchlistImportService {
         return try await database.preview(backup)
     }
 
-    static func merge(_ backup: WatchlistBackup, into context: ModelContext) async throws -> WatchlistImportPreview {
+    static func merge(
+        _ backup: WatchlistBackup,
+        into context: ModelContext,
+        replacingExistingLibraryRecords: Bool = false
+    ) async throws -> WatchlistImportPreview {
         let database = WatchlistImportDatabase(modelContainer: context.container)
-        return try await database.merge(backup)
+        return try await database.merge(
+            backup,
+            replacingExistingLibraryRecords: replacingExistingLibraryRecords
+        )
     }
 }
