@@ -1428,7 +1428,7 @@ struct MediaDetailView: View {
                 try modelContext.save()
                 persistenceError = saveError
             } catch {
-                persistenceError = "Biblioteksposten kunde inte återställas: \\(error.localizedDescription)"
+                persistenceError = "Biblioteksposten kunde inte återställas: \(error.localizedDescription)"
             }
         }
     }
@@ -1448,7 +1448,7 @@ struct MediaDetailView: View {
                 try modelContext.save()
                 persistenceError = saveError
             } catch {
-                persistenceError = "Biblioteksposten kunde inte återställas efter sparfelet: \\(error.localizedDescription)"
+                persistenceError = "Biblioteksposten kunde inte återställas efter sparfelet: \(error.localizedDescription)"
             }
         }
     }
@@ -3083,7 +3083,7 @@ struct MediaDetailView: View {
                         try modelContext.save()
                         persistenceError = saveError
                     } catch {
-                        persistenceError = "Seriens avsnittsmetadata kunde inte återställas efter ett sparfel: \\(error.localizedDescription)"
+                        persistenceError = "Seriens avsnittsmetadata kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
                     }
                 }
             }
