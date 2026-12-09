@@ -200,6 +200,8 @@ enum WatchlistNotificationService {
                         // false "newly available" notification later.
                         hadTransientFailure = true
                     }
+                } catch is CancellationError {
+                    throw CancellationError()
                 } catch {
                     hadTransientFailure = true
                     // Provider availability is optional; retry after a shorter backoff.
@@ -275,6 +277,8 @@ enum WatchlistNotificationService {
                             }
                             .sorted { $0.seasonNumber < $1.seasonNumber }
                             .first
+                    } catch is CancellationError {
+                        throw CancellationError()
                     } catch {
                         hadTransientFailure = true
                         // Keep the last known metadata; a later foreground sync can retry.
@@ -325,6 +329,10 @@ enum WatchlistNotificationService {
             scheduledDate(for: lhs.trigger) < scheduledDate(for: rhs.trigger)
         }
         let limitedRequests: [UNNotificationRequest] = Array(orderedRequests.prefix(60))
+
+        // A cancelled refresh must not persist a partial metadata snapshot or
+        // replace the previous notification schedule.
+        try Task.checkCancellation()
 
         // Persist refreshed library metadata before touching the notification
         // center. If the save fails, restore only the fields this sync changed;
