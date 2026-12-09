@@ -51,19 +51,29 @@ struct WatchStatsView: View {
     }
 
     // Count-only observers miss replacements where one history row is removed
-    // and another is inserted in the same transaction. Include stable event
-    // identities and displayed metadata so the dashboard always rebuilds.
-    private var snapshotIdentity: String {
-        let episodeIdentity = events.map {
-            "\($0.id.uuidString):\($0.watchedAt.timeIntervalSince1970):\($0.seriesID):\($0.seasonNumber):\($0.episodeNumber)"
-        }.sorted().joined(separator: "|")
-        let movieIdentity = movieEvents.map {
-            "\($0.id.uuidString):\($0.watchedAt.timeIntervalSince1970):\($0.tmdbID):\($0.title)"
-        }.sorted().joined(separator: "|")
-        let entryIdentity = entries.map {
-            "\($0.tmdbID):\($0.mediaKind):\($0.title)"
-        }.sorted().joined(separator: "|")
-        return episodeIdentity + "##" + movieIdentity + "##" + entryIdentity
+    // and another is inserted in the same transaction. Fingerprint stable IDs
+    // and displayed metadata without allocating a large joined string.
+    private var snapshotIdentity: Int {
+        var hasher = Hasher()
+        for event in events {
+            hasher.combine(event.id)
+            hasher.combine(event.watchedAt)
+            hasher.combine(event.seriesID)
+            hasher.combine(event.seasonNumber)
+            hasher.combine(event.episodeNumber)
+        }
+        for event in movieEvents {
+            hasher.combine(event.id)
+            hasher.combine(event.watchedAt)
+            hasher.combine(event.tmdbID)
+            hasher.combine(event.title)
+        }
+        for entry in entries {
+            hasher.combine(entry.tmdbID)
+            hasher.combine(entry.mediaKind)
+            hasher.combine(entry.title)
+        }
+        return hasher.finalize()
     }
 
     private func refreshSnapshot() {
