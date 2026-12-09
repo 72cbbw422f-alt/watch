@@ -10,6 +10,7 @@ enum WatchlistPersistence {
     static let storeDirectoryName = "Watchlist"
     static let storeFileName = "Watchlist.store"
     static let legacyDefaultStoreFileName = "default.store"
+    static let migrationMarkerFileName = ".watchlist-migration-complete"
 
     enum PersistenceStartupError: LocalizedError {
         case legacyStoreRequiresMigration(URL)
@@ -20,6 +21,11 @@ enum WatchlistPersistence {
                 return "En äldre Watchlist-databas hittades på \(url.path). Den har lämnats orörd. Appen startar inte en tom privat databas innan en säker migrering har genomförts."
             }
         }
+    }
+
+    static func markMigrationComplete(applicationSupportDirectory: URL) throws {
+        let markerURL = applicationSupportDirectory.appendingPathComponent(migrationMarkerFileName)
+        try Data("Watchlist legacy migration verified".utf8).write(to: markerURL, options: .atomic)
     }
 
     static func makeContainer(applicationSupportDirectory: URL? = nil) throws -> ModelContainer {
@@ -54,12 +60,13 @@ enum WatchlistPersistence {
         let storeURL = storeDirectory.appendingPathComponent(storeFileName)
         let legacyStoreURL = applicationSupport.appendingPathComponent(legacyDefaultStoreFileName)
 
-        // The previous app used SwiftData's implicit default location. If that
-        // database is present but the new private store is not, refuse to create
-        // an apparently empty library. Keep every legacy file untouched until
-        // a schema-aware migration has been implemented and verified.
-        if !FileManager.default.fileExists(atPath: storeURL.path),
-           FileManager.default.fileExists(atPath: legacyStoreURL.path) {
+        // A private store may have been created by an interrupted migration,
+        // so its existence alone does not prove that legacy records were restored.
+        // Only a completion marker written after import and verification releases
+        // this guard. The legacy source is never modified here.
+        let migrationMarkerURL = applicationSupport.appendingPathComponent(migrationMarkerFileName)
+        if FileManager.default.fileExists(atPath: legacyStoreURL.path),
+           !FileManager.default.fileExists(atPath: migrationMarkerURL.path) {
             throw PersistenceStartupError.legacyStoreRequiresMigration(legacyStoreURL)
         }
 
