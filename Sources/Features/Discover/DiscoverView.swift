@@ -244,9 +244,9 @@ struct DiscoverView: View {
                 if let image = state.image { image.resizable().scaledToFill() }
                 else { suggestionPosterPlaceholder(item) }
             }
+            .onDisappear(.cancel)
             .frame(width: 30, height: 44)
             .clipShape(RoundedRectangle(cornerRadius: 5))
-            .onDisappear(.cancel)
         } else { suggestionPosterPlaceholder(item) }
     }
 
