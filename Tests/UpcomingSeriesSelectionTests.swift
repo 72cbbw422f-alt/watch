@@ -171,6 +171,13 @@ final class UpcomingSeriesSelectionTests: XCTestCase {
         )
     }
 
+    func testReturnWatchOnlyReactivatesCompletedSeries() {
+        XCTAssertTrue(UpcomingSeriesSelection.shouldReactivateReturnWatch(status: .watched))
+        for status in [LibraryStatus.wantToWatch, .monitoring, .watching, .onHold, .dropped] {
+            XCTAssertFalse(UpcomingSeriesSelection.shouldReactivateReturnWatch(status: status))
+        }
+    }
+
     func testReactivatesWhenNewSeasonHasAlreadyStarted() {
         let season = TVSeason(
             id: 300,
