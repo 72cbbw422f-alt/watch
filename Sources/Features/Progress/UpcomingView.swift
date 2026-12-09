@@ -266,8 +266,9 @@ struct UpcomingView: View {
             dueIDs.contains($0.tmdbID) && ($0.mediaKind == "tv" || $0.mediaKind == "television")
         }
         let entrySnapshots = affectedEntries.map {
-            (entry: $0, status: $0.statusRawValue, title: $0.nextEpisodeTitle,
-             code: $0.nextEpisodeCode, airDate: $0.nextEpisodeAirDate)
+            (entry: $0, status: $0.statusRawValue, updatedAt: $0.dateUpdated,
+             title: $0.nextEpisodeTitle, code: $0.nextEpisodeCode,
+             airDate: $0.nextEpisodeAirDate)
         }
         let cacheSnapshots = cachedEpisodes
             .filter { dueIDs.contains($0.seriesID) }
@@ -276,6 +277,7 @@ struct UpcomingView: View {
         func restorePendingChanges() {
             for snapshot in entrySnapshots {
                 snapshot.entry.statusRawValue = snapshot.status
+                snapshot.entry.dateUpdated = snapshot.updatedAt
                 snapshot.entry.nextEpisodeTitle = snapshot.title
                 snapshot.entry.nextEpisodeCode = snapshot.code
                 snapshot.entry.nextEpisodeAirDate = snapshot.airDate
