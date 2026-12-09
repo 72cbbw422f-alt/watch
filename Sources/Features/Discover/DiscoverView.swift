@@ -596,6 +596,7 @@ private struct DiscoverPosterTile: View {
     let savedEntry: LibraryEntry?
 
     @Environment(\.modelContext) private var modelContext
+    @State private var actionError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
@@ -638,11 +639,7 @@ private struct DiscoverPosterTile: View {
         .contentShape(Rectangle())
         .contextMenu {
             Button {
-                let entry = savedEntry ?? LibraryEntry(item: item)
-                if savedEntry == nil { modelContext.insert(entry) }
-                entry.isFavorite.toggle()
-                entry.dateUpdated = .now
-                try? modelContext.save()
+                toggleFavorite()
             } label: {
                 Label(savedEntry?.isFavorite == true ? "Ta bort favorit" : "Lägg till i favoriter",
                       systemImage: savedEntry?.isFavorite == true ? "heart.slash" : "heart")
@@ -651,10 +648,7 @@ private struct DiscoverPosterTile: View {
             Menu("Ändra status") {
                 ForEach(LibraryStatus.allCases) { status in
                     Button {
-                        let entry = savedEntry ?? LibraryEntry(item: item, status: status)
-                        if savedEntry == nil { modelContext.insert(entry) }
-                        entry.status = status
-                        try? modelContext.save()
+                        setStatus(status)
                     } label: {
                         Label(status.title, systemImage: status.symbol)
                     }
@@ -663,11 +657,73 @@ private struct DiscoverPosterTile: View {
 
             if savedEntry != nil {
                 Button(role: .destructive) {
-                    if let savedEntry { modelContext.delete(savedEntry); try? modelContext.save() }
+                    removeFromLibrary()
                 } label: {
                     Label("Ta bort från min lista", systemImage: "trash")
                 }
             }
+        }
+        .alert("Kunde inte spara ändringen", isPresented: Binding(
+            get: { actionError != nil },
+            set: { if !$0 { actionError = nil } }
+        )) {
+            Button("OK", role: .cancel) { actionError = nil }
+        } message: {
+            Text(actionError ?? "Ett oväntat fel uppstod.")
+        }
+    }
+
+    private func toggleFavorite() {
+        let entry = savedEntry ?? LibraryEntry(item: item)
+        let isNew = savedEntry == nil
+        let previousFavorite = entry.isFavorite
+        let previousUpdatedAt = entry.dateUpdated
+        if isNew { modelContext.insert(entry) }
+        entry.isFavorite.toggle()
+        entry.dateUpdated = .now
+        do {
+            try modelContext.save()
+            actionError = nil
+        } catch {
+            if isNew { modelContext.delete(entry) }
+            else {
+                entry.isFavorite = previousFavorite
+                entry.dateUpdated = previousUpdatedAt
+            }
+            actionError = error.localizedDescription
+        }
+    }
+
+    private func setStatus(_ status: LibraryStatus) {
+        let entry = savedEntry ?? LibraryEntry(item: item, status: status)
+        let isNew = savedEntry == nil
+        let previousStatus = entry.statusRawValue
+        let previousUpdatedAt = entry.dateUpdated
+        if isNew { modelContext.insert(entry) }
+        entry.status = status
+        entry.dateUpdated = .now
+        do {
+            try modelContext.save()
+            actionError = nil
+        } catch {
+            if isNew { modelContext.delete(entry) }
+            else {
+                entry.statusRawValue = previousStatus
+                entry.dateUpdated = previousUpdatedAt
+            }
+            actionError = error.localizedDescription
+        }
+    }
+
+    private func removeFromLibrary() {
+        guard let entry = savedEntry else { return }
+        modelContext.delete(entry)
+        do {
+            try modelContext.save()
+            actionError = nil
+        } catch {
+            modelContext.insert(entry)
+            actionError = error.localizedDescription
         }
     }
 
