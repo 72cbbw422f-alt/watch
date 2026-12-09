@@ -449,19 +449,37 @@ struct ProgressDashboardView: View {
     private func markWatched(entry: LibraryEntry, episode: TVEpisode) {
         let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
         let descriptor = FetchDescriptor<EpisodeProgress>(predicate: #Predicate { $0.stableID == key })
+
+        var changedProgress: EpisodeProgress?
+        var previousProgressState: (isWatched: Bool, watchedAt: Date?, dateUpdated: Date)?
+        var insertedProgress: EpisodeProgress?
+        var insertedEvent: EpisodeWatchEvent?
+
         do {
             let existing = try modelContext.fetch(descriptor).first
             let wasWatched = existing?.isWatched ?? false
             if let existing {
+                // Keep enough state to restore this row without rolling back
+                // unrelated edits elsewhere in the shared model context.
+                previousProgressState = (
+                    isWatched: existing.isWatched,
+                    watchedAt: existing.watchedAt,
+                    dateUpdated: existing.dateUpdated
+                )
+                changedProgress = existing
                 existing.setWatched(true)
             } else {
-                modelContext.insert(EpisodeProgress(seriesID: entry.tmdbID, episode: episode, isWatched: true))
+                let progress = EpisodeProgress(seriesID: entry.tmdbID, episode: episode, isWatched: true)
+                insertedProgress = progress
+                modelContext.insert(progress)
             }
 
             // Progress is idempotent: reopening or refreshing the queue must not
             // create a second history event for an episode already marked as seen.
             if !wasWatched {
-                modelContext.insert(EpisodeWatchEvent(seriesID: entry.tmdbID, episode: episode))
+                let event = EpisodeWatchEvent(seriesID: entry.tmdbID, episode: episode)
+                insertedEvent = event
+                modelContext.insert(event)
             }
             try modelContext.save()
             // Keep the episode catalogue. The just-watched key is excluded from
@@ -476,8 +494,21 @@ struct ProgressDashboardView: View {
                 await loadNextEpisodes()
             }
         } catch {
-            modelContext.rollback()
-            loadError = "Avsnittet kunde inte markeras som sett."
+            let saveError = error.localizedDescription
+
+            // Revert only the records touched by this action. Do not call
+            // ModelContext.rollback(), which would also discard unrelated edits.
+            if let insertedEvent { modelContext.delete(insertedEvent) }
+            if let insertedProgress { modelContext.delete(insertedProgress) }
+            if let changedProgress, let previousProgressState {
+                changedProgress.isWatched = previousProgressState.isWatched
+                changedProgress.watchedAt = previousProgressState.watchedAt
+                changedProgress.dateUpdated = previousProgressState.dateUpdated
+            }
+
+            // The failed SwiftData save is atomic; restoring the in-memory rows
+            // is sufficient and avoids a second save committing other pending edits.
+            loadError = "Avsnittet kunde inte markeras som sett: \(saveError)"
         }
     }
 }
