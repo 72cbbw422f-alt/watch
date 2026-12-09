@@ -50,6 +50,22 @@ struct WatchStatsView: View {
         WatchStatisticsCalculator.averagePerActiveMonth(monthlyCounts)
     }
 
+    // Count-only observers miss replacements where one history row is removed
+    // and another is inserted in the same transaction. Include stable event
+    // identities and displayed metadata so the dashboard always rebuilds.
+    private var snapshotIdentity: String {
+        let episodeIdentity = events.map {
+            "\($0.id.uuidString):\($0.watchedAt.timeIntervalSince1970):\($0.seriesID):\($0.seasonNumber):\($0.episodeNumber)"
+        }.sorted().joined(separator: "|")
+        let movieIdentity = movieEvents.map {
+            "\($0.id.uuidString):\($0.watchedAt.timeIntervalSince1970):\($0.tmdbID):\($0.title)"
+        }.sorted().joined(separator: "|")
+        let entryIdentity = entries.map {
+            "\($0.tmdbID):\($0.mediaKind):\($0.title)"
+        }.sorted().joined(separator: "|")
+        return episodeIdentity + "##" + movieIdentity + "##" + entryIdentity
+    }
+
     private func refreshSnapshot() {
         var yearSet = Set<Int>()
         var selectedEpisodes: [EpisodeWatchEvent] = []
@@ -135,14 +151,13 @@ struct WatchStatsView: View {
         .navigationTitle("Årsöversikt")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
-        .onAppear {
+        .task(id: snapshotIdentity) {
             refreshSnapshot()
-            if !years.contains(selectedYear), let latest = years.first { selectedYear = latest }
+            if !years.contains(selectedYear), let latest = years.first {
+                selectedYear = latest
+            }
         }
         .onChange(of: selectedYear) { refreshSnapshot() }
-        .onChange(of: events.count) { refreshSnapshot() }
-        .onChange(of: movieEvents.count) { refreshSnapshot() }
-        .onChange(of: entries.count) { refreshSnapshot() }
     }
 
     private var header: some View {
