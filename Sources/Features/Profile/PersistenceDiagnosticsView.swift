@@ -260,7 +260,7 @@ struct PersistenceDiagnosticsView: View {
         }
     }
 
-    private static func inspectStorageFiles(near storeURLs: [URL]) -> [String] {
+    nonisolated private static func inspectStorageFiles(near storeURLs: [URL]) -> [String] {
         let manager = FileManager.default
         var directories = Set<URL>()
         for storeURL in storeURLs { directories.insert(storeURL.deletingLastPathComponent()) }
@@ -303,7 +303,7 @@ struct PersistenceDiagnosticsView: View {
     }
     /// Creates a consistent SQLite snapshot through the backup API.
     /// The source database is opened read-only; only a temporary destination is written.
-    private static func makeReadOnlySnapshot(at sourceURL: URL) throws -> Data {
+    nonisolated private static func makeReadOnlySnapshot(at sourceURL: URL) throws -> Data {
         var source: OpaquePointer?
         let sourceFlags = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX
         let sourceResult = sqlite3_open_v2(sourceURL.path, &source, sourceFlags, nil)
@@ -362,7 +362,7 @@ struct PersistenceDiagnosticsView: View {
 
     /// Opens the active SQLite store read-only and reports raw table row counts.
     /// This does not write, migrate, checkpoint, or alter the database.
-    private static func inspectSQLite(at url: URL) -> [String] {
+    nonisolated private static func inspectSQLite(at url: URL) -> [String] {
         var database: OpaquePointer?
         let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX
         let openResult = sqlite3_open_v2(url.path, &database, flags, nil)
@@ -438,7 +438,7 @@ struct PersistenceDiagnosticsView: View {
         return output
     }
 
-    private static func readSingleValue(_ database: OpaquePointer, sql: String) -> String? {
+    nonisolated private static func readSingleValue(_ database: OpaquePointer, sql: String) -> String? {
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(database, sql, -1, &statement, nil) == SQLITE_OK,
               let statement else { return nil }
