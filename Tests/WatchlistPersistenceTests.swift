@@ -296,7 +296,7 @@ final class WatchlistPersistenceTests: XCTestCase {
         XCTAssertEqual(backup.episodeHistory.count, 1)
         XCTAssertEqual(backup.movieHistory?.count, 1)
         XCTAssertEqual(backup.importedWorkRatings?.count, 1)
-        XCTAssertEqual(backup.customLists.map(\\.id), ["legacy-list"])
+        XCTAssertEqual(backup.customLists.map(\.id), ["legacy-list"])
         XCTAssertEqual(backup.customListItems.count, 1)
         XCTAssertEqual(backup.customListItems.first?.listID, "legacy-list")
         XCTAssertEqual(backup.premiereReminders.count, 1)
