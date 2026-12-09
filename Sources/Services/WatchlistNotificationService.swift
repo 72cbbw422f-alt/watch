@@ -155,6 +155,7 @@ enum WatchlistNotificationService {
         // whole library pass instead of rebuilding it for every title.
         let tmdbClient = TMDBConfiguration.isConfigured ? TMDBConfiguration.makeClient() : nil
         var hadTransientFailure = false
+        var metadataSnapshots: [(entry: LibraryEntry, title: String?, code: String?, airDate: String?)] = []
 
         for entry in entries {
             if WatchlistNotificationPreferences.streaming, let tmdbClient {
@@ -328,7 +329,6 @@ enum WatchlistNotificationService {
         // Persist refreshed library metadata before touching the notification
         // center. If the save fails, restore only the fields this sync changed;
         // pending requests from earlier successful syncs remain untouched.
-        var metadataSnapshots: [(entry: LibraryEntry, title: String?, code: String?, airDate: String?)] = []
         // Snapshot values are captured from the pre-sync state below via the
         // original values retained for each entry.
         do {
