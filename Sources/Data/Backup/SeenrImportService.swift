@@ -400,6 +400,9 @@ actor SeenrImportDatabase {
             throw persistenceError
         }
 
+        // A cancelled repair may have completed earlier save batches. Do not
+        // commit the final in-memory batch or report success for a partial run.
+        try Task.checkCancellation()
         try applyPendingUpdates()
         return (updated, failed, total, deferredStableIDs, firstFailure)
     }
