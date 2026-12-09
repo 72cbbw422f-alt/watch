@@ -308,7 +308,7 @@ struct UpcomingView: View {
                 return
             }
             guard let entry = entries.first(where: { $0.tmdbID == id && ($0.mediaKind == "tv" || $0.mediaKind == "television") }),
-                  UpcomingSeriesSelection.shouldReactivateReturnWatch(status: $0.status) else {
+                  UpcomingSeriesSelection.shouldReactivateReturnWatch(status: entry.status) else {
                 continue
             }
 
