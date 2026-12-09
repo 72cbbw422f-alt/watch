@@ -809,9 +809,16 @@ private struct LibraryPosterTile: View {
             titleVisibility: .visible
         ) {
             Button("Ta bort", role: .destructive) {
+                let previousReturnWatchIDs = returnWatchIDsRaw
+                if entry.mediaKind == "tv" || entry.mediaKind == "television" {
+                    var ids = Set(returnWatchIDsRaw.split(separator: ",").compactMap { Int($0) })
+                    ids.remove(entry.tmdbID)
+                    returnWatchIDsRaw = ids.sorted().map(String.init).joined(separator: ",")
+                }
                 modelContext.delete(entry)
                 saveChanges {
                     modelContext.insert(entry)
+                    returnWatchIDsRaw = previousReturnWatchIDs
                 }
             }
             Button("Avbryt", role: .cancel) {}
