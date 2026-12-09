@@ -42,6 +42,11 @@ struct MangaDate: Decodable, Sendable {
 
 actor AniListMangaClient {
     private let endpoint = URL(string: "https://graphql.anilist.co")!
+    private let session: URLSession
+
+    init(session: URLSession = .shared) {
+        self.session = session
+    }
 
     func trending(limit: Int = 12) async throws -> [MangaTitle] {
         let query = """
@@ -90,9 +95,9 @@ actor AniListMangaClient {
         request.httpMethod = "POST"
         request.timeoutInterval = 20
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("Accept", forHTTPHeaderField: "Accept")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.httpBody = try JSONSerialization.data(withJSONObject: ["query": query])
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await session.data(for: request)
         guard let response = response as? HTTPURLResponse,
               (200..<300).contains(response.statusCode) else {
             throw URLError(.badServerResponse)
