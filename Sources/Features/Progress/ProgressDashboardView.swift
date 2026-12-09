@@ -300,6 +300,10 @@ struct ProgressDashboardView: View {
         let client = TMDBConfiguration.makeClient()
         for entry in needsRefresh {
             guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
+            var existingSnapshots: [(CachedNextEpisode, TVEpisode, Date)] = []
+            var previousNextEpisode: (title: String?, code: String?, airDate: String?)?
+            var insertedRows: [CachedNextEpisode] = []
+            var deletedRows: [CachedNextEpisode] = []
             do {
                 let details = try await client.televisionDetails(id: entry.tmdbID)
                 guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
@@ -325,14 +329,12 @@ struct ProgressDashboardView: View {
 
                 let refreshedEpisodes = seasonResponses.flatMap(\.episodes).filter { $0.seasonNumber > 0 && $0.episodeNumber > 0 }
                 let existingByID = Dictionary(existingRows.map { ($0.stableID, $0) }, uniquingKeysWith: { first, _ in first })
-                let existingSnapshots = existingRows.map { ($0, $0.episode, $0.fetchedAt) }
-                let previousNextEpisode = (
+                existingSnapshots = existingRows.map { ($0, $0.episode, $0.fetchedAt) }
+                previousNextEpisode = (
                     title: entry.nextEpisodeTitle,
                     code: entry.nextEpisodeCode,
                     airDate: entry.nextEpisodeAirDate
                 )
-                var insertedRows: [CachedNextEpisode] = []
-                var deletedRows: [CachedNextEpisode] = []
                 let incomingIDs = Set(refreshedEpisodes.map {
                     EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: $0.seasonNumber, episodeNumber: $0.episodeNumber)
                 })
@@ -384,9 +386,11 @@ struct ProgressDashboardView: View {
                 for (row, episode, fetchedAt) in existingSnapshots {
                     row.update(with: episode, fetchedAt: fetchedAt)
                 }
-                entry.nextEpisodeTitle = previousNextEpisode.title
-                entry.nextEpisodeCode = previousNextEpisode.code
-                entry.nextEpisodeAirDate = previousNextEpisode.airDate
+                if let previousNextEpisode {
+                    entry.nextEpisodeTitle = previousNextEpisode.title
+                    entry.nextEpisodeCode = previousNextEpisode.code
+                    entry.nextEpisodeAirDate = previousNextEpisode.airDate
+                }
 
                 if !Task.isCancelled, episodeLoadRequestID == requestID {
                     loadError = "Vissa avsnitt kunde inte uppdateras. Sparade avsnitt visas fortfarande."
