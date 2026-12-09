@@ -13,9 +13,12 @@ enum DetailPalette {
 
 struct PersonalReviewSection: View {
     let rating: Int?
+    let notes: String
     let onRatingChange: (Int?) -> Void
+    let onNotesSave: (String) -> Void
 
     @State private var isRatingPickerPresented = false
+    @State private var draftNotes = ""
 
     private var ratingDescription: String {
         guard let rating else { return "Sätt ditt personliga betyg" }
@@ -48,8 +51,7 @@ struct PersonalReviewSection: View {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(alignment: .center, spacing: 14) {
                         ZStack {
-                            Circle()
-                                .stroke(Color.white.opacity(0.10), lineWidth: 7)
+                            Circle().stroke(Color.white.opacity(0.10), lineWidth: 7)
                             Circle()
                                 .trim(from: 0, to: CGFloat(rating ?? 0) / 10)
                                 .stroke(
@@ -107,7 +109,34 @@ struct PersonalReviewSection: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Öppnar betygsväljaren")
+
+            VStack(alignment: .leading, spacing: 9) {
+                Text("Mina anteckningar")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(DetailPalette.primaryText)
+
+                TextEditor(text: $draftNotes)
+                    .scrollContentBackground(.hidden)
+                    .font(.system(size: 12))
+                    .foregroundStyle(DetailPalette.primaryText)
+                    .frame(minHeight: 92)
+                    .padding(8)
+                    .background(DetailPalette.surfaceElevated, in: RoundedRectangle(cornerRadius: 9))
+
+                HStack {
+                    Spacer()
+                    Button("Spara anteckning") {
+                        onNotesSave(draftNotes.trimmingCharacters(in: .whitespacesAndNewlines))
+                    }
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Color(hex: 0xF29A55))
+                }
+            }
+            .padding(14)
+            .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 13))
         }
+        .onAppear { draftNotes = notes }
+        .onChange(of: notes) { _, newValue in draftNotes = newValue }
         .sheet(isPresented: $isRatingPickerPresented) {
             VStack(alignment: .leading, spacing: 17) {
                 Text("Ditt betyg")
@@ -134,6 +163,8 @@ struct PersonalReviewSection: View {
                             .background(value == rating ? Color(hex: 0xF29A55) : DetailPalette.surfaceElevated, in: RoundedRectangle(cornerRadius: 13))
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel("Betyg \(value) av 10")
+                        .accessibilityAddTraits(value == rating ? .isSelected : [])
                     }
                 }
                 if rating != nil {
