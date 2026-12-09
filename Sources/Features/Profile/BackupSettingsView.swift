@@ -396,7 +396,7 @@ struct BackupSettingsView: View {
                 }
                 pendingSeenr = nil
                 seenrPreview = nil
-                importedSummary = "Seenr-import klar. \\(summary.newTitles) nya titlar, \\(summary.newEpisodeStates) avsnittsstatusar och \\(summary.newEpisodeHistory + summary.newMovieHistory) visningshändelser och \\(summary.newImportedRatings) säsongs-/avsnittsbetyg har lagts till. Befintliga poster behölls."
+                importedSummary = "Seenr-import klar. \(summary.newTitles) nya titlar, \(summary.newEpisodeStates) avsnittsstatusar och \(summary.newEpisodeHistory + summary.newMovieHistory) visningshändelser och \(summary.newImportedRatings) säsongs-/avsnittsbetyg har lagts till. Befintliga poster behölls."
                 if !summary.warnings.isEmpty {
                     importedSummary? += " Varningar: " + summary.warnings.joined(separator: " ")
                 }
@@ -405,7 +405,7 @@ struct BackupSettingsView: View {
             } catch is CancellationError {
                 errorMessage = "Importen avbröts. Redan sparade delar finns kvar; du kan köra samma export igen utan att skapa dubbletter."
             } catch {
-                errorMessage = "Importen avbröts efter ett sparfel: \\(error.localizedDescription). Redan sparade delar finns kvar; samma export kan köras igen."
+                errorMessage = "Importen avbröts efter ett sparfel: \(error.localizedDescription). Redan sparade delar finns kvar; samma export kan köras igen."
             }
         }
     }
