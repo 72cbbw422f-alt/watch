@@ -389,40 +389,15 @@ actor TMDBClient: MediaSearching {
     }
 
     func trendingThisWeek() async throws -> [MediaItem] {
-        guard !accessToken.isEmpty else { throw TMDBError.missingAccessToken }
-
-        var components = URLComponents(
-            url: baseURL.appending(path: "/trending/all/week"),
-            resolvingAgainstBaseURL: false
+        let payload = try await fetch(
+            path: "/trending/all/week",
+            as: TMDBSearchResponse.self,
+            queryItems: [URLQueryItem(name: "language", value: "sv-SE")]
         )
-        components?.queryItems = [
-            URLQueryItem(name: "language", value: "sv-SE")
-        ]
-        guard let url = components?.url else { throw TMDBError.invalidResponse }
-
-        var request = URLRequest(url: url)
-        request.httpMethod = "GET"
-        request.timeoutInterval = 20
-        request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-
-        let (data, response) = try await session.data(for: request)
-        guard let httpResponse = response as? HTTPURLResponse else {
-            throw TMDBError.invalidResponse
-        }
-        guard (200..<300).contains(httpResponse.statusCode) else {
-            throw TMDBError.httpStatus(httpResponse.statusCode)
-        }
-
-        do {
-            let payload = try JSONDecoder().decode(TMDBSearchResponse.self, from: data)
-            return allowed(payload.results.compactMap { result in
-                guard let kind = result.mediaKind else { return nil }
-                return result.asMediaItem(kind: kind)
-            })
-        } catch {
-            throw TMDBError.decodingFailed
-        }
+        return allowed(payload.results.compactMap { result in
+            guard let kind = result.mediaKind else { return nil }
+            return result.asMediaItem(kind: kind)
+        })
     }
 
     private func allowed(_ items: [MediaItem]) -> [MediaItem] {
