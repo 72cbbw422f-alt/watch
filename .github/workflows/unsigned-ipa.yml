@@ -2,6 +2,12 @@ name: Build Watchlist IPA
 
 on:
   workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch or tag to package as an unsigned IPA"
+        required: true
+        type: string
+        default: main
   workflow_run:
     workflows: ["iOS Build"]
     types: [completed]
@@ -13,7 +19,7 @@ permissions:
 # Only one IPA pipeline may run at a time. A newer successful CI run
 # cancels an older IPA build instead of allowing stale artifacts to publish.
 concurrency:
-  group: watchlist-ipa-main
+  group: watchlist-ipa-${{ github.event_name == 'workflow_dispatch' && inputs.ref || 'main' }}
   cancel-in-progress: false
 
 jobs:
@@ -24,9 +30,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || 'main' }}
 
       - name: Verify commit is still latest main
+        if: github.event_name == 'workflow_run'
         shell: bash
         run: |
           set -euo pipefail
@@ -52,7 +59,14 @@ jobs:
       - name: Generate app icon
         run: |
           set -euo pipefail
-          swift scripts/generate_app_icon.swift
+          if [ -f scripts/render-app-icon.swift ]; then
+            swift scripts/render-app-icon.swift
+          elif [ -f scripts/generate_app_icon.swift ]; then
+            swift scripts/generate_app_icon.swift
+          else
+            echo "No supported app icon generator found."
+            exit 1
+          fi
           test -s App/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 
       - name: Generate Xcode project
