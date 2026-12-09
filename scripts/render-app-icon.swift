@@ -5,7 +5,7 @@ let source = URL(fileURLWithPath: "App/Assets.xcassets/AppIcon.appiconset/Watchl
 let destination = URL(fileURLWithPath: "App/Assets.xcassets/AppIcon.appiconset/AppIcon.png")
 
 guard let image = NSImage(contentsOf: source) else {
-    fatalError("Could not load Watchlist app icon SVG at \(source.path)")
+    fatalError("Could not load Watchlist app icon PNG at \(source.path)")
 }
 
 let targetSize = NSSize(width: 1024, height: 1024)
