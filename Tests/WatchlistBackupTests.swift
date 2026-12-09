@@ -132,6 +132,7 @@ final class WatchlistBackupTests: XCTestCase {
         let backup = try WatchlistBackupService.decode(json)
         XCTAssertEqual(backup.schemaVersion, 1)
         XCTAssertTrue((backup.movieHistory ?? []).isEmpty)
+        XCTAssertTrue((backup.importedWorkRatings ?? []).isEmpty)
     }
 
     func testRejectsInvalidLibraryIdentity() throws {
