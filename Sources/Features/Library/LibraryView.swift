@@ -3,6 +3,29 @@ import SwiftData
 import NukeUI
 import Nuke
 
+enum LibraryEpisodeProgressCounts {
+    static func make(
+        events: [EpisodeWatchEvent],
+        progress: [EpisodeProgress]
+    ) -> [Int: Int] {
+        let progressByID = Dictionary(uniqueKeysWithValues: progress.map { ($0.stableID, $0) })
+        var seenEpisodes = Set<String>()
+        var counts: [Int: Int] = [:]
+
+        for event in events where progressByID[event.episodeStableID] == nil {
+            if seenEpisodes.insert(event.episodeStableID).inserted {
+                counts[event.seriesID, default: 0] += 1
+            }
+        }
+        for entry in progress where entry.isWatched {
+            if seenEpisodes.insert(entry.stableID).inserted {
+                counts[entry.seriesID, default: 0] += 1
+            }
+        }
+        return counts
+    }
+}
+
 private enum LibrarySortOrder: Equatable {
     case recentlyAdded
     case title
@@ -238,25 +261,10 @@ struct LibraryView: View {
         // The event log can be large after a Seenr import. Rebuild the lookup
         // only when the number of source records changes, not on every SwiftUI
         // body evaluation caused by scrolling, image loading or selection.
-        // A current progress record takes precedence over immutable history.
-        // This lets an explicit "mark as unwatched" reduce the library progress
-        // count without deleting the historical viewing event.
-        let progressByID = Dictionary(
-            uniqueKeysWithValues: episodeProgress.map { ($0.stableID, $0) }
+        watchedEpisodeCountsBySeries = LibraryEpisodeProgressCounts.make(
+            events: episodeWatchEvents,
+            progress: episodeProgress
         )
-        var seenEpisodes = Set<String>()
-        var counts: [Int: Int] = [:]
-        for event in episodeWatchEvents where progressByID[event.episodeStableID] == nil {
-            if seenEpisodes.insert(event.episodeStableID).inserted {
-                counts[event.seriesID, default: 0] += 1
-            }
-        }
-        for progress in episodeProgress where progress.isWatched {
-            if seenEpisodes.insert(progress.stableID).inserted {
-                counts[progress.seriesID, default: 0] += 1
-            }
-        }
-        watchedEpisodeCountsBySeries = counts
     }
 
     @MainActor
