@@ -28,6 +28,25 @@ final class WatchlistPersistenceTests: XCTestCase {
         try context.save()
     }
 
+    func testLegacyReaderRejectsMissingStoreWithoutCreatingFiles() throws {
+        let directory = try temporarySupportDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let missingURL = directory.appendingPathComponent("missing-default.store")
+
+        XCTAssertThrowsError(try LegacyWatchlistStoreReader.makeBackup(from: missingURL)) { error in
+            guard case LegacyWatchlistStoreReader.ReaderError.missingStore(let reportedURL) = error else {
+                return XCTFail("Fel typ av fel: \\(error)")
+            }
+            XCTAssertEqual(reportedURL.standardizedFileURL, missingURL.standardizedFileURL)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: missingURL.path))
+        XCTAssertEqual(
+            (try FileManager.default.contentsOfDirectory(atPath: directory.path)).count,
+            0,
+            "Läsaren får inte skapa katalog- eller databasfiler."
+        )
+    }
+
     func testStoreUsesDedicatedWatchlistDirectoryAndFilename() throws {
         let directory = try temporarySupportDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
