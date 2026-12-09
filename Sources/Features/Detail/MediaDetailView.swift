@@ -2522,7 +2522,9 @@ struct MediaDetailView: View {
             var airedKeys = Set<String>()
             for season in details.regularSeasons.sorted(by: { $0.seasonNumber < $1.seasonNumber }) {
                 let seasonDetails = try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
-                for episode in seasonDetails.episodes where episode.episodeNumber > 0 && (episode.airDate ?? "9999-99-99") <= Self.todayISODate {
+                for episode in seasonDetails.episodes where
+                    episode.episodeNumber > 0 &&
+                    episode.airDate.map({ UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate) }) == true {
                     airedKeys.insert(EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber))
                 }
             }
