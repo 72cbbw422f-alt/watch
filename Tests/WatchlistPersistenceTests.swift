@@ -363,8 +363,34 @@ final class WatchlistPersistenceTests: XCTestCase {
         XCTAssertEqual(detachedBackup.customListItems.first?.listID, "legacy-list")
         XCTAssertEqual(detachedBackup.exportedAt, Date(timeIntervalSince1970: 1_800_000_001))
 
+        // The real legacy database must block normal startup before recovery.
+        XCTAssertThrowsError(try WatchlistPersistence.makeContainer(applicationSupportDirectory: directory))
+
+        // Simulate an interrupted migration that already created the destination
+        // and persisted one valid record, but did not write the completion marker.
+        let interruptedContainer = try WatchlistPersistence.makeMigrationDestinationContainer(
+            applicationSupportDirectory: directory
+        )
+        let interruptedContext = ModelContext(interruptedContainer)
+        let partialItem = MediaItem(
+            id: 550,
+            kind: .movie,
+            title: "Fight Club",
+            overview: "Legacy record",
+            posterPath: "/fight-club.jpg",
+            backdropPath: nil,
+            releaseDate: "1999-10-15",
+            voteAverage: 8.4
+        )
+        let partialEntry = LibraryEntry(item: partialItem, status: .watched)
+        partialEntry.isFavorite = true
+        partialEntry.personalRating = 9
+        partialEntry.personalNotes = "Ska bevaras vid migrering."
+        interruptedContext.insert(partialEntry)
+        try interruptedContext.save()
+
         // Exercise the production migration path against the real legacy store.
-        // This verifies the actual startup marker and the complete destination.
+        // It must complete the partial destination without duplicating its record.
         let migratedContainer = try await LegacyWatchlistMigrationService.migrate(
             applicationSupportDirectory: directory
         )
