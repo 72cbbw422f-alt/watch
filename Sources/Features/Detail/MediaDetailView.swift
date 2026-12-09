@@ -1253,6 +1253,7 @@ struct MediaDetailView: View {
             if item.kind == .television, libraryEntry != nil {
                 Button {
                     setReturnWatchEnabled(!isReturnWatchEnabled)
+                    synchronizeNotificationsAfterLibraryChange()
                 } label: {
                     Label(isReturnWatchEnabled ? "Bevakar seriens återkomst" : "Bevaka nästa säsong", systemImage: isReturnWatchEnabled ? "bell.badge.fill" : "bell.badge")
                         .font(.system(size: 11, weight: .semibold))
