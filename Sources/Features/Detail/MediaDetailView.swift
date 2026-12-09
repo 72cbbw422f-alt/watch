@@ -1389,17 +1389,29 @@ struct MediaDetailView: View {
         let previousUpdatedAt = entry.dateUpdated
         let previousReturnWatchIDs = returnWatchIDsRaw
         entry.status = status
-        if item.kind == .television && status == .watched { setReturnWatchEnabled(true) }
-        if item.kind == .television && status == .watching { setReturnWatchEnabled(false) }
+        if item.kind == .television {
+            setReturnWatchEnabled(status == .watched)
+        }
         do {
             try modelContext.save()
             persistenceError = nil
+            synchronizeNotificationsAfterLibraryChange()
         } catch {
             let saveError = error.localizedDescription
             entry.statusRawValue = previousStatus
             entry.dateUpdated = previousUpdatedAt
             returnWatchIDsRaw = previousReturnWatchIDs
             persistenceError = saveError
+        }
+    }
+
+    private func synchronizeNotificationsAfterLibraryChange() {
+        Task { @MainActor in
+            do {
+                _ = try await WatchlistNotificationService.synchronize(in: modelContext, force: true)
+            } catch {
+                // A failed refresh is retried on the next app activation.
+            }
         }
     }
 
@@ -1417,6 +1429,7 @@ struct MediaDetailView: View {
         do {
             try modelContext.save()
             persistenceError = nil
+            synchronizeNotificationsAfterLibraryChange()
         } catch {
             let saveError = error.localizedDescription
             returnWatchIDsRaw = previousReturnWatchIDs
@@ -1432,6 +1445,7 @@ struct MediaDetailView: View {
         do {
             try modelContext.save()
             persistenceError = nil
+            synchronizeNotificationsAfterLibraryChange()
         } catch {
             let saveError = error.localizedDescription
             returnWatchIDsRaw = previousReturnWatchIDs
