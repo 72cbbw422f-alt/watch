@@ -34,8 +34,9 @@ enum LegacyWatchlistStoreReader {
             PremiereReminder.self
         ])
 
+        // Use the default configuration name, matching the old app's
+        // implicit .modelContainer(for:) configuration.
         let configuration = ModelConfiguration(
-            "Default",
             schema: legacySchema,
             url: storeURL,
             allowsSave: false,
