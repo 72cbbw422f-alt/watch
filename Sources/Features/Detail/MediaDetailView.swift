@@ -1397,12 +1397,7 @@ struct MediaDetailView: View {
             entry.statusRawValue = previousStatus
             entry.dateUpdated = previousUpdatedAt
             returnWatchIDsRaw = previousReturnWatchIDs
-            do {
-                try modelContext.save()
-                persistenceError = saveError
-            } catch {
-                persistenceError = "Biblioteksstatusen kunde inte återställas: \(error.localizedDescription)"
-            }
+            persistenceError = saveError
         }
     }
 
@@ -1424,12 +1419,7 @@ struct MediaDetailView: View {
             let saveError = error.localizedDescription
             returnWatchIDsRaw = previousReturnWatchIDs
             modelContext.delete(entry)
-            do {
-                try modelContext.save()
-                persistenceError = saveError
-            } catch {
-                persistenceError = "Biblioteksposten kunde inte återställas: \(error.localizedDescription)"
-            }
+            persistenceError = saveError
         }
     }
 
@@ -1444,12 +1434,7 @@ struct MediaDetailView: View {
             let saveError = error.localizedDescription
             returnWatchIDsRaw = previousReturnWatchIDs
             modelContext.insert(entry)
-            do {
-                try modelContext.save()
-                persistenceError = saveError
-            } catch {
-                persistenceError = "Biblioteksposten kunde inte återställas efter sparfelet: \(error.localizedDescription)"
-            }
+            persistenceError = saveError
         }
     }
 
@@ -1550,12 +1535,7 @@ struct MediaDetailView: View {
                 modelContext.delete(entry)
             }
 
-            do {
-                try modelContext.save()
-                persistenceError = saveError
-            } catch {
-                persistenceError = "Visningen kunde inte sparas och ändringen kunde inte återställas: \(error.localizedDescription)"
-            }
+            persistenceError = saveError
         }
     }
 
@@ -1590,12 +1570,7 @@ struct MediaDetailView: View {
                 } else {
                     modelContext.delete(entry)
                 }
-                do {
-                    try modelContext.save()
-                    persistenceError = saveError
-                } catch {
-                    persistenceError = "Favoritmarkeringen kunde inte återställas: \(error.localizedDescription)"
-                }
+                persistenceError = saveError
             }
         } label: {
             Label(
@@ -1682,12 +1657,7 @@ struct MediaDetailView: View {
             let saveError = error.localizedDescription
             modelContext.delete(membership)
             list.updatedAt = previousUpdatedAt
-            do {
-                try modelContext.save()
-                persistenceError = saveError
-            } catch {
-                persistenceError = "Titeln kunde inte läggas till i samlingen efter ett sparfel: \(error.localizedDescription)"
-            }
+            persistenceError = saveError
         }
     }
 
@@ -1706,12 +1676,7 @@ struct MediaDetailView: View {
             let saveError = error.localizedDescription
             modelContext.insert(membership)
             list.updatedAt = previousUpdatedAt
-            do {
-                try modelContext.save()
-                persistenceError = saveError
-            } catch {
-                persistenceError = "Listkopplingen kunde inte återställas: \(error.localizedDescription)"
-            }
+            persistenceError = saveError
         }
     }
 
@@ -2505,12 +2470,7 @@ struct MediaDetailView: View {
                 existing.watchedAt = watchedAt
                 existing.dateUpdated = dateUpdated ?? existing.dateUpdated
             }
-            do {
-                try modelContext.save()
-                persistenceError = saveError
-            } catch {
-                persistenceError = "Säsongens status kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
-            }
+            persistenceError = saveError
         }
     }
 
@@ -2547,8 +2507,7 @@ struct MediaDetailView: View {
                 returnWatchIDsRaw = previousIDs
                 entry.statusRawValue = previousStatus
                 entry.dateUpdated = previousUpdatedAt
-                do { try modelContext.save() }
-                catch { persistenceError = "Seriens återkomstbevakning kunde inte återställas: \(error.localizedDescription)" }
+                persistenceError = error.localizedDescription
                 throw error
             }
         } catch {
@@ -2576,12 +2535,7 @@ struct MediaDetailView: View {
         } catch {
             let saveError = error.localizedDescription
             modelContext.delete(event)
-            do {
-                try modelContext.save()
-                persistenceError = saveError
-            } catch {
-                persistenceError = "Omtittningen kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
-            }
+            persistenceError = saveError
         }
     }
 
@@ -3079,12 +3033,7 @@ struct MediaDetailView: View {
                     entry.nextEpisodeTitle = previousNextEpisodeTitle
                     entry.nextEpisodeCode = previousNextEpisodeCode
                     entry.nextEpisodeAirDate = previousNextEpisodeAirDate
-                    do {
-                        try modelContext.save()
-                        persistenceError = saveError
-                    } catch {
-                        persistenceError = "Seriens avsnittsmetadata kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
-                    }
+                    persistenceError = saveError
                 }
             }
         } catch {
@@ -3187,12 +3136,7 @@ struct MediaDetailView: View {
             } else {
                 modelContext.delete(entry)
             }
-            do {
-                try modelContext.save()
-                persistenceError = saveError
-            } catch {
-                persistenceError = "Betyget kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
-            }
+            persistenceError = saveError
         }
     }
 
