@@ -120,6 +120,10 @@ private struct AniListResponse: Decodable {
 
 private struct AniListPageData: Decodable {
     let page: AniListPage
+
+    private enum CodingKeys: String, CodingKey {
+        case page = "Page"
+    }
 }
 
 private struct AniListPage: Decodable {
