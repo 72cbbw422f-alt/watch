@@ -96,6 +96,19 @@ final class UpcomingSeriesSelectionTests: XCTestCase {
         XCTAssertFalse(UpcomingDateFormatting.isOnOrAfter("2026/03/01", today: "2026-02-28"))
     }
 
+    func testAiredEpisodeDateComparisonIncludesTodayAndPastDates() {
+        XCTAssertTrue(UpcomingDateFormatting.isOnOrBefore("2026-12-07", today: "2026-12-08"))
+        XCTAssertTrue(UpcomingDateFormatting.isOnOrBefore("2026-12-08", today: "2026-12-08"))
+        XCTAssertFalse(UpcomingDateFormatting.isOnOrBefore("2026-12-09", today: "2026-12-08"))
+    }
+
+    func testAiredEpisodeDateComparisonRejectsMalformedDates() {
+        XCTAssertFalse(UpcomingDateFormatting.isOnOrBefore("2026-02-30", today: "2026-03-01"))
+        XCTAssertFalse(UpcomingDateFormatting.isOnOrBefore("2026-03-01", today: "2026-02-30"))
+        XCTAssertFalse(UpcomingDateFormatting.isOnOrBefore("2026/02/28", today: "2026-03-01"))
+        XCTAssertFalse(UpcomingDateFormatting.isOnOrBefore("", today: "2026-03-01"))
+    }
+
     func testUpcomingDateComparisonHandlesYearBoundary() {
         XCTAssertTrue(UpcomingDateFormatting.isOnOrAfter("2027-01-01", today: "2026-12-31"))
         XCTAssertFalse(UpcomingDateFormatting.isOnOrAfter("2026-12-30", today: "2026-12-31"))
