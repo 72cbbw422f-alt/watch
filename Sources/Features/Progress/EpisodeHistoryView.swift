@@ -260,7 +260,8 @@ struct EpisodeHistoryView: View {
         guard let row = pendingRewatchCleanup else { return }
         pendingRewatchCleanup = nil
 
-        var deletedCount = 0
+        var deletedEvents: [MovieWatchEvent] = []
+        var deletedEpisodes: [EpisodeWatchEvent] = []
         if let event = row.movieEvent {
             let matching = movieEvents.filter { $0.tmdbID == event.tmdbID }
             let extras = WatchHistoryCleanup.additionalEventsToDelete(
@@ -268,9 +269,9 @@ struct EpisodeHistoryView: View {
                 watchedAt: { $0.watchedAt },
                 identity: { $0.id.uuidString }
             )
+            deletedEvents = extras
             for extraViewing in extras {
                 modelContext.delete(extraViewing)
-                deletedCount += 1
             }
         } else if let event = row.episodeEvent {
             let matching = events.filter { $0.episodeStableID == event.episodeStableID }
@@ -279,38 +280,53 @@ struct EpisodeHistoryView: View {
                 watchedAt: { $0.watchedAt },
                 identity: { $0.id.uuidString }
             )
+            deletedEpisodes = extras
             for extraViewing in extras {
                 modelContext.delete(extraViewing)
-                deletedCount += 1
             }
         } else {
             return
         }
 
-        guard deletedCount > 0 else { return }
+        guard !deletedEvents.isEmpty || !deletedEpisodes.isEmpty else { return }
         do {
             try modelContext.save()
         } catch {
-            modelContext.rollback()
-            historyError = error.localizedDescription
+            let saveError = error.localizedDescription
+            // Restore only the history rows changed by this action. A context-wide
+            // rollback could discard unrelated edits elsewhere in the app.
+            deletedEvents.forEach { modelContext.insert($0) }
+            deletedEpisodes.forEach { modelContext.insert($0) }
+            do {
+                try modelContext.save()
+                historyError = saveError
+            } catch {
+                historyError = "Historiken kunde inte återställas efter sparfelet: \\(error.localizedDescription)"
+            }
         }
     }
 
     private func deletePendingViewing() {
         guard let row = pendingDeletion else { return }
         pendingDeletion = nil
-        if let event = row.episodeEvent {
-            modelContext.delete(event)
-        } else if let event = row.movieEvent {
-            modelContext.delete(event)
-        } else {
-            return
-        }
+        let deletedEpisode = row.episodeEvent
+        let deletedMovie = row.movieEvent
+        guard deletedEpisode != nil || deletedMovie != nil else { return }
+        if let deletedEpisode { modelContext.delete(deletedEpisode) }
+        if let deletedMovie { modelContext.delete(deletedMovie) }
         do {
             try modelContext.save()
+            historyError = nil
         } catch {
-            modelContext.rollback()
-            historyError = error.localizedDescription
+            let saveError = error.localizedDescription
+            if let deletedEpisode { modelContext.insert(deletedEpisode) }
+            if let deletedMovie { modelContext.insert(deletedMovie) }
+            do {
+                try modelContext.save()
+                historyError = saveError
+            } catch {
+                historyError = "Visningstillfället kunde inte återställas efter sparfelet: \\(error.localizedDescription)"
+            }
         }
     }
 
