@@ -2,6 +2,34 @@ import XCTest
 @testable import WATCHLIST
 
 final class UpcomingSeriesSelectionTests: XCTestCase {
+    func testReturnWatchRefreshRunsWhenNeverChecked() {
+        XCTAssertTrue(
+            UpcomingSeriesSelection.shouldRefreshReturnWatch(
+                lastCheckedAt: nil,
+                now: Date(timeIntervalSince1970: 1_800_000_000)
+            )
+        )
+    }
+
+    func testReturnWatchRefreshWaitsUntilTwentyFourHourBoundary() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let recentCheck = now.timeIntervalSince1970 - (24 * 60 * 60 - 1)
+        let oldCheck = now.timeIntervalSince1970 - (24 * 60 * 60)
+
+        XCTAssertFalse(
+            UpcomingSeriesSelection.shouldRefreshReturnWatch(
+                lastCheckedAt: recentCheck,
+                now: now
+            )
+        )
+        XCTAssertTrue(
+            UpcomingSeriesSelection.shouldRefreshReturnWatch(
+                lastCheckedAt: oldCheck,
+                now: now
+            )
+        )
+    }
+
     func testWatchingSeriesWithFutureEpisodeIsEligible() {
         XCTAssertTrue(
             UpcomingSeriesSelection.shouldShowDatedEpisode(
