@@ -49,6 +49,14 @@ enum UpcomingDateFormatting {
 }
 
 enum UpcomingSeriesSelection {
+    static func shouldRefreshReturnWatch(
+        lastCheckedAt: TimeInterval?,
+        now: Date = .now
+    ) -> Bool {
+        guard let lastCheckedAt else { return true }
+        return now.timeIntervalSince1970 - lastCheckedAt >= 24 * 60 * 60
+    }
+
     static func shouldShowDatedEpisode(
         status: LibraryStatus,
         tmdbID: Int,
@@ -233,6 +241,7 @@ struct UpcomingView: View {
         guard !ids.isEmpty else { return }
 
         let now = Date.now
+        let originalLastCheckRaw = returnWatchLastCheckRaw
         var lastChecks = Dictionary(uniqueKeysWithValues: returnWatchLastCheckRaw
             .split(separator: ",")
             .compactMap { pair -> (Int, TimeInterval)? in
@@ -243,8 +252,10 @@ struct UpcomingView: View {
                 return (id, timestamp)
             })
         let dueIDs = ids.filter { id in
-            guard let checkedAt = lastChecks[id] else { return true }
-            return now.timeIntervalSince1970 - checkedAt >= 24 * 60 * 60
+            UpcomingSeriesSelection.shouldRefreshReturnWatch(
+                lastCheckedAt: lastChecks[id],
+                now: now
+            )
         }
         guard !dueIDs.isEmpty else { return }
 
@@ -254,13 +265,15 @@ struct UpcomingView: View {
 
         for id in dueIDs.sorted() {
             guard !Task.isCancelled else { return }
-            lastChecks[id] = now.timeIntervalSince1970
             guard let entry = entries.first(where: { $0.tmdbID == id && ($0.mediaKind == "tv" || $0.mediaKind == "television") }) else {
                 continue
             }
 
             do {
                 let details = try await client.televisionDetails(id: id)
+                // Only start the 24-hour cooldown after TMDB returned usable details.
+                // A transient failure must be retried on the next visit.
+                lastChecks[id] = now.timeIntervalSince1970
                 let highestWatchedSeason = (watchedBySeries[id] ?? []).map(\.seasonNumber).max() ?? 0
 
                 if let next = details.nextEpisodeToAir,
@@ -316,8 +329,9 @@ struct UpcomingView: View {
         do {
             try modelContext.save()
         } catch {
-            // Keep the tracking list intact if the local state could not be saved.
+            // Keep both tracking IDs and retry timestamps intact if local state could not be saved.
             returnWatchIDsRaw = ids.sorted().map(String.init).joined(separator: ",")
+            returnWatchLastCheckRaw = originalLastCheckRaw
         }
     }
 
