@@ -325,17 +325,31 @@ struct ProgressDashboardView: View {
 
                 let refreshedEpisodes = seasonResponses.flatMap(\.episodes).filter { $0.seasonNumber > 0 && $0.episodeNumber > 0 }
                 let existingByID = Dictionary(existingRows.map { ($0.stableID, $0) }, uniquingKeysWith: { first, _ in first })
+                let existingSnapshots = existingRows.map { ($0, $0.episode, $0.fetchedAt) }
+                let previousNextEpisode = (
+                    title: entry.nextEpisodeTitle,
+                    code: entry.nextEpisodeCode,
+                    airDate: entry.nextEpisodeAirDate
+                )
+                var insertedRows: [CachedNextEpisode] = []
+                var deletedRows: [CachedNextEpisode] = []
                 let incomingIDs = Set(refreshedEpisodes.map {
                     EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: $0.seasonNumber, episodeNumber: $0.episodeNumber)
                 })
 
                 for episode in refreshedEpisodes {
                     let stableID = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
-                    if let row = existingByID[stableID] { row.update(with: episode, fetchedAt: now) }
-                    else { modelContext.insert(CachedNextEpisode(seriesID: entry.tmdbID, episode: episode, fetchedAt: now)) }
+                    if let row = existingByID[stableID] {
+                        row.update(with: episode, fetchedAt: now)
+                    } else {
+                        let row = CachedNextEpisode(seriesID: entry.tmdbID, episode: episode, fetchedAt: now)
+                        insertedRows.append(row)
+                        modelContext.insert(row)
+                    }
                 }
                 let refreshedSeasonNumbers = Set(seasonsToFetch.map(\.seasonNumber))
                 for row in existingRows where refreshedSeasonNumbers.contains(row.seasonNumber) && !incomingIDs.contains(row.stableID) {
+                    deletedRows.append(row)
                     modelContext.delete(row)
                 }
 
@@ -363,6 +377,17 @@ struct ProgressDashboardView: View {
                 })
                 nextEpisodes = result
             } catch {
+                // Undo only this series' cache refresh. Never roll back the shared
+                // context, which may contain unrelated user edits.
+                for row in insertedRows { modelContext.delete(row) }
+                for row in deletedRows { modelContext.insert(row) }
+                for (row, episode, fetchedAt) in existingSnapshots {
+                    row.update(with: episode, fetchedAt: fetchedAt)
+                }
+                entry.nextEpisodeTitle = previousNextEpisode.title
+                entry.nextEpisodeCode = previousNextEpisode.code
+                entry.nextEpisodeAirDate = previousNextEpisode.airDate
+
                 if !Task.isCancelled, episodeLoadRequestID == requestID {
                     loadError = "Vissa avsnitt kunde inte uppdateras. Sparade avsnitt visas fortfarande."
                 }
