@@ -402,12 +402,12 @@ final class WatchlistPersistenceTests: XCTestCase {
 
         let restoredLibrary = try destinationContext!.fetch(FetchDescriptor<LibraryEntry>())
         let restoredProgress = try destinationContext!.fetch(FetchDescriptor<EpisodeProgress>())
-        let restoredEpisodeHistory = try destinationContext.fetch(FetchDescriptor<EpisodeWatchEvent>())
-        let restoredMovieHistory = try destinationContext.fetch(FetchDescriptor<MovieWatchEvent>())
-        let restoredRatings = try destinationContext.fetch(FetchDescriptor<ImportedWorkRating>())
-        let restoredLists = try destinationContext.fetch(FetchDescriptor<CustomList>())
-        let restoredListItems = try destinationContext.fetch(FetchDescriptor<CustomListItem>())
-        let restoredReminders = try destinationContext.fetch(FetchDescriptor<PremiereReminder>())
+        let restoredEpisodeHistory = try destinationContext!.fetch(FetchDescriptor<EpisodeWatchEvent>())
+        let restoredMovieHistory = try destinationContext!.fetch(FetchDescriptor<MovieWatchEvent>())
+        let restoredRatings = try destinationContext!.fetch(FetchDescriptor<ImportedWorkRating>())
+        let restoredLists = try destinationContext!.fetch(FetchDescriptor<CustomList>())
+        let restoredListItems = try destinationContext!.fetch(FetchDescriptor<CustomListItem>())
+        let restoredReminders = try destinationContext!.fetch(FetchDescriptor<PremiereReminder>())
 
         XCTAssertEqual(restoredLibrary.count, 1)
         XCTAssertEqual(restoredLibrary.first?.personalNotes, "Ska bevaras vid migrering.")
@@ -420,15 +420,6 @@ final class WatchlistPersistenceTests: XCTestCase {
         XCTAssertEqual(restoredLists.first?.name, "Favoriter")
         XCTAssertEqual(restoredListItems.first?.listID, "legacy-list")
         XCTAssertEqual(restoredReminders.first?.notificationID, "premiere-movie-550")
-
-        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<LibraryEntry>()).count, 1)
-        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<EpisodeProgress>()).count, 1)
-        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<EpisodeWatchEvent>()).count, 1)
-        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<MovieWatchEvent>()).count, 1)
-        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<ImportedWorkRating>()).count, 1)
-        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<CustomList>()).count, 1)
-        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<CustomListItem>()).count, 1)
-        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<PremiereReminder>()).count, 1)
 
         // Release all handles to the destination before reopening it for retry.
         destinationContext = nil
