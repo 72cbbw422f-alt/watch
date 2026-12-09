@@ -2547,6 +2547,7 @@ struct MediaDetailView: View {
             do {
                 try modelContext.save()
                 persistenceError = nil
+                synchronizeNotificationsAfterLibraryChange()
             } catch {
                 returnWatchIDsRaw = previousIDs
                 entry.statusRawValue = previousStatus
