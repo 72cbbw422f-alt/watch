@@ -311,6 +311,16 @@ final class WatchlistPersistenceTests: XCTestCase {
         let unchangedEntry = try XCTUnwrap(verificationContext.fetch(FetchDescriptor<LibraryEntry>()).first)
         XCTAssertEqual(unchangedEntry.title, "Fight Club")
         XCTAssertTrue(FileManager.default.fileExists(atPath: legacyURL.path))
+
+        // Exercise the production reader as a detached export path as well.
+        let detachedBackup = try LegacyWatchlistStoreReader.makeBackup(
+            from: legacyURL,
+            exportedAt: Date(timeIntervalSince1970: 1_800_000_001)
+        )
+        XCTAssertEqual(detachedBackup.library.first?.personalNotes, "Ska bevaras vid migrering.")
+        XCTAssertEqual(detachedBackup.episodeHistory.count, 1)
+        XCTAssertEqual(detachedBackup.customListItems.first?.listID, "legacy-list")
+        XCTAssertEqual(detachedBackup.exportedAt, Date(timeIntervalSince1970: 1_800_000_001))
     }
 
 }
