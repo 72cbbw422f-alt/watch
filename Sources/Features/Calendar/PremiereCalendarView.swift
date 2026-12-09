@@ -303,7 +303,7 @@ struct PremiereCalendarView: View {
                 selectedDate = Calendar.current.startOfDay(for: firstEvent.date)
                 displayedMonth = Calendar.current.dateInterval(of: .month, for: firstEvent.date)?.start ?? firstEvent.date
             }
-            await reconcileReminderDates()
+            await reconcileReminderDates(for: requestID)
         } catch {
             guard loadRequestID == requestID, !Task.isCancelled else { return }
             errorMessage = error.localizedDescription
@@ -311,8 +311,11 @@ struct PremiereCalendarView: View {
     }
 
     @MainActor
-    private func reconcileReminderDates() async {
+    private func reconcileReminderDates(for requestID: UUID) async {
         for reminder in savedReminders {
+            // A newer manual refresh may start while a notification request is
+            // suspended. Stop the older reconciliation before it edits more dates.
+            guard loadRequestID == requestID, !Task.isCancelled else { return }
             guard let matchingEvent = events.first(where: { $0.item.stableID == reminder.stableID }),
                   Calendar.current.isDate(matchingEvent.date, inSameDayAs: reminder.premiereDate) == false else {
                 continue
