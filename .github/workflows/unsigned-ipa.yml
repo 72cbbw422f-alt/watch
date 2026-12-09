@@ -59,7 +59,7 @@ jobs:
       - name: Generate app icon
         run: |
           set -euo pipefail
-          swift scripts/generate_app_icon.swift
+          swift scripts/render-app-icon.swift
           test -s App/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 
       - name: Generate Xcode project
