@@ -28,7 +28,7 @@ enum WatchlistPersistence {
         try Data("Watchlist legacy migration verified".utf8).write(to: markerURL, options: .atomic)
     }
 
-    static func makeContainer(applicationSupportDirectory: URL? = nil) throws -> ModelContainer {
+    static func makeContainer(applicationSupportDirectory: URL? = nil) throws -> ModelContainer {\n        try makeContainer(applicationSupportDirectory: applicationSupportDirectory, allowingLegacyMigration: false)\n    }\n\n    static func makeMigrationDestinationContainer(applicationSupportDirectory: URL) throws -> ModelContainer {\n        try makeContainer(applicationSupportDirectory: applicationSupportDirectory, allowingLegacyMigration: true)\n    }\n\n    private static func makeContainer(\n        applicationSupportDirectory: URL?,\n        allowingLegacyMigration: Bool\n    ) throws -> ModelContainer {
         let schema = Schema([
             LibraryEntry.self,
             EpisodeProgress.self,
