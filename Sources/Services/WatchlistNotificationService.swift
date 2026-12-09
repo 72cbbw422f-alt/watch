@@ -376,7 +376,7 @@ enum WatchlistNotificationService {
         } catch {
             let schedulingError = error
             let currentRequests = await center.pendingNotificationRequests()
-            let currentManagedIDs = currentRequests.map(\\.identifier)
+            let currentManagedIDs = currentRequests.map(\.identifier)
                 .filter { $0.hasPrefix(identifierPrefix) }
             center.removePendingNotificationRequests(withIdentifiers: currentManagedIDs)
 
