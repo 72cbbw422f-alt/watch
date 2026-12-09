@@ -443,6 +443,7 @@ private struct CustomListDetailView: View {
         let newName = renamedListName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !newName.isEmpty else { return }
         let previousName = list.name
+        let previousUpdatedAt = list.updatedAt
         list.name = newName
         list.updatedAt = .now
         do {
@@ -452,6 +453,7 @@ private struct CustomListDetailView: View {
         } catch {
             let saveError = error.localizedDescription
             list.name = previousName
+            list.updatedAt = previousUpdatedAt
             errorMessage = saveError
         }
     }
