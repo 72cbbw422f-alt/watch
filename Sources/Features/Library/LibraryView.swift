@@ -689,6 +689,7 @@ private struct LibraryPosterTile: View {
     let watchedEpisodeCount: Int
 
     @Environment(\.modelContext) private var modelContext
+    @AppStorage("watchlist.returnWatch.ids") private var returnWatchIDsRaw = ""
     @State private var pendingRemoval = false
     @State private var actionError: String?
 
@@ -774,10 +775,21 @@ private struct LibraryPosterTile: View {
                     Button {
                         let previousStatus = entry.statusRawValue
                         let previousUpdatedAt = entry.dateUpdated
+                        let previousReturnWatchIDs = returnWatchIDsRaw
                         entry.status = status
+                        if entry.mediaKind == "tv" || entry.mediaKind == "television" {
+                            var ids = Set(returnWatchIDsRaw.split(separator: ",").compactMap { Int($0) })
+                            if status == .watched {
+                                ids.insert(entry.tmdbID)
+                            } else if status == .watching {
+                                ids.remove(entry.tmdbID)
+                            }
+                            returnWatchIDsRaw = ids.sorted().map(String.init).joined(separator: ",")
+                        }
                         saveChanges {
                             entry.statusRawValue = previousStatus
                             entry.dateUpdated = previousUpdatedAt
+                            returnWatchIDsRaw = previousReturnWatchIDs
                         }
                     } label: {
                         Label(status.title, systemImage: status.symbol)
