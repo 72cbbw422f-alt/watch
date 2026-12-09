@@ -50,8 +50,8 @@ final class AniListMangaClientTests: XCTestCase {
 
         let query = try XCTUnwrap(AniListStubURLProtocol.requestedQuery)
         XCTAssertTrue(query.contains(#"search: "My "#))
-        XCTAssertTrue(query.contains(#"\\"Manga\\""#), "Quotes must be escaped inside the GraphQL string.")
-        XCTAssertTrue(query.contains(#"\\\\Title Next"#), "Backslashes must be escaped inside the GraphQL string.")
+        XCTAssertTrue(query.contains(#"\"Manga\""#), "Quotes must be escaped inside the GraphQL string.")
+        XCTAssertTrue(query.contains(#"\\Title Next"#), "Backslashes must be escaped inside the GraphQL string.")
         XCTAssertTrue(query.contains("perPage: 3"))
         XCTAssertTrue(query.contains("sort: SEARCH_MATCH"))
     }
