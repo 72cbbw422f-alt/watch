@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 import Nuke
 
 @main
@@ -8,16 +9,10 @@ struct WatchlistApp: App {
     private let persistenceError: String?
 
     init() {
-        // Use an explicit persistent artwork cache. Nuke's default URL cache is
-        // separate from URLCache.shared, so configuring the latter does not
-        // change the cache used by LazyImage.
         let imageConfiguration = ImagePipeline.Configuration.withDataCache(
             name: "watchlist-artwork",
             sizeLimit: 250 * 1024 * 1024
         )
-
-        // Keep image bursts from competing too aggressively with scrolling,
-        // SwiftUI layout and other network work.
         imageConfiguration.dataLoadingQueue.maxConcurrentOperationCount = 2
         imageConfiguration.imageDecodingQueue.maxConcurrentOperationCount = 2
         imageConfiguration.imageProcessingQueue.maxConcurrentOperationCount = 2
@@ -27,8 +22,7 @@ struct WatchlistApp: App {
             watchlistContainer = try WatchlistPersistence.makeContainer()
             persistenceError = nil
         } catch {
-            // Do not crash at launch or attempt to create a replacement store.
-            // Keep the original data untouched and explain how to recover.
+            // Never create a replacement store when an older store may contain data.
             watchlistContainer = nil
             persistenceError = error.localizedDescription
         }
@@ -36,54 +30,189 @@ struct WatchlistApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Group {
-                if let watchlistContainer {
-                    AppRootView()
-                        .modelContainer(watchlistContainer)
-                } else {
-                    PersistenceUnavailableView(
-                        message: persistenceError ?? "Okänt lagringsfel."
-                    )
-                }
-            }
+            PersistenceBootstrapView(
+                initialContainer: watchlistContainer,
+                initialError: persistenceError
+            )
             .preferredColorScheme(.dark)
         }
     }
 }
 
-private struct PersistenceUnavailableView: View {
+@MainActor
+private struct PersistenceBootstrapView: View {
+    @State private var activeContainer: ModelContainer?
+    @State private var persistenceError: String?
+
+    init(initialContainer: ModelContainer?, initialError: String?) {
+        _activeContainer = State(initialValue: initialContainer)
+        _persistenceError = State(initialValue: initialError)
+    }
+
+    var body: some View {
+        Group {
+            if let activeContainer {
+                AppRootView()
+                    .modelContainer(activeContainer)
+            } else {
+                PersistenceRecoveryView(
+                    message: persistenceError ?? "Okänt lagringsfel.",
+                    onMigrationComplete: { container in
+                        activeContainer = container
+                        persistenceError = nil
+                    }
+                )
+            }
+        }
+    }
+}
+
+@MainActor
+private struct PersistenceRecoveryView: View {
     let message: String
+    let onMigrationComplete: (ModelContainer) -> Void
+
+    @State private var backupDocument = WatchlistBackupDocument(data: Data())
+    @State private var isExporting = false
+    @State private var isMigrating = false
+    @State private var statusMessage: String?
+
+    private var applicationSupportDirectory: URL? {
+        try? FileManager.default.url(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask,
+            appropriateFor: nil,
+            create: true
+        )
+    }
 
     var body: some View {
         ZStack {
             Color(red: 0.035, green: 0.045, blue: 0.065)
                 .ignoresSafeArea()
 
-            VStack(spacing: 16) {
-                Image(systemName: "externaldrive.badge.exclamationmark")
-                    .font(.system(size: 42, weight: .light))
-                    .foregroundStyle(.orange)
+            ScrollView {
+                VStack(spacing: 18) {
+                    Image(systemName: "externaldrive.badge.exclamationmark")
+                        .font(.system(size: 44, weight: .light))
+                        .foregroundStyle(.orange)
 
-                Text("Watchlist kan inte öppna lagringen")
-                    .font(.system(size: 22, weight: .bold, design: .rounded))
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.white)
+                    Text("Watchlist behöver återställas")
+                        .font(.system(size: 23, weight: .bold, design: .rounded))
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.white)
 
-                Text("Dina uppgifter har inte raderats. Appen har stoppat starten för att skydda biblioteket. Starta om appen. Om problemet kvarstår, kontakta support innan du installerar om eller rensar appdata.")
-                    .font(.system(size: 14))
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.white.opacity(0.75))
+                    Text("En äldre databas finns kvar. Watchlist har därför stoppat den vanliga starten för att inte öppna ett tomt bibliotek. Dina ursprungliga uppgifter lämnas orörda.")
+                        .font(.system(size: 15))
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.white.opacity(0.78))
 
-                Text(message)
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.5))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(12)
-                    .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+                    VStack(spacing: 10) {
+                        Button(action: exportLegacyBackup) {
+                            Label("Exportera säkerhetskopia", systemImage: "square.and.arrow.up")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.orange)
+                        .disabled(isMigrating)
+
+                        Button(action: migrateLegacyStore) {
+                            HStack {
+                                if isMigrating {
+                                    ProgressView()
+                                        .tint(.black)
+                                } else {
+                                    Image(systemName: "arrow.triangle.2.circlepath")
+                                }
+                                Text(isMigrating ? "Migrerar biblioteket…" : "Återställ biblioteket")
+                            }
+                            .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.orange)
+                        .disabled(isMigrating)
+                    }
+
+                    Text("Migreringen läser den gamla databasen skrivskyddat, kopierar uppgifterna till Watchlists privata lagring och verifierar resultatet innan appen öppnas. Originaldatabasen raderas inte.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.white.opacity(0.62))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    if let statusMessage {
+                        Text(statusMessage)
+                            .font(.system(size: 13))
+                            .foregroundStyle(.orange)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .textSelection(.enabled)
+                    }
+
+                    Text(message)
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.42))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(12)
+                        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+                }
+                .padding(24)
+                .frame(maxWidth: 460)
+                .frame(maxWidth: .infinity)
             }
-            .padding(24)
-            .frame(maxWidth: 440)
+        }
+        .fileExporter(
+            isPresented: $isExporting,
+            document: backupDocument,
+            contentType: .json,
+            defaultFilename: "Watchlist-backup",
+            onCompletion: { result in
+                if case .failure(let error) = result {
+                    statusMessage = "Exporten kunde inte slutföras: \(error.localizedDescription)"
+                }
+            }
+        )
+    }
+
+    private func exportLegacyBackup() {
+        guard let directory = applicationSupportDirectory else {
+            statusMessage = "Appens lagringskatalog kunde inte öppnas."
+            return
+        }
+
+        do {
+            let legacyURL = directory.appendingPathComponent(
+                WatchlistPersistence.legacyDefaultStoreFileName
+            )
+            let backup = try LegacyWatchlistStoreReader.makeBackup(from: legacyURL)
+            backupDocument = WatchlistBackupDocument(
+                data: try WatchlistBackupService.encode(backup)
+            )
+            statusMessage = "Säkerhetskopian är klar att spara."
+            isExporting = true
+        } catch {
+            statusMessage = "Säkerhetskopian kunde inte skapas: \(error.localizedDescription)"
+        }
+    }
+
+    private func migrateLegacyStore() {
+        guard let directory = applicationSupportDirectory else {
+            statusMessage = "Appens lagringskatalog kunde inte öppnas."
+            return
+        }
+
+        isMigrating = true
+        statusMessage = nil
+
+        Task {
+            do {
+                let container = try await LegacyWatchlistMigrationService.migrate(
+                    applicationSupportDirectory: directory
+                )
+                isMigrating = false
+                onMigrationComplete(container)
+            } catch {
+                isMigrating = false
+                statusMessage = "Migreringen stoppades. Originaldatabasen är kvar och appen har inte markerat migreringen som klar. \(error.localizedDescription)"
+            }
         }
     }
 }
