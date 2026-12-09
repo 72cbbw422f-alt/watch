@@ -59,7 +59,14 @@ jobs:
       - name: Generate app icon
         run: |
           set -euo pipefail
-          swift scripts/render-app-icon.swift
+          if [ -f scripts/render-app-icon.swift ]; then
+            swift scripts/render-app-icon.swift
+          elif [ -f scripts/generate_app_icon.swift ]; then
+            swift scripts/generate_app_icon.swift
+          else
+            echo "No supported app icon generator found."
+            exit 1
+          fi
           test -s App/Assets.xcassets/AppIcon.appiconset/AppIcon.png
 
       - name: Generate Xcode project
