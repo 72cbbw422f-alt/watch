@@ -363,33 +363,21 @@ final class WatchlistPersistenceTests: XCTestCase {
         XCTAssertEqual(detachedBackup.customListItems.first?.listID, "legacy-list")
         XCTAssertEqual(detachedBackup.exportedAt, Date(timeIntervalSince1970: 1_800_000_001))
 
-        // Restore into a different private store. The old source remains in
-        // place, and the additive importer must preserve every collection.
-        let destinationDirectory = try temporarySupportDirectory()
-        defer { try? FileManager.default.removeItem(at: destinationDirectory) }
-        let destinationContainer = try WatchlistPersistence.makeContainer(
-            applicationSupportDirectory: destinationDirectory
+        // Exercise the production migration path against the real legacy store.
+        // This verifies the actual startup marker and the complete destination.
+        let migratedContainer = try await LegacyWatchlistMigrationService.migrate(
+            applicationSupportDirectory: directory
         )
-        let destinationContext = ModelContext(destinationContainer)
-        let firstMerge = try await WatchlistImportService.merge(detachedBackup, into: destinationContext)
-        let secondMerge = try await WatchlistImportService.merge(detachedBackup, into: destinationContext)
+        let destinationContext = ModelContext(migratedContainer)
 
-        XCTAssertEqual(firstMerge.newLibraryItems, 1)
-        XCTAssertEqual(firstMerge.newEpisodeStates, 1)
-        XCTAssertEqual(firstMerge.newHistoryEvents, 1)
-        XCTAssertEqual(firstMerge.newMovieHistoryEvents, 1)
-        XCTAssertEqual(firstMerge.newImportedWorkRatings, 1)
-        XCTAssertEqual(firstMerge.newCustomLists, 1)
-        XCTAssertEqual(firstMerge.newCustomListItems, 1)
-        XCTAssertEqual(firstMerge.newReminders, 1)
-        XCTAssertEqual(secondMerge.newLibraryItems, 0)
-        XCTAssertEqual(secondMerge.newEpisodeStates, 0)
-        XCTAssertEqual(secondMerge.newHistoryEvents, 0)
-        XCTAssertEqual(secondMerge.newMovieHistoryEvents, 0)
-        XCTAssertEqual(secondMerge.newImportedWorkRatings, 0)
-        XCTAssertEqual(secondMerge.newCustomLists, 0)
-        XCTAssertEqual(secondMerge.newCustomListItems, 0)
-        XCTAssertEqual(secondMerge.newReminders, 0)
+        // A second migration is a supported recovery path after an interrupted
+        // attempt. It must not duplicate records or change the legacy source.
+        let retriedContainer = try await LegacyWatchlistMigrationService.migrate(
+            applicationSupportDirectory: directory
+        )
+        let retriedContext = ModelContext(retriedContainer)
+
+        XCTAssertNoThrow(try WatchlistPersistence.makeContainer(applicationSupportDirectory: directory))
 
         let restoredLibrary = try destinationContext.fetch(FetchDescriptor<LibraryEntry>())
         let restoredProgress = try destinationContext.fetch(FetchDescriptor<EpisodeProgress>())
@@ -400,8 +388,10 @@ final class WatchlistPersistenceTests: XCTestCase {
         let restoredListItems = try destinationContext.fetch(FetchDescriptor<CustomListItem>())
         let restoredReminders = try destinationContext.fetch(FetchDescriptor<PremiereReminder>())
 
+        XCTAssertEqual(restoredLibrary.count, 1)
         XCTAssertEqual(restoredLibrary.first?.personalNotes, "Ska bevaras vid migrering.")
         XCTAssertEqual(restoredLibrary.first?.personalRating, 9)
+        XCTAssertEqual(restoredProgress.count, 1)
         XCTAssertEqual(restoredProgress.first?.watchedAt, Date(timeIntervalSince1970: 1_700_000_000))
         XCTAssertEqual(restoredEpisodeHistory.count, 1)
         XCTAssertEqual(restoredMovieHistory.first?.title, "Fight Club")
@@ -409,7 +399,20 @@ final class WatchlistPersistenceTests: XCTestCase {
         XCTAssertEqual(restoredLists.first?.name, "Favoriter")
         XCTAssertEqual(restoredListItems.first?.listID, "legacy-list")
         XCTAssertEqual(restoredReminders.first?.notificationID, "premiere-movie-550")
+
+        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<LibraryEntry>()).count, 1)
+        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<EpisodeProgress>()).count, 1)
+        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<EpisodeWatchEvent>()).count, 1)
+        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<MovieWatchEvent>()).count, 1)
+        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<ImportedWorkRating>()).count, 1)
+        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<CustomList>()).count, 1)
+        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<CustomListItem>()).count, 1)
+        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<PremiereReminder>()).count, 1)
+
         XCTAssertTrue(FileManager.default.fileExists(atPath: legacyURL.path))
+        let finalSourceBackup = try LegacyWatchlistStoreReader.makeBackup(from: legacyURL)
+        XCTAssertEqual(finalSourceBackup.library.first?.title, "Fight Club")
+        XCTAssertEqual(finalSourceBackup.library.first?.personalNotes, "Ska bevaras vid migrering.")
     }
 
 }
