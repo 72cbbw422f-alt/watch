@@ -41,6 +41,12 @@ struct ProgressDashboardView: View {
         .navigationDestination(for: MediaItem.self) { MediaDetailView(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
         .task(id: seriesEntries.map(\.tmdbID).sorted().map(String.init).joined(separator: ",")) { await loadNextEpisodes() }
+        // Episode progress can be changed from the detail screen or a season
+        // action while this tab remains alive. Refresh the queue when that
+        // persisted set changes, not only when the series list changes.
+        .onChange(of: watchedKeys) { _, _ in
+            Task { await loadNextEpisodes() }
+        }
     }
 
     private var header: some View {
