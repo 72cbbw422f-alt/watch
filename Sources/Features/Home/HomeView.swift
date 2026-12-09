@@ -1821,6 +1821,7 @@ private struct SavedForLaterCollectionView: View {
                                                     image.resizable().scaledToFill()
                                                 } else { posterPlaceholder }
                                             }
+                                            .onDisappear(.cancel)
                                         } else { posterPlaceholder }
                                     }
                                     .frame(width: 66, height: 96)
