@@ -14,7 +14,7 @@ final class AniListMangaClientTests: XCTestCase {
         let client = AniListMangaClient(session: session)
         let results = try await client.trending(limit: 8)
 
-        XCTAssertEqual(results.map(\\.id), [21])
+        XCTAssertEqual(results.map(\.id), [21])
         XCTAssertEqual(results.first?.displayTitle, "Example Manga")
         XCTAssertEqual(results.first?.coverURL?.host, "s4.anilist.co")
         XCTAssertEqual(results.first?.year, 2024)
