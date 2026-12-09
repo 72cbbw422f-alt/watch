@@ -81,6 +81,28 @@ final class WatchlistPersistenceTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: legacyURL.path))
     }
 
+    func testLegacyStoreStillBlocksWhenPrivateStoreExistsUntilMigrationMarkerIsWritten() throws {
+        let directory = try temporarySupportDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        // Simulate an interrupted migration: the destination store exists,
+        // but the legacy source is still present and no verified marker exists.
+        _ = try WatchlistPersistence.makeContainer(applicationSupportDirectory: directory)
+        let legacyURL = directory.appendingPathComponent(WatchlistPersistence.legacyDefaultStoreFileName)
+        try Data("legacy database placeholder".utf8).write(to: legacyURL)
+
+        XCTAssertThrowsError(try WatchlistPersistence.makeContainer(applicationSupportDirectory: directory)) { error in
+            guard case WatchlistPersistence.PersistenceStartupError.legacyStoreRequiresMigration(let detectedURL) = error else {
+                return XCTFail("Fel typ av fel: \\(error)")
+            }
+            XCTAssertEqual(detectedURL.standardizedFileURL, legacyURL.standardizedFileURL)
+        }
+
+        try WatchlistPersistence.markMigrationComplete(applicationSupportDirectory: directory)
+        XCTAssertNoThrow(try WatchlistPersistence.makeContainer(applicationSupportDirectory: directory))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: legacyURL.path), "Legacydatabasen ska lämnas orörd.")
+    }
+
     func testSavedLibraryEntrySurvivesContainerRecreation() throws {
         let directory = try temporarySupportDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
