@@ -400,8 +400,7 @@ struct ProgressDashboardView: View {
                 returnWatchIDsRaw = previousReturnWatchIDs
                 entry.statusRawValue = previousStatus
                 entry.dateUpdated = previousUpdatedAt
-                do { try modelContext.save() }
-                catch { loadError = "Seriens status kunde inte återställas: \(error.localizedDescription)" }
+                loadError = error.localizedDescription
                 throw error
             }
         } catch {
@@ -437,12 +436,7 @@ struct ProgressDashboardView: View {
             modelContext.delete(event)
             entry.statusRawValue = previousStatus
             entry.dateUpdated = previousUpdatedAt
-            do {
-                try modelContext.save()
-                loadError = saveError
-            } catch {
-                loadError = "Filmens status och visningshistorik kunde inte återställas: \(error.localizedDescription)"
-            }
+            loadError = saveError
         }
     }
 
