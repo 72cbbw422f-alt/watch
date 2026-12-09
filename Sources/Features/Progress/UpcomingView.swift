@@ -261,7 +261,6 @@ struct UpcomingView: View {
 
             do {
                 let details = try await client.televisionDetails(id: id)
-                let watchedKeys = Set((watchedBySeries[id] ?? []).map(\.stableID))
                 let highestWatchedSeason = (watchedBySeries[id] ?? []).map(\.seasonNumber).max() ?? 0
 
                 if let next = details.nextEpisodeToAir,
