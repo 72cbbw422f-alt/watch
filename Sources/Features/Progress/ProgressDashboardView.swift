@@ -418,13 +418,31 @@ struct ProgressDashboardView: View {
     private func markMovieWatched(_ entry: LibraryEntry) {
         let previousStatus = entry.statusRawValue
         let previousUpdatedAt = entry.dateUpdated
+        let event = MovieWatchEvent(
+            tmdbID: entry.tmdbID,
+            title: entry.title,
+            posterPath: entry.posterPath
+        )
+
+        // Marking a movie from the progress queue must create the same
+        // immutable viewing event as marking it from its detail page.
+        modelContext.insert(event)
         entry.status = .watched
+
         do {
             try modelContext.save()
+            loadError = nil
         } catch {
+            let saveError = error.localizedDescription
+            modelContext.delete(event)
             entry.statusRawValue = previousStatus
             entry.dateUpdated = previousUpdatedAt
-            loadError = "Filmen kunde inte markeras som sedd."
+            do {
+                try modelContext.save()
+                loadError = saveError
+            } catch {
+                loadError = "Filmens status och visningshistorik kunde inte återställas: \(error.localizedDescription)"
+            }
         }
     }
 
