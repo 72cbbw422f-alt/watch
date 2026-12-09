@@ -218,7 +218,9 @@ struct PremiereCalendarView: View {
 
     private func eventRow(_ event: PremiereEvent) -> some View {
         HStack(spacing: 8) {
-            NavigationLink(value: event.item) {
+            NavigationLink {
+                MediaDetailView(item: event.item)
+            } label: {
                 PremiereCalendarRow(event: event)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
