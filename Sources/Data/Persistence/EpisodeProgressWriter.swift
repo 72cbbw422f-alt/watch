@@ -29,6 +29,14 @@ actor EpisodeProgressWriter {
             modelContext.insert(EpisodeWatchEvent(seriesID: seriesID, episode: episode))
         }
 
-        try modelContext.save()
+        do {
+            try modelContext.save()
+        } catch {
+            // This actor owns an isolated context. Roll back the progress row and
+            // any viewing event together so a later write cannot persist a
+            // partially failed operation.
+            modelContext.rollback()
+            throw error
+        }
     }
 }
