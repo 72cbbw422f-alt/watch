@@ -385,8 +385,11 @@ enum WatchlistNotificationService {
                 do {
                     try await center.add(request)
                 } catch {
-                    restorationError = error
-                    break
+                    // Continue restoring the remaining requests. One rejected
+                    // request must not prevent unrelated reminders returning.
+                    if restorationError == nil {
+                        restorationError = error
+                    }
                 }
             }
 
