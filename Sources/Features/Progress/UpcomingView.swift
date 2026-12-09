@@ -31,6 +31,11 @@ enum UpcomingDateFormatting {
         return isoDate >= today
     }
 
+    static func isOnOrBefore(_ isoDate: String, today: String) -> Bool {
+        guard isValidISODate(isoDate), isValidISODate(today) else { return false }
+        return isoDate <= today
+    }
+
     static func isValidISODate(_ isoDate: String) -> Bool {
         let parser = DateFormatter()
         parser.locale = Locale(identifier: "en_US_POSIX")
