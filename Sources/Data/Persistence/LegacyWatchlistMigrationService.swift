@@ -25,12 +25,16 @@ enum LegacyWatchlistMigrationService {
         let destination = try WatchlistPersistence.makeMigrationDestinationContainer(
             applicationSupportDirectory: applicationSupportDirectory
         )
-        let context = ModelContext(destination)
+        let importContext = ModelContext(destination)
 
         // The importer is additive and idempotent: a retry after interruption
         // skips identities already written in the destination.
-        _ = try await WatchlistImportService.merge(backup, into: context)
-        try verify(backup, in: context)
+        _ = try await WatchlistImportService.merge(backup, into: importContext)
+
+        // Verify through a fresh context after the import actor has committed.
+        // This avoids relying on the import context's in-memory registered models.
+        let verificationContext = ModelContext(destination)
+        try verify(backup, in: verificationContext)
 
         // Deliberately the final operation: startup remains blocked until every
         // imported identity has been confirmed in the destination.
