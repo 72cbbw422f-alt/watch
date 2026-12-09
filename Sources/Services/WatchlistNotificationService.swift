@@ -116,6 +116,11 @@ enum WatchlistNotificationService {
 
         guard WatchlistNotificationPreferences.enabled, authorized else {
             center.removePendingNotificationRequests(withIdentifiers: oldIDs)
+            // When notifications are disabled or permission is unavailable,
+            // the next activation must rebuild the full schedule immediately.
+            // Keeping the previous timestamp would let the six-hour throttle
+            // suppress that rebuild after the user re-enables notifications.
+            UserDefaults.standard.removeObject(forKey: lastSyncKey)
             return WatchlistNotificationSyncResult(scheduled: 0, skipped: oldIDs.count)
         }
 
