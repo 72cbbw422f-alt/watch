@@ -78,7 +78,8 @@ Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den akt
 - [ ] Återställning av avsnittsprogress får inte radera historikhändelser.
 - [ ] Filmvisning från Progress ska registreras i filmhistoriken.
 - [ ] Återställda/avmarkerade avsnitt får inte räknas som sedda i bibliotek, historik eller statistik.
-- [ ] Omtittningar ska inte öka antalet unika sedda avsnitt.
+- [x] Omtittningar ökar inte antalet unika sedda avsnitt.
+- [x] Årsöversiktens omtittningar jämförs mot hela historiken, så en visning i valt år räknas som omtittning även om första visningen skedde tidigare år. Regressionstester täcker första visning, omtittning över årsskifte och flera omtittningar.
 
 ### 5. Återkomstbevakning för avklarade serier
 
@@ -127,7 +128,8 @@ Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den akt
 - [ ] Fel i en enskild snabbåtgärd får inte rulla tillbaka orelaterade osparade ändringar i samma ModelContext.
 - [ ] Historiken ska visa separata visningstillfällen och tillåta säker borttagning av en enskild händelse.
 - [ ] Rensning av omtittningar ska behålla första visningstillfället och titelns sedda-status.
-- [ ] Progress, historik och statistik ska använda samma definitioner och inte dubbelräkna.
+- [x] Progress, historik och statistik använder separata identiteter för unik episod respektive visningstillfälle; omtittningar räknas som händelser utan att öka unika avsnitt.
+- [x] Årsöversiktens omtittningsmått räknar mot hela historiken, inte bara det valda årets händelser.
 - [ ] Årsöversikt, månadsfördelning och topplistor ska verifieras mot faktiska historikhändelser.
 
 ### 9. Backup, import, export och databas
@@ -156,7 +158,7 @@ Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den akt
 
 ### 10. Bildhantering, nätverk och iPad
 
-- **Kod finns – riktad stabilitetsändring incheckad, CI inväntas:** NukeUI LazyImage och bildnedskalning används brett. Kalenderns affischrad använder nu också `.onDisappear(.lowerPriority)`. Offscreen-affischer i Upptäck, Manga, Bibliotek och startsidans scrollbara hyllor sänker nu begärans prioritet i stället för att avbryta den när kortet lämnar skärmen. Startsidan behåller avsiktligt avbrytning för den stora hero-bakgrunden.
+- **Kod finns – riktad stabilitetsändring incheckad, simulator-CI godkänd:** NukeUI LazyImage och bildnedskalning används brett. Kalenderns affischrad använder nu också `.onDisappear(.lowerPriority)`. Offscreen-affischer i Upptäck, Manga, Bibliotek och startsidans scrollbara hyllor sänker nu begärans prioritet i stället för att avbryta den när kortet lämnar skärmen. Startsidan behåller avsiktligt avbrytning för den stora hero-bakgrunden.
 - [x] Ersätt onödigt `.onDisappear(.cancel)` för scrollbara affischer med `.onDisappear(.lowerPriority)` så snabb scrollning inte avbryter och startar om bildhämtningar i onödan.
 - [ ] Verifiera på fysisk iPhone/iPad att omslag inte blinkar, försvinner eller börjar om vid snabb scrollning, flikbyte och återkomst till skärmen.
 - [ ] Kontrollera minnestryck och att lågt prioriterade begäranden återupptas när korten blir synliga igen.
@@ -175,7 +177,8 @@ Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den akt
 - [x] Automatisk IPA-trigger via `workflow_run` är borttagen från unsigned-IPA-workflowen.
 - [x] IPA-workflowen är nu manuell och kräver en separat bekräftelse av att release-gaten är godkänd.
 - [ ] Verifiera den uppdaterade icon-generatorn och workflowen i macOS CI.
-- [x] Hela testsviten passerar på den samlade aktuella grenen (#1477). Kalenderfixen är också verifierad i #1479.
+- [x] Hela testsviten passerade på den samlade grenen i CI #1509 på commit `8f9c1bdbe280fdca223caf949f4abf29ebc63500`. Simulatorbygge, enhetsteststeg och job avslutades med success.
+- [x] Föregående bildhanteringskedja passerade också i CI #1504 på commit `e5186aebf568a58db03c206616c938d61591bc7a`.
 - [ ] Kontrollera att PR #2 och main inte har oavsiktliga divergenser eller saknade commits.
 - [ ] Kontrollera versionsnummer/buildnummer och att ingen automatisk IPA skapas.
 - [ ] Slutrapport ska redovisa färdigställda funktioner, verifierade funktioner, åtgärdade buggar, CI-resultat, kvarstående risker och releasebeslut.
@@ -217,8 +220,10 @@ Dessa är produktförslag från W13 och ska inte felaktigt rapporteras som redan
 - `96caecbcf175c1b072ede13a24fe8f3cd98a65ed`: fyra regressionstester tillagda för återkomststatus.
 - `936a3d4b6f99ce79c3d829f6cdaa5bcd5beca655` och `e9b2fa78a06b3c884cf85dd852bea6316e1d0cfe`: stabilare samlingssidors uppdatering, korrekt filtrerat antal och discovery-filter.
 - `d172df8d3cfddde8a71ba2892463ba38be0e7f92`: tydligt tomläge och skydd mot föråldrade svar i Manga/AniList-sektionen.
-- PR #2 pekar nu på `fbfca7956af734adc0998da303b7e7923c514644`.
+- PR #2 pekar nu på `8f9c1bdbe280fdca223caf949f4abf29ebc63500`.
 - GitHub Actions iOS Build #1500 / run `48529550725` är slutförd med `success` på commit `fbfca7956af734adc0998da303b7e7923c514644`. Simulatorbygge och samtliga 209 enhetstester passerade.
+- GitHub Actions iOS Build #1509 / run `48540181623` är slutförd med `success` på commit `8f9c1bdbe280fdca223caf949f4abf29ebc63500`. Simulatorbygge och hela enhetsteststeget passerade.
+- Statistikfixen för omtittningar över årsskiften är incheckad i `ecba89a`, `f612191` och `b0d9ffb`; Swift key-path-syntax korrigerades i `8f9c1bd`.
 - Ingen IPA har byggts i denna arbetsomgång.
 - Ingen fysisk iPhone-/iPad-testning har utförts i denna arbetsomgång.
 
@@ -246,3 +251,14 @@ Arbeta vidare i en sammanhängande kedja. Ändra inte utvecklingsgren, återstä
 - PR #2 är fortsatt öppen och Draft. Ingen merge har gjorts.
 - Ingen fysisk iPhone-/iPad-testning har utförts. Ingen IPA har byggts eller levererats.
 - Nästa steg: fortsätt slutgranskningen av Fas A och håll release-gaten stängd tills kritiska manuella kontroller är genomförda.
+
+
+## Verifieringsuppdatering – 2026-12-10, CI #1509
+
+- Senaste commit: `8f9c1bdbe280fdca223caf949f4abf29ebc63500` på `feature/richer-media-detail`.
+- GitHub Actions iOS Build #1509 / run `48540181623`: **success**. Xcode-val, XcodeGen, appikongenerering, simulatorbygge och enhetsteststeget passerade.
+- Årsöversiktens omtittningsmått korrigerades så att tidigare års första visning beaktas när valt års omtittningar räknas. Tre regressionstester täcker årsskifte, första visning och flera omtittningar.
+- CI #1504 / run `48537175462` godkände också föregående bildhanteringsändringar.
+- PR #2 är fortsatt öppen och Draft. Ingen merge har gjorts.
+- Ingen fysisk iPhone-/iPad-testning har utförts. Ingen IPA har byggts eller levererats.
+- Nästa steg: fortsätt granskning av UI-prestanda, bildstabilitet, kalendern och detaljflöden. Release-gaten är fortsatt stängd.
