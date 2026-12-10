@@ -2537,17 +2537,24 @@ struct MediaDetailView: View {
             let client = TMDBConfiguration.makeClient()
             let details = try await client.televisionDetails(id: entry.tmdbID)
             guard !Task.isCancelled else { return }
-            // Season metadata is independent. Fetch it concurrently so marking
-            // a complete series does not wait for one network round-trip per season.
-            let seasonResponses = try await withThrowingTaskGroup(of: TVSeasonDetails.self) { group in
-                for season in details.regularSeasons.sorted(by: { $0.seasonNumber < $1.seasonNumber }) {
-                    group.addTask {
-                        try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
+            // Season metadata is independent. Fetch in small concurrent batches:
+            // this avoids serial round-trips without flooding TMDB for long-running shows.
+            let seasons = details.regularSeasons.sorted { $0.seasonNumber < $1.seasonNumber }
+            var seasonResponses: [TVSeasonDetails] = []
+            for startIndex in stride(from: 0, to: seasons.count, by: 4) {
+                guard !Task.isCancelled else { return }
+                let batch = Array(seasons[startIndex..<min(startIndex + 4, seasons.count)])
+                let batchResponses = try await withThrowingTaskGroup(of: TVSeasonDetails.self) { group in
+                    for season in batch {
+                        group.addTask {
+                            try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
+                        }
                     }
+                    var responses: [TVSeasonDetails] = []
+                    for try await response in group { responses.append(response) }
+                    return responses
                 }
-                var responses: [TVSeasonDetails] = []
-                for try await response in group { responses.append(response) }
-                return responses
+                seasonResponses.append(contentsOf: batchResponses)
             }
             guard !Task.isCancelled else { return }
             let airedKeys = Set(seasonResponses.flatMap(\.episodes).compactMap { episode -> String? in
