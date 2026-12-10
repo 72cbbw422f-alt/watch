@@ -1,6 +1,6 @@
 # WATCHLIST Brand Guidelines
 
-Status: approved creative direction, production assets pending final review.
+Status: approved identity. The standalone icon and in-app wordmark are separate production assets; final device-size verification remains part of QA.
 
 ## Brand concept
 
@@ -30,6 +30,6 @@ WATCHLIST is a premium personal collection for movies and TV shows. The identity
 
 ## Asset handoff
 
-The editable English wordmark source is committed at `Brand/Logo/Watchlist-Wordmark.svg`. The primary symbol + wordmark lockup is committed at `Brand/Logo/Watchlist-Primary-Lockup.svg`. A scalable vector construction of the standalone icon is committed at `Brand/AppIcon/Watchlist-AppIcon-Source.svg`. The concept asset kit is delivered separately as `Watchlist-Brand-Kit.zip` and contains a 1024 × 1024 icon concept, an Xcode asset-catalog Contents.json, the SVG wordmark lockup and this design direction.
+The editable wordmark source is committed at `Brand/Logo/Watchlist-Wordmark.svg`, and the primary symbol + wordmark lockup at `Brand/Logo/Watchlist-Primary-Lockup.svg`. The production app-icon source is the approved, standalone, text-free 3D image at `App/Assets.xcassets/AppIcon.appiconset/WatchlistAppIcon.PNG`. It contains the metallic folder, three cinematic cards and checklist motif without a wordmark or tagline.
 
-The generated icon is a concept master, not yet integrated into the Xcode project or verified in a device build. The current asset catalog still needs the actual `AppIcon.png` binary added. Before release, review the icon at small sizes, produce final light/dark logo variants if needed, add the icon binary to `App/Assets.xcassets/AppIcon.appiconset/`, and verify the resulting archive/IPA.
+The build script `scripts/render-app-icon.swift` renders that approved PNG to the `AppIcon.png` filename referenced by the existing asset-catalog `Contents.json`. The in-app logo remains a separate asset, `WatchlistLogo.png`; do not combine the wordmark or tagline into the iOS app icon. The SVG at `Brand/AppIcon/Watchlist-AppIcon-Source.svg` is retained as an editable concept source, not the production icon source. CI verifies the generated icon as part of the simulator build; final small-size and physical-device appearance checks remain in the QA gate.
