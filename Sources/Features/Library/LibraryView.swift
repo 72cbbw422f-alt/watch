@@ -112,13 +112,7 @@ struct LibraryView: View {
         return watchedEpisodeCountsBySeries[entry.tmdbID, default: 0]
     }
 
-    var body: some View {
-        // Compute expensive collection transforms once per render and reuse them
-        // throughout the library screen.
-        let snapshot = makeLibrarySnapshot()
-        let visibleEntries = snapshot.visibleEntries
-        let displayedEntries = Array(visibleEntries.prefix(displayedLimit))
-        let watchedCounts = watchedEpisodeCountsBySeries
+    private var watchedEpisodeIdentity: String {
         // History events are append-only, so their count detects every new event.
         // Hash only the much smaller mutable progress collection for watched-state
         // changes; scanning the full imported history on every body render caused
@@ -129,7 +123,16 @@ struct LibraryView: View {
             progressHasher.combine(progress.isWatched)
             progressHasher.combine(progress.watchedAt)
         }
-        let watchedEpisodeIdentity = "\(episodeWatchEvents.count)-\(progressHasher.finalize())"
+        return "\(episodeWatchEvents.count)-\(progressHasher.finalize())"
+    }
+
+    var body: some View {
+        // Compute expensive collection transforms once per render and reuse them
+        // throughout the library screen.
+        let snapshot = makeLibrarySnapshot()
+        let visibleEntries = snapshot.visibleEntries
+        let displayedEntries = Array(visibleEntries.prefix(displayedLimit))
+        let watchedCounts = watchedEpisodeCountsBySeries
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
