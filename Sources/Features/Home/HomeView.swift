@@ -41,7 +41,13 @@ struct HomeView: View {
 
     // Build one lookup in the parent instead of letting every poster tile fetch the entire library.
     private var libraryEntriesByStableID: [String: LibraryEntry] {
-        Dictionary(uniqueKeysWithValues: libraryEntries.map { ($0.stableID, $0) })
+        // The query is ordered newest-first. If an older import left duplicate
+        // stable IDs behind, keep the newest record instead of trapping during
+        // view evaluation with Dictionary(uniqueKeysWithValues:).
+        Dictionary(
+            libraryEntries.map { ($0.stableID, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
     }
 
     private func makeHomeLibrarySnapshot() -> (inProgress: [LibraryEntry], followedSeries: [LibraryEntry], savedForLater: [LibraryEntry], savedIDs: Set<String>) {
