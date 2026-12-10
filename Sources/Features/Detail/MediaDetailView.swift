@@ -1095,6 +1095,7 @@ struct MediaDetailView: View {
         defer { isLoadingCredits = false }
         do {
             let result = try await TMDBConfiguration.makeClient().credits(for: item)
+            guard !Task.isCancelled else { return }
             castMembers = result.cast.sorted { $0.order < $1.order }.prefix(20).map { $0 }
             let preferredJobs = ["Director", "Writer", "Screenplay", "Story", "Creator", "Executive Producer"]
             let preferredJobRanks = Dictionary(
@@ -1114,6 +1115,7 @@ struct MediaDetailView: View {
                 .prefix(16).map { $0 }
             hasLoadedCredits = true
         } catch {
+            guard !Task.isCancelled else { return }
             creditsError = "Rollistan kunde inte hämtas just nu."
             hasLoadedCredits = true
         }
@@ -1182,6 +1184,7 @@ struct MediaDetailView: View {
         defer { isLoadingSimilar = false }
         do {
             let results = try await TMDBConfiguration.makeClient().similarTitles(to: item)
+            guard !Task.isCancelled else { return }
             // Compare by TMDB identity rather than persisted stableID alone.
             // Legacy TV entries may still use the historical "tv-<id>" key.
             let savedMediaIDs = Set(libraryEntries.map { entry in
@@ -1196,6 +1199,7 @@ struct MediaDetailView: View {
             }
             hasLoadedSimilar = true
         } catch {
+            guard !Task.isCancelled else { return }
             similarError = "Liknande titlar kunde inte hämtas just nu."
             hasLoadedSimilar = true
         }
