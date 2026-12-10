@@ -258,17 +258,29 @@ struct ProgressDashboardView: View {
         .transition(.opacity)
     }
 
-    private static func displayEpisodeDate(_ isoDate: String) -> String? {
-        let parser = DateFormatter()
-        parser.locale = Locale(identifier: "en_US_POSIX")
-        parser.timeZone = TimeZone(secondsFromGMT: 0)
-        parser.dateFormat = "yyyy-MM-dd"
-        guard let date = parser.date(from: isoDate), parser.string(from: date) == isoDate else { return nil }
+    // Reuse formatters instead of allocating two Foundation formatters for
+    // every visible queue row during scrolling and view recomputation.
+    private static let episodeDateParser: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyy-MM-dd"
+        formatter.isLenient = false
+        return formatter
+    }()
+
+    private static let episodeDateLabelFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "sv_SE")
         formatter.timeZone = TimeZone(secondsFromGMT: 0)
         formatter.dateFormat = "d MMM yyyy"
-        let label = formatter.string(from: date)
+        return formatter
+    }()
+
+    private static func displayEpisodeDate(_ isoDate: String) -> String? {
+        guard let date = episodeDateParser.date(from: isoDate),
+              episodeDateParser.string(from: date) == isoDate else { return nil }
+        let label = episodeDateLabelFormatter.string(from: date)
         let today = Calendar(identifier: .gregorian).startOfDay(for: .now)
         let episodeDay = Calendar(identifier: .gregorian).startOfDay(for: date)
         return episodeDay > today ? "Kommer \(label)" : "Släppt \(label)"
