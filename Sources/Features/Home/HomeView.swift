@@ -1001,6 +1001,7 @@ struct HomeView: View {
 
     private var streamingProviderShelves: [HomeStreamingProviderShelf] {
         var grouped: [HomeStreamingService: HomeStreamingProviderShelf] = [:]
+        var seenReleaseIDsByService: [HomeStreamingService: Set<String>] = [:]
         for release in internationalStreaming {
             for provider in internationalStreamingProviders[release.id] ?? [] {
                 guard let service = HomeStreamingService.match(provider.providerName) else { continue }
@@ -1010,6 +1011,11 @@ struct HomeView: View {
                         service: service,
                         releases: []
                     )
+                }
+                // TMDB may return multiple provider aliases for the same service
+                // (for example Max/HBO Max). Keep one card per title in each shelf.
+                guard seenReleaseIDsByService[service, default: []].insert(release.id).inserted else {
+                    continue
                 }
                 grouped[service]?.releases.append(release)
             }
