@@ -1,0 +1,189 @@
+# WATCHLIST – samlad återställnings- och utvecklingslista
+
+Senast uppdaterad: 2026-12-10
+
+Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den aktuella produktroadmapen. Det är en arbets- och verifieringslista, inte ett påstående om att alla funktioner redan är färdigtestade.
+
+## Aktivt utvecklingsspår
+
+- Repository: `72cbbw422f-alt/watch`
+- Arbetsgren: `feature/richer-media-detail`
+- PR: #2, öppen och fortfarande Draft.
+- PR #1 (`fix/isolated-watchlist-persistence`) är också öppen som Draft. Den aktiva arbetsgrenen är 523 commits före PR #1-grenen och har 0 commits bakom den; PR #2-grenen innehåller alltså PR #1:s historik. Slå inte ihop PR:erna separat utan att först granska den samlade diffen mot main.
+- Historisk referens: Build 1270. Den är en beteende-/kvalitetsbaslinje, inte en version som ska återställas över den nyare koden.
+- Inga ändringar får radera eller ersätta användardata, och ingen IPA får byggas eller levereras innan slutgranskningen är godkänd.
+
+## Statusnyckel
+
+- **Kod finns – verifiering återstår:** relevanta implementationer finns i grenen, men hela beteendet är inte bekräftat genom tester och fysisk iPhone/iPad-kontroll.
+- **Delvis / behöver färdigställas:** en del av kravet finns, men hela användarflödet eller felhanteringen behöver slutföras.
+- **Kontrollpunkt:** ska granskas särskilt; dokumentationen visar risk eller tidigare fel.
+- **Senare fas:** ska inte blandas in i återställningsarbetet.
+
+## Fas A – återställning och kvalitetssäkring före nästa IPA
+
+### 1. Varumärke och design
+
+- [x] Fastställd designriktning: premium, filmisk, midnattsblå/grafit, silver/stål och återhållsam orange accent. Ingen grön WATCHLIST-accent.
+- [x] Redigerbara SVG-original finns för appikon, wordmark och primär logotyp.
+- [x] Ikongeneratorn är ändrad till att läsa det godkända SVG-originalet i stället för en separat PNG.
+- [x] SVG-originalet har ändrats till full bleed så att iOS applicerar sin egen ikonmask.
+- [ ] CI måste verifiera att macOS/Xcode kan rasterisera SVG-filen via NSImage och generera 1024×1024 AppIcon.png.
+- [ ] Kontrollera att appens faktiska asset catalog använder rätt genererad ikon och att inga gamla PNG-källor eller alternativa logotyper oavsiktligt används.
+- [ ] Visuell kontroll av ikon, wordmark, logotyp, färger, typografi och bottennavigation på fysisk iPhone och iPad.
+
+### 2. Hemskärm
+
+- **Kod finns – verifiering återstår:** hero-karusell, populära/trendande titlar, rekommendationer, Fortsätt titta, Up Next, kommande premiärer och streamingsektion finns i den aktuella implementationen.
+- [ ] Säkerställ att alla överenskomna hyllor finns kvar och att film/serie-innehåll är balanserat.
+- [ ] Fortsätt titta ska visa användarens aktiva titlar med korrekt nästa osedda avsnitt.
+- [ ] Up Next ska vara en separat avsnittshylla och inte blandas ihop med Din lista eller Vill se.
+- [ ] Kontrollera att rekommendationshyllan inte blinkar, hoppar i höjd eller visar ett falskt tomläge innan första hämtningen är klar.
+- [ ] Kontrollera att parallella laddningar inte skriver över nyare resultat och att fel/tomlägen avslutar laddningsstatus.
+- [ ] Varje hylla ska öppna rätt fullständig Visa alla-vy där det är beslutat.
+
+### 3. Senast på streaming
+
+- **Kod finns – verifiering återstår:** `internationalStreamingSection` finns i HomeView. Regionvalet har Sverige (`SE`) som standard, och sektionen laddas både vid val av region och via pull-to-refresh.
+- [ ] En separat horisontell affischhylla per streamingtjänst.
+- [ ] Rätt leverantörslogotyp och vanlig detaljnavigering från varje titel.
+- [ ] Svensk region som standard och korrekt respekt för valt regionvärde.
+- [ ] Endast verkligt nya/nyligen tillgängliga titlar får presenteras som nya.
+- [ ] En tjänst utan aktuella titlar ska visa ett korrekt tomläge, aldrig gamla titlar som falska nyheter.
+- [ ] Kontrollera datumgränser, dubbletter, regionfilter, API-fel, laddning och manuell uppdatering.
+- [ ] Ingen separat parallell streamingdatabas eller duplicerad providerlogik får införas.
+
+### 4. Progress och lokal avsnittskatalog
+
+- **Kod finns – verifiering återstår:** CachedNextEpisode och lokal avsnittskatalog används av Progress/Upcoming. Progress har separat hantering av sparad avsnittsprogress och cache.
+- [ ] Alla relevanta säsongers avsnitt ska lagras lokalt med stabila TMDB-avsnitts-ID:n.
+- [ ] Nästa osedda avsnitt ska väljas lokalt när ett avsnitt markeras som sett; gamla säsonger ska inte hämtas om i onödan.
+- [ ] Nya avsnitt och saknade säsonger ska hämtas utan att den befintliga katalogen raderas.
+- [ ] Cache ska överleva databasstängning och omstart.
+- [ ] Sparade avsnitt ska kunna visas utan nätverk.
+- [ ] Återställning av avsnittsprogress får inte radera historikhändelser.
+- [ ] Filmvisning från Progress ska registreras i filmhistoriken.
+- [ ] Återställda/avmarkerade avsnitt får inte räknas som sedda i bibliotek, historik eller statistik.
+- [ ] Omtittningar ska inte öka antalet unika sedda avsnitt.
+
+### 5. Återkomstbevakning för avklarade serier
+
+- **Delvis / behöver färdigställas:** W13 beskriver en godkänd funktion där avklarade serier ska kunna bevakas mot TMDB. Anteckningarna beskriver kontroll högst en gång per dygn, upptäckt av annonserad säsong och återaktivering när säsongen redan har börjat.
+- [ ] Bekräfta exakt var bevakningen körs och att den inte kräver att användaren manuellt öppnar varje serie.
+- [ ] En avklarad serie ska ligga kvar som Avklarad tills en ny säsong/episod faktiskt upptäcks.
+- [ ] Ny annonserad säsong ska flytta serien till Kommande/Bevakar enligt den beslutade statusmodellen.
+- [ ] När säsongen redan har börjat ska serien återaktiveras och avsnittscachen uppdateras direkt.
+- [ ] När TMDB inte har nya uppgifter ska bevakningen ligga kvar utan att serien försvinner.
+- [ ] Kontrollera dubbletter, tidszoner, API-fel, rate limits, appstart och återförsök.
+- [ ] Lägg till tester för annonserad säsong, redan pågående säsong, ingen förändring och upprepad kontroll.
+
+### 6. Kalender och påminnelser
+
+- **Kod finns – verifiering återstår:** PremiereCalendarView har Agenda- och Månadsläge, datumgruppering och separat påminnelsevy. Kalendern har direkt detaljnavigering i den aktuella grenen.
+- [ ] Klick på titel från både agenda- och månadsvy ska öppna rätt MediaDetailView direkt.
+- [ ] Påminnelseklockan ska fungera separat från detaljnavigeringen.
+- [ ] Skapa, ändra, ta bort och återställa påminnelser.
+- [ ] Kontrollera behörighetsstatus när användaren återvänder från iOS-inställningarna.
+- [ ] Kontrollera att notissynkronisering inte tappar eller dubbelbokar notiser vid parallella anrop/återförsök.
+- [ ] Svensk region, datumgruppering och datumformat ska vara konsekventa.
+- [ ] Jämför månadsvyn med produktkravet om kompakt datumväljare och större premiärlista; vecka-/agendaläge ska inte tappas bort.
+
+### 7. Detaljsidor
+
+- **Kod finns – verifiering återstår:** PR #2 innehåller en omfattande detaljsideuppgradering med TMDB-detaljer, personlig recension/betyg, streaming och anpassad liststatus.
+- [ ] Film- och seriedetaljer ska granskas separat.
+- [ ] Hero, affisch, bakgrund, metadata och säsongs-/avsnittsbilder ska visas stabilt utan att försvinna eller blinka.
+- [ ] Betyg ska visa rätt källa, skala och röstunderlag. IMDb/Rotten Tomatoes får inte visas utan tillåten, verifierad datakälla.
+- [ ] Rollista, produktionsteam, trailer, recensioner och liknande titlar ska ha fungerande laddnings-, tom- och fellägen.
+- [ ] Status, favorit, personligt betyg, recension och egna listor ska sparas och överleva omstart.
+- [ ] Borttagning från bibliotek/lista ska ha tydlig bekräftelse och får inte radera historik eller progress.
+- [ ] TV-serier ska ha tydlig säsongs-/avsnittsvy och korrekta progressåtgärder.
+- [ ] Kontrollera att ingen innehållssektion försvinner enbart för att dess asynkrona hämtning ännu inte startat.
+
+### 8. Bibliotek, egna listor, historik och statistik
+
+- [ ] Statusfilter för Vill se, Bevakar, Tittar på och Sedd samt film-/seriefilter.
+- [ ] Rutnäts-/listvy, sökning, sortering, favoriter och egna listor.
+- [ ] Synlig serieprogress ska visa sedda avsnitt i förhållande till totalen när totalen finns.
+- [ ] Ändring av status/favorit ska spara robust och visa fel i stället för att svälja dem.
+- [ ] Fel i en enskild snabbåtgärd får inte rulla tillbaka orelaterade osparade ändringar i samma ModelContext.
+- [ ] Historiken ska visa separata visningstillfällen och tillåta säker borttagning av en enskild händelse.
+- [ ] Rensning av omtittningar ska behålla första visningstillfället och titelns sedda-status.
+- [ ] Progress, historik och statistik ska använda samma definitioner och inte dubbelräkna.
+- [ ] Årsöversikt, månadsfördelning och topplistor ska verifieras mot faktiska historikhändelser.
+
+### 9. Backup, import, export och databas
+
+- **Kontrollpunkt:** SwiftData har en explicit privat Watchlist-store i Application Support. Legacy-store-detektering och read-only-diagnostik finns. Det måste verifieras att verkliga användardata inte tappas vid uppgradering.
+- [ ] Bekräfta att Watchlist använder egen privat databas och inte delar App Group/SwiftData-store med Poddy eller andra appar.
+- [ ] Testa befintlig databas från äldre versioner och säker migrering.
+- [ ] Legacy-store ska aldrig raderas eller öppnas för skrivning som felsökningsgenväg.
+- [ ] Avbruten migrering får inte starta en tom databas och dölja gamla poster.
+- [ ] Backup/export och återställning/import ska bevara bibliotek, listor, progress, historik, betyg och påminnelser.
+- [ ] Import ska vara idempotent: samma fil två gånger får inte skapa dubbletter.
+- [ ] Importfel ska redovisas tydligt och får inte skriva över osparade ändringar.
+- [ ] Seenr-importen ska behandlas som separat importformat och förbli ej release-godkänd tills dess validering, migrering och transaktionssäkerhet är färdigtestade.
+
+### 10. Bildhantering, nätverk och iPad
+
+- **Kod finns – verifiering återstår:** NukeUI LazyImage och bildnedskalning används brett. Bibliotekets automatiska omslagsreparation är begränsad i batchstorlek.
+- [ ] Inga omslag ska ladda in och sedan försvinna eller starta om i en loop.
+- [ ] Kontrollera cache-policy, request-deduplicering, avbrutna hämtningar och minnestryck.
+- [ ] Kontrollera att bakgrundsreparation inte konkurrerar ut synliga bilder.
+- [ ] Kontrollera att gamla asynkrona svar inte skriver över nyare data.
+- [ ] Nätverksfel ska lämna användbara tidigare data synliga och avsluta laddningsindikatorer.
+- [ ] Kontrollera scrollflyt, snabb scrollning, minnesanvändning och laddningstider på fysisk iPhone.
+- [ ] Kontrollera iPad-layout, tangentbord, safe areas, navigation och horisontell overflow.
+
+### 11. CI och slutgranskning
+
+- [x] Den vanliga iOS Build-workflowen är avsedd för simulatorbygge och enhetstester.
+- [x] Automatisk IPA-trigger via `workflow_run` är borttagen från unsigned-IPA-workflowen.
+- [x] IPA-workflowen är nu manuell och kräver en separat bekräftelse av att release-gaten är godkänd.
+- [ ] Verifiera den uppdaterade icon-generatorn och workflowen i macOS CI.
+- [ ] Kör hela testsviten på den samlade aktuella grenen.
+- [ ] Kontrollera att PR #2 och main inte har oavsiktliga divergenser eller saknade commits.
+- [ ] Kontrollera versionsnummer/buildnummer och att ingen automatisk IPA skapas.
+- [ ] Slutrapport ska redovisa färdigställda funktioner, verifierade funktioner, åtgärdade buggar, CI-resultat, kvarstående risker och releasebeslut.
+- [ ] IPA får byggas först efter att samtliga kritiska punkter är godkända och användaren uttryckligen godkänt nästa testversion.
+
+## Fas B – fortsatta produktfunktioner efter återställning
+
+Följande ska planeras separat och får inte tränga undan stabilitetsarbetet i Fas A.
+
+### Bekräftade produktspår att fortsätta med
+
+- Fortsatt förfining av detaljsidorna enligt den låsta premiumriktningen.
+- Fullständiga Visa alla-sidor och filter för startsidans hyllor.
+- Förbättrad upptäcktsupplevelse och rekommendationer.
+- Vidareutveckling av personliga omdömen och importerade Seenr-betyg när dataintegriteten är verifierad.
+- Externa betygskällor först när API-/licensvillkor och datakällor är godkända.
+
+### Förslag från W13 att prioritera efter återställning
+
+- Tydligare arkiv för pausade eller avbrutna serier.
+- Smartare gruppering av historik och serier efter aktivitet: nyligen sedda, inte sedda på länge och ännu inte påbörjade.
+- Fortsatt förbättring av statusmodellen mellan Tittar på, Kommande, Avklarade och Arkiverade.
+
+Dessa är produktförslag från W13 och ska inte felaktigt rapporteras som redan färdigimplementerade.
+
+### Watchlist 1.1 och senare
+
+- Utöka automatiska uppdateringar och bevakning i bakgrunden när distributions-/signeringsförutsättningarna tillåter det.
+- Förbättra återkomstbevakning och notiser utan att göra appen beroende av att användaren öppnar den manuellt.
+- Eventuella funktioner som kräver Apple Developer-konto eller nya systembehörigheter ska planeras när kontot finns och testas separat.
+
+## Aktuell kodstatus 2026-12-10
+
+- Senaste ändringar i denna arbetsomgång ligger på `feature/richer-media-detail`.
+- `bd45f1189df8af1a8e9bb433556b70af244764a4`: IPA-workflowen skyddad med manuell start och explicit release-gate.
+- `81e58bacb0916e7724aeda9c229ec4ba8908e832`: appikongeneratorn ändrad till SVG-originalet.
+- `01eadc09a67b0d0b97c30859f8ab9276d3ed627c`: SVG-originalet ändrat till full bleed för iOS-maskning.
+- PR #2 pekar nu på `01eadc09a67b0d0b97c30859f8ab9276d3ed627c`.
+- Ingen IPA har byggts i denna arbetsomgång.
+- GitHub Actions-körning för de nya ändringarna är ännu inte synlig/verifierad. SVG-rasterisering och simulatorbygge måste därför fortfarande betraktas som ej verifierade.
+- Ingen fysisk iPhone-/iPad-testning har utförts i denna arbetsomgång.
+
+## Arbetsregel
+
+Arbeta vidare i en sammanhängande kedja. Ändra inte utvecklingsgren, återställ inte till Build 1270, slå inte ihop PR:er och bygg inte IPA utan att först verifiera att det är rätt och säkert. Om en punkt inte kan verifieras ska den stå som öppen – inte markeras som klar.
