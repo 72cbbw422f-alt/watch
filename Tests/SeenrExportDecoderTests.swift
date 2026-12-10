@@ -793,6 +793,44 @@ final class SeenrExportDecoderTests: XCTestCase {
     }
 
 
+    @MainActor
+    func testSeenrMergeKeepsProgressAndPrefersValidEpisodeIDAcrossDuplicateRows() async throws {
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [],
+          "movies": [],
+          "episode_watches": [
+            {"show_tmdb_id":125988,"season":1,"episode":1,"episode_tmdb_id":-7},
+            {"show_tmdb_id":125988,"season":1,"episode":2,"episode_tmdb_id":true},
+            {"show_tmdb_id":125988,"season":1,"episode":3,"episode_tmdb_id":-7},
+            {"show_tmdb_id":125988,"season":1,"episode":3,"episode_tmdb_id":2964688}
+          ],
+          "viewings": [],
+          "ratings": []
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self,
+            MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self,
+            CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+
+        _ = try await SeenrImportService.merge(payload, into: context)
+        let progress = try context.fetch(FetchDescriptor<EpisodeProgress>())
+        let idsByEpisode = Dictionary(uniqueKeysWithValues: progress.map { ($0.episodeNumber, $0.episodeID) })
+
+        XCTAssertEqual(progress.count, 3)
+        XCTAssertEqual(idsByEpisode[1], 1, "Invalid optional IDs must fall back to the episode number.")
+        XCTAssertEqual(idsByEpisode[2], 2, "Boolean optional IDs must not erase watched progress.")
+        XCTAssertEqual(idsByEpisode[3], 2964688, "A valid ID in a duplicate row must win over an earlier invalid ID.")
+        XCTAssertTrue(progress.allSatisfy(\.isWatched))
+    }
+
     func testInvalidOptionalEpisodeTMDBIDFallsBackWithoutDroppingProgress() throws {
         let json = """
         {
