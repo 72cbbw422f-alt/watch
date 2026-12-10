@@ -250,8 +250,13 @@ enum SeenrExportDecoder {
         let suppliedID = episodeID(work["tmdb_id"])
         let id: Int
         if kind == "episode" {
-            guard let fallbackNumber = integer(work["episode"]), fallbackNumber > 0 else { return nil }
-            id = suppliedID ?? fallbackNumber
+            // Keep records with a real episode TMDB ID even when coordinates are
+            // incomplete so the decoder can report the specific missing-coordinate
+            // warning. When the optional ID is invalid, a valid episode number is
+            // required as the fallback identity.
+            let fallbackNumber = integer(work["episode"]).flatMap { $0 > 0 ? $0 : nil }
+            guard let resolvedID = suppliedID ?? fallbackNumber else { return nil }
+            id = resolvedID
         } else {
             guard let suppliedID else { return nil }
             id = suppliedID
