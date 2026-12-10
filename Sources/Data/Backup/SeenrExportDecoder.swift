@@ -248,9 +248,8 @@ enum SeenrExportDecoder {
         // Movie IDs remain mandatory because there is no equivalent local fallback.
         let id: Int
         if kind == "episode" {
-            guard let fallbackNumber = integer(work["episode"]), fallbackNumber > 0,
-                  let resolvedID = episodeID(work["tmdb_id"]) ?? Optional(fallbackNumber) else { return nil }
-            id = resolvedID
+            guard let fallbackNumber = integer(work["episode"]), fallbackNumber > 0 else { return nil }
+            id = episodeID(work["tmdb_id"]) ?? fallbackNumber
         } else {
             guard let suppliedID = episodeID(work["tmdb_id"]) else { return nil }
             id = suppliedID
