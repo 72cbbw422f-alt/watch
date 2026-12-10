@@ -244,7 +244,7 @@ struct DiscoverView: View {
                 if let image = state.image { image.resizable().scaledToFill() }
                 else { suggestionPosterPlaceholder(item) }
             }
-            .onDisappear(.cancel)
+            .onDisappear(.lowerPriority)
             .frame(width: 30, height: 44)
             .clipShape(RoundedRectangle(cornerRadius: 5))
         } else { suggestionPosterPlaceholder(item) }
@@ -558,7 +558,7 @@ private struct MediaSearchRow: View {
                 }
             }
             .processors([ImageProcessors.Resize(size: CGSize(width: 192, height: 282), contentMode: .aspectFill)])
-            .onDisappear(.cancel)
+            .onDisappear(.lowerPriority)
             .frame(width: 64, height: 94)
             .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         } else {
@@ -612,7 +612,7 @@ private struct DiscoverPosterTile: View {
                         }
                     }
                     .processors([ImageProcessors.Resize(size: CGSize(width: 378, height: 552), contentMode: .aspectFill)])
-            .onDisappear(.cancel)
+            .onDisappear(.lowerPriority)
                 } else {
                     placeholder
                 }
