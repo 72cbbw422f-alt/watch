@@ -337,7 +337,7 @@ enum WatchlistImportService {
         let database = WatchlistImportDatabase(modelContainer: context.container)
         return try await database.merge(
             backup,
-            replacingExistingLibraryRecords: replacingExistingLibraryRecords
+            replacingExistingRecords: replacingExistingLibraryRecords
         )
     }
 }
