@@ -272,7 +272,7 @@ struct MediaDetailView: View {
                                 }
                             }
                             .processors([ImageProcessors.Resize(size: CGSize(width: 1170, height: 900), contentMode: .aspectFill)])
-                            .onDisappear(.cancel)
+                            .onDisappear(.lowerPriority)
                         } else {
                             backdropPlaceholder
                         }
@@ -392,7 +392,7 @@ struct MediaDetailView: View {
                 }
             }
             .processors([ImageProcessors.Resize(size: CGSize(width: 282, height: 423), contentMode: .aspectFill)])
-            .onDisappear(.cancel)
+            .onDisappear(.lowerPriority)
             .frame(width: 94, height: 141)
             .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(.white.opacity(0.16), lineWidth: 1))
@@ -570,7 +570,7 @@ struct MediaDetailView: View {
                                                 providerLogoPlaceholder
                                             }
                                         }
-                                        .onDisappear(.cancel)
+                                        .onDisappear(.lowerPriority)
                                     } else {
                                         providerLogoPlaceholder
                                     }
@@ -1052,7 +1052,7 @@ struct MediaDetailView: View {
                         }
                     }
                     .processors([ImageProcessors.Resize(size: CGSize(width: 276, height: 336), contentMode: .aspectFill)])
-            .onDisappear(.cancel)
+            .onDisappear(.lowerPriority)
                 } else {
                     castPortraitPlaceholder
                 }
@@ -1918,7 +1918,7 @@ struct MediaDetailView: View {
                             DetailPalette.surface
                         }
                     }
-                    .onDisappear(.cancel)
+                    .onDisappear(.lowerPriority)
                     .frame(height: 190)
                     .clipped()
                 } else {
@@ -2221,7 +2221,7 @@ struct MediaDetailView: View {
                 }
             }
             .processors([ImageProcessors.Resize(size: CGSize(width: 396, height: 594), contentMode: .aspectFill)])
-            .onDisappear(.cancel)
+            .onDisappear(.lowerPriority)
         } else {
             seasonPosterPlaceholder
         }
@@ -2366,7 +2366,7 @@ struct MediaDetailView: View {
                     size: CGSize(width: 312, height: 186),
                     contentMode: .aspectFill
                 )])
-            .onDisappear(.cancel)
+            .onDisappear(.lowerPriority)
             } else {
                 episodeStillPlaceholder
             }
@@ -3277,7 +3277,7 @@ private struct SimilarTitleTile: View {
                         size: CGSize(width: 336, height: 474),
                         contentMode: .aspectFill
                     )])
-            .onDisappear(.cancel)
+            .onDisappear(.lowerPriority)
                 } else {
                     placeholder
                 }
