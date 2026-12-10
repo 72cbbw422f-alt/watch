@@ -209,10 +209,15 @@ enum SeenrExportDecoder {
         return .init(
             seriesID: seriesID, seriesTitle: value["show_title"] as? String ?? "",
             season: season, number: number, title: name,
-            tmdbID: integer(value["episode_tmdb_id"]), airDate: value["air_date"] as? String,
+            tmdbID: episodeID(value["episode_tmdb_id"]), airDate: value["air_date"] as? String,
             watchedAt: date(value["watched_at"]) ?? dates.last,
             watchCount: max(1, integer(value["watch_count"]) ?? 1), dates: dates
         )
+    }
+
+    private static func episodeID(_ value: Any?) -> Int? {
+        guard let id = integer(value), id > 0 else { return nil }
+        return id
     }
 
     private static func rating(_ value: [String: Any]) -> SeenrImportPayload.Rating? {
