@@ -862,7 +862,15 @@ final class SeenrExportDecoderTests: XCTestCase {
           "format": "seenr-export/2",
           "shows": [],
           "movies": [],
-          "episode_watches": [],
+          "episode_watches": [{
+            "show_tmdb_id": 125988,
+            "show_title": "Silo",
+            "season": 1,
+            "episode": 1,
+            "episode_title": "Episode One",
+            "episode_tmdb_id": 2964686,
+            "dates": ["2024-01-01T10:00:00Z"]
+          }],
           "viewings": [
             {
               "type": "episode",
@@ -882,6 +890,7 @@ final class SeenrExportDecoderTests: XCTestCase {
 
         XCTAssertEqual(payload.viewings.count, 2)
         XCTAssertEqual(payload.viewings.map(\.tmdbID), [1, 2])
+        XCTAssertTrue(payload.viewings.allSatisfy { !$0.hasValidTMDBID })
 
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(
@@ -898,8 +907,8 @@ final class SeenrExportDecoderTests: XCTestCase {
         let idsByEpisode = Dictionary(uniqueKeysWithValues: progress.map { ($0.episodeNumber, $0.episodeID) })
 
         XCTAssertEqual(progress.count, 2)
-        XCTAssertEqual(idsByEpisode[1], 1)
-        XCTAssertEqual(idsByEpisode[2], 2)
+        XCTAssertEqual(idsByEpisode[1], 2964686, "A viewing fallback must not replace a valid aggregate TMDB ID.")
+        XCTAssertEqual(idsByEpisode[2], 2, "A viewing without a valid ID must still create progress using its episode number.")
         XCTAssertTrue(progress.allSatisfy(\.isWatched))
         XCTAssertEqual(events.count, 2)
     }
