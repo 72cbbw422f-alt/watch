@@ -6,7 +6,7 @@ struct MoreView: View {
             WatchlistColor.background.ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 23) {
+                LazyVStack(alignment: .leading, spacing: 23) {
                     WatchlistBrandLockup()
                         .padding(.top, 14)
 
