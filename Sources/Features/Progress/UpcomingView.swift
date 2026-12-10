@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import NukeUI
+import Nuke
 
 enum UpcomingDateFormatting {
     /// TMDB provides date-only values. Parse and format in UTC so a local
@@ -476,8 +477,20 @@ struct UpcomingView: View {
                 Group {
                     if let url = entry.mediaItem.posterURL {
                         LazyImage(url: url) { state in
-                            if let image = state.image { image.resizable().scaledToFill() } else { posterPlaceholder }
+                            if let image = state.image {
+                                image.resizable().scaledToFill()
+                            } else if state.error != nil {
+                                posterPlaceholder.overlay {
+                                    Image(systemName: "photo.badge.exclamationmark")
+                                        .font(.system(size: 12, weight: .light))
+                                        .foregroundStyle(WatchlistColor.mutedText)
+                                }
+                            } else {
+                                posterPlaceholder
+                            }
                         }
+                        .processors([ImageProcessors.Resize(size: CGSize(width: 216, height: 312), contentMode: .aspectFill)])
+                        .onDisappear(.lowerPriority)
                     } else { posterPlaceholder }
                 }
                 .frame(width: 72, height: 104)
