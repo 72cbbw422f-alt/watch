@@ -115,6 +115,69 @@ final class WatchlistBackupTests: XCTestCase {
         XCTAssertEqual(restored.premiereReminders.map(\.stableID), [reminder.stableID])
     }
 
+    @MainActor
+    func testBackupMergePreservesExistingPersonalDataAndAddsMissingRecords() async throws {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self, MovieWatchEvent.self,
+            ImportedWorkRating.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+
+        let matchingItem = MediaItem(
+            id: 550, kind: .movie, title: "Local Fight Club", overview: "Local overview",
+            posterPath: nil, backdropPath: nil, releaseDate: nil, voteAverage: 0
+        )
+        let matchingEntry = LibraryEntry(item: matchingItem, status: .watching)
+        matchingEntry.isFavorite = true
+        matchingEntry.personalRating = 9
+        matchingEntry.personalNotes = "Behåll mina anteckningar"
+        context.insert(matchingEntry)
+
+        let localOnlyItem = MediaItem(
+            id: 680, kind: .movie, title: "Local-only title", overview: "",
+            posterPath: nil, backdropPath: nil, releaseDate: nil, voteAverage: 0
+        )
+        context.insert(LibraryEntry(item: localOnlyItem, status: .wantToWatch))
+        try context.save()
+
+        let importedEntry = LibraryEntry(
+            item: MediaItem(
+                id: 13, kind: .movie, title: "Forrest Gump", overview: "",
+                posterPath: nil, backdropPath: nil, releaseDate: nil, voteAverage: 0
+            ),
+            status: .watched
+        )
+        let timestamp = Date(timeIntervalSince1970: 1_700_000_000)
+        let reminder = PremiereReminder(
+            stableID: "movie-13", tmdbID: 13, mediaKind: MediaKind.movie.rawValue,
+            title: "Forrest Gump", premiereDate: Date(timeIntervalSince1970: 1_900_000_000),
+            leadDays: 1, notificationID: "premiere-movie-13", dateCreated: timestamp
+        )
+        let backup = WatchlistBackup(
+            library: [LibraryRecord(matchingEntry), LibraryRecord(importedEntry)],
+            episodeProgress: [], episodeHistory: [], customLists: [],
+            customListItems: [], premiereReminders: [PremiereReminderRecord(reminder)]
+        )
+
+        let summary = try await WatchlistImportService.merge(backup, into: context)
+        let savedEntries = try context.fetch(FetchDescriptor<LibraryEntry>())
+        let savedByID = Dictionary(savedEntries.map { ($0.stableID, $0) }, uniquingKeysWith: { first, _ in first })
+        let savedReminders = try context.fetch(FetchDescriptor<PremiereReminder>())
+
+        XCTAssertEqual(summary.newLibraryItems, 1)
+        XCTAssertEqual(savedEntries.count, 3)
+        XCTAssertEqual(savedByID["movie-550"]?.title, "Local Fight Club")
+        XCTAssertEqual(savedByID["movie-550"]?.statusRawValue, LibraryStatus.watching.rawValue)
+        XCTAssertEqual(savedByID["movie-550"]?.isFavorite, true)
+        XCTAssertEqual(savedByID["movie-550"]?.personalRating, 9)
+        XCTAssertEqual(savedByID["movie-550"]?.personalNotes, "Behåll mina anteckningar")
+        XCTAssertNotNil(savedByID["movie-680"])
+        XCTAssertNotNil(savedByID["movie-13"])
+        XCTAssertEqual(savedReminders.map(\\.stableID), ["movie-13"])
+    }
+
     func testOlderSchemaV1BackupWithoutMovieHistoryStillDecodes() throws {
         let json = """
         {
