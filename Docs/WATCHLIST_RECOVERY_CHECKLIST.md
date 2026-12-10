@@ -22,6 +22,20 @@ Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den akt
 
 ## Fas A – återställning och kvalitetssäkring före nästa IPA
 
+### 0. Upptäckt och samlingssidor
+
+- **Kod finns – riktad stabilitetsförbättring incheckad, CI inväntas:** Trendande, Populärt och Dolda pärlor har separata samlingssidor med Alla/Filmer/Serier-filter, rutnät och pull-to-refresh.
+- [x] Samlingssidans antal titlar visar nu antalet efter aktivt filter, inte totalantalet före filtrering.
+- [x] Samlingssidans hämtning använder request-ID så att ett äldre svar inte skriver över ett nyare resultat efter uppdatering/försök igen.
+- [x] Endast titlar som passerar discovery-reglerna läggs in i samlingslistan.
+- [x] Manga-sektionen hanterar nu tomt AniList-resultat med ett tydligt tomläge och försök igen i stället för att lämna en tom yta.
+- [x] Manga-hämtning använder request-ID och ignorerar avbrutna/föråldrade svar.
+- [ ] Verifiera visuellt att trend-, populär- och pärlsidorna fungerar på iPhone/iPad och att filter, antal, pull-to-refresh och detaljnavigering är konsekventa.
+- [ ] Verifiera AniList-fel, tomt svar, retry, omslagsladdning och öppning av mangadetaljer.
+- Kod: `936a3d4b6f99ce79c3d829f6cdaa5bcd5beca655` och `e9b2fa78a06b3c884cf85dd852bea6316e1d0cfe` (samlingssidor).
+- Manga: `d172df8d3cfddde8a71ba2892463ba38be0e7f92`.
+- GitHub Actions iOS Build #1466 / run `48515690100` väntar på körning; inget resultat är ännu godkänt.
+
 ### 1. Varumärke och design
 
 - [x] Fastställd designriktning: premium, filmisk, midnattsblå/grafit, silver/stål och återhållsam orange accent. Ingen grön WATCHLIST-accent.
@@ -184,8 +198,10 @@ Dessa är produktförslag från W13 och ska inte felaktigt rapporteras som redan
 - `01eadc09a67b0d0b97c30859f8ab9276d3ed627c`: SVG-originalet ändrat till full bleed för iOS-maskning.
 - `66169a890518fb18fa3a3035fafccecef50523dd`: återkomstbevakning återaktiverar nu redan premiärsatta säsonger som Tittar på och accepterar annonserade säsonger utan avsnittsräkning.
 - `96caecbcf175c1b072ede13a24fe8f3cd98a65ed`: fyra regressionstester tillagda för återkomststatus.
-- PR #2 pekar nu på `96caecbcf175c1b072ede13a24fe8f3cd98a65ed`.
-- GitHub Actions iOS Build #1462 / run `48514946463` väntar på körning; inget testresultat får ännu markeras som godkänt.
+- `936a3d4b6f99ce79c3d829f6cdaa5bcd5beca655` och `e9b2fa78a06b3c884cf85dd852bea6316e1d0cfe`: stabilare samlingssidors uppdatering, korrekt filtrerat antal och discovery-filter.
+- `d172df8d3cfddde8a71ba2892463ba38be0e7f92`: tydligt tomläge och skydd mot föråldrade svar i Manga/AniList-sektionen.
+- PR #2 pekar nu på `d172df8d3cfddde8a71ba2892463ba38be0e7f92`.
+- GitHub Actions iOS Build #1466 / run `48515690100` väntar på körning; inget testresultat får ännu markeras som godkänt.
 - Ingen IPA har byggts i denna arbetsomgång.
 - Ingen fysisk iPhone-/iPad-testning har utförts i denna arbetsomgång.
 
