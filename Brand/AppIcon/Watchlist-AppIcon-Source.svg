@@ -6,11 +6,10 @@
  <linearGradient id="sunset" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#F7A45C"/><stop offset=".43" stop-color="#9B5361"/><stop offset=".7" stop-color="#24496E"/><stop offset="1" stop-color="#07182C"/></linearGradient>
  <filter id="blueGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="24"/></filter>
  <filter id="warmGlow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="17"/></filter>
- <clipPath id="round"><rect x="28" y="28" width="968" height="968" rx="220"/></clipPath>
- <clipPath id="centerPoster"><rect x="365" y="175" width="294" height="510" rx="34"/></clipPath>
+  <clipPath id="centerPoster"><rect x="365" y="175" width="294" height="510" rx="34"/></clipPath>
 </defs>
-<rect width="1024" height="1024" rx="230" fill="url(#bg)"/>
-<g clip-path="url(#round)">
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<g>
  <rect x="38" y="38" width="948" height="948" rx="210" fill="none" stroke="#77BFFF" stroke-opacity=".22" stroke-width="8"/>
  <rect x="56" y="55" width="912" height="912" rx="190" fill="none" stroke="#2B78B5" stroke-opacity=".15" stroke-width="5"/>
  <ellipse cx="510" cy="790" rx="390" ry="115" fill="#FF8E35" opacity=".3" filter="url(#warmGlow)"/>
