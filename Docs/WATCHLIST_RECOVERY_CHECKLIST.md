@@ -133,9 +133,11 @@ Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den akt
 
 - **Kontrollpunkt:** SwiftData har en explicit privat Watchlist-store i Application Support. Legacy-store-detektering och read-only-diagnostik finns. Det måste verifieras att verkliga användardata inte tappas vid uppgradering.
 - [x] Migreringsverifieringen kräver nu exakt antal poster i varje samling och avvisar även dubbla stabila ID:n i destinationsdatabasen. En delmängdsmatchning får inte längre godkänna en destination som innehåller extra eller dubbla rader.
-- [ ] Regressionstesta både fullständig lyckad migrering, avbruten migrering och destination med extra/dubbla poster. Originaldatabasen ska alltid förbli orörd och completion-markören ska inte skrivas vid verifieringsfel.
+- [x] Fyra fokuserade regressionstester har lagts till: exakt matchning godkänns; extra destinationpost, dubbla ID:n och ändrat innehåll med samma ID avvisas.
+- [ ] Regressionstesta hela migreringsflödet med extra/dubbla poster. Originaldatabasen ska alltid förbli orörd och completion-markören ska inte skrivas vid verifieringsfel.
 - Kodcommit: `90e35dd0ed26eecdd835ac6c825ec777fbd6417a`.
-- GitHub Actions iOS Build #1468 / run `48515847814` är köad; resultat inväntas.
+- Testcommit: `53be1c9fe79e797e48f7517a5970f3c696150105` och `e9a6509a8ea398e8676c50bbe07baf721b89c4a5`.
+- GitHub Actions iOS Build #1468 / run `48515847814`: SVG-ikongenerering och XcodeGen har passerat; simulatorbygget pågår. De fyra nya verifieringstesterna ligger i nästa commit och måste få en egen godkänd CI-körning.
 - [ ] Bekräfta att Watchlist använder egen privat databas och inte delar App Group/SwiftData-store med Poddy eller andra appar.
 - [ ] Testa befintlig databas från äldre versioner och säker migrering.
 - [ ] Legacy-store ska aldrig raderas eller öppnas för skrivning som felsökningsgenväg.
