@@ -242,8 +242,19 @@ enum SeenrExportDecoder {
     private static func viewing(_ value: [String: Any]) -> SeenrImportPayload.Viewing? {
         guard let kind = value["type"] as? String,
               let work = value["work"] as? [String: Any],
-              let id = integer(work["tmdb_id"]), id > 0,
               let watchedAt = date(value["watched_at"]) else { return nil }
+        // Episode viewing IDs are optional in some exports. Preserve the viewing
+        // when its coordinates are valid by using the episode number as a fallback.
+        // Movie IDs remain mandatory because there is no equivalent local fallback.
+        let id: Int
+        if kind == "episode" {
+            guard let fallbackNumber = integer(work["episode"]), fallbackNumber > 0,
+                  let resolvedID = episodeID(work["tmdb_id"]) ?? Optional(fallbackNumber) else { return nil }
+            id = resolvedID
+        } else {
+            guard let suppliedID = episodeID(work["tmdb_id"]) else { return nil }
+            id = suppliedID
+        }
         let suppliedTitle = (work["title"] as? String)
             .flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
         let name: String
