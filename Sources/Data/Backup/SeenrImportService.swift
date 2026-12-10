@@ -550,7 +550,11 @@ actor SeenrImportDatabase {
             if let existing = candidates[key] {
                 candidates[key] = EpisodeProgressCandidate(
                     seriesID: existing.seriesID, season: existing.season, number: existing.number,
-                    episodeID: existing.episodeID, title: existing.title, airDate: existing.airDate,
+                    // Prefer a validated TMDB episode ID if any duplicate export row
+                    // contains one. An earlier malformed optional ID must not leave
+                    // the merged progress record stuck with the episode-number fallback.
+                    episodeID: episode.tmdbID ?? existing.episodeID,
+                    title: existing.title, airDate: existing.airDate,
                     watchedAt: [existing.watchedAt, latestDate].compactMap { $0 }.max()
                 )
             } else {
