@@ -114,7 +114,12 @@ enum LegacyWatchlistMigrationService {
         _ actual: [Record],
         key: (Record) -> Key
     ) throws -> Bool {
+        // A subset match is not enough for a migration gate: extra or duplicate
+        // destination rows must be detected rather than silently accepted.
+        guard expected.count == actual.count else { return false }
+
         let actualByKey = Dictionary(actual.map { (key($0), $0) }, uniquingKeysWith: { first, _ in first })
+        guard actualByKey.count == actual.count else { return false }
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .custom { date, encoder in
             var container = encoder.singleValueContainer()
