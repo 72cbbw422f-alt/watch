@@ -40,27 +40,23 @@ struct HomeView: View {
     @Query(filter: #Predicate<LibraryEntry> { $0.isFavorite || $0.personalRating != nil }) private var recommendationSeedEntries: [LibraryEntry]
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgressEntries: [EpisodeProgress]
 
-    // Build one lookup in the parent instead of letting every poster tile fetch the entire library.
-    private var libraryEntriesByStableID: [String: LibraryEntry] {
-        // The query is ordered newest-first. If an older import left duplicate
-        // stable IDs behind, keep the newest record instead of trapping during
-        // view evaluation with Dictionary(uniqueKeysWithValues:).
-        Dictionary(
-            libraryEntries.map { ($0.stableID, $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
-    }
-
-    private func makeHomeLibrarySnapshot() -> (inProgress: [LibraryEntry], followedSeries: [LibraryEntry], savedForLater: [LibraryEntry], savedIDs: Set<String>) {
+    private func makeHomeLibrarySnapshot() -> (inProgress: [LibraryEntry], followedSeries: [LibraryEntry], savedForLater: [LibraryEntry], savedIDs: Set<String>, entriesByStableID: [String: LibraryEntry]) {
         var inProgress: [LibraryEntry] = []
         var followedSeries: [LibraryEntry] = []
         var savedForLater: [LibraryEntry] = []
         var savedIDs = Set<String>()
+        var entriesByStableID: [String: LibraryEntry] = [:]
+        entriesByStableID.reserveCapacity(libraryEntries.count)
 
         // One pass over SwiftData's date-updated collection supplies all home
         // shelves and the saved-title lookup. Keep saved-for-later ordering
         // based on dateAdded.
         for entry in libraryEntries {
+            // The query is newest-first; retain the newest row if an old import
+            // left duplicate stable IDs behind.
+            if entriesByStableID[entry.stableID] == nil {
+                entriesByStableID[entry.stableID] = entry
+            }
             savedIDs.insert(entry.stableID)
             if entry.status == .watching {
                 inProgress.append(entry)
@@ -77,7 +73,7 @@ struct HomeView: View {
             }
         }
         savedForLater.sort { $0.dateAdded > $1.dateAdded }
-        return (inProgress, followedSeries, savedForLater, savedIDs)
+        return (inProgress, followedSeries, savedForLater, savedIDs, entriesByStableID)
     }
 
     private var continueWatchingSeedKey: String {
@@ -149,7 +145,7 @@ struct HomeView: View {
 
     var body: some View {
         let librarySnapshot = makeHomeLibrarySnapshot()
-        let entriesByStableID = libraryEntriesByStableID
+        let entriesByStableID = librarySnapshot.entriesByStableID
         let shelves = makeHomeShelves(savedIDs: librarySnapshot.savedIDs)
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
