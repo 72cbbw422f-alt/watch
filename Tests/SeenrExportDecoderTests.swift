@@ -69,6 +69,21 @@ final class SeenrExportDecoderTests: XCTestCase {
         }
     }
 
+    func testDetectsSeenrFormatAfterLargeLeadingWhitespace() throws {
+        let json = String(repeating: " ", count: 5_000)
+            + #"{"shows":[],"format":"seenr-export/2","movies":[]}"#
+        let data = Data(json.utf8)
+
+        XCTAssertTrue(SeenrExportDecoder.isSeenrExport(data))
+        XCTAssertEqual(try SeenrExportDecoder.decode(data).totalTitles, 0)
+    }
+
+    func testFormatDetectionRejectsOtherJSONAndUnsupportedSeenrVersion() {
+        XCTAssertFalse(SeenrExportDecoder.isSeenrExport(Data(#"{"schemaVersion":1}"#.utf8)))
+        XCTAssertFalse(SeenrExportDecoder.isSeenrExport(Data(#"{"format":"seenr-export/1"}"#.utf8)))
+        XCTAssertFalse(SeenrExportDecoder.isSeenrExport(Data("not json".utf8)))
+    }
+
     func testInvalidRecordsAreSkippedAndReported() throws {
         let json = """
         {
