@@ -218,6 +218,77 @@ final class UpcomingSeriesSelectionTests: XCTestCase {
         )
     }
 
+    func testAnnouncedSeasonWithoutEpisodeCountIsStillDetected() {
+        let season = TVSeason(
+            id: 500,
+            name: "Season 5",
+            overview: "",
+            seasonNumber: 5,
+            episodeCount: 0,
+            posterPath: nil,
+            airDate: "2027-06-01"
+        )
+
+        XCTAssertEqual(
+            UpcomingSeriesSelection.announcedSeasonToReactivate(
+                in: [season],
+                highestWatchedSeason: 4
+            )?.seasonNumber,
+            5
+        )
+    }
+
+    func testReturnWatchMovesToMonitoringBeforePremiere() {
+        let season = TVSeason(
+            id: 600,
+            name: "Season 6",
+            overview: "",
+            seasonNumber: 6,
+            episodeCount: 8,
+            posterPath: nil,
+            airDate: "2027-06-01"
+        )
+
+        XCTAssertEqual(
+            UpcomingSeriesSelection.reactivatedStatus(for: season, todayISODate: "2027-01-01"),
+            .monitoring
+        )
+    }
+
+    func testReturnWatchMovesToWatchingAfterEpisodesAreAvailable() {
+        let season = TVSeason(
+            id: 700,
+            name: "Season 7",
+            overview: "",
+            seasonNumber: 7,
+            episodeCount: 8,
+            posterPath: nil,
+            airDate: "2026-11-20"
+        )
+
+        XCTAssertEqual(
+            UpcomingSeriesSelection.reactivatedStatus(for: season, todayISODate: "2026-12-10"),
+            .watching
+        )
+    }
+
+    func testAnnouncedSeasonWithoutEpisodesDoesNotBecomeWatchingAfterDate() {
+        let season = TVSeason(
+            id: 800,
+            name: "Season 8",
+            overview: "",
+            seasonNumber: 8,
+            episodeCount: 0,
+            posterPath: nil,
+            airDate: "2026-11-20"
+        )
+
+        XCTAssertEqual(
+            UpcomingSeriesSelection.reactivatedStatus(for: season, todayISODate: "2026-12-10"),
+            .monitoring
+        )
+    }
+
     func testDoesNotReactivateForPreviouslyWatchedSeasonOrMissingDate() {
         let oldSeason = TVSeason(
             id: 200,
