@@ -792,4 +792,28 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertTrue(payload.warnings.contains { $0.contains("episode_watches") && $0.contains("objektformat") })
     }
 
+
+    func testInvalidOptionalEpisodeTMDBIDFallsBackWithoutDroppingProgress() throws {
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [],
+          "movies": [],
+          "episode_watches": [
+            {"show_tmdb_id":125988,"season":1,"episode":1,"episode_tmdb_id":-7},
+            {"show_tmdb_id":125988,"season":1,"episode":2,"episode_tmdb_id":true},
+            {"show_tmdb_id":125988,"season":1,"episode":3,"episode_tmdb_id":2964686}
+          ],
+          "viewings": [],
+          "ratings": []
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+
+        XCTAssertEqual(payload.episodes.count, 3)
+        XCTAssertNil(payload.episodes[0].tmdbID)
+        XCTAssertNil(payload.episodes[1].tmdbID)
+        XCTAssertEqual(payload.episodes[2].tmdbID, 2964686)
+    }
+
 }
