@@ -150,6 +150,7 @@ Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den akt
 - [x] Ogiltiga valfria episode TMDB-ID:n i `episode_watches` faller tillbaka till avsnittsnumret utan att progressposten tappas.
 - [x] Dubbletter av samma serie/säsong/avsnitt bevarar ett giltigt TMDB-ID om någon av raderna innehåller ett sådant.
 - [x] Ogiltiga valfria avsnitts-ID:n i `viewings` faller tillbaka till avsnittsnumret så att visningshistorik och progress kan bevaras; filmers TMDB-ID är fortsatt obligatoriskt.
+- [x] Importen skiljer verifierade TMDB-ID:n från reservidentiteter så att ett fallback-ID från `viewings` aldrig skriver över ett giltigt ID från `episode_watches`.
 - [ ] Nya regressionstester för avsnittsvisningar med negativa/boolean-ID:n ska invänta grön CI innan de markeras verifierade.
 - [ ] Seenr-importen ska behandlas som separat importformat och förbli ej release-godkänd tills dess validering, migrering och transaktionssäkerhet är färdigtestade.
 
@@ -233,3 +234,4 @@ Arbeta vidare i en sammanhängande kedja. Ändra inte utvecklingsgren, återstä
 - `36d47c3987fb11be36ef29c8cdf4adbce6b00c75` och `e820bd813dc9d6a9d3fece4fd1c8430c8a1e2fca`: avsnittsvisningar med ogiltigt valfritt TMDB-ID behålls med avsnittsnummer som reservidentitet; film-ID förblir obligatoriskt.
 - `94c0730e816b32e5a84cc4b46a2e6855d95a6bda` och `95d57849536597fe73408a482d4f9ea1a87fb612`: integrationstest för att avsnittsprogress och visningshistorik överlever negativa/boolean-ID:n.
 - Dessa senaste ändringar inväntar en egen fullständig CI-körning. Ingen fysisk enhetstestning är gjord och ingen IPA har byggts.
+- `1074dec4fbc20e8151242337ddca77266c5d40f2`, `deee6b2bec2d5ed6b19b10574290435d4a64e248` och `4600e3c343804440d9565dfe7eb6001d64c2f1fb`: validerat ID skiljs från fallback och regressionstestet verifierar att ett giltigt ID från `episode_watches` inte skrivs över. Denna utökade testversion inväntar CI.
