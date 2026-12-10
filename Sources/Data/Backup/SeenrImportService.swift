@@ -573,9 +573,10 @@ actor SeenrImportDatabase {
             if let existing = candidates[key] {
                 candidates[key] = EpisodeProgressCandidate(
                     seriesID: existing.seriesID, season: existing.season, number: existing.number,
-                    // A viewing record carries the episode's TMDB ID even when the
-                    // aggregate episode_watches record omits episode_tmdb_id.
-                    episodeID: viewing.tmdbID, title: existing.title, airDate: existing.airDate,
+                    // A validated viewing ID may fill a missing aggregate ID, but
+                    // a fallback episode number must never replace a real TMDB ID.
+                    episodeID: viewing.hasValidTMDBID ? viewing.tmdbID : existing.episodeID,
+                    title: existing.title, airDate: existing.airDate,
                     watchedAt: [existing.watchedAt, viewing.watchedAt].compactMap { $0 }.max()
                 )
             } else {
