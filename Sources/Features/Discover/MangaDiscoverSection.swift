@@ -7,6 +7,7 @@ struct MangaDiscoverSection: View {
     @State private var selectedTitle: MangaTitle?
     @State private var isLoading = false
     @State private var errorMessage: String?
+    @State private var loadRequestID = UUID()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
@@ -35,6 +36,18 @@ struct MangaDiscoverSection: View {
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(WatchlistColor.primaryText)
                     Text(errorMessage)
+                        .font(.system(size: 10))
+                        .foregroundStyle(WatchlistColor.secondaryText)
+                    Button("Försök igen") { Task { await load() } }
+                        .font(.system(size: 11, weight: .semibold))
+                        .tint(WatchlistColor.accent)
+                }
+            } else if titles.isEmpty {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("Inga mangatitlar kunde hämtas")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(WatchlistColor.primaryText)
+                    Text("AniList returnerade inga titlar just nu.")
                         .font(.system(size: 10))
                         .foregroundStyle(WatchlistColor.secondaryText)
                     Button("Försök igen") { Task { await load() } }
@@ -99,12 +112,22 @@ struct MangaDiscoverSection: View {
 
     @MainActor
     private func load() async {
+        let requestID = UUID()
+        loadRequestID = requestID
         isLoading = true
         errorMessage = nil
-        defer { isLoading = false }
+        defer {
+            if loadRequestID == requestID {
+                isLoading = false
+            }
+        }
+
         do {
-            titles = try await AniListMangaClient().trending()
+            let fetchedTitles = try await AniListMangaClient().trending()
+            guard !Task.isCancelled, loadRequestID == requestID else { return }
+            titles = fetchedTitles
         } catch {
+            guard !Task.isCancelled, loadRequestID == requestID else { return }
             errorMessage = "Kontrollera internetanslutningen och försök igen."
         }
     }
