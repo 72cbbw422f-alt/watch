@@ -4,6 +4,43 @@ import SwiftData
 
 @MainActor
 final class WatchlistPersistenceTests: XCTestCase {
+    private struct MigrationVerificationRecord: Codable {
+        let id: String
+        let value: String
+    }
+
+    func testMigrationVerificationAcceptsExactMatchingRecords() throws {
+        let expected = [
+            MigrationVerificationRecord(id: "one", value: "A"),
+            MigrationVerificationRecord(id: "two", value: "B")
+        ]
+        XCTAssertTrue(try LegacyWatchlistMigrationService.recordsMatch(expected, expected, key: \.id))
+    }
+
+    func testMigrationVerificationRejectsExtraDestinationRecords() throws {
+        let expected = [MigrationVerificationRecord(id: "one", value: "A")]
+        let actual = expected + [MigrationVerificationRecord(id: "extra", value: "B")]
+        XCTAssertFalse(try LegacyWatchlistMigrationService.recordsMatch(expected, actual, key: \.id))
+    }
+
+    func testMigrationVerificationRejectsDuplicateDestinationIDs() throws {
+        let expected = [
+            MigrationVerificationRecord(id: "one", value: "A"),
+            MigrationVerificationRecord(id: "two", value: "B")
+        ]
+        let actual = [
+            MigrationVerificationRecord(id: "one", value: "A"),
+            MigrationVerificationRecord(id: "one", value: "B")
+        ]
+        XCTAssertFalse(try LegacyWatchlistMigrationService.recordsMatch(expected, actual, key: \.id))
+    }
+
+    func testMigrationVerificationRejectsChangedRecordWithMatchingID() throws {
+        let expected = [MigrationVerificationRecord(id: "one", value: "Original")]
+        let actual = [MigrationVerificationRecord(id: "one", value: "Changed")]
+        XCTAssertFalse(try LegacyWatchlistMigrationService.recordsMatch(expected, actual, key: \.id))
+    }
+
     private func temporarySupportDirectory() throws -> URL {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("watchlist-persistence-tests-\(UUID().uuidString)", isDirectory: true)
