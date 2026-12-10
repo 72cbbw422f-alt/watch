@@ -733,7 +733,10 @@ struct HomeView: View {
             return
         }
 
-        let seeds = libraryEntries
+        // The dedicated SwiftData query already limits this collection to
+        // favorites and titles with a personal rating. Avoid rescanning the
+        // full library when recommendations are refreshed.
+        let seeds = recommendationSeedEntries
             .filter { $0.isFavorite || ($0.personalRating ?? 0) >= 8 }
             .sorted {
                 let firstScore = ($0.isFavorite ? 100 : 0) + ($0.personalRating ?? 0)
