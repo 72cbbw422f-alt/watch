@@ -921,4 +921,46 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertEqual(eventIDsByEpisode[2], 2, "History events must retain the safe episode-number fallback.")
     }
 
+
+    @MainActor
+    func testLargeSeenrImportCommitsInBatchesAndCanBeRepeatedSafely() async throws {
+        let shows = (1...600).map { id in
+            #"{"tmdb_id":\#(id + 200000),"title":"Series \#(id)","status":"watching"}"#
+        }.joined(separator: ",")
+
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [\(shows)],
+          "movies": [],
+          "episode_watches": [],
+          "viewings": [],
+          "ratings": []
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+        XCTAssertEqual(payload.shows.count, 600)
+
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self,
+            MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self,
+            CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+
+        let first = try await SeenrImportService.merge(payload, into: context)
+        XCTAssertEqual(first.newTitles, 600)
+        let saved = try context.fetch(FetchDescriptor<LibraryEntry>())
+        XCTAssertEqual(saved.count, 600)
+        XCTAssertTrue(saved.allSatisfy { $0.status == .watching })
+        XCTAssertNotNil(saved.first { $0.tmdbID == 200001 })
+        XCTAssertNotNil(saved.first { $0.tmdbID == 200600 })
+
+        let second = try await SeenrImportService.merge(payload, into: context)
+        XCTAssertEqual(second.newTitles, 0)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<LibraryEntry>()).count, 600)
+    }
+
 }
