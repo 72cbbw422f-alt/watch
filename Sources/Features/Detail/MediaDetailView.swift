@@ -112,7 +112,7 @@ struct MediaDetailView: View {
             })
             _customListItems = Query(filter: #Predicate<CustomListItem> { $0.mediaStableID == stableID })
         }
-        _episodeProgressEntries = Query(filter: #Predicate<EpisodeProgress> { $0.seriesID == mediaID })
+        _episodeProgressEntries = Query(filter: #Predicate<EpisodeProgress> { $0.seriesID == mediaID && $0.isWatched })
         _movieWatchEvents = Query(filter: #Predicate<MovieWatchEvent> { $0.tmdbID == mediaID })
         _importedWorkRatings = Query(filter: #Predicate<ImportedWorkRating> { $0.seriesID == mediaID })
     }
@@ -122,8 +122,6 @@ struct MediaDetailView: View {
         // not once for every season row.
         let regularSeasonNumbers = Set(televisionSeasons.map(\.seasonNumber))
         let watchedEntries = episodeProgressEntries.filter {
-            $0.seriesID == item.id &&
-            $0.isWatched &&
             regularSeasonNumbers.contains($0.seasonNumber)
         }
         let watchedEpisodeIDs = Set(watchedEntries.map { $0.stableID })
