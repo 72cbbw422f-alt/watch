@@ -329,9 +329,7 @@ struct BackupSettingsView: View {
                 do {
                     let analysis = try await Task.detached(priority: .userInitiated) {
                         let data = try Data(contentsOf: url)
-                        let isSeenr = String(data: data.prefix(2_000), encoding: .utf8)?
-                            .contains("seenr-export/2") == true
-                        if isSeenr {
+                        if SeenrExportDecoder.isSeenrExport(data) {
                             return ImportFileAnalysis.seenr(try SeenrExportDecoder.decode(data))
                         }
                         return ImportFileAnalysis.watchlistBackup(data)
