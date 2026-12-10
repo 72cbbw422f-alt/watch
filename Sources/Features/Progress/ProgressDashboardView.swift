@@ -239,12 +239,32 @@ struct ProgressDashboardView: View {
     private func poster(_ entry: LibraryEntry) -> some View {
         Group {
             if let url = entry.mediaItem.posterURL {
-                LazyImage(url: url) { state in if let image = state.image { image.resizable().scaledToFill() } else { posterPlaceholder } }
+                LazyImage(url: url) { state in
+                    if let image = state.image {
+                        image.resizable().scaledToFill()
+                    } else if state.error != nil {
+                        artworkLoadFailurePlaceholder
+                    } else {
+                        posterPlaceholder
+                    }
+                }
+                .processors([ImageProcessors.Resize(size: CGSize(width: 228, height: 324), contentMode: .aspectFill)])
+                .onDisappear(.lowerPriority)
             } else { posterPlaceholder }
         }.frame(width: 76, height: 108, alignment: .center)
             .clipped()
             .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
             .fixedSize(horizontal: true, vertical: true)
+    }
+
+    private var artworkLoadFailurePlaceholder: some View {
+        RoundedRectangle(cornerRadius: 8, style: .continuous)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay {
+                Image(systemName: "photo.badge.exclamationmark")
+                    .font(.system(size: 14, weight: .light))
+                    .foregroundStyle(WatchlistColor.mutedText)
+            }
     }
 
     private var posterPlaceholder: some View { RoundedRectangle(cornerRadius: 8).fill(WatchlistColor.surfaceElevated).overlay(Image(systemName: "tv").foregroundStyle(WatchlistColor.mutedText)) }
