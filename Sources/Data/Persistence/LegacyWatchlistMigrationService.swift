@@ -109,7 +109,7 @@ enum LegacyWatchlistMigrationService {
         }
     }
 
-    private static func recordsMatch<Record: Codable, Key: Hashable>(
+    static func recordsMatch<Record: Codable, Key: Hashable>(
         _ expected: [Record],
         _ actual: [Record],
         key: (Record) -> Key
