@@ -65,7 +65,7 @@ actor WatchlistImportDatabase {
     }
 
     /// Merge is additive: existing local records are never overwritten or deleted.
-    func merge(_ backup: WatchlistBackup, replacingExistingLibraryRecords: Bool = false) throws -> WatchlistImportPreview {
+    func merge(_ backup: WatchlistBackup, replacingExistingRecords: Bool = false) throws -> WatchlistImportPreview {
         let summary = try preview(backup)
         try modelContext.transaction {
         let library = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
@@ -78,20 +78,24 @@ actor WatchlistImportDatabase {
         let reminders = try modelContext.fetch(FetchDescriptor<PremiereReminder>())
 
         let libraryByID = Dictionary(library.map { ($0.stableID, $0) }, uniquingKeysWith: { first, _ in first })
-        let stateIDs = Set(states.map(\.stableID))
-        let historyIDs = Set(history.map(\.id))
-        let movieHistoryIDs = Set(movieHistory.map(\.id))
-        let importedRatingIDs = Set(importedRatings.map(\.stableID))
-        let listIDs = Set(lists.map(\.id))
-        let listItemIDs = Set(listItems.map(\.stableID))
-        let reminderIDs = Set(reminders.map(\.stableID))
+        let statesByID = Dictionary(states.map { ($0.stableID, $0) }, uniquingKeysWith: { first, _ in first })
+        let historyByID = Dictionary(history.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let movieHistoryByID = Dictionary(movieHistory.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let importedRatingsByID = Dictionary(importedRatings.map { ($0.stableID, $0) }, uniquingKeysWith: { first, _ in first })
+        let listsByID = Dictionary(lists.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let listItemsByID = Dictionary(listItems.map { ($0.stableID, $0) }, uniquingKeysWith: { first, _ in first })
+        let remindersByID = Dictionary(reminders.map { ($0.stableID, $0) }, uniquingKeysWith: { first, _ in first })
+        let stateIDs = Set(statesByID.keys)
+        let historyIDs = Set(historyByID.keys)
+        let movieHistoryIDs = Set(movieHistoryByID.keys)
+        let importedRatingIDs = Set(importedRatingsByID.keys)
+        let listIDs = Set(listsByID.keys)
+        let listItemIDs = Set(listItemsByID.keys)
+        let reminderIDs = Set(remindersByID.keys)
 
-        if replacingExistingLibraryRecords {
+        if replacingExistingRecords {
             for record in backup.library {
                 guard let entry = libraryByID[record.stableID] else { continue }
-                // During recovery, the private destination may contain an
-                // interrupted partial row. Restore every legacy field before
-                // verification; ordinary user imports remain additive.
                 entry.tmdbID = record.tmdbID
                 entry.mediaKind = record.mediaKind
                 entry.title = record.title
@@ -110,6 +114,86 @@ actor WatchlistImportDatabase {
                 entry.nextEpisodeTitle = record.nextEpisodeTitle
                 entry.nextEpisodeCode = record.nextEpisodeCode
                 entry.nextEpisodeAirDate = record.nextEpisodeAirDate
+            }
+
+            for record in backup.episodeProgress {
+                guard let value = statesByID[record.stableID] else { continue }
+                value.seriesID = record.seriesID
+                value.seasonNumber = record.seasonNumber
+                value.episodeNumber = record.episodeNumber
+                value.episodeID = record.episodeID
+                value.episodeTitle = record.episodeTitle
+                value.airDate = record.airDate
+                value.isWatched = record.isWatched
+                value.watchedAt = record.watchedAt
+                value.dateUpdated = record.dateUpdated
+            }
+
+            for record in backup.episodeHistory {
+                guard let value = historyByID[record.id] else { continue }
+                value.seriesID = record.seriesID
+                value.episodeID = record.episodeID
+                value.seasonNumber = record.seasonNumber
+                value.episodeNumber = record.episodeNumber
+                value.episodeTitle = record.episodeTitle
+                value.watchedAt = record.watchedAt
+                value.sourceRawValue = record.sourceRawValue
+            }
+
+            for record in backup.movieHistory ?? [] {
+                guard let value = movieHistoryByID[record.id] else { continue }
+                value.tmdbID = record.tmdbID
+                value.title = record.title
+                value.posterPath = record.posterPath
+                value.watchedAt = record.watchedAt
+                value.sourceRawValue = record.sourceRawValue
+            }
+
+            for record in backup.importedWorkRatings ?? [] {
+                guard let value = importedRatingsByID[record.stableID] else { continue }
+                value.kind = record.kind
+                value.tmdbID = record.tmdbID
+                value.seriesID = record.seriesID
+                value.seasonNumber = record.seasonNumber
+                value.episodeNumber = record.episodeNumber
+                value.title = record.title
+                value.score = record.score
+                value.review = record.review
+                value.isSpoiler = record.isSpoiler
+                value.createdAt = record.createdAt
+            }
+
+            for record in backup.customLists {
+                guard let value = listsByID[record.id] else { continue }
+                value.name = record.name
+                value.createdAt = record.createdAt
+                value.updatedAt = record.updatedAt
+            }
+
+            for record in backup.customListItems {
+                guard let value = listItemsByID[record.stableID] else { continue }
+                value.listID = record.listID
+                value.mediaStableID = record.mediaStableID
+                value.tmdbID = record.tmdbID
+                value.mediaKind = record.mediaKind
+                value.title = record.title
+                value.overview = record.overview
+                value.posterPath = record.posterPath
+                value.backdropPath = record.backdropPath
+                value.releaseDate = record.releaseDate
+                value.voteAverage = record.voteAverage
+                value.dateAdded = record.dateAdded
+            }
+
+            for record in backup.premiereReminders {
+                guard let value = remindersByID[record.stableID] else { continue }
+                value.tmdbID = record.tmdbID
+                value.mediaKind = record.mediaKind
+                value.title = record.title
+                value.premiereDate = record.premiereDate
+                value.leadDays = record.leadDays
+                value.notificationID = record.notificationID
+                value.dateCreated = record.dateCreated
             }
         }
 
