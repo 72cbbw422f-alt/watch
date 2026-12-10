@@ -1,5 +1,7 @@
 name: Build Watchlist IPA
 
+# IPA packaging is intentionally manual and protected by an explicit release-gate
+# confirmation. Ordinary simulator CI must never trigger device packaging.
 on:
   workflow_dispatch:
     inputs:
@@ -7,48 +9,29 @@ on:
         description: "Branch or tag to package as an unsigned IPA"
         required: true
         type: string
-        default: main
-  workflow_run:
-    workflows: ["iOS Build"]
-    types: [completed]
-    branches: [main]
+        default: feature/richer-media-detail
+      confirm_release_gate:
+        description: "Confirm that the full Watchlist release checklist has been completed and approved"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
-# Only one IPA pipeline may run at a time. A newer successful CI run
-# cancels an older IPA build instead of allowing stale artifacts to publish.
 concurrency:
-  group: watchlist-ipa-${{ github.event_name == 'workflow_dispatch' && inputs.ref || 'main' }}
+  group: watchlist-ipa-${{ inputs.ref }}
   cancel-in-progress: false
 
 jobs:
   build-ipa:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == github.sha)
+    if: inputs.confirm_release_gate == true
     runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || 'main' }}
-
-      - name: Verify commit is still latest main
-        if: github.event_name == 'workflow_run'
-        shell: bash
-        run: |
-          set -euo pipefail
-          CHECKED_OUT_SHA="$(git rev-parse HEAD)"
-          MAIN_SHA="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
-          if [ -z "$MAIN_SHA" ]; then
-            echo "Could not resolve latest main commit."
-            exit 1
-          fi
-          if [ "$CHECKED_OUT_SHA" != "$MAIN_SHA" ]; then
-            echo "Refusing to publish an IPA from stale commit $CHECKED_OUT_SHA."
-            echo "Latest main is $MAIN_SHA."
-            exit 1
-          fi
-          echo "Verified: $CHECKED_OUT_SHA is the latest main commit."
+          ref: ${{ inputs.ref }}
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode.app
@@ -72,8 +55,6 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
-      # Every IPA gets a unique marketing version and build number.
-      # GitHub's workflow run number increases for each IPA pipeline run.
       - name: Set IPA version
         shell: bash
         run: |
