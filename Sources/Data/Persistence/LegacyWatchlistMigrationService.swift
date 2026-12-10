@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 /// Performs the one-time legacy migration without ever writing to the source store.
-/// The destination can be reused after an interrupted attempt because imports are additive.
+/// The destination can be reused after an interrupted attempt because matching records are reconciled from the source snapshot.
 @MainActor
 enum LegacyWatchlistMigrationService {
     enum MigrationError: LocalizedError {
