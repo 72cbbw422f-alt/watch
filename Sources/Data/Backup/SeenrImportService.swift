@@ -615,9 +615,13 @@ actor SeenrImportDatabase {
                   let number = viewing.episode, seriesID > 0, season >= 0, number > 0 else { continue }
             let key = "episode|\(seriesID)|\(season)|\(number)|\(viewing.watchedAt.timeIntervalSince1970)"
             let id = eventID(key)
+            let episodeID = events[id].map {
+                viewing.hasValidTMDBID ? viewing.tmdbID : $0.episodeID
+            } ?? viewing.tmdbID
             events[id] = EpisodeEvent(
-                id: id, seriesID: seriesID, episodeID: viewing.tmdbID,
-                season: season, number: number, title: viewing.title, watchedAt: viewing.watchedAt
+                id: id, seriesID: seriesID, episodeID: episodeID,
+                season: season, number: number,
+                title: events[id]?.title ?? viewing.title, watchedAt: viewing.watchedAt
             )
         }
         for episode in payload.episodes {
@@ -628,11 +632,11 @@ actor SeenrImportDatabase {
             for watchedAt in dates {
                 let key = "episode|\(episode.seriesID)|\(episode.season)|\(episode.number)|\(watchedAt.timeIntervalSince1970)"
                 let id = eventID(key)
-                events[id] = events[id] ?? EpisodeEvent(
-                    id: id, seriesID: episode.seriesID,
-                    episodeID: episode.tmdbID ?? episode.number,
+                let episodeID = episode.tmdbID ?? events[id]?.episodeID ?? episode.number
+                events[id] = EpisodeEvent(
+                    id: id, seriesID: episode.seriesID, episodeID: episodeID,
                     season: episode.season, number: episode.number,
-                    title: episode.title, watchedAt: watchedAt
+                    title: events[id]?.title ?? episode.title, watchedAt: watchedAt
                 )
             }
         }
