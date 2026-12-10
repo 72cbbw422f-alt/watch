@@ -482,7 +482,13 @@ struct HomeView: View {
 
     @MainActor
     private func loadContinueWatchingEpisodes() async {
-        let series = makeHomeLibrarySnapshot().followedSeries
+        // This async task only needs the monitored series. Building the full
+        // home snapshot here also allocated the saved-ID set, stable-ID lookup
+        // and sorted saved-for-later shelf a second time for no benefit.
+        // libraryEntries is already ordered newest-first by its SwiftData query.
+        let series = libraryEntries.filter {
+            $0.mediaKind == MediaKind.television.rawValue && $0.status == .monitoring
+        }
         let requestID = UUID()
         continueWatchingRequestID = requestID
         guard TMDBConfiguration.isConfigured, !series.isEmpty else {
