@@ -32,7 +32,7 @@ enum LegacyWatchlistMigrationService {
         _ = try await WatchlistImportService.merge(
             backup,
             into: importContext,
-            replacingExistingRecords: true
+            replacingExistingLibraryRecords: true
         )
 
         // Verify through a fresh context after the import actor has committed.
