@@ -879,6 +879,11 @@ final class SeenrExportDecoderTests: XCTestCase {
             },
             {
               "type": "episode",
+              "work": {"tmdb_id": 9999999, "show_tmdb_id": 125988, "season": 1, "episode": 1, "title": "Conflicting viewing ID"},
+              "watched_at": "2024-01-01T10:00:00Z"
+            },
+            {
+              "type": "episode",
               "work": {"tmdb_id": true, "show_tmdb_id": 125988, "season": 1, "episode": 2, "title": "Episode Two"},
               "watched_at": "2024-01-02T10:00:00Z"
             }
@@ -888,9 +893,9 @@ final class SeenrExportDecoderTests: XCTestCase {
         """
         let payload = try SeenrExportDecoder.decode(Data(json.utf8))
 
-        XCTAssertEqual(payload.viewings.count, 2)
-        XCTAssertEqual(payload.viewings.map(\.tmdbID), [1, 2])
-        XCTAssertTrue(payload.viewings.allSatisfy { !$0.hasValidTMDBID })
+        XCTAssertEqual(payload.viewings.count, 3)
+        XCTAssertEqual(payload.viewings.map(\.tmdbID), [1, 9999999, 2])
+        XCTAssertEqual(payload.viewings.map(\.hasValidTMDBID), [false, true, false])
 
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(
