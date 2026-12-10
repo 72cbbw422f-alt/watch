@@ -324,8 +324,15 @@ actor SeenrImportDatabase {
                 if metadata.voteAverage > 0 { entry.voteAverage = metadata.voteAverage }
                 updated += 1
             }
-            try modelContext.save()
-            pendingUpdates.removeAll(keepingCapacity: true)
+            do {
+                try modelContext.save()
+                pendingUpdates.removeAll(keepingCapacity: true)
+            } catch {
+                // Do not leave failed metadata mutations pending in this actor's
+                // context, where a later unrelated save could commit them.
+                modelContext.rollback()
+                throw error
+            }
         }
 
         var persistenceError: Error?
@@ -419,7 +426,14 @@ actor SeenrImportDatabase {
 
         // A cancelled repair may have completed earlier save batches. Do not
         // commit the final in-memory batch or report success for a partial run.
-        try Task.checkCancellation()
+        do {
+            try Task.checkCancellation()
+        } catch {
+            // Discard only the uncommitted metadata batch. Earlier checkpoints
+            // remain durable and can be safely retried on the next repair.
+            modelContext.rollback()
+            throw error
+        }
         try applyPendingUpdates()
         return (updated, failed, total, deferredStableIDs, firstFailure)
     }
