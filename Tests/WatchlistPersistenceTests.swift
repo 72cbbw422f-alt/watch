@@ -388,6 +388,104 @@ final class WatchlistPersistenceTests: XCTestCase {
         partialEntry.personalRating = 9
         partialEntry.personalNotes = "Ska bevaras vid migrering."
         interruptedContext.insert(partialEntry)
+
+        // Simulate interrupted/corrupted rows with valid identities in every
+        // remaining collection. Recovery must repair them from the read-only
+        // legacy snapshot instead of silently skipping matching IDs.
+        let expectedProgress = try XCTUnwrap(backup.episodeProgress.first)
+        let corruptEpisode = TVEpisode(
+            id: 999,
+            name: "Corrupt episode",
+            overview: "Partial write",
+            episodeNumber: expectedProgress.episodeNumber,
+            seasonNumber: expectedProgress.seasonNumber,
+            airDate: nil,
+            runtime: nil,
+            stillPath: nil,
+            voteAverage: 0
+        )
+        let partialProgress = EpisodeProgress(
+            seriesID: expectedProgress.seriesID,
+            episode: corruptEpisode,
+            isWatched: false
+        )
+        partialProgress.watchedAt = nil
+        partialProgress.dateUpdated = Date(timeIntervalSince1970: 1_600_000_000)
+        interruptedContext.insert(partialProgress)
+
+        let expectedEpisodeHistory = try XCTUnwrap(backup.episodeHistory.first)
+        interruptedContext.insert(EpisodeWatchEvent(
+            id: expectedEpisodeHistory.id,
+            seriesID: expectedEpisodeHistory.seriesID,
+            episodeID: 999,
+            seasonNumber: expectedEpisodeHistory.seasonNumber,
+            episodeNumber: expectedEpisodeHistory.episodeNumber,
+            episodeTitle: "Corrupt episode history",
+            watchedAt: Date(timeIntervalSince1970: 1_600_000_000),
+            source: "corrupt"
+        ))
+
+        let expectedMovieHistory = try XCTUnwrap(backup.movieHistory?.first)
+        interruptedContext.insert(MovieWatchEvent(
+            id: expectedMovieHistory.id,
+            tmdbID: expectedMovieHistory.tmdbID,
+            title: "Corrupt movie history",
+            posterPath: nil,
+            watchedAt: Date(timeIntervalSince1970: 1_600_000_000),
+            source: "corrupt"
+        ))
+
+        let expectedRating = try XCTUnwrap(backup.importedWorkRatings?.first)
+        interruptedContext.insert(ImportedWorkRating(
+            stableID: expectedRating.stableID,
+            kind: expectedRating.kind,
+            tmdbID: expectedRating.tmdbID,
+            seriesID: expectedRating.seriesID,
+            seasonNumber: expectedRating.seasonNumber,
+            episodeNumber: expectedRating.episodeNumber,
+            title: "Corrupt rating",
+            score: 1,
+            review: "Corrupt",
+            isSpoiler: true,
+            createdAt: Date(timeIntervalSince1970: 1_600_000_000)
+        ))
+
+        let expectedList = try XCTUnwrap(backup.customLists.first)
+        interruptedContext.insert(CustomList(
+            id: expectedList.id,
+            name: "Corrupt list",
+            createdAt: Date(timeIntervalSince1970: 1_600_000_000),
+            updatedAt: Date(timeIntervalSince1970: 1_600_000_000)
+        ))
+
+        let expectedListItem = try XCTUnwrap(backup.customListItems.first)
+        let corruptListItemMedia = MediaItem(
+            id: expectedListItem.tmdbID,
+            kind: MediaKind(rawValue: expectedListItem.mediaKind) ?? .movie,
+            title: "Corrupt list item",
+            overview: "Partial write",
+            posterPath: nil,
+            backdropPath: nil,
+            releaseDate: nil,
+            voteAverage: 0
+        )
+        interruptedContext.insert(CustomListItem(
+            listID: expectedListItem.listID,
+            item: corruptListItemMedia
+        ))
+
+        let expectedReminder = try XCTUnwrap(backup.premiereReminders.first)
+        interruptedContext.insert(PremiereReminder(
+            stableID: expectedReminder.stableID,
+            tmdbID: expectedReminder.tmdbID,
+            mediaKind: expectedReminder.mediaKind,
+            title: "Corrupt reminder",
+            premiereDate: Date(timeIntervalSince1970: 1_600_000_000),
+            leadDays: expectedReminder.leadDays,
+            notificationID: expectedReminder.notificationID,
+            dateCreated: Date(timeIntervalSince1970: 1_600_000_000)
+        ))
+
         try interruptedContext.save()
         }
 
@@ -413,12 +511,22 @@ final class WatchlistPersistenceTests: XCTestCase {
         XCTAssertEqual(restoredLibrary.first?.personalNotes, "Ska bevaras vid migrering.")
         XCTAssertEqual(restoredLibrary.first?.personalRating, 9)
         XCTAssertEqual(restoredProgress.count, 1)
+        XCTAssertEqual(restoredProgress.first?.episodeTitle, "Pilot")
+        XCTAssertEqual(restoredProgress.first?.episodeID, 101)
+        XCTAssertTrue(restoredProgress.first?.isWatched == true)
         XCTAssertEqual(restoredProgress.first?.watchedAt, Date(timeIntervalSince1970: 1_700_000_000))
         XCTAssertEqual(restoredEpisodeHistory.count, 1)
+        XCTAssertEqual(restoredEpisodeHistory.first?.episodeTitle, "Pilot")
+        XCTAssertEqual(restoredEpisodeHistory.first?.episodeID, 101)
         XCTAssertEqual(restoredMovieHistory.first?.title, "Fight Club")
+        XCTAssertEqual(restoredMovieHistory.first?.posterPath, "/fight-club.jpg")
         XCTAssertEqual(restoredRatings.first?.score, 9.5)
+        XCTAssertEqual(restoredRatings.first?.review, "Great")
         XCTAssertEqual(restoredLists.first?.name, "Favoriter")
         XCTAssertEqual(restoredListItems.first?.listID, "legacy-list")
+        XCTAssertEqual(restoredListItems.first?.title, "Fight Club")
+        XCTAssertEqual(restoredReminders.first?.title, "Fight Club")
+        XCTAssertEqual(restoredReminders.first?.premiereDate, Date(timeIntervalSince1970: 1_800_000_000))
         XCTAssertEqual(restoredReminders.first?.notificationID, "premiere-movie-550")
 
         // Release all handles to the destination before reopening it for retry.
