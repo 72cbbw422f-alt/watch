@@ -942,7 +942,12 @@ struct HomeView: View {
                                         .font(.system(size: 9, weight: .bold))
                                         .foregroundStyle(WatchlistColor.accent)
                                         .lineLimit(1)
-                                    let providers = internationalStreamingProviders[release.id] ?? []
+                                    let providers = (internationalStreamingProviders[release.id] ?? [])
+                                        .filter { HomeStreamingService.match($0.providerName) != nil }
+                                        .sorted {
+                                            (HomeStreamingService.match($0.providerName)?.rawValue ?? Int.max) <
+                                            (HomeStreamingService.match($1.providerName)?.rawValue ?? Int.max)
+                                        }
                                     if !providers.isEmpty {
                                         HStack(spacing: 5) {
                                             ForEach(providers.prefix(3)) { provider in
