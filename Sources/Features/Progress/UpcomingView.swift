@@ -86,11 +86,21 @@ enum UpcomingSeriesSelection {
         seasons
             .filter { season in
                 season.seasonNumber > highestWatchedSeason
-                    && season.episodeCount > 0
                     && season.airDate.map(UpcomingDateFormatting.isValidISODate) == true
             }
             .sorted { $0.seasonNumber < $1.seasonNumber }
             .first
+    }
+
+    /// A season with an announced date but no episode count stays upcoming.
+    /// Once a season with episodes has premiered, return it to active watching.
+    static func reactivatedStatus(for season: TVSeason, todayISODate: String) -> LibraryStatus {
+        guard season.episodeCount > 0,
+              let airDate = season.airDate,
+              UpcomingDateFormatting.isOnOrBefore(airDate, today: todayISODate) else {
+            return .monitoring
+        }
+        return .watching
     }
 }
 
@@ -345,11 +355,17 @@ struct UpcomingView: View {
                     entry.nextEpisodeTitle = announcedSeason.displayName
                     entry.nextEpisodeCode = String(format: "S%02d", announcedSeason.seasonNumber)
                     entry.nextEpisodeAirDate = date
-                    entry.status = .monitoring
-                    // Force the Progress cache to refresh immediately so an
-                    // already-released season appears without waiting 12 hours.
-                    for cached in cachedEpisodes where cached.seriesID == id {
-                        cached.fetchedAt = .distantPast
+                    let reactivatedStatus = UpcomingSeriesSelection.reactivatedStatus(
+                        for: announcedSeason,
+                        todayISODate: Self.todayISODate
+                    )
+                    entry.status = reactivatedStatus
+                    if reactivatedStatus == .watching {
+                        // Force the Progress cache to refresh immediately so an
+                        // already-released season appears without waiting 12 hours.
+                        for cached in cachedEpisodes where cached.seriesID == id {
+                            cached.fetchedAt = .distantPast
+                        }
                     }
                     reactivatedIDs.insert(id)
                 } else {
