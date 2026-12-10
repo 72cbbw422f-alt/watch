@@ -196,7 +196,7 @@ struct UpcomingView: View {
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 22) {
+                LazyVStack(alignment: .leading, spacing: 22) {
                     header
                     HStack(spacing: 8) {
                         segment("Serier", value: 0, count: datedEpisodes.count + returningSeries.count)
