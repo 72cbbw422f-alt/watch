@@ -51,6 +51,7 @@ struct SeenrImportPayload: Sendable {
     struct Viewing: Sendable {
         let kind: String
         let tmdbID: Int
+        let hasValidTMDBID: Bool
         let title: String
         let seriesID: Int?
         let seriesTitle: String?
@@ -246,12 +247,13 @@ enum SeenrExportDecoder {
         // Episode viewing IDs are optional in some exports. Preserve the viewing
         // when its coordinates are valid by using the episode number as a fallback.
         // Movie IDs remain mandatory because there is no equivalent local fallback.
+        let suppliedID = episodeID(work["tmdb_id"])
         let id: Int
         if kind == "episode" {
             guard let fallbackNumber = integer(work["episode"]), fallbackNumber > 0 else { return nil }
-            id = episodeID(work["tmdb_id"]) ?? fallbackNumber
+            id = suppliedID ?? fallbackNumber
         } else {
-            guard let suppliedID = episodeID(work["tmdb_id"]) else { return nil }
+            guard let suppliedID else { return nil }
             id = suppliedID
         }
         let suppliedTitle = (work["title"] as? String)
@@ -268,7 +270,7 @@ enum SeenrExportDecoder {
             return nil
         }
         return .init(
-            kind: kind, tmdbID: id, title: name,
+            kind: kind, tmdbID: id, hasValidTMDBID: suppliedID != nil, title: name,
             seriesID: integer(work["show_tmdb_id"]),
             seriesTitle: work["show_title"] as? String,
             season: integer(work["season"]), episode: integer(work["episode"]),
