@@ -1596,7 +1596,7 @@ private struct LibraryHomePoster: View {
                     }
                 }
                 .processors([ImageProcessors.Resize(size: CGSize(width: 192, height: 264), contentMode: .aspectFill)])
-            .onDisappear(.cancel)
+            .onDisappear(.lowerPriority)
             } else {
                 placeholder
             }
@@ -1773,7 +1773,7 @@ private struct MediaPosterTile: View {
                 }
             }
             .processors([ImageProcessors.Resize(size: CGSize(width: 396, height: 552), contentMode: .aspectFill)])
-            .onDisappear(.cancel)
+            .onDisappear(.lowerPriority)
             .frame(width: 132, height: 184)
             .clipped()
         } else {
@@ -1878,7 +1878,7 @@ private struct SavedForLaterCollectionView: View {
                                                     image.resizable().scaledToFill()
                                                 } else { posterPlaceholder }
                                             }
-                                            .onDisappear(.cancel)
+                                            .onDisappear(.lowerPriority)
                                         } else { posterPlaceholder }
                                     }
                                     .frame(width: 66, height: 96)
