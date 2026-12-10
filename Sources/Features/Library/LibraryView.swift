@@ -649,7 +649,7 @@ private struct LibraryRow: View {
             // The compact list poster renders at 57×82 points; request
             // only enough pixels for a 3× display instead of grid-sized artwork.
             .processors([ImageProcessors.Resize(size: CGSize(width: 180, height: 260), contentMode: .aspectFill)])
-            .onDisappear(.cancel)
+            .onDisappear(.lowerPriority)
             .frame(width: 57, height: 82)
             .clipShape(RoundedRectangle(cornerRadius: 9))
         } else {
@@ -708,7 +708,7 @@ private struct LibraryPosterTile: View {
                             }
                         }
                         .processors([ImageProcessors.Resize(size: CGSize(width: 240, height: 360), contentMode: .aspectFill)])
-            .onDisappear(.cancel)
+            .onDisappear(.lowerPriority)
                     } else {
                         placeholder
                     }
