@@ -46,6 +46,21 @@ final class LibraryEpisodeProgressCountsTests: XCTestCase {
         )
     }
 
+    func testDuplicateProgressIdentifiersDoNotCrashOrDoubleCount() {
+        let episode = makeEpisode()
+        let firstProgress = EpisodeProgress(seriesID: 1396, episode: episode, isWatched: true)
+        let duplicateProgress = EpisodeProgress(seriesID: 1396, episode: episode, isWatched: true)
+        let event = EpisodeWatchEvent(seriesID: 1396, episode: episode)
+
+        XCTAssertEqual(
+            LibraryEpisodeProgressCounts.make(
+                events: [event],
+                progress: [firstProgress, duplicateProgress]
+            ),
+            [1396: 1]
+        )
+    }
+
     func testDifferentEpisodesAreCountedSeparatelyPerSeries() {
         let first = makeEpisode(number: 1)
         let second = makeEpisode(number: 2)
