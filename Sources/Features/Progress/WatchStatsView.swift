@@ -32,6 +32,14 @@ struct WatchStatsView: View {
 
     @State private var snapshot = WatchStatsSnapshot()
 
+    init() {
+        // The annual dashboard only needs series names for its top-series list.
+        // Avoid observing and fingerprinting every movie entry in a large library.
+        _entries = Query(filter: #Predicate<LibraryEntry> {
+            $0.mediaKind == "tv" || $0.mediaKind == "television"
+        })
+    }
+
     private var years: [Int] { snapshot.years }
     private var uniqueMovies: Int { snapshot.uniqueMovies }
     private var uniqueEpisodes: Int { snapshot.uniqueEpisodes }
@@ -100,7 +108,7 @@ struct WatchStatsView: View {
             calendar: calendar
         )
         let names = Dictionary(
-            entries.filter { $0.mediaKind == "tv" || $0.mediaKind == "television" }.map { ($0.tmdbID, $0.title) },
+            entries.map { ($0.tmdbID, $0.title) },
             uniquingKeysWith: { first, _ in first }
         )
         let groupedSeries = Dictionary(grouping: selectedEpisodes, by: \.seriesID)
