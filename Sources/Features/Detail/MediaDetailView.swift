@@ -731,9 +731,12 @@ struct MediaDetailView: View {
         videosError = nil
         defer { isLoadingVideos = false }
         do {
-            tmdbVideos = try await TMDBConfiguration.makeClient().videos(for: item)
+            let videos = try await TMDBConfiguration.makeClient().videos(for: item)
+            guard !Task.isCancelled else { return }
+            tmdbVideos = videos
             hasLoadedVideos = true
         } catch {
+            guard !Task.isCancelled else { return }
             videosError = "Videoklippen kunde inte hämtas just nu."
             hasLoadedVideos = true
         }
@@ -897,11 +900,13 @@ struct MediaDetailView: View {
         defer { isLoadingReviews = false }
         do {
             let page = try await TMDBConfiguration.makeClient().reviews(for: item)
+            guard !Task.isCancelled else { return }
             tmdbReviews = uniqueReviews(page.results)
             hasLoadedReviews = true
             reviewPage = page.page
             totalReviewPages = page.totalPages
         } catch {
+            guard !Task.isCancelled else { return }
             reviewsError = "Recensionerna kunde inte hämtas just nu."
             hasLoadedReviews = true
         }
@@ -921,6 +926,7 @@ struct MediaDetailView: View {
         defer { isLoadingReviews = false }
         do {
             let page = try await TMDBConfiguration.makeClient().reviews(for: item, page: requestedPage)
+            guard !Task.isCancelled else { return }
             // Deduplicate against both previously loaded pages and duplicates
             // that may occur inside this response page itself.
             var seenReviewIDs = Set(tmdbReviews.map(\.id))
@@ -930,6 +936,7 @@ struct MediaDetailView: View {
             totalReviewPages = page.totalPages
             failedReviewPage = nil
         } catch {
+            guard !Task.isCancelled else { return }
             failedReviewPage = requestedPage
             reviewsError = "Fler recensioner kunde inte hämtas. Försök igen."
         }
@@ -2662,6 +2669,7 @@ struct MediaDetailView: View {
               TMDBConfiguration.isConfigured else { return }
         do {
             let metadata = try await TMDBConfiguration.makeClient().details(for: item)
+            guard !Task.isCancelled else { return }
             let previous = (
                 title: entry.title,
                 overview: entry.overview,
@@ -2705,9 +2713,12 @@ struct MediaDetailView: View {
         titleDetailsError = nil
         defer { isLoadingTitleDetails = false }
         do {
-            titleDetails = try await TMDBConfiguration.makeClient().titleDetails(for: item)
+            let details = try await TMDBConfiguration.makeClient().titleDetails(for: item)
+            guard !Task.isCancelled else { return }
+            titleDetails = details
             hasLoadedTitleDetails = true
         } catch {
+            guard !Task.isCancelled else { return }
             titleDetailsError = "Titelns fakta kunde inte hämtas just nu."
         }
     }
@@ -3097,6 +3108,7 @@ struct MediaDetailView: View {
 
         do {
             let details = try await TMDBConfiguration.makeClient().televisionDetails(id: item.id)
+            guard !Task.isCancelled else { return }
             televisionSeasons = details.regularSeasons
             nextEpisodeToAir = details.nextEpisodeToAir
             lastEpisodeToAir = details.lastEpisodeToAir
@@ -3124,6 +3136,7 @@ struct MediaDetailView: View {
                 }
             }
         } catch {
+            guard !Task.isCancelled else { return }
             seasonError = error.localizedDescription
         }
     }
@@ -3153,10 +3166,12 @@ struct MediaDetailView: View {
                 id: item.id,
                 seasonNumber: season.seasonNumber
             )
+            guard !Task.isCancelled else { return }
             episodesBySeason[season.seasonNumber] = details.episodes.sorted {
                 $0.episodeNumber < $1.episodeNumber
             }
         } catch {
+            guard !Task.isCancelled else { return }
             seasonEpisodeErrors[season.seasonNumber] = error.localizedDescription
         }
     }
@@ -3178,9 +3193,12 @@ struct MediaDetailView: View {
         mdblistRatingsError = nil
         defer { isLoadingMDBListRatings = false }
         do {
-            mdblistRatings = try await MDBListConfiguration.makeClient().ratings(for: item)
+            let ratings = try await MDBListConfiguration.makeClient().ratings(for: item)
+            guard !Task.isCancelled else { return }
+            mdblistRatings = ratings
             hasLoadedMDBListRatings = true
         } catch {
+            guard !Task.isCancelled else { return }
             mdblistRatingsError = error.localizedDescription
         }
     }
