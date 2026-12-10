@@ -911,6 +911,9 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertEqual(idsByEpisode[2], 2, "A viewing without a valid ID must still create progress using its episode number.")
         XCTAssertTrue(progress.allSatisfy(\.isWatched))
         XCTAssertEqual(events.count, 2)
+        let eventIDsByEpisode = Dictionary(uniqueKeysWithValues: events.map { ($0.episodeNumber, $0.episodeID) })
+        XCTAssertEqual(eventIDsByEpisode[1], 2964686, "A valid aggregate ID must also win in the merged watch history.")
+        XCTAssertEqual(eventIDsByEpisode[2], 2, "History events must retain the safe episode-number fallback.")
     }
 
 }
