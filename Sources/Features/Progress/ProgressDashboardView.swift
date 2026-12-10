@@ -3,6 +3,28 @@ import SwiftData
 import NukeUI
 import Nuke
 
+enum ProgressQueueOrdering {
+    /// Recently watched series rise to the top when their next episode becomes
+    /// available. Series without viewing history retain library recency order.
+    static func shouldPrecede(
+        firstWatchedAt: Date?,
+        firstLibraryUpdatedAt: Date,
+        secondWatchedAt: Date?,
+        secondLibraryUpdatedAt: Date
+    ) -> Bool {
+        switch (firstWatchedAt, secondWatchedAt) {
+        case let (first?, second?) where first != second:
+            return first > second
+        case (_?, nil):
+            return true
+        case (nil, _?):
+            return false
+        default:
+            return firstLibraryUpdatedAt > secondLibraryUpdatedAt
+        }
+    }
+}
+
 struct ProgressDashboardView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
@@ -16,8 +38,23 @@ struct ProgressDashboardView: View {
     @State private var loadError: String?
     @AppStorage("watchlist.returnWatch.ids") private var returnWatchIDsRaw = ""
 
+    private var latestWatchedAtBySeries: [Int: Date] {
+        Dictionary(grouping: watchedProgress, by: \\.seriesID)
+            .compactMapValues { progress in progress.compactMap(\\.watchedAt).max() }
+    }
+
     private var seriesEntries: [LibraryEntry] {
-        entries.filter { ($0.mediaKind == "tv" || $0.mediaKind == "television") && ($0.status == .watching || $0.status == .monitoring) }
+        let latestWatchedAt = latestWatchedAtBySeries
+        return entries
+            .filter { ($0.mediaKind == "tv" || $0.mediaKind == "television") && ($0.status == .watching || $0.status == .monitoring) }
+            .sorted {
+                ProgressQueueOrdering.shouldPrecede(
+                    firstWatchedAt: latestWatchedAt[$0.tmdbID],
+                    firstLibraryUpdatedAt: $0.dateUpdated,
+                    secondWatchedAt: latestWatchedAt[$1.tmdbID],
+                    secondLibraryUpdatedAt: $1.dateUpdated
+                )
+            }
     }
     private var movieEntries: [LibraryEntry] {
         entries.filter { $0.mediaKind == "movie" && $0.status == .wantToWatch && (searchText.isEmpty || $0.title.localizedCaseInsensitiveContains(searchText)) }
