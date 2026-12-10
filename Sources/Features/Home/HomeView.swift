@@ -86,11 +86,13 @@ struct HomeView: View {
         // changing either does not update LibraryEntry.dateUpdated. Include
         // those inputs explicitly so SwiftUI restarts the task when they change.
         let latestLibraryUpdate = libraryEntries.first?.dateUpdated.timeIntervalSince1970 ?? 0
-        let seedInputs = libraryEntries
-            .filter { $0.isFavorite || $0.personalRating != nil }
-            .map { "\($0.stableID):\($0.isFavorite ? 1 : 0):\($0.personalRating ?? 0)" }
-            .joined(separator: "|")
-        return "\(libraryEntries.count)#updated:\(latestLibraryUpdate)#seeds:\(seedInputs)"
+        var seedHasher = Hasher()
+        for entry in libraryEntries where entry.isFavorite || entry.personalRating != nil {
+            seedHasher.combine(entry.stableID)
+            seedHasher.combine(entry.isFavorite)
+            seedHasher.combine(entry.personalRating)
+        }
+        return "\(libraryEntries.count)#updated:\(latestLibraryUpdate)#seedHash:\(seedHasher.finalize())"
     }
 
     private var visibleRecentlyAvailable: [HomeUpcomingRelease] {
@@ -140,6 +142,7 @@ struct HomeView: View {
 
     var body: some View {
         let librarySnapshot = makeHomeLibrarySnapshot()
+        let entriesByStableID = libraryEntriesByStableID
         let shelves = makeHomeShelves(savedIDs: librarySnapshot.savedIDs)
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
@@ -152,13 +155,13 @@ struct HomeView: View {
                         newToWatchSection
                         internationalStreamingSection
                         upcomingReleaseSection
-                        recommendations
-                        tonightPicks(items: shelves.tonight)
-                        watchlistMixSection(items: shelves.mix)
-                        hiddenGemsSection(items: shelves.hiddenGems)
+                        recommendations(entriesByStableID: entriesByStableID)
+                        tonightPicks(items: shelves.tonight, entriesByStableID: entriesByStableID)
+                        watchlistMixSection(items: shelves.mix, entriesByStableID: entriesByStableID)
+                        hiddenGemsSection(items: shelves.hiddenGems, entriesByStableID: entriesByStableID)
                         quickFilters
-                        trending
-                        popularSection
+                        trending(entriesByStableID: entriesByStableID)
+                        popularSection(entriesByStableID: entriesByStableID)
                         comingSoon(entries: librarySnapshot.savedForLater)
                     }
                     .frame(width: geometry.size.width, alignment: .leading)
@@ -589,37 +592,39 @@ struct HomeView: View {
         .padding(.horizontal, 20)
     }
 
-    private func tonightPicks(items: [MediaItem]) -> some View {
+    private func tonightPicks(items: [MediaItem], entriesByStableID: [String: LibraryEntry]) -> some View {
         posterCarousel(
             title: "Ikväll kanske?",
             eyebrow: "NÅGOT ATT SE",
             trailing: "För dig",
-            items: items
+            items: items,
+            entriesByStableID: entriesByStableID
         )
     }
 
-    private func watchlistMixSection(items: [MediaItem]) -> some View {
+    private func watchlistMixSection(items: [MediaItem], entriesByStableID: [String: LibraryEntry]) -> some View {
         posterCarousel(
             title: "Watchlist Mix",
             eyebrow: "DIN PERSONLIGA MIX",
             trailing: "Blandat",
-            items: items
+            items: items,
+            entriesByStableID: entriesByStableID
         )
     }
 
-    private func hiddenGemsSection(items: [MediaItem]) -> some View {
+    private func hiddenGemsSection(items: [MediaItem], entriesByStableID: [String: LibraryEntry]) -> some View {
         posterCarousel(
             title: "Dolda pärlor",
             eyebrow: "HÖGA BETYG · VÄRDA ATT UPPTÄCKA",
             trailing: "Upptäck",
             items: items,
-            collection: .hiddenGems
+            collection: .hiddenGems,
+            entriesByStableID: entriesByStableID
         )
     }
 
     @ViewBuilder
-    private func posterCarousel(title: String, eyebrow: String, trailing: String, items: [MediaItem], collection: HomeCollection? = nil) -> some View {
-        let entriesByStableID = libraryEntriesByStableID
+    private func posterCarousel(title: String, eyebrow: String, trailing: String, items: [MediaItem], collection: HomeCollection? = nil, entriesByStableID: [String: LibraryEntry]) -> some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .bottom, spacing: 8) {
@@ -646,8 +651,7 @@ struct HomeView: View {
         }
     }
 
-    private var recommendations: some View {
-        let entriesByStableID = libraryEntriesByStableID
+    private func recommendations(entriesByStableID: [String: LibraryEntry]) -> some View {
         let visibleRecommendations = personalRecommendations.filter(\.isAllowedForDiscovery)
         let hasRecommendationSeeds = TMDBConfiguration.isConfigured &&
             libraryEntries.contains { $0.isFavorite || ($0.personalRating ?? 0) >= 8 }
@@ -788,8 +792,7 @@ struct HomeView: View {
         personalRecommendations = recommendations
     }
 
-    private var trending: some View {
-        let entriesByStableID = libraryEntriesByStableID
+    private func trending(entriesByStableID: [String: LibraryEntry]) -> some View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .bottom) {
                 sectionHeading("Trendande", eyebrow: "TRENDAR GLOBALT", trailing: "Den här veckan")
@@ -832,13 +835,14 @@ struct HomeView: View {
         }
     }
 
-    private var popularSection: some View {
+    private func popularSection(entriesByStableID: [String: LibraryEntry]) -> some View {
         posterCarousel(
             title: "Populärt",
             eyebrow: "POPULÄRA FILMER OCH SERIER",
             trailing: "Mest populärt",
             items: popularItems,
-            collection: .popular
+            collection: .popular,
+            entriesByStableID: entriesByStableID
         )
     }
 
