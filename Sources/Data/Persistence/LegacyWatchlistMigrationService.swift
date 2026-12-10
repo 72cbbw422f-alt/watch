@@ -27,8 +27,8 @@ enum LegacyWatchlistMigrationService {
         )
         let importContext = ModelContext(destination)
 
-        // The importer is additive and idempotent: a retry after interruption
-        // skips identities already written in the destination.
+        // Recovery mode reconciles every matching record from the verified snapshot,
+        // so a retry also repairs rows left incomplete by an interrupted migration.
         _ = try await WatchlistImportService.merge(
             backup,
             into: importContext,
