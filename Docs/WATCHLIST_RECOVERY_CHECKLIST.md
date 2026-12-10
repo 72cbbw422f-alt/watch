@@ -149,7 +149,11 @@ Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den akt
 
 ### 10. Bildhantering, nätverk och iPad
 
-- **Kod finns – verifiering återstår:** NukeUI LazyImage och bildnedskalning används brett. Bibliotekets automatiska omslagsreparation är begränsad i batchstorlek.
+- **Kod finns – riktad stabilitetsändring incheckad, CI inväntas:** NukeUI LazyImage och bildnedskalning används brett. Offscreen-affischer i Upptäck, Manga, Bibliotek och startsidans scrollbara hyllor sänker nu begärans prioritet i stället för att avbryta den när kortet lämnar skärmen. Startsidan behåller avsiktligt avbrytning för den stora hero-bakgrunden.
+- [x] Ersätt onödigt `.onDisappear(.cancel)` för scrollbara affischer med `.onDisappear(.lowerPriority)` så snabb scrollning inte avbryter och startar om bildhämtningar i onödan.
+- [ ] Verifiera på fysisk iPhone/iPad att omslag inte blinkar, försvinner eller börjar om vid snabb scrollning, flikbyte och återkomst till skärmen.
+- [ ] Kontrollera minnestryck och att lågt prioriterade begäranden återupptas när korten blir synliga igen.
+- Berörda commits: `750917573fa75a0d5aba4cb197a1742a963db170`, `54bedaab9cf245130a21ae4242c098af8b41670b`, `3355ddd6d37aafa2c06575b8abe96a3e3c140da7`, `00aadf7398ec743e65c960033778ec04c6c91446`.
 - [ ] Inga omslag ska ladda in och sedan försvinna eller starta om i en loop.
 - [ ] Kontrollera cache-policy, request-deduplicering, avbrutna hämtningar och minnestryck.
 - [ ] Kontrollera att bakgrundsreparation inte konkurrerar ut synliga bilder.
