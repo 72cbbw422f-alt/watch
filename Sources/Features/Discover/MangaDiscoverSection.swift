@@ -70,7 +70,7 @@ struct MangaDiscoverSection: View {
                                                 }
                                             }
                                             .processors([ImageProcessors.Resize(size: CGSize(width: 378, height: 552), contentMode: .aspectFill)])
-                                            .onDisappear(.cancel)
+                                            .onDisappear(.lowerPriority)
                                         } else {
                                             mangaPlaceholder
                                         }
