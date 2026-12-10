@@ -99,16 +99,32 @@ actor SeenrImportDatabase {
             }
         }
 
+        func checkCancellation() throws {
+            guard !Task.isCancelled else {
+                // Discard only the uncommitted batch. Earlier checkpoints stay
+                // durable and the idempotent importer can safely resume later.
+                modelContext.rollback()
+                throw CancellationError()
+            }
+        }
+
         func checkpoint() async throws {
-            try modelContext.save()
-            pendingSaves = 0
+            do {
+                try modelContext.save()
+                pendingSaves = 0
+            } catch {
+                // A failed save must not leave inserted models pending in this
+                // context, where an unrelated later save could commit them.
+                modelContext.rollback()
+                throw error
+            }
             await Task.yield()
         }
 
         currentStage = "Importerar filmer och serier"
         await progress(0, totalWork, currentStage)
         for record in titleRecords {
-            try Task.checkCancellation()
+            try checkCancellation()
             await advanceProgress()
             guard let status = Self.mappedStatus(record.status) else { continue }
             let stableID = "\(record.kind)-\(record.tmdbID)"
@@ -130,7 +146,7 @@ actor SeenrImportDatabase {
         currentStage = "Importerar avsnittsprogress"
         await progress(processedWork, totalWork, currentStage)
         for record in episodeCandidates {
-            try Task.checkCancellation()
+            try checkCancellation()
             await advanceProgress()
             let stableID = EpisodeProgress.makeStableID(seriesID: record.seriesID, seasonNumber: record.season, episodeNumber: record.number)
             guard progressIDs.insert(stableID).inserted else { continue }
@@ -147,7 +163,7 @@ actor SeenrImportDatabase {
         currentStage = "Importerar avsnittshistorik"
         await progress(processedWork, totalWork, currentStage)
         for record in episodeEvents {
-            try Task.checkCancellation()
+            try checkCancellation()
             await advanceProgress()
             guard episodeEventIDs.insert(record.id).inserted else { continue }
             modelContext.insert(EpisodeWatchEvent(
@@ -162,7 +178,7 @@ actor SeenrImportDatabase {
         currentStage = "Importerar filmhistorik"
         await progress(processedWork, totalWork, currentStage)
         for record in movieEvents {
-            try Task.checkCancellation()
+            try checkCancellation()
             await advanceProgress()
             guard movieEventIDs.insert(record.id).inserted else { continue }
             modelContext.insert(MovieWatchEvent(
@@ -176,7 +192,7 @@ actor SeenrImportDatabase {
         currentStage = "Importerar betyg"
         await progress(processedWork, totalWork, currentStage)
         for rating in ratings {
-            try Task.checkCancellation()
+            try checkCancellation()
             await advanceProgress()
             guard ratingIDs.insert(rating.stableID).inserted else { continue }
             modelContext.insert(ImportedWorkRating(
@@ -189,6 +205,7 @@ actor SeenrImportDatabase {
             if pendingSaves >= 250 { try await checkpoint() }
         }
 
+        try checkCancellation()
         if pendingSaves > 0 { try await checkpoint() }
         await progress(totalWork, totalWork, "Importen är klar")
         return summary
@@ -400,6 +417,9 @@ actor SeenrImportDatabase {
             throw persistenceError
         }
 
+        // A cancelled repair may have completed earlier save batches. Do not
+        // commit the final in-memory batch or report success for a partial run.
+        try Task.checkCancellation()
         try applyPendingUpdates()
         return (updated, failed, total, deferredStableIDs, firstFailure)
     }

@@ -11,15 +11,31 @@ struct HomeView: View {
     @State private var selectedCollection: HomeCollection?
     @State private var trendingItems: [MediaItem] = []
     @State private var popularItems: [MediaItem] = []
+    @State private var upcomingReleases: [HomeUpcomingRelease] = []
+    @State private var isLoadingUpcomingReleases = false
+    @State private var upcomingReleasesRequestID = UUID()
+    @State private var recentlyAvailable: [HomeUpcomingRelease] = []
+    @State private var isLoadingRecentlyAvailable = false
+    @State private var recentlyAvailableRequestID = UUID()
+    @AppStorage("watchlist.streaming.region") private var selectedStreamingRegion = "SE"
+    @State private var internationalStreaming: [HomeUpcomingRelease] = []
+    @State private var internationalStreamingProviders: [String: [TMDBWatchProvider]] = [:]
+    @State private var isLoadingInternationalStreaming = false
+    @State private var internationalStreamingError: String?
+    @State private var internationalStreamingProviderLookupFailed = false
+    @State private var internationalStreamingRequestID = UUID()
     @State private var hiddenGemItems: [MediaItem] = []
     @State private var isLoadingTrending = false
+    @State private var hasLoadedTrending = false
     @State private var trendingError: String?
     @State private var trendingRequestID = UUID()
     @State private var personalRecommendations: [MediaItem] = []
     @State private var isLoadingRecommendations = false
+    @State private var hasLoadedRecommendations = false
     @State private var recommendationRequestID = UUID()
     @State private var continueWatchingNextEpisodes: [String: TVEpisode] = [:]
     @State private var continueWatchingRequestID = UUID()
+    @AppStorage(DiscoveryCountryPreferences.storageKey) private var hiddenOriginCountries = DiscoveryCountryPreferences.defaultCodes.joined(separator: ",")
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var libraryEntries: [LibraryEntry]
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgressEntries: [EpisodeProgress]
 
@@ -42,8 +58,11 @@ struct HomeView: View {
             if entry.status == .watching {
                 inProgress.append(entry)
             }
+            // Up Next is reserved for series the user is monitoring but has
+            // not marked as actively watching. Actively watched titles belong
+            // exclusively to the Continue Watching shelf below.
             if entry.mediaKind == MediaKind.television.rawValue &&
-                (entry.status == .watching || entry.status == .monitoring) {
+                entry.status == .monitoring {
                 followedSeries.append(entry)
             }
             if entry.status == .wantToWatch || entry.status == .monitoring {
@@ -63,19 +82,30 @@ struct HomeView: View {
     }
 
     private var recommendationSeedKey: String {
-        // Recommendations are refreshed when the library's latest update or
-        // size changes. The recommendation loader evaluates favorites and
-        // ratings when it runs; sorting the entire library to build a task ID
-        // on every body evaluation was unnecessary O(n log n) work.
+        // Favorites and personal ratings drive the recommendation seeds, but
+        // changing either does not update LibraryEntry.dateUpdated. Include
+        // those inputs explicitly so SwiftUI restarts the task when they change.
         let latestLibraryUpdate = libraryEntries.first?.dateUpdated.timeIntervalSince1970 ?? 0
-        return "\(libraryEntries.count)#updated:\(latestLibraryUpdate)"
+        let seedInputs = libraryEntries
+            .filter { $0.isFavorite || $0.personalRating != nil }
+            .map { "\($0.stableID):\($0.isFavorite ? 1 : 0):\($0.personalRating ?? 0)" }
+            .joined(separator: "|")
+        return "\(libraryEntries.count)#updated:\(latestLibraryUpdate)#seeds:\(seedInputs)"
+    }
+
+    private var visibleRecentlyAvailable: [HomeUpcomingRelease] {
+        recentlyAvailable.filter { $0.item.isAllowedForDiscovery }
+    }
+
+    private var visibleUpcomingReleases: [HomeUpcomingRelease] {
+        upcomingReleases.filter { $0.item.isAllowedForDiscovery }
     }
 
     private var visibleTrendingItems: [MediaItem] {
         switch selectedFilter {
-        case "Filmer": trendingItems.filter { $0.kind == .movie }
-        case "Serier": trendingItems.filter { $0.kind == .television }
-        default: trendingItems
+        case "Filmer": trendingItems.filter { $0.kind == .movie && $0.isAllowedForDiscovery }
+        case "Serier": trendingItems.filter { $0.kind == .television && $0.isAllowedForDiscovery }
+        default: trendingItems.filter(\.isAllowedForDiscovery)
         }
     }
 
@@ -88,12 +118,12 @@ struct HomeView: View {
 
         var tonightSeen = recommendationIDs
         if let featuredID { tonightSeen.insert(featuredID) }
-        let tonight = trendingItems.filter {
+        let tonight = trendingItems.filter { $0.isAllowedForDiscovery &&
             tonightSeen.insert($0.stableID).inserted && !savedIDs.contains($0.stableID)
         }.prefix(8).map { $0 }
 
         let hidden = hiddenGemItems
-            .filter { !savedIDs.contains($0.stableID) && !trendingIDs.contains($0.stableID) }
+            .filter { $0.isAllowedForDiscovery && !savedIDs.contains($0.stableID) && !trendingIDs.contains($0.stableID) }
             .prefix(10)
             .map { $0 }
 
@@ -102,7 +132,7 @@ struct HomeView: View {
         mixSeen.formUnion(hidden.map(\.stableID))
         if let featuredID { mixSeen.insert(featuredID) }
         let mix = trendingItems.filter {
-            mixSeen.insert($0.stableID).inserted && !savedIDs.contains($0.stableID)
+            $0.isAllowedForDiscovery && mixSeen.insert($0.stableID).inserted && !savedIDs.contains($0.stableID)
         }.prefix(12).map { $0 }
 
         return (tonight, mix, hidden)
@@ -119,16 +149,16 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 30) {
                         header
                         featured
-                        homeUpNext(entries: librarySnapshot.followedSeries)
+                        newToWatchSection
+                        internationalStreamingSection
+                        upcomingReleaseSection
                         recommendations
                         tonightPicks(items: shelves.tonight)
-                        continueWatching(entries: librarySnapshot.inProgress)
                         watchlistMixSection(items: shelves.mix)
                         hiddenGemsSection(items: shelves.hiddenGems)
                         quickFilters
                         trending
                         popularSection
-                        premieres
                         comingSoon(entries: librarySnapshot.savedForLater)
                     }
                     .frame(width: geometry.size.width, alignment: .leading)
@@ -138,8 +168,11 @@ struct HomeView: View {
                 .frame(width: geometry.size.width, alignment: .leading)
                 .refreshable {
                     await loadTrending()
+                    await loadRecentlyAvailable(force: true)
+                    await loadUpcomingReleases(force: true)
                     await loadPersonalRecommendations()
-                        }
+                    await loadInternationalStreaming(region: selectedStreamingRegion)
+                }
                 .scrollClipDisabled(false)
             }
         }
@@ -148,44 +181,46 @@ struct HomeView: View {
             NavigationStack { HomeCollectionView(collection: collection) }
                 .preferredColorScheme(.dark)
         }
-        .navigationDestination(for: MediaItem.self) { item in
-            MediaDetailView(item: item)
-        }
         .task {
             await loadTrending()
+            await loadRecentlyAvailable()
+            await loadUpcomingReleases()
         }
         .task(id: recommendationSeedKey) {
             await loadPersonalRecommendations()
         }
-        .task(id: continueWatchingSeedKey) {
-            await loadContinueWatchingEpisodes()
+        .task(id: selectedStreamingRegion) {
+            await loadInternationalStreaming(region: selectedStreamingRegion)
         }
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 13) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .fill(WatchlistColor.accent.opacity(0.13))
-                RoundedRectangle(cornerRadius: 13, style: .continuous)
-                    .stroke(WatchlistColor.accent.opacity(0.32), lineWidth: 1)
-                Image(systemName: "play.rectangle.fill")
-                    .font(.system(size: 21, weight: .medium))
-                    .foregroundStyle(WatchlistColor.accent)
-            }
-            .frame(width: 46, height: 46)
-            .accessibilityHidden(true)
+        HStack(alignment: .center, spacing: 12) {
+            Image("WatchlistLogo")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 54, height: 54)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text("DIN PERSONLIGA BIOGRAF")
-                    .font(.system(size: 9, weight: .bold, design: .rounded))
-                    .tracking(2.1)
-                    .foregroundStyle(WatchlistColor.accent)
+            VStack(alignment: .leading, spacing: 4) {
                 Text("WATCHLIST")
-                    .font(.system(size: 26, weight: .black, design: .rounded))
-                    .tracking(-1.1)
-                    .foregroundStyle(WatchlistColor.primaryText)
+                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .tracking(2.1)
+                    .foregroundStyle(
+                        LinearGradient(
+                            colors: [Color(hex: 0xF4F7FA), Color(hex: 0x9EAFBF), Color(hex: 0xE5EBF1)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                Text("MOVIES  •  TV SHOWS  •  MY LIST")
+                    .font(.system(size: 7, weight: .semibold, design: .rounded))
+                    .tracking(1.05)
+                    .foregroundStyle(WatchlistColor.secondaryText)
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Watchlist – Movies, TV Shows, My List")
 
             Spacer()
 
@@ -204,9 +239,10 @@ struct HomeView: View {
     }
 
     private var featuredItems: [MediaItem] {
-        guard let first = trendingItems.first else { return [] }
+        let allowedItems = trendingItems.filter(\.isAllowedForDiscovery)
+        guard let first = allowedItems.first else { return [] }
         var result = [first]
-        var remaining = Array(trendingItems.dropFirst())
+        var remaining = Array(allowedItems.dropFirst())
         while result.count < 5, !remaining.isEmpty {
             let preferredKind: MediaKind = result.last?.kind == .movie ? .television : .movie
             let nextIndex = remaining.firstIndex { $0.kind == preferredKind } ?? 0
@@ -230,6 +266,8 @@ struct HomeView: View {
                 }
                 .contentMargins(.horizontal, 20, for: .scrollContent)
                 .scrollTargetBehavior(.viewAligned)
+            } else if !hasLoadedTrending {
+                featuredLoadingPlaceholder
             } else {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("ETT BIBLIOTEK FÖR BERÄTTELSER")
@@ -255,6 +293,33 @@ struct HomeView: View {
                 .padding(.vertical, 8)
             }
         }
+    }
+
+    private var featuredLoadingPlaceholder: some View {
+        RoundedRectangle(cornerRadius: 20, style: .continuous)
+            .fill(WatchlistColor.surface)
+            .overlay {
+                VStack(alignment: .leading, spacing: 12) {
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(WatchlistColor.surfaceElevated)
+                        .frame(width: 92, height: 8)
+                    Spacer()
+                    RoundedRectangle(cornerRadius: 5)
+                        .fill(WatchlistColor.surfaceElevated)
+                        .frame(width: 230, height: 27)
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(WatchlistColor.surfaceElevated)
+                        .frame(width: 130, height: 9)
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(WatchlistColor.surfaceElevated)
+                        .frame(width: 82, height: 10)
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            }
+            .frame(height: 286)
+            .padding(.horizontal, 20)
+            .accessibilityLabel("Laddar utvalt innehåll")
     }
 
     private func featuredCard(for item: MediaItem) -> some View {
@@ -512,10 +577,7 @@ struct HomeView: View {
                     HStack(spacing: 12) {
                         ForEach(entries.prefix(8)) { entry in
                             NavigationLink(value: entry.mediaItem) {
-                                ContinueWatchingCard(
-                                    entry: entry,
-                                    nextEpisode: continueWatchingNextEpisodes[entry.stableID]
-                                )
+                                ContinueWatchingCard(entry: entry)
                             }
                             .buttonStyle(.plain)
                         }
@@ -586,19 +648,26 @@ struct HomeView: View {
 
     private var recommendations: some View {
         let entriesByStableID = libraryEntriesByStableID
+        let visibleRecommendations = personalRecommendations.filter(\.isAllowedForDiscovery)
+        let hasRecommendationSeeds = TMDBConfiguration.isConfigured &&
+            libraryEntries.contains { $0.isFavorite || ($0.personalRating ?? 0) >= 8 }
+
         return Group {
-            if isLoadingRecommendations || !personalRecommendations.isEmpty {
+            if hasRecommendationSeeds || !visibleRecommendations.isEmpty {
                 VStack(alignment: .leading, spacing: 14) {
                     sectionHeading("Utvalt för dig", eyebrow: "BYGGT FRÅN DITT BIBLIOTEK", trailing: "Personligt")
-                    if isLoadingRecommendations && personalRecommendations.isEmpty {
-                        ProgressView()
-                            .tint(WatchlistColor.accent)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 22)
+                    if personalRecommendations.isEmpty && (!hasLoadedRecommendations || isLoadingRecommendations) {
+                        recommendationLoadingPlaceholder
+                    } else if visibleRecommendations.isEmpty {
+                        Text("Vi hittade inga nya rekommendationer just nu.")
+                            .font(.system(size: 11))
+                            .foregroundStyle(WatchlistColor.secondaryText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 20)
                     } else {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(alignment: .top, spacing: 13) {
-                                ForEach(Array(personalRecommendations.enumerated()), id: \.element.stableID) { index, item in
+                                ForEach(Array(visibleRecommendations.enumerated()), id: \.element.stableID) { index, item in
                                     NavigationLink(value: item) {
                                         MediaPosterTile(item: item, rank: index + 1, savedEntry: entriesByStableID[item.stableID])
                                     }
@@ -613,6 +682,29 @@ struct HomeView: View {
         }
     }
 
+    private var recommendationLoadingPlaceholder: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .top, spacing: 13) {
+                ForEach(0..<3, id: \.self) { _ in
+                    VStack(alignment: .leading, spacing: 8) {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(WatchlistColor.surfaceElevated)
+                            .frame(width: 132, height: 184)
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(WatchlistColor.surfaceElevated)
+                            .frame(width: 104, height: 9)
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(WatchlistColor.surfaceElevated)
+                            .frame(width: 70, height: 7)
+                    }
+                    .frame(width: 132, alignment: .leading)
+                }
+            }
+            .padding(.horizontal, 20)
+        }
+        .accessibilityLabel("Laddar personliga rekommendationer")
+    }
+
     @MainActor
     private func loadPersonalRecommendations() async {
         let requestID = UUID()
@@ -621,6 +713,7 @@ struct HomeView: View {
         guard TMDBConfiguration.isConfigured else {
             personalRecommendations = []
             isLoadingRecommendations = false
+            hasLoadedRecommendations = true
             return
         }
 
@@ -637,6 +730,7 @@ struct HomeView: View {
         guard !seeds.isEmpty else {
             personalRecommendations = []
             isLoadingRecommendations = false
+            hasLoadedRecommendations = true
             return
         }
 
@@ -644,6 +738,7 @@ struct HomeView: View {
         defer {
             if recommendationRequestID == requestID {
                 isLoadingRecommendations = false
+                hasLoadedRecommendations = true
             }
         }
 
@@ -658,7 +753,7 @@ struct HomeView: View {
                 group.addTask {
                     let results = (try? await client.similarTitles(to: seedItem)) ?? []
                     let filtered = results.filter {
-                        !savedIDs.contains($0.stableID) && $0.id > 0
+                        $0.isAllowedForDiscovery && !savedIDs.contains($0.stableID) && $0.id > 0
                     }
                     return (index, filtered)
                 }
@@ -682,7 +777,7 @@ struct HomeView: View {
         for index in 0..<longestResult {
             for results in seedResults where index < results.count {
                 let item = results[index]
-                guard recommendedIDs.insert(item.stableID).inserted else { continue }
+                guard item.isAllowedForDiscovery, recommendedIDs.insert(item.stableID).inserted else { continue }
                 recommendations.append(item)
                 if recommendations.count == 12 { break }
             }
@@ -749,7 +844,10 @@ struct HomeView: View {
 
     @MainActor
     private func loadTrending() async {
-        guard TMDBConfiguration.isConfigured else { return }
+        guard TMDBConfiguration.isConfigured else {
+            hasLoadedTrending = true
+            return
+        }
 
         let requestID = UUID()
         trendingRequestID = requestID
@@ -758,6 +856,7 @@ struct HomeView: View {
         defer {
             if trendingRequestID == requestID {
                 isLoadingTrending = false
+                hasLoadedTrending = true
             }
         }
 
@@ -769,7 +868,7 @@ struct HomeView: View {
         do {
             let results = try await trending
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
-            trendingItems = results
+            trendingItems = results.filter(\.isAllowedForDiscovery)
         } catch {
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             trendingError = error.localizedDescription
@@ -778,7 +877,7 @@ struct HomeView: View {
         do {
             let results = try await gems
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
-            hiddenGemItems = results
+            hiddenGemItems = results.filter(\.isAllowedForDiscovery)
         } catch {
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             hiddenGemItems = []
@@ -787,11 +886,480 @@ struct HomeView: View {
         do {
             let results = try await popular
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
-            popularItems = results
+            popularItems = results.filter(\.isAllowedForDiscovery)
         } catch {
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             popularItems = []
         }
+    }
+
+    private var newToWatchSection: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("NYTT I SVERIGE")
+                        .font(.system(size: 8, weight: .heavy))
+                        .tracking(1.6)
+                        .foregroundStyle(WatchlistColor.accent)
+                    Text("Nytt att se")
+                        .font(.system(size: 21, weight: .semibold, design: .serif))
+                        .foregroundStyle(WatchlistColor.primaryText)
+                }
+                Spacer()
+                Text("SENASTE 45 DAGARNA")
+                    .font(.system(size: 8, weight: .bold))
+                    .tracking(0.8)
+                    .foregroundStyle(WatchlistColor.mutedText)
+            }
+            .padding(.horizontal, 20)
+
+            if isLoadingRecentlyAvailable && recentlyAvailable.isEmpty {
+                ProgressView().tint(WatchlistColor.accent).padding(.horizontal, 20)
+            } else if visibleRecentlyAvailable.isEmpty {
+                Text("Nya svenska bio- och streamingpremiärer visas här när de finns tillgängliga.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(WatchlistColor.secondaryText)
+                    .padding(.horizontal, 20)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 13) {
+                        ForEach(Array(visibleRecentlyAvailable.prefix(16).enumerated()), id: \.element.id) { index, release in
+                            NavigationLink(value: release.item) {
+                                VStack(alignment: .leading, spacing: 7) {
+                                    ZStack(alignment: .topLeading) {
+                                        MediaPosterTile(item: release.item, rank: nil, savedEntry: nil)
+                                        Text(release.kindLabel.uppercased())
+                                            .font(.system(size: 7, weight: .heavy))
+                                            .tracking(0.65)
+                                            .foregroundStyle(Color.white)
+                                            .padding(.horizontal, 7)
+                                            .padding(.vertical, 5)
+                                            .background(WatchlistColor.accent.opacity(0.95), in: Capsule())
+                                            .padding(7)
+                                    }
+                                    .frame(width: 132)
+                                    Text(release.dateLabel)
+                                        .font(.system(size: 9, weight: .bold))
+                                        .foregroundStyle(WatchlistColor.accent)
+                                        .lineLimit(1)
+                                    let providers = internationalStreamingProviders[release.id] ?? []
+                                    if !providers.isEmpty {
+                                        HStack(spacing: 5) {
+                                            ForEach(providers.prefix(3)) { provider in
+                                                if let url = provider.logoURL {
+                                                    LazyImage(url: url) { state in
+                                                        if let image = state.image {
+                                                            image.resizable().scaledToFit()
+                                                        } else {
+                                                            Text(provider.providerName)
+                                                                .font(.system(size: 7, weight: .medium))
+                                                                .foregroundStyle(WatchlistColor.secondaryText)
+                                                        }
+                                                    }
+                                                    .frame(width: 21, height: 21)
+                                                    .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+                                                    .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
+                                                    .accessibilityLabel(provider.providerName)
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        Text("Hämtar tjänster …")
+                                            .font(.system(size: 8, weight: .medium))
+                                            .foregroundStyle(WatchlistColor.mutedText)
+                                            .lineLimit(1)
+                                    }
+                                }
+                                .frame(width: 132, alignment: .leading)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                }
+            }
+        }
+    }
+
+    private let streamingRegions: [(code: String, label: String)] = [
+        ("SE", "Sverige"), ("NO", "Norge"), ("DK", "Danmark"),
+        ("FI", "Finland"), ("GB", "UK"), ("US", "USA"),
+        ("DE", "Tyskland"), ("FR", "Frankrike"), ("ES", "Spanien"),
+        ("IT", "Italien"), ("NL", "Nederländerna"), ("BE", "Belgien"),
+        ("AT", "Österrike"), ("PL", "Polen"), ("PT", "Portugal"),
+        ("CH", "Schweiz"), ("IE", "Irland")
+    ]
+
+    private var streamingProviderShelves: [HomeStreamingProviderShelf] {
+        var grouped: [Int: HomeStreamingProviderShelf] = [:]
+        for release in internationalStreaming {
+            for provider in internationalStreamingProviders[release.id] ?? [] {
+                if grouped[provider.providerID] == nil {
+                    grouped[provider.providerID] = HomeStreamingProviderShelf(provider: provider, releases: [])
+                }
+                grouped[provider.providerID]?.releases.append(release)
+            }
+        }
+        return grouped.values
+            .map { shelf in
+                HomeStreamingProviderShelf(
+                    provider: shelf.provider,
+                    releases: Array(shelf.releases.sorted { $0.sortDate > $1.sortDate }.prefix(10))
+                )
+            }
+            .filter { !$0.releases.isEmpty }
+            .sorted {
+                if $0.provider.displayPriority != $1.provider.displayPriority {
+                    return $0.provider.displayPriority < $1.provider.displayPriority
+                }
+                return $0.provider.providerName.localizedCaseInsensitiveCompare($1.provider.providerName) == .orderedAscending
+            }
+            .prefix(10)
+            .map { $0 }
+    }
+
+    private var internationalStreamingSection: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("STREAMING")
+                    .font(.system(size: 8, weight: .heavy))
+                    .tracking(1.6)
+                    .foregroundStyle(WatchlistColor.accent)
+                HStack {
+                    Text("Senast på streaming")
+                        .font(.system(size: 21, weight: .semibold, design: .serif))
+                        .foregroundStyle(WatchlistColor.primaryText)
+                    Spacer()
+                    Text(selectedStreamingRegion)
+                        .font(.system(size: 9, weight: .heavy))
+                        .foregroundStyle(WatchlistColor.accent)
+                        .padding(.horizontal, 9).padding(.vertical, 6)
+                        .background(WatchlistColor.accent.opacity(0.12), in: Capsule())
+                }
+                Text("Nya filmer och serier per streamingtjänst i vald region.")
+                    .font(.system(size: 10))
+                    .foregroundStyle(WatchlistColor.secondaryText)
+            }
+            .padding(.horizontal, 20)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(streamingRegions, id: \.code) { region in
+                        Button {
+                            selectedStreamingRegion = region.code
+                        } label: {
+                            Text(region.label)
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(selectedStreamingRegion == region.code ? WatchlistColor.primaryText : WatchlistColor.secondaryText)
+                                .padding(.horizontal, 12).padding(.vertical, 8)
+                                .background(selectedStreamingRegion == region.code ? WatchlistColor.surfaceElevated : WatchlistColor.surface, in: Capsule())
+                                .overlay(Capsule().stroke(selectedStreamingRegion == region.code ? WatchlistColor.accent.opacity(0.55) : WatchlistColor.hairline, lineWidth: 1))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 20)
+            }
+
+            if isLoadingInternationalStreaming && internationalStreaming.isEmpty {
+                ProgressView().tint(WatchlistColor.accent).padding(.horizontal, 20)
+            } else if internationalStreaming.isEmpty {
+                Text(internationalStreamingError ?? "Inga nya streamingtitlar hittades för den här regionen just nu.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(WatchlistColor.secondaryText)
+                    .padding(.horizontal, 20)
+            } else if streamingProviderShelves.isEmpty {
+                Text(isLoadingInternationalStreaming ? "Hämtar utbud från streamingtjänster …" : (internationalStreamingProviderLookupFailed ? "Streamingtjänsternas utbud kunde inte verifieras just nu. Försök igen senare." : "Inga aktuella abonnemangstitlar kunde matchas mot tjänsterna."))
+                    .font(.system(size: 11))
+                    .foregroundStyle(WatchlistColor.secondaryText)
+                    .padding(.horizontal, 20)
+            } else {
+                ForEach(streamingProviderShelves) { shelf in
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 9) {
+                            if let logoURL = shelf.provider.logoURL {
+                                LazyImage(url: logoURL) { state in
+                                    if let image = state.image {
+                                        image.resizable().scaledToFit()
+                                    } else {
+                                        RoundedRectangle(cornerRadius: 6).fill(WatchlistColor.surfaceElevated)
+                                    }
+                                }
+                                .frame(width: 27, height: 27)
+                                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            }
+                            Text(shelf.provider.providerName)
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(WatchlistColor.primaryText)
+                            Spacer()
+                            Text("NYTT")
+                                .font(.system(size: 7, weight: .heavy))
+                                .tracking(1)
+                                .foregroundStyle(WatchlistColor.accent)
+                        }
+                        .padding(.horizontal, 20)
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(alignment: .top, spacing: 12) {
+                                ForEach(shelf.releases) { release in
+                                    NavigationLink(value: release.item) {
+                                        VStack(alignment: .leading, spacing: 6) {
+                                            ZStack(alignment: .topLeading) {
+                                                MediaPosterTile(item: release.item, rank: nil, savedEntry: nil)
+                                                Text(release.kindLabel)
+                                                    .font(.system(size: 7, weight: .heavy))
+                                                    .tracking(0.45)
+                                                    .foregroundStyle(.white)
+                                                    .padding(.horizontal, 6).padding(.vertical, 4)
+                                                    .background(WatchlistColor.accent.opacity(0.95), in: Capsule())
+                                                    .padding(6)
+                                            }
+                                            .frame(width: 132)
+                                            Text(release.dateLabel)
+                                                .font(.system(size: 9, weight: .bold))
+                                                .foregroundStyle(WatchlistColor.accent)
+                                                .lineLimit(1)
+                                        }
+                                        .frame(width: 132, alignment: .leading)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                            .padding(.horizontal, 20)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private func loadInternationalStreaming(region: String) async {
+        guard TMDBConfiguration.isConfigured else { return }
+        let requestID = UUID()
+        internationalStreamingRequestID = requestID
+        internationalStreaming = []
+        internationalStreamingProviders = [:]
+        internationalStreamingProviderLookupFailed = false
+        isLoadingInternationalStreaming = true
+        internationalStreamingError = nil
+        defer {
+            if internationalStreamingRequestID == requestID { isLoadingInternationalStreaming = false }
+        }
+        do {
+            let client = TMDBConfiguration.makeClient()
+            async let movies = client.newlyStreamingMovies(region: region)
+            async let series = client.newlyStreamingTelevision(region: region)
+            let (movieItems, seriesItems) = try await (movies, series)
+            var merged: [HomeUpcomingRelease] = []
+            var seen = Set<String>()
+            for (items, label) in [(movieItems, "FILM"), (seriesItems, "SERIE")] {
+                for item in items where item.isAllowedForDiscovery && seen.insert(item.stableID).inserted {
+                    let date = item.releaseDate ?? ""
+                    merged.append(HomeUpcomingRelease(
+                        item: item,
+                        kindLabel: label,
+                        dateLabel: Self.homeReleaseDate(date),
+                        sortDate: date
+                    ))
+                }
+            }
+            guard !Task.isCancelled, internationalStreamingRequestID == requestID, selectedStreamingRegion == region else { return }
+            let sorted = merged.sorted { $0.sortDate > $1.sortDate }
+            internationalStreaming = sorted
+
+            // Provider details are secondary: render the shelf immediately,
+            // then hydrate a small first-page set concurrently.
+            // Limit provider lookups to small batches. The TMDB actor can
+            // service concurrent requests, but launching all 18 at once creates
+            // an avoidable burst when the region changes or the home view refreshes.
+            let visibleReleases = Array(sorted.prefix(36))
+            for batchStart in stride(from: 0, to: visibleReleases.count, by: 6) {
+                guard !Task.isCancelled,
+                      internationalStreamingRequestID == requestID,
+                      selectedStreamingRegion == region else { return }
+                let batchEnd = min(batchStart + 6, visibleReleases.count)
+                let batch = Array(visibleReleases[batchStart..<batchEnd])
+                await withTaskGroup(of: (String, [TMDBWatchProvider], Bool).self) { group in
+                    for release in batch {
+                        group.addTask {
+                            do {
+                                let result = try await client.watchProviders(for: release.item, country: region)
+                                return (release.id, result?.flatrate ?? [], false)
+                            } catch {
+                                return (release.id, [], true)
+                            }
+                        }
+                    }
+                    for await (stableID, providers, failed) in group {
+                        guard !Task.isCancelled,
+                              internationalStreamingRequestID == requestID,
+                              selectedStreamingRegion == region else { continue }
+                        internationalStreamingProviders[stableID] = providers
+                        if failed { internationalStreamingProviderLookupFailed = true }
+                    }
+                }
+            }
+        } catch {
+            guard !Task.isCancelled, internationalStreamingRequestID == requestID, selectedStreamingRegion == region else { return }
+            internationalStreamingError = "Streamingutbudet kunde inte hämtas just nu."
+        }
+    }
+
+    @MainActor
+    private func loadRecentlyAvailable(force: Bool = false) async {
+        guard TMDBConfiguration.isConfigured,
+              force || (!isLoadingRecentlyAvailable && recentlyAvailable.isEmpty) else { return }
+        let requestID = UUID()
+        recentlyAvailableRequestID = requestID
+        isLoadingRecentlyAvailable = true
+        defer {
+            if recentlyAvailableRequestID == requestID {
+                isLoadingRecentlyAvailable = false
+            }
+        }
+        let client = TMDBConfiguration.makeClient()
+        async let cinema = try? client.nowPlayingMovies()
+        async let streamingMovies = try? client.newlyStreamingMovies()
+        async let streamingSeries = try? client.newlyStreamingTelevision()
+        let (cinemaItems, movieItems, seriesItems) = await (cinema, streamingMovies, streamingSeries)
+        guard !Task.isCancelled, recentlyAvailableRequestID == requestID else { return }
+        var merged: [HomeUpcomingRelease] = []
+        var seen = Set<String>()
+        func append(_ items: [MediaItem]?, label: String) {
+            for item in items ?? [] where seen.insert(item.stableID).inserted {
+                let dateText = item.releaseDate ?? ""
+                merged.append(
+                    HomeUpcomingRelease(
+                        item: item,
+                        kindLabel: label,
+                        dateLabel: Self.homeReleaseDate(dateText),
+                        sortDate: dateText
+                    )
+                )
+            }
+        }
+        append(cinemaItems, label: "NY PÅ BIO")
+        append(movieItems, label: "NY PÅ STREAMING")
+        append(seriesItems, label: "NY SERIE")
+        recentlyAvailable = merged
+            .filter { !$0.sortDate.isEmpty }
+            .sorted { $0.sortDate > $1.sortDate }
+    }
+
+    private var upcomingReleaseSection: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("BIO · STREAMING · SERIER")
+                        .font(.system(size: 8, weight: .heavy))
+                        .tracking(1.6)
+                        .foregroundStyle(WatchlistColor.accent)
+                    Text("Snart premiär")
+                        .font(.system(size: 20, weight: .semibold, design: .serif))
+                        .foregroundStyle(WatchlistColor.primaryText)
+                }
+                Spacer()
+                Button(action: onCalendar) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "calendar")
+                            .font(.system(size: 13, weight: .bold))
+                        Text("Kalender")
+                            .font(.system(size: 12, weight: .bold))
+                    }
+                    .foregroundStyle(WatchlistColor.accent)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 10)
+                    .background(WatchlistColor.accent.opacity(0.12), in: Capsule())
+                    .overlay(Capsule().stroke(WatchlistColor.accent.opacity(0.35), lineWidth: 1))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Öppna premiärkalendern")
+            }
+            .padding(.horizontal, 20)
+
+            if isLoadingUpcomingReleases && upcomingReleases.isEmpty {
+                ProgressView().tint(WatchlistColor.accent).padding(.horizontal, 20)
+            } else if visibleUpcomingReleases.isEmpty {
+                Text("Kommande premiärer visas här när svenska datum finns tillgängliga.")
+                    .font(.system(size: 11))
+                    .foregroundStyle(WatchlistColor.secondaryText)
+                    .padding(.horizontal, 20)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: 13) {
+                        ForEach(Array(visibleUpcomingReleases.prefix(12).enumerated()), id: \.element.id) { index, release in
+                            NavigationLink(value: release.item) {
+                                VStack(alignment: .leading, spacing: 7) {
+                                    ZStack(alignment: .topLeading) {
+                                        MediaPosterTile(item: release.item, rank: index + 1, savedEntry: nil)
+                                        Text(release.kindLabel.uppercased())
+                                            .font(.system(size: 7, weight: .heavy))
+                                            .tracking(0.7)
+                                            .foregroundStyle(Color.white)
+                                            .padding(.horizontal, 7)
+                                            .padding(.vertical, 5)
+                                            .background(WatchlistColor.accent.opacity(0.94), in: Capsule())
+                                            .padding(7)
+                                    }
+                                    .frame(width: 132)
+                                    Text(release.dateLabel)
+                                        .font(.system(size: 9, weight: .bold))
+                                        .foregroundStyle(WatchlistColor.accent)
+                                        .lineLimit(1)
+                                }
+                                .frame(width: 126, alignment: .leading)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                }
+            }
+        }
+    }
+
+    @MainActor
+    private func loadUpcomingReleases(force: Bool = false) async {
+        guard TMDBConfiguration.isConfigured,
+              force || (!isLoadingUpcomingReleases && upcomingReleases.isEmpty) else { return }
+        let requestID = UUID()
+        upcomingReleasesRequestID = requestID
+        isLoadingUpcomingReleases = true
+        defer {
+            if upcomingReleasesRequestID == requestID {
+                isLoadingUpcomingReleases = false
+            }
+        }
+        let client = TMDBConfiguration.makeClient()
+        async let cinema = try? client.upcomingMovies()
+        async let streaming = try? client.upcomingDigitalMovies()
+        async let series = try? client.upcomingTelevisionPremieres()
+        let (cinemaItems, streamingItems, seriesItems) = await (cinema, streaming, series)
+        guard !Task.isCancelled, upcomingReleasesRequestID == requestID else { return }
+        var merged: [HomeUpcomingRelease] = []
+        var seen = Set<String>()
+        func append(_ items: [MediaItem]?, label: String) {
+            for item in items ?? [] where seen.insert(item.stableID).inserted {
+                let dateText = item.releaseDate ?? ""
+                merged.append(HomeUpcomingRelease(item: item, kindLabel: label, dateLabel: Self.homeReleaseDate(dateText), sortDate: dateText))
+            }
+        }
+        append(cinemaItems, label: "BIO")
+        append(streamingItems, label: "STREAMING")
+        append(seriesItems, label: "SERIE")
+        upcomingReleases = merged
+            .filter { !$0.sortDate.isEmpty }
+            .sorted { $0.sortDate < $1.sortDate }
+    }
+
+    private static func homeReleaseDate(_ raw: String) -> String {
+        let input = DateFormatter()
+        input.locale = Locale(identifier: "en_US_POSIX")
+        input.dateFormat = "yyyy-MM-dd"
+        guard let date = input.date(from: raw) else { return "Datum ej klart" }
+        return date.formatted(.dateTime.locale(Locale(identifier: "sv_SE")).day().month(.abbreviated)).uppercased()
     }
 
     private var premieres: some View {
@@ -851,7 +1419,17 @@ struct HomeView: View {
 
     private func comingSoon(entries: [LibraryEntry]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionHeading("Din lista", eyebrow: "SPARAT FÖR SENARE", trailing: "\(entries.count) SPARADE")
+            NavigationLink(destination: SavedForLaterCollectionView()) {
+                HStack(alignment: .bottom) {
+                    sectionHeading("Din lista", eyebrow: "SPARAT FÖR SENARE", trailing: "\(entries.count) SPARADE")
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(WatchlistColor.accent)
+                        .padding(.trailing, 20)
+                        .padding(.bottom, 8)
+                }
+            }
+            .buttonStyle(.plain)
             if entries.isEmpty {
                 HStack(spacing: 12) {
                     Image(systemName: "bookmark")
@@ -959,56 +1537,44 @@ private struct UpNextEpisodeCard: View {
 
 private struct ContinueWatchingCard: View {
     let entry: LibraryEntry
-    let nextEpisode: TVEpisode?
 
     var body: some View {
-        HStack(spacing: 13) {
-            LibraryHomePoster(entry: entry, width: 70, height: 98)
-            VStack(alignment: .leading, spacing: 7) {
+        HStack(spacing: 14) {
+            LibraryHomePoster(entry: entry, width: 88, height: 124)
+                .overlay(alignment: .bottomLeading) {
+                    LinearGradient(colors: [.clear, .black.opacity(0.65)], startPoint: .center, endPoint: .bottom)
+                        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                }
+            VStack(alignment: .leading, spacing: 8) {
+                Text(entry.mediaKind == "movie" ? "FORTSÄTT FILMEN" : "FORTSÄTT SERIEN")
+                    .font(.system(size: 8, weight: .heavy))
+                    .tracking(1.25)
+                    .foregroundStyle(WatchlistColor.accent)
                 Text(entry.title)
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(WatchlistColor.primaryText)
                     .lineLimit(2)
-                Text(entry.mediaKind == "movie" ? "FILM" : "SERIE")
-                    .font(.system(size: 9, weight: .bold))
-                    .tracking(1.1)
-                    .foregroundStyle(WatchlistColor.mutedText)
-                Label("Tittar på", systemImage: "play.circle.fill")
+                Label("Tittar på", systemImage: "play.fill")
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(WatchlistColor.accent)
-                if entry.mediaKind == MediaKind.television.rawValue {
-                    nextEpisodeInformation
+                    .foregroundStyle(WatchlistColor.secondaryText)
+                Spacer(minLength: 0)
+                HStack(spacing: 6) {
+                    Image(systemName: "arrow.right.circle.fill")
+                        .foregroundStyle(WatchlistColor.accent)
+                    Text("Fortsätt titta")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(WatchlistColor.primaryText)
                 }
             }
             Spacer(minLength: 0)
         }
-        .padding(13)
-        .frame(width: 310, height: 136, alignment: .leading)
-        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 17, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 17).stroke(WatchlistColor.hairline, lineWidth: 1))
-    }
-
-    @ViewBuilder
-    private var nextEpisodeInformation: some View {
-        if let nextEpisode {
-            episodeLabel("\(nextEpisode.displayCode) · \(nextEpisode.name)")
-        } else if let code = entry.nextEpisodeCode, !code.isEmpty {
-            episodeLabel([code, entry.nextEpisodeTitle ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
-        }
-    }
-
-    private func episodeLabel(_ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text("NÄSTA AVSNITT")
-                .font(.system(size: 8, weight: .bold))
-                .tracking(1.1)
-                .foregroundStyle(WatchlistColor.mutedText)
-            Text(value)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(WatchlistColor.primaryText)
-                .lineLimit(2)
-        }
-        .padding(.top, 1)
+        .padding(12)
+        .frame(width: 330, height: 148, alignment: .leading)
+        .background(
+            LinearGradient(colors: [WatchlistColor.surfaceElevated, WatchlistColor.surface], startPoint: .topLeading, endPoint: .bottomTrailing),
+            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+        )
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(WatchlistColor.hairline, lineWidth: 1))
     }
 }
 
@@ -1061,20 +1627,23 @@ private struct LibraryHomePoster: View {
 
 private struct MediaPosterTile: View {
     let item: MediaItem
-    let rank: Int
+    let rank: Int?
     let savedEntry: LibraryEntry?
 
     @Environment(\.modelContext) private var modelContext
+    @State private var actionError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ZStack(alignment: .bottomLeading) {
                 posterArtwork
                 LinearGradient(colors: [.clear, .black.opacity(0.78)], startPoint: .center, endPoint: .bottom)
-                Text(String(format: "%02d", rank))
-                    .font(.system(size: 31, weight: .black, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.9))
-                    .padding(11)
+                if let rank {
+                    Text(String(format: "%02d", rank))
+                        .font(.system(size: 31, weight: .black, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.9))
+                        .padding(11)
+                }
             }
             .frame(width: 132, height: 184)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -1127,27 +1696,68 @@ private struct MediaPosterTile: View {
                 }
             }
         }
+        .alert("Kunde inte spara ändringen", isPresented: Binding(
+            get: { actionError != nil },
+            set: { if !$0 { actionError = nil } }
+        )) {
+            Button("OK", role: .cancel) { actionError = nil }
+        } message: {
+            Text(actionError ?? "Ett oväntat fel uppstod.")
+        }
     }
 
     private func toggleFavorite() {
         let entry = savedEntry ?? LibraryEntry(item: item)
-        if savedEntry == nil { modelContext.insert(entry) }
+        let isNew = savedEntry == nil
+        let previousFavorite = entry.isFavorite
+        let previousUpdatedAt = entry.dateUpdated
+        if isNew { modelContext.insert(entry) }
         entry.isFavorite.toggle()
         entry.dateUpdated = .now
-        try? modelContext.save()
+        do {
+            try modelContext.save()
+            actionError = nil
+        } catch {
+            if isNew { modelContext.delete(entry) }
+            else {
+                entry.isFavorite = previousFavorite
+                entry.dateUpdated = previousUpdatedAt
+            }
+            actionError = error.localizedDescription
+        }
     }
 
     private func setStatus(_ status: LibraryStatus) {
         let entry = savedEntry ?? LibraryEntry(item: item, status: status)
-        if savedEntry == nil { modelContext.insert(entry) }
+        let isNew = savedEntry == nil
+        let previousStatus = entry.statusRawValue
+        let previousUpdatedAt = entry.dateUpdated
+        if isNew { modelContext.insert(entry) }
         entry.status = status
-        try? modelContext.save()
+        entry.dateUpdated = .now
+        do {
+            try modelContext.save()
+            actionError = nil
+        } catch {
+            if isNew { modelContext.delete(entry) }
+            else {
+                entry.statusRawValue = previousStatus
+                entry.dateUpdated = previousUpdatedAt
+            }
+            actionError = error.localizedDescription
+        }
     }
 
     private func removeFromLibrary() {
         guard let entry = savedEntry else { return }
         modelContext.delete(entry)
-        try? modelContext.save()
+        do {
+            try modelContext.save()
+            actionError = nil
+        } catch {
+            modelContext.insert(entry)
+            actionError = error.localizedDescription
+        }
     }
 
     @ViewBuilder
@@ -1235,4 +1845,101 @@ private struct PremiereRow: View {
         }
         .padding(.vertical, 14)
     }
+}
+
+
+private struct SavedForLaterCollectionView: View {
+    @Query(sort: \LibraryEntry.dateAdded, order: .reverse) private var libraryEntries: [LibraryEntry]
+
+    private var entries: [LibraryEntry] {
+        libraryEntries.filter { $0.status == .wantToWatch || $0.status == .monitoring }
+    }
+
+    var body: some View {
+        ZStack {
+            WatchlistColor.background.ignoresSafeArea()
+            if entries.isEmpty {
+                ContentUnavailableView(
+                    "Listan är tom",
+                    systemImage: "bookmark",
+                    description: Text("Titlar du sparar för senare visas här.")
+                )
+                .foregroundStyle(WatchlistColor.secondaryText)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 10) {
+                        ForEach(entries) { entry in
+                            NavigationLink(destination: MediaDetailView(item: entry.mediaItem)) {
+                                HStack(spacing: 13) {
+                                    Group {
+                                        if let url = entry.mediaItem.posterURL {
+                                            LazyImage(url: url) { state in
+                                                if let image = state.image {
+                                                    image.resizable().scaledToFill()
+                                                } else { posterPlaceholder }
+                                            }
+                                            .onDisappear(.cancel)
+                                        } else { posterPlaceholder }
+                                    }
+                                    .frame(width: 66, height: 96)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        Text(entry.title)
+                                            .font(.system(size: 15, weight: .semibold))
+                                            .foregroundStyle(WatchlistColor.primaryText)
+                                            .lineLimit(2)
+                                        Text(entry.mediaKind == MediaKind.television.rawValue ? "SERIE" : "FILM")
+                                            .font(.system(size: 9, weight: .bold))
+                                            .tracking(1.2)
+                                            .foregroundStyle(WatchlistColor.accent)
+                                        if let date = entry.releaseDate, !date.isEmpty {
+                                            Text(String(date.prefix(4)))
+                                                .font(.system(size: 11))
+                                                .foregroundStyle(WatchlistColor.secondaryText)
+                                        }
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(WatchlistColor.mutedText)
+                                }
+                                .padding(11)
+                                .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(18)
+                }
+            }
+        }
+        .navigationTitle("Din lista")
+        .navigationBarTitleDisplayMode(.large)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+    }
+
+    private var posterPlaceholder: some View {
+        RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay {
+                Image(systemName: "film")
+                    .foregroundStyle(WatchlistColor.mutedText)
+            }
+    }
+}
+
+
+private struct HomeUpcomingRelease: Identifiable {
+    let item: MediaItem
+    let kindLabel: String
+    let dateLabel: String
+    let sortDate: String
+    var id: String { item.stableID }
+}
+
+private struct HomeStreamingProviderShelf: Identifiable {
+    let provider: TMDBWatchProvider
+    var releases: [HomeUpcomingRelease]
+    var id: Int { provider.providerID }
 }

@@ -2,406 +2,542 @@ import SwiftUI
 import SwiftData
 import NukeUI
 
-private struct ViewingSummary {
-    let total: Int
-    let countsBySeries: [Int: Int]
-    let latestBySeries: [Int: EpisodeWatchEvent]
-}
-
 struct ProgressDashboardView: View {
+    @Environment(\.modelContext) private var modelContext
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
-    @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgress: [EpisodeProgress]
-    @Query(sort: \EpisodeWatchEvent.watchedAt, order: .reverse) private var episodeWatchEvents: [EpisodeWatchEvent]
-    @State private var selectedFilter = ProgressFilter.watching
+    @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var watchedProgress: [EpisodeProgress]
+    @Query private var cachedNextEpisodes: [CachedNextEpisode]
+    @State private var nextEpisodes: [Int: TVEpisode] = [:]
+    @State private var isLoading = false
+    @State private var episodeLoadRequestID = UUID()
+    @State private var selectedSegment = 0
     @State private var searchText = ""
-    @State private var sortByTitle = false
+    @State private var loadError: String?
+    @AppStorage("watchlist.returnWatch.ids") private var returnWatchIDsRaw = ""
 
     private var seriesEntries: [LibraryEntry] {
-        entries.filter { $0.mediaKind == "tv" || $0.mediaKind == "television" }
+        entries.filter { ($0.mediaKind == "tv" || $0.mediaKind == "television") && ($0.status == .watching || $0.status == .monitoring) }
     }
-
-    private var filteredEntries: [LibraryEntry] {
-        let matching = seriesEntries.filter { entry in
-            let matchesFilter: Bool
-            switch selectedFilter {
-            case .watching: matchesFilter = entry.status == .watching
-            case .planned: matchesFilter = entry.status == .wantToWatch
-            case .watched: matchesFilter = entry.status == .watched
-            }
-            let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-            return matchesFilter && (term.isEmpty || entry.title.localizedCaseInsensitiveContains(term))
-        }
-        if sortByTitle {
-            return matching.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
-        }
-        return matching.sorted { $0.dateUpdated > $1.dateUpdated }
+    private var movieEntries: [LibraryEntry] {
+        entries.filter { $0.mediaKind == "movie" && $0.status == .wantToWatch && (searchText.isEmpty || $0.title.localizedCaseInsensitiveContains(searchText)) }
     }
-
-    // Build all progress lookups in one pass over each source collection.
-    // The immutable event log is authoritative; EpisodeProgress fills legacy gaps.
-    private func makeViewingSummary() -> ViewingSummary {
-        var uniqueEpisodeIDs = Set<String>()
-        var countsBySeries: [Int: Int] = [:]
-        var latestBySeries: [Int: EpisodeWatchEvent] = [:]
-
-        for event in episodeWatchEvents {
-            if latestBySeries[event.seriesID] == nil {
-                latestBySeries[event.seriesID] = event
-            }
-            if uniqueEpisodeIDs.insert(event.episodeStableID).inserted {
-                countsBySeries[event.seriesID, default: 0] += 1
-            }
-        }
-
-        for progress in episodeProgress where uniqueEpisodeIDs.insert(progress.stableID).inserted {
-            countsBySeries[progress.seriesID, default: 0] += 1
-        }
-
-        return ViewingSummary(
-            total: uniqueEpisodeIDs.count,
-            countsBySeries: countsBySeries,
-            latestBySeries: latestBySeries
-        )
-    }
+    private var watchedKeys: Set<String> { Set(watchedProgress.map(\.stableID)) }
 
     var body: some View {
-        // Derive each library collection once per render. The former computed-view
-        // properties repeatedly filtered and sorted the same SwiftData query results.
-        let series = entries.filter { $0.mediaKind == "tv" || $0.mediaKind == "television" }
-        let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let matching = series.filter { entry in
-            let matchesStatus: Bool
-            switch selectedFilter {
-            case .watching: matchesStatus = entry.status == .watching
-            case .planned: matchesStatus = entry.status == .wantToWatch
-            case .watched: matchesStatus = entry.status == .watched
-            }
-            return matchesStatus && (term.isEmpty || entry.title.localizedCaseInsensitiveContains(term))
-        }
-        let visibleEntries = matching.sorted {
-            sortByTitle
-                ? $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
-                : $0.dateUpdated > $1.dateUpdated
-        }
-        let watchingCount = series.filter { $0.status == .watching }.count
-        let plannedCount = series.filter { $0.status == .wantToWatch }.count
-        let watchedCount = series.filter { $0.status == .watched }.count
-        let viewingSummary = makeViewingSummary()
-        let watchedCounts = viewingSummary.countsBySeries
-        let latestWatched = viewingSummary.latestBySeries
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 22) {
-                    header(seriesCount: series.count)
-                    summary(watching: watchingCount, watchedEpisodes: viewingSummary.total, planned: plannedCount)
-                    filterBar(watching: watchingCount, planned: plannedCount, watched: watchedCount)
-                    listControls(count: visibleEntries.count)
-                    if visibleEntries.isEmpty {
-                        emptyState
-                    } else {
-                        LazyVStack(spacing: 17) {
-                            ForEach(visibleEntries) { entry in
-                                NavigationLink(value: entry.mediaItem) {
-                                    ProgressSeriesRow(
-                                        entry: entry,
-                                        watchedCount: watchedCounts[entry.tmdbID, default: 0],
-                                        latestWatchedEpisode: latestWatched[entry.tmdbID]
-                                    )
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                        .padding(.horizontal, 20)
-                    }
-                }
-                .padding(.top, 22)
-                .padding(.bottom, 40)
+                    header
+                    HStack(spacing: 8) {
+                        segment("Avsnitt", value: 0)
+                        segment("Filmer", value: 1)
+                    }.padding(.horizontal, 20)
+                    if selectedSegment == 0 { episodeQueue } else { movieQueue }
+                }.padding(.top, 22).padding(.bottom, 50)
             }
         }
-        .searchable(text: $searchText, prompt: "Sök bland dina serier")
-        .navigationDestination(for: MediaItem.self) { item in
-            MediaDetailView(item: item)
-        }
+        .searchable(text: $searchText, prompt: selectedSegment == 0 ? "Sök bland serier" : "Sök bland filmer")
+        .navigationDestination(for: MediaItem.self) { MediaDetailView(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
+        .task(id: seriesEntries.map(\.tmdbID).sorted().map(String.init).joined(separator: ",")) { await loadNextEpisodes() }
+        // Episode progress can be changed from the detail screen or a season
+        // action while this tab remains alive. Refresh the queue when that
+        // persisted set changes, not only when the series list changes.
+        .onChange(of: watchedKeys) { _, _ in
+            Task { await loadNextEpisodes() }
+        }
     }
 
-    private func header(seriesCount: Int) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Text("DIN TITTNING")
-                .font(.system(size: 9, weight: .bold))
-                .tracking(2)
-                .foregroundStyle(WatchlistColor.accent)
-            Text("Progress")
-                .font(.system(size: 31, weight: .bold, design: .rounded))
-                .tracking(-0.8)
-                .foregroundStyle(WatchlistColor.primaryText)
-            HStack {
-                Text("\(seriesCount) serier i biblioteket")
-                    .font(.system(size: 12))
-                    .foregroundStyle(WatchlistColor.secondaryText)
-                Spacer()
-                HStack(spacing: 14) {
-                    NavigationLink {
-                        WatchStatsView()
-                    } label: {
-                        Label("Årsöversikt", systemImage: "chart.bar.xaxis")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(WatchlistColor.accent)
-                    }
-                    NavigationLink {
-                        EpisodeHistoryView()
-                    } label: {
-                        Label("Historik", systemImage: "clock.arrow.circlepath")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(WatchlistColor.accent)
-                    }
-                }
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 7) {
+                Text("DIN TITTNING").font(.system(size: 9, weight: .bold)).tracking(2).foregroundStyle(WatchlistColor.accent)
+                Text("Progress").font(.system(size: 34, weight: .bold, design: .rounded)).tracking(-1).foregroundStyle(WatchlistColor.primaryText)
+                Text("Dina nästa avsnitt och filmer – redo när du är det.").font(.system(size: 12)).foregroundStyle(WatchlistColor.secondaryText)
             }
-        }
-        .padding(.horizontal, 20)
-    }
-
-    private func summary(watching: Int, watchedEpisodes: Int, planned: Int) -> some View {
-        HStack(spacing: 0) {
-            metric(value: watching, label: "PÅGÅR")
-            Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 34)
-            metric(value: watchedEpisodes, label: "SEDDA AVSNITT")
-            Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 34)
-            metric(value: planned, label: "PLANERADE")
-        }
-        .padding(.vertical, 15)
-        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 15))
-        .padding(.horizontal, 20)
-    }
-
-    private func metric(value: Int, label: String) -> some View {
-        VStack(spacing: 5) {
-            Text("\(value)")
-                .font(.system(size: 20, weight: .semibold, design: .rounded))
-                .foregroundStyle(WatchlistColor.primaryText)
-                .contentTransition(.numericText())
-            Text(label)
-                .font(.system(size: 8, weight: .bold))
-                .tracking(0.7)
-                .foregroundStyle(WatchlistColor.mutedText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private func listControls(count: Int) -> some View {
-        HStack {
-            Text("\(count) SERIER")
-                .font(.system(size: 9, weight: .bold))
-                .tracking(1)
-                .foregroundStyle(WatchlistColor.mutedText)
-            Spacer()
-            Menu {
-                Button {
-                    sortByTitle = false
-                } label: {
-                    Label("Senast uppdaterade", systemImage: sortByTitle ? "clock" : "checkmark")
-                }
-                Button {
-                    sortByTitle = true
-                } label: {
-                    Label("Titel A–Ö", systemImage: sortByTitle ? "checkmark" : "textformat")
-                }
-            } label: {
-                Label(sortByTitle ? "Titel A–Ö" : "Senast uppdaterade", systemImage: "arrow.up.arrow.down")
-                    .font(.system(size: 10, weight: .semibold))
+            HStack(spacing: 10) {
+                Label("\(nextEpisodes.count) redo", systemImage: "play.fill")
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(WatchlistColor.accent)
+                    .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 2)
+                NavigationLink { WatchStatsView() } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "chart.bar.xaxis")
+                        Text("Statistik").lineLimit(1).fixedSize()
+                    }
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(WatchlistColor.primaryText)
+                    .padding(.horizontal, 10).padding(.vertical, 10)
+                    .background(WatchlistColor.accent.opacity(0.14), in: Capsule())
+                    .overlay(Capsule().stroke(WatchlistColor.accent.opacity(0.45), lineWidth: 1))
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityLabel("Öppna statistik och årsöversikt")
+                NavigationLink { EpisodeHistoryView() } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "clock.arrow.circlepath")
+                        Text("Historik").lineLimit(1).fixedSize()
+                    }
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(WatchlistColor.primaryText)
+                    .padding(.horizontal, 10).padding(.vertical, 10)
+                    .background(WatchlistColor.accent.opacity(0.14), in: Capsule())
+                    .overlay(Capsule().stroke(WatchlistColor.accent.opacity(0.45), lineWidth: 1))
+                }
+                .fixedSize(horizontal: true, vertical: false)
+                .accessibilityLabel("Öppna avsnittshistorik")
             }
+            .padding(.horizontal, 12).padding(.vertical, 10)
+            .background(WatchlistColor.surface.opacity(0.85), in: Capsule())
         }
+        .padding(18)
+        .background {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(LinearGradient(colors: [WatchlistColor.surfaceElevated, WatchlistColor.surface, WatchlistColor.background], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(alignment: .topTrailing) {
+                    Circle().fill(WatchlistColor.accent.opacity(0.14)).frame(width: 150, height: 150).blur(radius: 42).offset(x: 45, y: -55)
+                }
+        }
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(WatchlistColor.hairline.opacity(0.7), lineWidth: 1))
+        .shadow(color: WatchlistColor.accent.opacity(0.08), radius: 20, y: 8)
         .padding(.horizontal, 20)
     }
 
-    private func filterBar(watching: Int, planned: Int, watched: Int) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(ProgressFilter.allCases) { filter in
-                    Button {
-                        selectedFilter = filter
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text(filter.title)
-                            Text("\(count(for: filter, watching: watching, planned: planned, watched: watched))")
-                                .foregroundStyle(selectedFilter == filter ? WatchlistColor.primaryText.opacity(0.75) : WatchlistColor.mutedText)
-                        }
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(selectedFilter == filter ? WatchlistColor.primaryText : WatchlistColor.secondaryText)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .background(selectedFilter == filter ? WatchlistColor.surfaceElevated : Color.clear, in: Capsule())
-                        .overlay(Capsule().stroke(selectedFilter == filter ? WatchlistColor.accent.opacity(0.45) : WatchlistColor.hairline, lineWidth: 1))
+    private func segment(_ title: String, value: Int) -> some View {
+        Button { selectedSegment = value } label: {
+            Text(title).font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(selectedSegment == value ? WatchlistColor.accent : WatchlistColor.secondaryText)
+                .frame(maxWidth: .infinity).padding(.vertical, 11)
+                .background(selectedSegment == value ? WatchlistColor.accent.opacity(0.12) : WatchlistColor.surface, in: Capsule())
+                .overlay(Capsule().stroke(selectedSegment == value ? WatchlistColor.accent.opacity(0.65) : WatchlistColor.hairline, lineWidth: 1))
+        }.buttonStyle(.plain)
+    }
+
+    private var episodeQueue: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            sectionTitle("NÄSTA TILLGÄNGLIGA AVSNITT", count: nextEpisodes.count)
+            if isLoading && nextEpisodes.isEmpty { ProgressView().tint(WatchlistColor.accent).frame(maxWidth: .infinity).padding(35) }
+            else if nextEpisodes.isEmpty { emptyState("Inga tillgängliga avsnitt just nu", detail: "När nya avsnitt släpps eller en serie får en ny säsong dyker nästa avsnitt upp här.") }
+            else {
+                LazyVStack(spacing: 12) {
+                    ForEach(seriesEntries.filter { nextEpisodes[$0.tmdbID] != nil && (searchText.isEmpty || $0.title.localizedCaseInsensitiveContains(searchText)) }) { entry in
+                        if let episode = nextEpisodes[entry.tmdbID] { episodeRow(entry, episode: episode) }
                     }
-                    .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 20)
-        }
+            if let loadError { Text(loadError).font(.system(size: 10)).foregroundStyle(WatchlistColor.secondaryText) }
+        }.padding(.horizontal, 20)
     }
 
-    private func count(for filter: ProgressFilter, watching: Int, planned: Int, watched: Int) -> Int {
-        switch filter {
-        case .watching: watching
-        case .planned: planned
-        case .watched: watched
-        }
-    }
-
-    private var emptyState: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "play.rectangle")
-                .font(.system(size: 32, weight: .light))
-                .foregroundStyle(WatchlistColor.accent)
-            Text("Inga serier här ännu")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(WatchlistColor.primaryText)
-            Text("Serier du lägger till i biblioteket visas här med sin avsnittsprogress.")
-                .font(.system(size: 12))
-                .foregroundStyle(WatchlistColor.secondaryText)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 40)
-        .padding(.vertical, 60)
-    }
-}
-
-private enum ProgressFilter: String, CaseIterable, Identifiable {
-    case watching, planned, watched
-    var id: String { rawValue }
-    var title: String {
-        switch self {
-        case .watching: "Pågår"
-        case .planned: "Planerade"
-        case .watched: "Sedda"
-        }
-    }
-}
-
-private struct ProgressSeriesRow: View {
-    let entry: LibraryEntry
-    let watchedCount: Int
-    let latestWatchedEpisode: EpisodeWatchEvent?
-
-    private var total: Int? { entry.episodeTotalCount }
-
-    private static var todayISODate: String {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = .current
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: .now)
-    }
-    private var fraction: Double {
-        guard let total, total > 0 else { return 0 }
-        return min(Double(watchedCount) / Double(total), 1)
-    }
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 13) {
-            poster
-            VStack(alignment: .leading, spacing: 8) {
-                Text(entry.title)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(WatchlistColor.primaryText)
-                    .lineLimit(2)
-                HStack(spacing: 6) {
-                    Text(entry.status.title.uppercased())
-                    if let year = entry.releaseDate?.prefix(4), !year.isEmpty {
-                        Text("·")
-                        Text(String(year))
-                    }
-                }
-                .font(.system(size: 8, weight: .bold))
-                .tracking(0.8)
-                .foregroundStyle(WatchlistColor.mutedText)
-
-                if let total, total > 0 {
-                    ProgressView(value: fraction)
-                        .tint(WatchlistColor.accent)
-                        .background(WatchlistColor.surfaceElevated)
-                    Text("\(watchedCount) av \(total) avsnitt · \(Int(fraction * 100)) %")
-                        .font(.system(size: 10, weight: .medium, design: .rounded))
-                        .foregroundStyle(WatchlistColor.secondaryText)
-                } else if watchedCount > 0 {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("\(watchedCount) sedda avsnitt")
-                            .font(.system(size: 10, weight: .medium))
-                            .foregroundStyle(WatchlistColor.secondaryText)
-                        if let latestWatchedEpisode {
-                            Text("Senast: S\(String(format: "%02d", latestWatchedEpisode.seasonNumber)):E\(String(format: "%02d", latestWatchedEpisode.episodeNumber)) · \(latestWatchedEpisode.episodeTitle)")
-                                .font(.system(size: 9, weight: .semibold))
-                                .foregroundStyle(WatchlistColor.accent)
-                                .lineLimit(1)
+    private var movieQueue: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            sectionTitle("FILMER ATT SE", count: movieEntries.count)
+            if movieEntries.isEmpty { emptyState("Din filmlista är tom", detail: "Filmer du lägger till med statusen Vill se hamnar här.") }
+            else {
+                LazyVStack(spacing: 12) {
+                    ForEach(movieEntries) { entry in
+                        HStack(spacing: 13) {
+                            NavigationLink(value: entry.mediaItem) {
+                                HStack(spacing: 13) {
+                                    poster(entry)
+                                    VStack(alignment: .leading, spacing: 5) {
+                                        Text(entry.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(WatchlistColor.primaryText).lineLimit(2)
+                                        Text(entry.releaseDate?.prefix(4).description ?? "Film").font(.system(size: 10)).foregroundStyle(WatchlistColor.secondaryText)
+                                        Text("Vill se").font(.system(size: 10, weight: .semibold)).foregroundStyle(WatchlistColor.accent)
+                                    }
+                                    Spacer(minLength: 4)
+                                    Image(systemName: "chevron.right").foregroundStyle(WatchlistColor.mutedText)
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            Button {
+                                markMovieWatched(entry)
+                            } label: {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.system(size: 27, weight: .light))
+                                    .foregroundStyle(WatchlistColor.accent)
+                                    .frame(width: 38, height: 48)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Markera \(entry.title) som sedd")
                         }
+                        .padding(11)
+                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 13))
                     }
-                } else {
-                    Text("Ingen avsnittsprogress registrerad")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(WatchlistColor.secondaryText)
                 }
-                if let nextCode = entry.nextEpisodeCode {
-                    HStack(spacing: 5) {
-                        Image(systemName: "play.fill").foregroundStyle(WatchlistColor.accent)
-                        Text("Nästa: \(nextCode)").foregroundStyle(WatchlistColor.primaryText)
-                        if let date = entry.nextEpisodeAirDate, !date.isEmpty {
-                            Text("· \(date)").foregroundStyle(WatchlistColor.mutedText)
-                            Text(date <= Self.todayISODate ? "DATUM PASSERAT" : "VÄNTAR")
-                                .foregroundStyle(date <= Self.todayISODate ? WatchlistColor.accent : WatchlistColor.mutedText)
-                        }
-                    }
-                    .font(.system(size: 9, weight: .semibold))
-                    .lineLimit(1)
+            }
+        }.padding(.horizontal, 20)
+    }
+
+    private func episodeRow(_ entry: LibraryEntry, episode: TVEpisode) -> some View {
+        HStack(spacing: 12) {
+            ZStack(alignment: .bottomLeading) {
+                poster(entry)
+                LinearGradient(colors: [.clear, .black.opacity(0.62)], startPoint: .center, endPoint: .bottom)
+                    .frame(width: 76, height: 108)
+                    .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                Text("NU")
+                    .font(.system(size: 8, weight: .heavy, design: .rounded)).tracking(1)
+                    .foregroundStyle(.white).padding(.horizontal, 7).padding(.vertical, 4)
+                    .background(WatchlistColor.accent, in: Capsule()).padding(6)
+            }
+            .frame(width: 76, height: 108, alignment: .leading)
+            .clipped()
+            VStack(alignment: .leading, spacing: 5) {
+                Text(entry.title).font(.system(size: 14, weight: .bold)).foregroundStyle(WatchlistColor.primaryText).lineLimit(1)
+                Text(episode.displayCode).font(.system(size: 10, weight: .heavy, design: .rounded)).foregroundStyle(WatchlistColor.accent)
+                Text(episode.name).font(.system(size: 10, weight: .medium)).foregroundStyle(WatchlistColor.secondaryText).lineLimit(1)
+                if let airDate = episode.airDate, let dateLabel = Self.displayEpisodeDate(airDate) {
+                    Label(dateLabel, systemImage: "calendar")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(WatchlistColor.accent)
+                        .lineLimit(1).minimumScaleFactor(0.85)
                 }
+                if let runtime = episode.runtime { Label("\(runtime) min", systemImage: "clock").font(.system(size: 9)).foregroundStyle(WatchlistColor.mutedText).lineLimit(1) }
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(WatchlistColor.mutedText)
-                .padding(.top, 4)
+            Button {
+                markWatched(entry: entry, episode: episode)
+            } label: {
+                Image(systemName: "checkmark.circle.fill")
+                    .symbolRenderingMode(.palette)
+                    .foregroundStyle(WatchlistColor.accent, WatchlistColor.accent.opacity(0.14))
+                    .font(.system(size: 29, weight: .light))
+                    .contentTransition(.symbolEffect(.replace))
+            }.buttonStyle(.plain).accessibilityLabel("Markera \(episode.displayCode) som sett")
         }
-        .padding(.vertical, 5)
+        .padding(12)
+        .background {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(LinearGradient(colors: [WatchlistColor.surfaceElevated, WatchlistColor.surface], startPoint: .topLeading, endPoint: .bottomTrailing))
+        }
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(WatchlistColor.hairline.opacity(0.75), lineWidth: 1))
+        .shadow(color: .black.opacity(0.18), radius: 12, y: 5)
+        .transition(.opacity)
     }
 
-    private var poster: some View {
+    private static func displayEpisodeDate(_ isoDate: String) -> String? {
+        let parser = DateFormatter()
+        parser.locale = Locale(identifier: "en_US_POSIX")
+        parser.timeZone = TimeZone(secondsFromGMT: 0)
+        parser.dateFormat = "yyyy-MM-dd"
+        guard let date = parser.date(from: isoDate), parser.string(from: date) == isoDate else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "sv_SE")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "d MMM yyyy"
+        let label = formatter.string(from: date)
+        let today = Calendar(identifier: .gregorian).startOfDay(for: .now)
+        let episodeDay = Calendar(identifier: .gregorian).startOfDay(for: date)
+        return episodeDay > today ? "Kommer \(label)" : "Släppt \(label)"
+    }
+
+    private func poster(_ entry: LibraryEntry) -> some View {
         Group {
             if let url = entry.mediaItem.posterURL {
-                LazyImage(url: url) { state in
-                    if let image = state.image {
-                        image.resizable().scaledToFill()
-                    } else if state.error != nil {
-                        artworkLoadFailurePlaceholder
-                    } else {
-                        placeholder
-                    }
-                }
-            } else {
-                placeholder
+                LazyImage(url: url) { state in if let image = state.image { image.resizable().scaledToFill() } else { posterPlaceholder } }
+            } else { posterPlaceholder }
+        }.frame(width: 76, height: 108, alignment: .center)
+            .clipped()
+            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .fixedSize(horizontal: true, vertical: true)
+    }
+
+    private var posterPlaceholder: some View { RoundedRectangle(cornerRadius: 8).fill(WatchlistColor.surfaceElevated).overlay(Image(systemName: "tv").foregroundStyle(WatchlistColor.mutedText)) }
+
+    private func sectionTitle(_ title: String, count: Int) -> some View {
+        HStack { Text(title).font(.system(size: 9, weight: .bold)).tracking(1).foregroundStyle(WatchlistColor.mutedText); Spacer(); Text(String(count)).font(.system(size: 11, weight: .semibold)).foregroundStyle(WatchlistColor.secondaryText) }
+    }
+
+    private func emptyState(_ title: String, detail: String) -> some View {
+        VStack(spacing: 8) {
+            Image(systemName: "play.rectangle").font(.system(size: 28, weight: .light)).foregroundStyle(WatchlistColor.accent)
+            Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(WatchlistColor.primaryText)
+            Text(detail).font(.system(size: 11)).foregroundStyle(WatchlistColor.secondaryText).multilineTextAlignment(.center)
+        }.frame(maxWidth: .infinity).padding(28).background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    @MainActor private func loadNextEpisodes() async {
+        let requestID = UUID()
+        episodeLoadRequestID = requestID
+        loadError = nil
+
+        let watched = watchedKeys
+        let queueEntries = seriesEntries
+        let cacheBySeries = Dictionary(grouping: cachedNextEpisodes, by: \.seriesID)
+        let now = Date.now
+        let cacheLifetime: TimeInterval = 12 * 60 * 60
+        var result: [Int: TVEpisode] = [:]
+        var needsRefresh: [LibraryEntry] = []
+
+        // All fetched season episodes are stored locally. Select the next
+        // unwatched episode from that cache before deciding whether TMDB is needed.
+        for entry in queueEntries {
+            let cached = cacheBySeries[entry.tmdbID] ?? []
+            let ordered = cached.sorted {
+                if $0.seasonNumber != $1.seasonNumber { return $0.seasonNumber < $1.seasonNumber }
+                return $0.episodeNumber < $1.episodeNumber
+            }
+            if let next = ordered.first(where: { row in
+                let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: row.seasonNumber, episodeNumber: row.episodeNumber)
+                let released = row.airDate.map { UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate) } == true
+                return !watched.contains(key) && released && row.episodeNumber > 0
+            }) {
+                result[entry.tmdbID] = next.episode
+            }
+            let newestFetch = cached.map(\.fetchedAt).max()
+            if cached.isEmpty || newestFetch.map({ now.timeIntervalSince($0) >= cacheLifetime }) ?? true {
+                needsRefresh.append(entry)
             }
         }
-        .frame(width: 78, height: 112)
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-    }
+        nextEpisodes = result
 
-    private var artworkLoadFailurePlaceholder: some View {
-        RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(WatchlistColor.surfaceElevated)
-            .overlay {
-                Image(systemName: "photo.badge.exclamationmark")
-                    .font(.system(size: 18, weight: .light))
-                    .foregroundStyle(WatchlistColor.mutedText)
+        guard !needsRefresh.isEmpty, TMDBConfiguration.isConfigured else {
+            isLoading = false
+            return
+        }
+        isLoading = true
+        defer { if episodeLoadRequestID == requestID { isLoading = false } }
+
+        let client = TMDBConfiguration.makeClient()
+        for entry in needsRefresh {
+            guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
+            var existingSnapshots: [(CachedNextEpisode, TVEpisode, Date)] = []
+            var previousNextEpisode: (title: String?, code: String?, airDate: String?)?
+            var insertedRows: [CachedNextEpisode] = []
+            var deletedRows: [CachedNextEpisode] = []
+            do {
+                let details = try await client.televisionDetails(id: entry.tmdbID)
+                guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
+                let existingRows = cacheBySeries[entry.tmdbID] ?? []
+                let cachedSeasonNumbers = Set(existingRows.map(\.seasonNumber))
+                let latestSeasonNumber = details.regularSeasons.map(\.seasonNumber).max()
+                // Older seasons remain local. Refresh only seasons not yet cached
+                // plus the newest season, where new episodes are most likely to appear.
+                let seasonsToFetch = details.regularSeasons.filter {
+                    !cachedSeasonNumbers.contains($0.seasonNumber) || $0.seasonNumber == latestSeasonNumber
+                }.sorted { $0.seasonNumber < $1.seasonNumber }
+                let seasonResponses = try await withThrowingTaskGroup(of: TVSeasonDetails.self) { group in
+                    for season in seasonsToFetch {
+                        group.addTask {
+                            try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
+                        }
+                    }
+                    var responses: [TVSeasonDetails] = []
+                    for try await response in group { responses.append(response) }
+                    return responses.sorted { $0.seasonNumber < $1.seasonNumber }
+                }
+                guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
+
+                let refreshedEpisodes = seasonResponses.flatMap(\.episodes).filter { $0.seasonNumber > 0 && $0.episodeNumber > 0 }
+                let existingByID = Dictionary(existingRows.map { ($0.stableID, $0) }, uniquingKeysWith: { first, _ in first })
+                existingSnapshots = existingRows.map { ($0, $0.episode, $0.fetchedAt) }
+                previousNextEpisode = (
+                    title: entry.nextEpisodeTitle,
+                    code: entry.nextEpisodeCode,
+                    airDate: entry.nextEpisodeAirDate
+                )
+                let incomingIDs = Set(refreshedEpisodes.map {
+                    EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: $0.seasonNumber, episodeNumber: $0.episodeNumber)
+                })
+
+                for episode in refreshedEpisodes {
+                    let stableID = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
+                    if let row = existingByID[stableID] {
+                        row.update(with: episode, fetchedAt: now)
+                    } else {
+                        let row = CachedNextEpisode(seriesID: entry.tmdbID, episode: episode, fetchedAt: now)
+                        insertedRows.append(row)
+                        modelContext.insert(row)
+                    }
+                }
+                let refreshedSeasonNumbers = Set(seasonsToFetch.map(\.seasonNumber))
+                for row in existingRows where refreshedSeasonNumbers.contains(row.seasonNumber) && !incomingIDs.contains(row.stableID) {
+                    deletedRows.append(row)
+                    modelContext.delete(row)
+                }
+
+                if let upcoming = details.nextEpisodeToAir {
+                    entry.nextEpisodeTitle = upcoming.name
+                    entry.nextEpisodeCode = upcoming.displayCode
+                    entry.nextEpisodeAirDate = upcoming.airDate
+                } else {
+                    entry.nextEpisodeTitle = nil
+                    entry.nextEpisodeCode = nil
+                    entry.nextEpisodeAirDate = nil
+                }
+                try modelContext.save()
+
+                let untouchedEpisodes = existingRows
+                    .filter { !refreshedSeasonNumbers.contains($0.seasonNumber) }
+                    .map(\.episode)
+                let refreshed = (untouchedEpisodes + refreshedEpisodes).sorted {
+                    if $0.seasonNumber != $1.seasonNumber { return $0.seasonNumber < $1.seasonNumber }
+                    return $0.episodeNumber < $1.episodeNumber
+                }
+                result[entry.tmdbID] = refreshed.first(where: { episode in
+                    let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
+                    return !watched.contains(key) && episode.airDate.map { UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate) } == true
+                })
+                nextEpisodes = result
+            } catch {
+                // Undo only this series' cache refresh. Never roll back the shared
+                // context, which may contain unrelated user edits.
+                for row in insertedRows { modelContext.delete(row) }
+                for row in deletedRows { modelContext.insert(row) }
+                for (row, episode, fetchedAt) in existingSnapshots {
+                    row.update(with: episode, fetchedAt: fetchedAt)
+                }
+                if let previousNextEpisode {
+                    entry.nextEpisodeTitle = previousNextEpisode.title
+                    entry.nextEpisodeCode = previousNextEpisode.code
+                    entry.nextEpisodeAirDate = previousNextEpisode.airDate
+                }
+
+                if !Task.isCancelled, episodeLoadRequestID == requestID {
+                    loadError = "Vissa avsnitt kunde inte uppdateras. Sparade avsnitt visas fortfarande."
+                }
             }
+        }
+        guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
+        nextEpisodes = result
     }
 
-    private var placeholder: some View {
-        RoundedRectangle(cornerRadius: 10)
-            .fill(WatchlistColor.surfaceElevated)
-            .overlay(Image(systemName: "tv").foregroundStyle(WatchlistColor.mutedText))
+    @MainActor private func updateReturnWatchIfCaughtUp(entry: LibraryEntry, justWatchedID: String) async {
+        guard TMDBConfiguration.isConfigured else { return }
+        do {
+            let client = TMDBConfiguration.makeClient()
+            let details = try await client.televisionDetails(id: entry.tmdbID)
+            var airedEpisodeKeys = Set<String>()
+            for season in details.regularSeasons {
+                let seasonDetails = try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
+                for episode in seasonDetails.episodes where episode.episodeNumber > 0 && episode.airDate.map({ UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate) }) == true {
+                    airedEpisodeKeys.insert(EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber))
+                }
+            }
+            let currentWatchedKeys = watchedKeys.union([justWatchedID])
+            guard !airedEpisodeKeys.isEmpty, airedEpisodeKeys.isSubset(of: currentWatchedKeys) else { return }
+            let previousReturnWatchIDs = returnWatchIDsRaw
+            let previousStatus = entry.statusRawValue
+            let previousUpdatedAt = entry.dateUpdated
+            var ids = Set(returnWatchIDsRaw.split(separator: ",").compactMap { Int($0) })
+            ids.insert(entry.tmdbID)
+            returnWatchIDsRaw = ids.sorted().map(String.init).joined(separator: ",")
+            entry.status = .watched
+            do {
+                try modelContext.save()
+            } catch {
+                // Keep the library status and return-watch list in sync if persistence fails.
+                returnWatchIDsRaw = previousReturnWatchIDs
+                entry.statusRawValue = previousStatus
+                entry.dateUpdated = previousUpdatedAt
+                loadError = error.localizedDescription
+                throw error
+            }
+        } catch {
+            if loadError == nil {
+                loadError = "Seriens återkomstbevakning kunde inte uppdateras just nu."
+            }
+        }
+    }
+    private static var todayISODate: String {
+        let formatter = DateFormatter(); formatter.locale = Locale(identifier: "en_US_POSIX"); formatter.timeZone = .current; formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: .now)
+    }
+
+    private func markMovieWatched(_ entry: LibraryEntry) {
+        let previousStatus = entry.statusRawValue
+        let previousUpdatedAt = entry.dateUpdated
+        let event = MovieWatchEvent(
+            tmdbID: entry.tmdbID,
+            title: entry.title,
+            posterPath: entry.posterPath
+        )
+
+        // Marking a movie from the progress queue must create the same
+        // immutable viewing event as marking it from its detail page.
+        modelContext.insert(event)
+        entry.status = .watched
+
+        do {
+            try modelContext.save()
+            loadError = nil
+        } catch {
+            let saveError = error.localizedDescription
+            modelContext.delete(event)
+            entry.statusRawValue = previousStatus
+            entry.dateUpdated = previousUpdatedAt
+            loadError = saveError
+        }
+    }
+
+    private func markWatched(entry: LibraryEntry, episode: TVEpisode) {
+        let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
+        let descriptor = FetchDescriptor<EpisodeProgress>(predicate: #Predicate { $0.stableID == key })
+
+        var changedProgress: EpisodeProgress?
+        var previousProgressState: (isWatched: Bool, watchedAt: Date?, dateUpdated: Date)?
+        var insertedProgress: EpisodeProgress?
+        var insertedEvent: EpisodeWatchEvent?
+
+        do {
+            let existing = try modelContext.fetch(descriptor).first
+            let wasWatched = existing?.isWatched ?? false
+            if let existing {
+                // Keep enough state to restore this row without rolling back
+                // unrelated edits elsewhere in the shared model context.
+                previousProgressState = (
+                    isWatched: existing.isWatched,
+                    watchedAt: existing.watchedAt,
+                    dateUpdated: existing.dateUpdated
+                )
+                changedProgress = existing
+                existing.setWatched(true)
+            } else {
+                let progress = EpisodeProgress(seriesID: entry.tmdbID, episode: episode, isWatched: true)
+                insertedProgress = progress
+                modelContext.insert(progress)
+            }
+
+            // Progress is idempotent: reopening or refreshing the queue must not
+            // create a second history event for an episode already marked as seen.
+            if !wasWatched {
+                let event = EpisodeWatchEvent(seriesID: entry.tmdbID, episode: episode)
+                insertedEvent = event
+                modelContext.insert(event)
+            }
+            try modelContext.save()
+            // Keep the episode catalogue. The just-watched key is excluded from
+            // the next local selection, so no network request is needed here.
+            nextEpisodes[entry.tmdbID] = nil
+            Task {
+                // Refresh the lightweight queue first. The expensive full-season
+                // catch-up check is only needed when no released episode remains.
+                await loadNextEpisodes()
+                guard nextEpisodes[entry.tmdbID] == nil else { return }
+                await updateReturnWatchIfCaughtUp(entry: entry, justWatchedID: key)
+                await loadNextEpisodes()
+            }
+        } catch {
+            let saveError = error.localizedDescription
+
+            // Revert only the records touched by this action. Do not call
+            // ModelContext.rollback(), which would also discard unrelated edits.
+            if let insertedEvent { modelContext.delete(insertedEvent) }
+            if let insertedProgress { modelContext.delete(insertedProgress) }
+            if let changedProgress, let previousProgressState {
+                changedProgress.isWatched = previousProgressState.isWatched
+                changedProgress.watchedAt = previousProgressState.watchedAt
+                changedProgress.dateUpdated = previousProgressState.dateUpdated
+            }
+
+            // The failed SwiftData save is atomic; restoring the in-memory rows
+            // is sufficient and avoids a second save committing other pending edits.
+            loadError = "Avsnittet kunde inte markeras som sett: \(saveError)"
+        }
     }
 }

@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#061B32"/><stop offset=".55" stop-color="#020C1B"/><stop offset="1" stop-color="#010611"/></linearGradient>
+ <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFFFFF"/><stop offset=".18" stop-color="#8FA9C0"/><stop offset=".38" stop-color="#F5F8FC"/><stop offset=".66" stop-color="#526E89"/><stop offset=".84" stop-color="#D9E5EF"/><stop offset="1" stop-color="#718CA6"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#FFE0A6"/><stop offset=".5" stop-color="#FF9D42"/><stop offset="1" stop-color="#C45C24"/></linearGradient>
+ <linearGradient id="sunset" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#F7A45C"/><stop offset=".43" stop-color="#9B5361"/><stop offset=".7" stop-color="#24496E"/><stop offset="1" stop-color="#07182C"/></linearGradient>
+ <filter id="blueGlow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="24"/></filter>
+ <filter id="warmGlow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="17"/></filter>
+ <clipPath id="round"><rect x="28" y="28" width="968" height="968" rx="220"/></clipPath>
+ <clipPath id="centerPoster"><rect x="365" y="175" width="294" height="510" rx="34"/></clipPath>
+</defs>
+<rect width="1024" height="1024" rx="230" fill="url(#bg)"/>
+<g clip-path="url(#round)">
+ <rect x="38" y="38" width="948" height="948" rx="210" fill="none" stroke="#77BFFF" stroke-opacity=".22" stroke-width="8"/>
+ <rect x="56" y="55" width="912" height="912" rx="190" fill="none" stroke="#2B78B5" stroke-opacity=".15" stroke-width="5"/>
+ <ellipse cx="510" cy="790" rx="390" ry="115" fill="#FF8E35" opacity=".3" filter="url(#warmGlow)"/>
+ <rect x="72" y="70" width="880" height="820" rx="180" fill="#1684D2" opacity=".10" filter="url(#blueGlow)"/>
+ <!-- Rear left cinematic portrait -->
+ <g transform="rotate(-13 280 475)">
+  <rect x="135" y="235" width="282" height="490" rx="38" fill="#061426" stroke="url(#metal)" stroke-width="13"/>
+  <rect x="151" y="251" width="250" height="458" rx="27" fill="#102B45"/>
+  <path d="M151 540 Q220 480 401 550 V709 H151Z" fill="#071729"/>
+  <ellipse cx="270" cy="410" rx="67" ry="85" fill="#9AB3C8" opacity=".18"/>
+  <path d="M218 700 Q215 565 270 535 Q333 560 343 700Z" fill="#020914"/>
+  <path d="M239 374 Q255 326 303 348 Q328 371 313 424 L294 458 L250 445 L231 411Z" fill="#07111F"/>
+ </g>
+ <!-- Rear right astronaut portrait -->
+ <g transform="rotate(12 740 470)">
+  <rect x="604" y="225" width="270" height="500" rx="38" fill="#061426" stroke="url(#metal)" stroke-width="13"/>
+  <rect x="620" y="241" width="238" height="468" rx="27" fill="#10253D"/>
+  <circle cx="746" cy="430" r="95" fill="#D58C59" opacity=".17" filter="url(#warmGlow)"/>
+  <path d="M620 570 Q720 510 858 570 V709 H620Z" fill="#071629"/>
+  <path d="M667 700 Q660 560 744 520 Q825 555 817 700Z" fill="#C5D0D9"/>
+  <path d="M684 692 Q682 570 744 548 Q798 573 800 692Z" fill="#526A7F"/>
+  <circle cx="744" cy="424" r="67" fill="#B7C7D5" stroke="#E8F0F6" stroke-width="9"/>
+  <ellipse cx="744" cy="425" rx="48" ry="52" fill="#071426"/>
+  <path d="M710 408 Q745 378 780 414 Q774 454 735 463 Q710 450 710 408Z" fill="#152D47"/>
+  <path d="M705 490 Q745 470 783 493" fill="none" stroke="#E9A15F" stroke-width="7" opacity=".8"/>
+ </g>
+ <!-- Main sunset landscape card -->
+ <g transform="rotate(2 512 425)">
+  <rect x="345" y="145" width="335" height="570" rx="48" fill="#061426" stroke="url(#metal)" stroke-width="16"/>
+  <rect x="365" y="165" width="295" height="530" rx="34" fill="url(#sunset)"/>
+  <g clip-path="url(#centerPoster)">
+   <circle cx="520" cy="310" r="94" fill="#FFB56F" opacity=".62" filter="url(#warmGlow)"/>
+   <circle cx="520" cy="310" r="54" fill="#FFD49B"/>
+   <path d="M365 520 L443 416 L487 462 L548 365 L660 510 V695 H365Z" fill="#3C5F7D"/>
+   <path d="M365 550 L455 438 L508 510 L574 420 L660 535 V695 H365Z" fill="#1B3B5B"/>
+   <path d="M365 600 L445 520 L510 568 L575 500 L660 592 V695 H365Z" fill="#102C48"/>
+   <path d="M365 640 Q445 575 510 625 Q585 565 660 620 V695 H365Z" fill="#07192D"/>
+  </g>
+ </g>
+ <!-- Metallic folder body, wrapping the cards -->
+ <path d="M110 574 L285 462 Q309 447 333 465 L450 552 Q474 570 501 556 L680 464 Q711 448 738 469 L897 585 Q922 604 911 638 L879 735 Q865 778 819 778 H194 Q150 778 136 738 L101 632 Q91 599 110 574Z"
+       fill="#07182A" stroke="url(#metal)" stroke-width="25" stroke-linejoin="round"/>
+ <path d="M118 585 L295 476 Q313 465 333 480 L455 569 Q476 585 502 572 L684 481 Q708 469 728 484 L895 604"
+       fill="none" stroke="#F8FBFF" stroke-opacity=".65" stroke-width="7"/>
+ <path d="M115 625 Q110 604 128 591 L293 489 Q313 477 332 492 L454 580 Q476 596 503 583 L684 493 Q708 481 730 497 L886 611"
+       fill="none" stroke="#F5A45C" stroke-opacity=".8" stroke-width="5"/>
+ <!-- Front checklist panel -->
+ <g transform="rotate(-3 628 665)">
+  <rect x="402" y="555" width="414" height="202" rx="38" fill="#07182B" stroke="url(#metal)" stroke-width="15"/>
+  <rect x="415" y="568" width="388" height="176" rx="29" fill="#102A44"/>
+  <g stroke="url(#gold)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+   <path d="M453 622 L469 639 L503 599"/>
+   <path d="M453 678 L469 695 L503 655"/>
+  </g>
+  <rect x="528" y="604" width="205" height="17" rx="8.5" fill="url(#metal)"/>
+  <rect x="528" y="660" width="205" height="17" rx="8.5" fill="url(#metal)"/>
+  <rect x="448" y="710" width="54" height="26" rx="9" fill="#233F59" stroke="#9BB0C3" stroke-width="4"/>
+  <rect x="528" y="716" width="205" height="13" rx="6.5" fill="#71899F"/>
+ </g>
+ <!-- Wordmark -->
+
+</g>
+</svg>

@@ -3,6 +3,29 @@ import SwiftData
 import NukeUI
 import Nuke
 
+enum LibraryEpisodeProgressCounts {
+    static func make(
+        events: [EpisodeWatchEvent],
+        progress: [EpisodeProgress]
+    ) -> [Int: Int] {
+        let progressByID = Dictionary(uniqueKeysWithValues: progress.map { ($0.stableID, $0) })
+        var seenEpisodes = Set<String>()
+        var counts: [Int: Int] = [:]
+
+        for event in events where progressByID[event.episodeStableID] == nil {
+            if seenEpisodes.insert(event.episodeStableID).inserted {
+                counts[event.seriesID, default: 0] += 1
+            }
+        }
+        for entry in progress where entry.isWatched {
+            if seenEpisodes.insert(entry.stableID).inserted {
+                counts[entry.seriesID, default: 0] += 1
+            }
+        }
+        return counts
+    }
+}
+
 private enum LibrarySortOrder: Equatable {
     case recentlyAdded
     case title
@@ -12,7 +35,7 @@ private enum LibrarySortOrder: Equatable {
 struct LibraryView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \LibraryEntry.dateAdded, order: .reverse) private var entries: [LibraryEntry]
-    @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgress: [EpisodeProgress]
+    @Query private var episodeProgress: [EpisodeProgress]
     // The library only needs distinct episode identities per series; sorting the entire
     // immutable history by timestamp adds persistent-store work without changing counts.
     @Query private var episodeWatchEvents: [EpisodeWatchEvent]
@@ -93,6 +116,11 @@ struct LibraryView: View {
         let visibleEntries = snapshot.visibleEntries
         let displayedEntries = Array(visibleEntries.prefix(displayedLimit))
         let watchedCounts = watchedEpisodeCountsBySeries
+        // Count alone misses a replacement when one watched episode is reset
+        // and another is marked watched in the same update.
+        let watchedEpisodeIdentity = Set(
+            episodeWatchEvents.map { "event:\($0.episodeStableID)" }
+        ).union(episodeProgress.map { "progress:\($0.stableID):\($0.isWatched)" }).hashValue
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
@@ -199,7 +227,7 @@ struct LibraryView: View {
         .navigationDestination(for: MediaItem.self) { item in
             MediaDetailView(item: item)
         }
-        .task(id: "\(episodeWatchEvents.count)-\(episodeProgress.count)") {
+        .task(id: watchedEpisodeIdentity) {
             rebuildWatchedEpisodeCounts()
         }
         .task {
@@ -233,17 +261,10 @@ struct LibraryView: View {
         // The event log can be large after a Seenr import. Rebuild the lookup
         // only when the number of source records changes, not on every SwiftUI
         // body evaluation caused by scrolling, image loading or selection.
-        var seenEpisodes = Set<String>()
-        var counts: [Int: Int] = [:]
-        for event in episodeWatchEvents {
-            if seenEpisodes.insert(event.episodeStableID).inserted {
-                counts[event.seriesID, default: 0] += 1
-            }
-        }
-        for progress in episodeProgress where seenEpisodes.insert(progress.stableID).inserted {
-            counts[progress.seriesID, default: 0] += 1
-        }
-        watchedEpisodeCountsBySeries = counts
+        watchedEpisodeCountsBySeries = LibraryEpisodeProgressCounts.make(
+            events: episodeWatchEvents,
+            progress: episodeProgress
+        )
     }
 
     @MainActor
@@ -668,6 +689,7 @@ private struct LibraryPosterTile: View {
     let watchedEpisodeCount: Int
 
     @Environment(\.modelContext) private var modelContext
+    @AppStorage("watchlist.returnWatch.ids") private var returnWatchIDsRaw = ""
     @State private var pendingRemoval = false
     @State private var actionError: String?
 
@@ -753,10 +775,21 @@ private struct LibraryPosterTile: View {
                     Button {
                         let previousStatus = entry.statusRawValue
                         let previousUpdatedAt = entry.dateUpdated
+                        let previousReturnWatchIDs = returnWatchIDsRaw
                         entry.status = status
+                        if entry.mediaKind == "tv" || entry.mediaKind == "television" {
+                            var ids = Set(returnWatchIDsRaw.split(separator: ",").compactMap { Int($0) })
+                            if status == .watched {
+                                ids.insert(entry.tmdbID)
+                            } else if status == .watching {
+                                ids.remove(entry.tmdbID)
+                            }
+                            returnWatchIDsRaw = ids.sorted().map(String.init).joined(separator: ",")
+                        }
                         saveChanges {
                             entry.statusRawValue = previousStatus
                             entry.dateUpdated = previousUpdatedAt
+                            returnWatchIDsRaw = previousReturnWatchIDs
                         }
                     } label: {
                         Label(status.title, systemImage: status.symbol)
@@ -776,9 +809,16 @@ private struct LibraryPosterTile: View {
             titleVisibility: .visible
         ) {
             Button("Ta bort", role: .destructive) {
+                let previousReturnWatchIDs = returnWatchIDsRaw
+                if entry.mediaKind == "tv" || entry.mediaKind == "television" {
+                    var ids = Set(returnWatchIDsRaw.split(separator: ",").compactMap { Int($0) })
+                    ids.remove(entry.tmdbID)
+                    returnWatchIDsRaw = ids.sorted().map(String.init).joined(separator: ",")
+                }
                 modelContext.delete(entry)
                 saveChanges {
                     modelContext.insert(entry)
+                    returnWatchIDsRaw = previousReturnWatchIDs
                 }
             }
             Button("Avbryt", role: .cancel) {}

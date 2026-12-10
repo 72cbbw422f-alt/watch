@@ -28,6 +28,7 @@ struct EpisodeHistoryView: View {
     @State private var pendingDeletion: ViewingHistoryRow?
     @State private var pendingRewatchCleanup: ViewingHistoryRow?
     @State private var historyError: String?
+    @State private var visibleHistoryLimit = 100
 
     init() {
         // History only needs series titles. Avoid loading every movie in a large
@@ -43,42 +44,56 @@ struct EpisodeHistoryView: View {
         }, uniquingKeysWith: { first, _ in first })
     }
 
-    private var historyRows: [ViewingHistoryRow] {
-        let episodeRows = events.map { event in
-            ViewingHistoryRow(
-                id: "episode-\(event.id.uuidString)",
-                date: event.watchedAt,
-                title: seriesNames[event.seriesID] ?? "Serie",
-                detail: "S\(String(format: "%02d", event.seasonNumber))E\(String(format: "%02d", event.episodeNumber)) · \(event.episodeTitle)",
-                symbol: "tv",
-                source: event.sourceRawValue,
-                episodeEvent: event,
-                movieEvent: nil
-            )
+    // The @Query collections are already sorted newest-first. Merge only the
+    // requested page instead of materializing and sorting the entire history
+    // every time SwiftUI evaluates this screen.
+    private func makeHistoryRows(limit: Int) -> [ViewingHistoryRow] {
+        let names = seriesNames
+        var rows: [ViewingHistoryRow] = []
+        rows.reserveCapacity(min(limit, events.count + movieEvents.count))
+        var episodeIndex = 0
+        var movieIndex = 0
+
+        while rows.count < limit && (episodeIndex < events.count || movieIndex < movieEvents.count) {
+            let useEpisode = movieIndex >= movieEvents.count ||
+                (episodeIndex < events.count && events[episodeIndex].watchedAt >= movieEvents[movieIndex].watchedAt)
+
+            if useEpisode {
+                let event = events[episodeIndex]
+                episodeIndex += 1
+                rows.append(ViewingHistoryRow(
+                    id: "episode-\(event.id.uuidString)",
+                    date: event.watchedAt,
+                    title: names[event.seriesID] ?? "Serie",
+                    detail: "S\(String(format: "%02d", event.seasonNumber))E\(String(format: "%02d", event.episodeNumber)) · \(event.episodeTitle)",
+                    symbol: "tv",
+                    source: event.sourceRawValue,
+                    episodeEvent: event,
+                    movieEvent: nil
+                ))
+            } else {
+                let event = movieEvents[movieIndex]
+                movieIndex += 1
+                rows.append(ViewingHistoryRow(
+                    id: "movie-\(event.id.uuidString)",
+                    date: event.watchedAt,
+                    title: event.title,
+                    detail: "Film",
+                    symbol: "film",
+                    source: event.sourceRawValue,
+                    episodeEvent: nil,
+                    movieEvent: event
+                ))
+            }
         }
-        let filmRows = movieEvents.map { event in
-            ViewingHistoryRow(
-                id: "movie-\(event.id.uuidString)",
-                date: event.watchedAt,
-                title: event.title,
-                detail: "Film",
-                symbol: "film",
-                source: event.sourceRawValue,
-                episodeEvent: nil,
-                movieEvent: event
-            )
-        }
-        return (episodeRows + filmRows).sorted { $0.date > $1.date }
+        return rows
     }
 
-    private var historySections: [ViewingHistorySection] {
+    private func makeHistorySections(from rows: [ViewingHistoryRow]) -> [ViewingHistorySection] {
         let calendar = Calendar.current
-        let grouped = Dictionary(grouping: historyRows) { calendar.startOfDay(for: $0.date) }
+        let grouped = Dictionary(grouping: rows) { calendar.startOfDay(for: $0.date) }
         return grouped.keys.sorted(by: >).map { day in
-            ViewingHistorySection(
-                date: day,
-                rows: (grouped[day] ?? []).sorted { $0.date > $1.date }
-            )
+            ViewingHistorySection(date: day, rows: grouped[day] ?? [])
         }
     }
 
@@ -96,6 +111,9 @@ struct EpisodeHistoryView: View {
             .mapValues { max($0.count - 1, 0) }
         let movieRewatchCounts = Dictionary(grouping: movieEvents, by: \.tmdbID)
             .mapValues { max($0.count - 1, 0) }
+        let rows = makeHistoryRows(limit: visibleHistoryLimit)
+        let sections = makeHistorySections(from: rows)
+        let hasMoreHistory = rows.count < events.count + movieEvents.count
 
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
@@ -103,7 +121,7 @@ struct EpisodeHistoryView: View {
                 emptyState
             } else {
                 List {
-                    ForEach(historySections) { section in
+                    ForEach(sections) { section in
                         Section(sectionTitle(for: section.date)) {
                             ForEach(section.rows) { row in
                                 HStack(spacing: 12) {
@@ -155,8 +173,22 @@ struct EpisodeHistoryView: View {
                                         }
                                     }
                                 }
+                                .onAppear {
+                                    if row.id == rows.last?.id && hasMoreHistory {
+                                        visibleHistoryLimit += 100
+                                    }
+                                }
                             }
                         }
+                    }
+                    if hasMoreHistory {
+                        HStack {
+                            Spacer()
+                            ProgressView("Hämtar fler visningar …")
+                                .font(.system(size: 11))
+                            Spacer()
+                        }
+                        .listRowBackground(WatchlistColor.background)
                     }
                 }
                 .scrollContentBackground(.hidden)
@@ -165,6 +197,7 @@ struct EpisodeHistoryView: View {
         }
         .navigationTitle("Visningshistorik")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .confirmationDialog(
             "Ta bort visningstillfället?",
             isPresented: Binding(
@@ -227,7 +260,8 @@ struct EpisodeHistoryView: View {
         guard let row = pendingRewatchCleanup else { return }
         pendingRewatchCleanup = nil
 
-        var deletedCount = 0
+        var deletedEvents: [MovieWatchEvent] = []
+        var deletedEpisodes: [EpisodeWatchEvent] = []
         if let event = row.movieEvent {
             let matching = movieEvents.filter { $0.tmdbID == event.tmdbID }
             let extras = WatchHistoryCleanup.additionalEventsToDelete(
@@ -235,9 +269,9 @@ struct EpisodeHistoryView: View {
                 watchedAt: { $0.watchedAt },
                 identity: { $0.id.uuidString }
             )
+            deletedEvents = extras
             for extraViewing in extras {
                 modelContext.delete(extraViewing)
-                deletedCount += 1
             }
         } else if let event = row.episodeEvent {
             let matching = events.filter { $0.episodeStableID == event.episodeStableID }
@@ -246,38 +280,43 @@ struct EpisodeHistoryView: View {
                 watchedAt: { $0.watchedAt },
                 identity: { $0.id.uuidString }
             )
+            deletedEpisodes = extras
             for extraViewing in extras {
                 modelContext.delete(extraViewing)
-                deletedCount += 1
             }
         } else {
             return
         }
 
-        guard deletedCount > 0 else { return }
+        guard !deletedEvents.isEmpty || !deletedEpisodes.isEmpty else { return }
         do {
             try modelContext.save()
         } catch {
-            modelContext.rollback()
-            historyError = error.localizedDescription
+            let saveError = error.localizedDescription
+            // Restore only the history rows changed by this action. A context-wide
+            // rollback could discard unrelated edits elsewhere in the app.
+            deletedEvents.forEach { modelContext.insert($0) }
+            deletedEpisodes.forEach { modelContext.insert($0) }
+            historyError = saveError
         }
     }
 
     private func deletePendingViewing() {
         guard let row = pendingDeletion else { return }
         pendingDeletion = nil
-        if let event = row.episodeEvent {
-            modelContext.delete(event)
-        } else if let event = row.movieEvent {
-            modelContext.delete(event)
-        } else {
-            return
-        }
+        let deletedEpisode = row.episodeEvent
+        let deletedMovie = row.movieEvent
+        guard deletedEpisode != nil || deletedMovie != nil else { return }
+        if let deletedEpisode { modelContext.delete(deletedEpisode) }
+        if let deletedMovie { modelContext.delete(deletedMovie) }
         do {
             try modelContext.save()
+            historyError = nil
         } catch {
-            modelContext.rollback()
-            historyError = error.localizedDescription
+            let saveError = error.localizedDescription
+            if let deletedEpisode { modelContext.insert(deletedEpisode) }
+            if let deletedMovie { modelContext.insert(deletedMovie) }
+            historyError = saveError
         }
     }
 

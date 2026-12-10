@@ -70,12 +70,18 @@ struct MediaItem: Identifiable, Codable, Hashable, Sendable {
     let releaseDate: String?
     let voteAverage: Double
     let originalLanguage: String?
+    let originCountry: [String]?
     let isAdult: Bool
 
     var isAllowedForDiscovery: Bool {
         guard !isAdult else { return false }
-        let language = (originalLanguage ?? "").lowercased()
-        return language != "ja" && language != "zh"
+        let hiddenCountries = DiscoveryCountryPreferences.hiddenCountryCodes
+        guard !hiddenCountries.isEmpty else { return true }
+        // Discovery preferences are explicitly based on TMDB origin-country
+        // metadata, never on audio/original language. If TMDB omits countries,
+        // keep the title visible rather than guessing its production market.
+        let countries = Set((originCountry ?? []).map { $0.uppercased() })
+        return countries.isDisjoint(with: hiddenCountries)
     }
 
     var stableID: String { "\(kind.rawValue)-\(id)" }
@@ -100,6 +106,7 @@ struct MediaItem: Identifiable, Codable, Hashable, Sendable {
         case firstAirDate = "first_air_date"
         case voteAverage = "vote_average"
         case originalLanguage = "original_language"
+        case originCountry = "origin_country"
         case isAdult = "adult"
     }
 
@@ -113,6 +120,7 @@ struct MediaItem: Identifiable, Codable, Hashable, Sendable {
         releaseDate: String? = nil,
         voteAverage: Double = 0,
         originalLanguage: String? = nil,
+        originCountry: [String]? = nil,
         isAdult: Bool = false
     ) {
         self.id = id
@@ -124,6 +132,7 @@ struct MediaItem: Identifiable, Codable, Hashable, Sendable {
         self.releaseDate = releaseDate
         self.voteAverage = voteAverage
         self.originalLanguage = originalLanguage
+        self.originCountry = originCountry
         self.isAdult = isAdult
     }
 
@@ -135,6 +144,7 @@ struct MediaItem: Identifiable, Codable, Hashable, Sendable {
         backdropPath = try values.decodeIfPresent(String.self, forKey: .backdropPath)
         voteAverage = try values.decodeIfPresent(Double.self, forKey: .voteAverage) ?? 0
         originalLanguage = try values.decodeIfPresent(String.self, forKey: .originalLanguage)
+        originCountry = try values.decodeIfPresent([String].self, forKey: .originCountry)
         isAdult = try values.decodeIfPresent(Bool.self, forKey: .isAdult) ?? false
 
         if let movieTitle = try values.decodeIfPresent(String.self, forKey: .title) {
@@ -159,6 +169,7 @@ struct MediaItem: Identifiable, Codable, Hashable, Sendable {
         try values.encodeIfPresent(releaseDate, forKey: kind == .movie ? .releaseDate : .firstAirDate)
         try values.encode(voteAverage, forKey: .voteAverage)
         try values.encodeIfPresent(originalLanguage, forKey: .originalLanguage)
+        try values.encodeIfPresent(originCountry, forKey: .originCountry)
         try values.encode(isAdult, forKey: .isAdult)
     }
 }

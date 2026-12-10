@@ -8,6 +8,7 @@ struct PremiereCalendarView: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var reminderError: String?
+    @State private var loadRequestID = UUID()
     @State private var calendarMode = CalendarMode.agenda
     @State private var displayedMonth = Calendar.current.dateInterval(of: .month, for: .now)?.start ?? .now
     @State private var selectedDate = Calendar.current.startOfDay(for: .now)
@@ -77,6 +78,7 @@ struct PremiereCalendarView: View {
         }
         .navigationTitle("Premiärkalender")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 NavigationLink {
@@ -92,7 +94,6 @@ struct PremiereCalendarView: View {
                 .accessibilityLabel("Uppdatera premiärer")
             }
         }
-        .navigationDestination(for: MediaItem.self) { item in MediaDetailView(item: item) }
         .task { await loadEvents() }
         .alert("Kunde inte hantera påminnelse", isPresented: Binding(
             get: { reminderError != nil },
@@ -217,13 +218,23 @@ struct PremiereCalendarView: View {
 
     private func eventRow(_ event: PremiereEvent) -> some View {
         HStack(spacing: 8) {
-            NavigationLink(value: event.item) { PremiereCalendarRow(event: event) }
-                .buttonStyle(.plain)
+            NavigationLink {
+                MediaDetailView(item: event.item)
+            } label: {
+                PremiereCalendarRow(event: event)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Öppnar titelns detaljsida")
             Menu {
                 Section(savedReminders.contains(where: { $0.stableID == event.item.stableID }) ? "Ändra påminnelse" : "Påminn mig") {
                     Button("En vecka före") { Task { await addReminder(for: event, leadDays: 7) } }
+                        .disabled(!canScheduleReminder(for: event, leadDays: 7))
                     Button("Dagen före") { Task { await addReminder(for: event, leadDays: 1) } }
+                        .disabled(!canScheduleReminder(for: event, leadDays: 1))
                     Button("Samma dag") { Task { await addReminder(for: event, leadDays: 0) } }
+                        .disabled(!canScheduleReminder(for: event, leadDays: 0))
                 }
                 if let saved = savedReminders.first(where: { $0.stableID == event.item.stableID }) {
                     Button(role: .destructive) { removeReminder(saved) } label: {
@@ -245,14 +256,22 @@ struct PremiereCalendarView: View {
 
     @MainActor
     private func loadEvents() async {
+        let requestID = UUID()
+        loadRequestID = requestID
+
         guard TMDBConfiguration.isConfigured else {
             errorMessage = "Lägg till din TMDB-token för att visa premiärdatum."
+            isLoading = false
             return
         }
 
         isLoading = true
         errorMessage = nil
-        defer { isLoading = false }
+        defer {
+            if loadRequestID == requestID {
+                isLoading = false
+            }
+        }
 
         do {
             // Resolve the client at request time so a token saved after this view was created is picked up.
@@ -261,6 +280,9 @@ struct PremiereCalendarView: View {
             async let digital = client.upcomingDigitalMovies()
             async let television = client.upcomingTelevisionPremieres()
             let fetched = try await (movies, digital, television)
+            // A manual refresh can overlap the initial task. Only the newest
+            // request may publish results or reconcile saved reminder dates.
+            guard loadRequestID == requestID, !Task.isCancelled else { return }
             let today = Calendar.current.startOfDay(for: .now)
 
             let movieEvents: [PremiereEvent] = fetched.0.compactMap { item in
@@ -281,15 +303,19 @@ struct PremiereCalendarView: View {
                 selectedDate = Calendar.current.startOfDay(for: firstEvent.date)
                 displayedMonth = Calendar.current.dateInterval(of: .month, for: firstEvent.date)?.start ?? firstEvent.date
             }
-            await reconcileReminderDates()
+            await reconcileReminderDates(for: requestID)
         } catch {
+            guard loadRequestID == requestID, !Task.isCancelled else { return }
             errorMessage = error.localizedDescription
         }
     }
 
     @MainActor
-    private func reconcileReminderDates() async {
+    private func reconcileReminderDates(for requestID: UUID) async {
         for reminder in savedReminders {
+            // A newer manual refresh may start while a notification request is
+            // suspended. Stop the older reconciliation before it edits more dates.
+            guard loadRequestID == requestID, !Task.isCancelled else { return }
             guard let matchingEvent = events.first(where: { $0.item.stableID == reminder.stableID }),
                   Calendar.current.isDate(matchingEvent.date, inSameDayAs: reminder.premiereDate) == false else {
                 continue
@@ -300,24 +326,37 @@ struct PremiereCalendarView: View {
             do {
                 // Persist the new date before replacing the pending notification.
                 try modelContext.save()
-                // Reconciliation must not prompt for permission during a background refresh.
-                // Keep the updated premiere date even when notifications are currently unavailable.
-                _ = try await PremiereNotificationService.scheduleIfAuthorized(reminder)
             } catch {
                 reminder.premiereDate = previousDate
-                do {
-                    try modelContext.save()
-                } catch {
-                    reminderError = "Datumet för \(reminder.title) kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
-                    continue
-                }
-                reminderError = "Datumet för \(reminder.title) har ändrats, men påminnelsen kunde inte uppdateras: \(error.localizedDescription)"
+                reminderError = "Datumet för \(reminder.title) kunde inte sparas: \(error.localizedDescription)"
+                continue
+            }
+
+            do {
+                // Reconciliation must not prompt for permission during a background refresh.
+                // Keep the saved premiere date even when notifications are unavailable.
+                _ = try await PremiereNotificationService.scheduleIfAuthorized(reminder)
+            } catch {
+                reminderError = "Datumet för \(reminder.title) sparades, men påminnelsen kunde inte uppdateras: \(error.localizedDescription)"
             }
         }
     }
 
+    private func canScheduleReminder(for event: PremiereEvent, leadDays: Int) -> Bool {
+        (try? PremiereNotificationSchedule.scheduledDate(
+            premiereDate: event.date,
+            leadDays: leadDays,
+            now: .now,
+            calendar: .current
+        )) != nil
+    }
+
     @MainActor
     private func addReminder(for event: PremiereEvent, leadDays: Int) async {
+        guard canScheduleReminder(for: event, leadDays: leadDays) else {
+            reminderError = PremiereNotificationError.reminderTooLate.localizedDescription
+            return
+        }
         let reminder = PremiereReminder(item: event.item, premiereDate: event.date, leadDays: leadDays)
         if let existing = savedReminders.first(where: { $0.stableID == event.item.stableID }) {
             let previousDate = existing.premiereDate
@@ -334,35 +373,35 @@ struct PremiereCalendarView: View {
 
             do {
                 try modelContext.save()
-                try await PremiereNotificationService.schedule(existing)
             } catch {
                 existing.premiereDate = previousDate
                 existing.leadDays = previousLeadDays
                 existing.title = previousTitle
                 existing.tmdbID = previousTMDBID
                 existing.mediaKind = previousMediaKind
-                do {
-                    try modelContext.save()
-                } catch {
-                    reminderError = "Påminnelsen kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
-                    return
-                }
-                reminderError = error.localizedDescription
+                reminderError = "Påminnelsen kunde inte sparas: \(error.localizedDescription)"
+                return
+            }
+
+            do {
+                try await PremiereNotificationService.schedule(existing)
+            } catch {
+                reminderError = "Påminnelsen sparades, men notisen kunde inte schemaläggas: \(error.localizedDescription)"
             }
         } else {
             modelContext.insert(reminder)
             do {
                 try modelContext.save()
-                try await PremiereNotificationService.schedule(reminder)
             } catch {
                 modelContext.delete(reminder)
-                do {
-                    try modelContext.save()
-                } catch {
-                    reminderError = "Påminnelsen kunde inte tas bort efter ett sparfel: \(error.localizedDescription)"
-                    return
-                }
-                reminderError = error.localizedDescription
+                reminderError = "Påminnelsen kunde inte sparas: \(error.localizedDescription)"
+                return
+            }
+
+            do {
+                try await PremiereNotificationService.schedule(reminder)
+            } catch {
+                reminderError = "Påminnelsen sparades, men notisen kunde inte schemaläggas: \(error.localizedDescription)"
             }
         }
     }
@@ -373,14 +412,8 @@ struct PremiereCalendarView: View {
             try modelContext.save()
             PremiereNotificationService.cancel(reminder)
         } catch {
-            // Restore the model if persistence failed; do not leave the reminder deleted locally.
+            // Restore only the reminder in memory. Do not retry a context-wide save.
             modelContext.insert(reminder)
-            do {
-                try modelContext.save()
-            } catch {
-                reminderError = "Påminnelsen kunde inte återställas: \(error.localizedDescription)"
-                return
-            }
             reminderError = error.localizedDescription
         }
     }
@@ -421,6 +454,22 @@ private enum PremiereCategory: String {
     }
 }
 
+enum PremiereCalendarDate {
+    /// TMDB premiere values are date-only strings. Parse in UTC and require an
+    /// exact round trip so invalid dates cannot roll into the following month.
+    static func parse(_ value: String) -> Date? {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "yyyy-MM-dd"
+        formatter.isLenient = false
+        guard let date = formatter.date(from: value),
+              formatter.string(from: date) == value else { return nil }
+        return date
+    }
+}
+
 private struct PremiereEvent: Identifiable {
     let item: MediaItem
     let date: Date
@@ -432,19 +481,10 @@ private struct PremiereEvent: Identifiable {
         self.category = category
         guard
             let rawDate = item.releaseDate,
-            let parsedDate = Self.parseDate(rawDate)
+            let parsedDate = PremiereCalendarDate.parse(rawDate)
         else { return nil }
         self.item = item
         date = parsedDate
-    }
-
-    private static func parseDate(_ value: String) -> Date? {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.date(from: value)
     }
 }
 
@@ -593,6 +633,7 @@ private struct SavedPremiereRemindersView: View {
         }
         .navigationTitle("Mina påminnelser")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .alert("Kunde inte ta bort påminnelsen", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
@@ -610,11 +651,6 @@ private struct SavedPremiereRemindersView: View {
             PremiereNotificationService.cancel(reminder)
         } catch {
             modelContext.insert(reminder)
-            do { try modelContext.save() }
-            catch {
-                errorMessage = "Påminnelsen kunde inte återställas: \(error.localizedDescription)"
-                return
-            }
             errorMessage = error.localizedDescription
         }
     }

@@ -4,10 +4,15 @@ import NukeUI
 import Nuke
 
 struct DiscoverView: View {
+    @AppStorage(DiscoveryMangaPreferences.storageKey) private var showManga = true
     @State private var query = ""
     @State private var selectedKind: MediaKind = .movie
     @State private var results: [MediaItem] = []
+    @State private var liveSuggestions: [MediaItem] = []
+    @State private var isLoadingSuggestions = false
+    @State private var suggestionRequestID = UUID()
     @State private var isSearching = false
+    @State private var hasSubmittedSearch = false
     @State private var errorMessage: String?
     @State private var searchRequestID = UUID()
     @State private var trendingItems: [MediaItem] = []
@@ -25,7 +30,7 @@ struct DiscoverView: View {
     }
 
     private var visibleTrendingItems: [MediaItem] {
-        trendingItems.filter { $0.kind == selectedKind }
+        trendingItems.filter { $0.kind == selectedKind && $0.isAllowedForDiscovery }
     }
 
     var body: some View {
@@ -36,6 +41,9 @@ struct DiscoverView: View {
                 VStack(alignment: .leading, spacing: 25) {
                     header
                     searchField
+                    if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        liveSearchSuggestions
+                    }
                     mediaPicker
 
                     if let errorMessage {
@@ -52,6 +60,8 @@ struct DiscoverView: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         discoveryLanding
+                    } else if !hasSubmittedSearch {
+                        EmptyView()
                     } else if results.isEmpty {
                         emptyState
                         Spacer()
@@ -84,8 +94,43 @@ struct DiscoverView: View {
         .navigationDestination(for: MediaItem.self) { item in
             MediaDetailView(item: item)
         }
+        .onChange(of: query) { _, _ in
+            // Invalidate both submitted searches and live suggestions immediately.
+            // Otherwise a previous term can remain visible during the debounce delay.
+            searchRequestID = UUID()
+            suggestionRequestID = UUID()
+            isSearching = false
+            isLoadingSuggestions = false
+            liveSuggestions = []
+            hasSubmittedSearch = false
+            results = []
+            errorMessage = nil
+        }
+        .onChange(of: selectedKind) { _, _ in
+            // Both submitted results and live suggestions belong to a media type.
+            // Invalidate in-flight requests so a response for the previous type
+            // cannot repopulate the screen after the picker changes.
+            searchRequestID = UUID()
+            suggestionRequestID = UUID()
+            isSearching = false
+            isLoadingSuggestions = false
+            hasSubmittedSearch = false
+            results = []
+            liveSuggestions = []
+            errorMessage = nil
+        }
         .task {
             await loadTrending()
+        }
+        .task(id: "\(query)|\(selectedKind.rawValue)") {
+            let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard term.count >= 2 else {
+                liveSuggestions = []
+                isLoadingSuggestions = false
+                return
+            }
+            do { try await Task.sleep(for: .milliseconds(320)) } catch { return }
+            await updateLiveSuggestions(for: term)
         }
     }
 
@@ -139,6 +184,8 @@ struct DiscoverView: View {
                     searchRequestID = UUID()
                     isSearching = false
                     query = ""
+                    hasSubmittedSearch = false
+                    liveSuggestions = []
                     results = []
                     errorMessage = nil
                 } label: {
@@ -152,6 +199,83 @@ struct DiscoverView: View {
         .frame(height: 52)
         .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
+    }
+
+    private var liveSearchSuggestions: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("FÖRSLAG").font(.system(size: 9, weight: .bold)).tracking(1.3)
+                    .foregroundStyle(WatchlistColor.mutedText)
+                Spacer()
+                if isLoadingSuggestions { ProgressView().controlSize(.mini).tint(WatchlistColor.accent) }
+                else if !liveSuggestions.isEmpty {
+                    Text("\(liveSuggestions.count) träffar").font(.system(size: 9, weight: .medium))
+                        .foregroundStyle(WatchlistColor.mutedText)
+                }
+            }.padding(.horizontal, 12).padding(.vertical, 9)
+            ForEach(liveSuggestions.prefix(10)) { item in
+                NavigationLink(value: item) {
+                    HStack(spacing: 10) {
+                        suggestionPoster(item)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(item.title).font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(WatchlistColor.primaryText).lineLimit(1)
+                            HStack(spacing: 6) {
+                                Text(item.kind.displayName)
+                                if let year = item.releaseDate?.prefix(4), !year.isEmpty { Text("· \(year)") }
+                                if item.voteAverage > 0 { Text("· ★ \(String(format: "%.1f", item.voteAverage))") }
+                            }.font(.system(size: 9, weight: .medium)).foregroundStyle(WatchlistColor.secondaryText)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "arrow.up.left").font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(WatchlistColor.mutedText)
+                    }.padding(.horizontal, 11).padding(.vertical, 7).contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
+        }
+        .background(WatchlistColor.surface.opacity(0.75), in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(WatchlistColor.hairline, lineWidth: 1))
+    }
+
+    @ViewBuilder
+    private func suggestionPoster(_ item: MediaItem) -> some View {
+        if let url = item.posterURL {
+            LazyImage(url: url) { state in
+                if let image = state.image { image.resizable().scaledToFill() }
+                else { suggestionPosterPlaceholder(item) }
+            }
+            .onDisappear(.cancel)
+            .frame(width: 30, height: 44)
+            .clipShape(RoundedRectangle(cornerRadius: 5))
+        } else { suggestionPosterPlaceholder(item) }
+    }
+
+    private func suggestionPosterPlaceholder(_ item: MediaItem) -> some View {
+        RoundedRectangle(cornerRadius: 5).fill(WatchlistColor.surfaceElevated)
+            .overlay(Image(systemName: item.kind == .movie ? "film" : "tv")
+                .font(.system(size: 11)).foregroundStyle(WatchlistColor.mutedText))
+            .frame(width: 30, height: 44)
+    }
+
+    @MainActor
+    private func updateLiveSuggestions(for term: String) async {
+        guard TMDBConfiguration.isConfigured else { return }
+        let requestID = UUID()
+        suggestionRequestID = requestID
+        isLoadingSuggestions = true
+        defer { if suggestionRequestID == requestID { isLoadingSuggestions = false } }
+        do {
+            let client = TMDBConfiguration.makeClient()
+            let fetched = selectedKind == .movie
+                ? try await client.searchMovies(query: term)
+                : try await client.searchTelevision(query: term)
+            guard !Task.isCancelled, suggestionRequestID == requestID,
+                  query.trimmingCharacters(in: .whitespacesAndNewlines) == term else { return }
+            liveSuggestions = Array(fetched.filter(\.isAllowedForDiscovery).prefix(10))
+        } catch {
+            guard suggestionRequestID == requestID else { return }
+            liveSuggestions = []
+        }
     }
 
     private var mediaPicker: some View {
@@ -179,6 +303,7 @@ struct DiscoverView: View {
             searchRequestID = UUID()
             isSearching = false
             selectedKind = kind
+            hasSubmittedSearch = false
             results = []
             errorMessage = nil
             if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -271,6 +396,10 @@ struct DiscoverView: View {
                 .contentMargins(.trailing, -20)
             }
 
+            if showManga {
+                MangaDiscoverSection()
+            }
+
             HStack(spacing: 10) {
                 Image(systemName: selectedKind == .movie ? "film" : "tv")
                     .font(.system(size: 16))
@@ -308,7 +437,7 @@ struct DiscoverView: View {
         do {
             let results = try await TMDBConfiguration.makeClient().trendingThisWeek()
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
-            trendingItems = results
+            trendingItems = results.filter(\.isAllowedForDiscovery)
         } catch {
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             trendingError = error.localizedDescription
@@ -356,6 +485,7 @@ struct DiscoverView: View {
         let requestID = UUID()
         let requestedKind = selectedKind
         searchRequestID = requestID
+        hasSubmittedSearch = true
         isSearching = true
         errorMessage = nil
 
@@ -373,7 +503,7 @@ struct DiscoverView: View {
             // Ignore stale responses if the user cleared the query, changed media type,
             // or started a newer search while this request was in flight.
             guard searchRequestID == requestID else { return }
-            results = fetchedResults
+            results = fetchedResults.filter(\.isAllowedForDiscovery)
         } catch {
             guard searchRequestID == requestID else { return }
             errorMessage = error.localizedDescription
@@ -466,6 +596,7 @@ private struct DiscoverPosterTile: View {
     let savedEntry: LibraryEntry?
 
     @Environment(\.modelContext) private var modelContext
+    @State private var actionError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
@@ -508,11 +639,7 @@ private struct DiscoverPosterTile: View {
         .contentShape(Rectangle())
         .contextMenu {
             Button {
-                let entry = savedEntry ?? LibraryEntry(item: item)
-                if savedEntry == nil { modelContext.insert(entry) }
-                entry.isFavorite.toggle()
-                entry.dateUpdated = .now
-                try? modelContext.save()
+                toggleFavorite()
             } label: {
                 Label(savedEntry?.isFavorite == true ? "Ta bort favorit" : "Lägg till i favoriter",
                       systemImage: savedEntry?.isFavorite == true ? "heart.slash" : "heart")
@@ -521,10 +648,7 @@ private struct DiscoverPosterTile: View {
             Menu("Ändra status") {
                 ForEach(LibraryStatus.allCases) { status in
                     Button {
-                        let entry = savedEntry ?? LibraryEntry(item: item, status: status)
-                        if savedEntry == nil { modelContext.insert(entry) }
-                        entry.status = status
-                        try? modelContext.save()
+                        setStatus(status)
                     } label: {
                         Label(status.title, systemImage: status.symbol)
                     }
@@ -533,11 +657,73 @@ private struct DiscoverPosterTile: View {
 
             if savedEntry != nil {
                 Button(role: .destructive) {
-                    if let savedEntry { modelContext.delete(savedEntry); try? modelContext.save() }
+                    removeFromLibrary()
                 } label: {
                     Label("Ta bort från min lista", systemImage: "trash")
                 }
             }
+        }
+        .alert("Kunde inte spara ändringen", isPresented: Binding(
+            get: { actionError != nil },
+            set: { if !$0 { actionError = nil } }
+        )) {
+            Button("OK", role: .cancel) { actionError = nil }
+        } message: {
+            Text(actionError ?? "Ett oväntat fel uppstod.")
+        }
+    }
+
+    private func toggleFavorite() {
+        let entry = savedEntry ?? LibraryEntry(item: item)
+        let isNew = savedEntry == nil
+        let previousFavorite = entry.isFavorite
+        let previousUpdatedAt = entry.dateUpdated
+        if isNew { modelContext.insert(entry) }
+        entry.isFavorite.toggle()
+        entry.dateUpdated = .now
+        do {
+            try modelContext.save()
+            actionError = nil
+        } catch {
+            if isNew { modelContext.delete(entry) }
+            else {
+                entry.isFavorite = previousFavorite
+                entry.dateUpdated = previousUpdatedAt
+            }
+            actionError = error.localizedDescription
+        }
+    }
+
+    private func setStatus(_ status: LibraryStatus) {
+        let entry = savedEntry ?? LibraryEntry(item: item, status: status)
+        let isNew = savedEntry == nil
+        let previousStatus = entry.statusRawValue
+        let previousUpdatedAt = entry.dateUpdated
+        if isNew { modelContext.insert(entry) }
+        entry.status = status
+        entry.dateUpdated = .now
+        do {
+            try modelContext.save()
+            actionError = nil
+        } catch {
+            if isNew { modelContext.delete(entry) }
+            else {
+                entry.statusRawValue = previousStatus
+                entry.dateUpdated = previousUpdatedAt
+            }
+            actionError = error.localizedDescription
+        }
+    }
+
+    private func removeFromLibrary() {
+        guard let entry = savedEntry else { return }
+        modelContext.delete(entry)
+        do {
+            try modelContext.save()
+            actionError = nil
+        } catch {
+            modelContext.insert(entry)
+            actionError = error.localizedDescription
         }
     }
 

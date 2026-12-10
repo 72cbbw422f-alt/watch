@@ -8,13 +8,19 @@ final class PremiereNotificationScheduleTests: XCTestCase {
         return value
     }
 
-    private func date(_ year: Int, _ month: Int, _ day: Int, hour: Int = 12) -> Date {
+    private func date(
+        _ year: Int,
+        _ month: Int,
+        _ day: Int,
+        hour: Int = 12,
+        minute: Int = 0
+    ) -> Date {
         calendar.date(from: DateComponents(
-            year: year, month: month, day: day, hour: hour
+            year: year, month: month, day: day, hour: hour, minute: minute
         ))!
     }
 
-    func testSameDayReminderIsScheduledAtNineInTheMorning() throws {
+    func testSameDayReminderUsesCalendarDateWithoutFixedHour() throws {
         let scheduled = try PremiereNotificationSchedule.scheduledDate(
             premiereDate: date(2026, 12, 20),
             leadDays: 0,
@@ -26,8 +32,34 @@ final class PremiereNotificationScheduleTests: XCTestCase {
         XCTAssertEqual(components.year, 2026)
         XCTAssertEqual(components.month, 12)
         XCTAssertEqual(components.day, 20)
-        XCTAssertEqual(components.hour, 9)
+        XCTAssertEqual(components.hour, 0)
         XCTAssertEqual(components.minute, 0)
+    }
+
+    func testSameDayReminderIsRejectedAfterDeliveryDayHasStarted() {
+        XCTAssertThrowsError(try PremiereNotificationSchedule.scheduledDate(
+            premiereDate: date(2026, 12, 20),
+            leadDays: 0,
+            now: date(2026, 12, 20, hour: 0, minute: 1),
+            calendar: calendar
+        )) { error in
+            guard let error = error as? PremiereNotificationError else {
+                return XCTFail("Unexpected error: \\(error)")
+            }
+            if case .reminderTooLate = error { } else {
+                XCTFail("Expected reminderTooLate, got \\(error)")
+            }
+        }
+    }
+
+    func testSameDayReminderRemainsAvailableBeforeDeliveryDay() throws {
+        let scheduled = try PremiereNotificationSchedule.scheduledDate(
+            premiereDate: date(2026, 12, 21),
+            leadDays: 0,
+            now: date(2026, 12, 20, hour: 23, minute: 59),
+            calendar: calendar
+        )
+        XCTAssertEqual(calendar.startOfDay(for: scheduled), date(2026, 12, 21, hour: 0))
     }
 
     func testOneDayReminderUsesPreviousCalendarDay() throws {
@@ -40,7 +72,7 @@ final class PremiereNotificationScheduleTests: XCTestCase {
 
         let components = calendar.dateComponents([.day, .hour], from: scheduled)
         XCTAssertEqual(components.day, 19)
-        XCTAssertEqual(components.hour, 9)
+        XCTAssertEqual(components.hour, 0)
     }
 
     func testSevenDayReminderUsesPreviousCalendarWeek() throws {
@@ -53,7 +85,7 @@ final class PremiereNotificationScheduleTests: XCTestCase {
 
         let components = calendar.dateComponents([.day, .hour], from: scheduled)
         XCTAssertEqual(components.day, 13)
-        XCTAssertEqual(components.hour, 9)
+        XCTAssertEqual(components.hour, 0)
     }
 
     func testPastReminderDateIsRejected() {
@@ -80,7 +112,7 @@ final class PremiereNotificationScheduleTests: XCTestCase {
         }
     }
 
-    func testSevenDayReminderKeepsNineLocalTimeAcrossDaylightSavingChange() throws {
+    func testSevenDayReminderUsesLocalCalendarDateAcrossDaylightSavingChange() throws {
         var stockholm = Calendar(identifier: .gregorian)
         stockholm.timeZone = TimeZone(identifier: "Europe/Stockholm")!
         let premiereDate = stockholm.date(from: DateComponents(
@@ -101,7 +133,7 @@ final class PremiereNotificationScheduleTests: XCTestCase {
         XCTAssertEqual(components.year, 2027)
         XCTAssertEqual(components.month, 3)
         XCTAssertEqual(components.day, 29)
-        XCTAssertEqual(components.hour, 9)
+        XCTAssertEqual(components.hour, 0)
         XCTAssertEqual(stockholm.timeZone.secondsFromGMT(for: scheduled), 7_200)
     }
 }

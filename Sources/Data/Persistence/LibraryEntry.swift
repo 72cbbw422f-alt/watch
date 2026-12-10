@@ -69,16 +69,18 @@ enum LibraryStatus: String, CaseIterable, Identifiable {
     case monitoring
     case watching
     case watched
+    case onHold
     case dropped
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .wantToWatch: "Vill se"
+        case .wantToWatch: "Planerar"
         case .monitoring: "Bevakar"
         case .watching: "Tittar på"
-        case .watched: "Sedd"
+        case .watched: "Avklarad"
+        case .onHold: "Pausad"
         case .dropped: "Avbruten"
         }
     }
@@ -87,8 +89,9 @@ enum LibraryStatus: String, CaseIterable, Identifiable {
         switch self {
         case .wantToWatch: "bookmark"
         case .monitoring: "bell.badge"
-        case .watching: "play.circle"
-        case .watched: "checkmark.circle"
+        case .watching: "play.circle.fill"
+        case .watched: "checkmark.circle.fill"
+        case .onHold: "pause.circle.fill"
         case .dropped: "xmark.circle"
         }
     }

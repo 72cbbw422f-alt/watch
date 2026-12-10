@@ -65,7 +65,7 @@ final class WatchlistImportTests: XCTestCase {
     func testPreviewCountsNewAndMatchingLibraryRecords() async throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
-            EpisodeWatchEvent.self, MovieWatchEvent.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
+            EpisodeWatchEvent.self, MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
             configurations: configuration)
         let context = ModelContext(container)
         let existing = LibraryEntry(item: item(id: 1, title: "Existing"))
@@ -90,7 +90,7 @@ final class WatchlistImportTests: XCTestCase {
     func testMergeAddsNewItemsWithoutOverwritingExistingItems() async throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
-            EpisodeWatchEvent.self, MovieWatchEvent.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
+            EpisodeWatchEvent.self, MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
             configurations: configuration)
         let context = ModelContext(container)
         let existing = LibraryEntry(item: item(id: 1, title: "My original title"))
@@ -120,7 +120,7 @@ final class WatchlistImportTests: XCTestCase {
     func testPreviewCountsLocalOnlyItemsAndMergePreservesThem() async throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
-            EpisodeWatchEvent.self, MovieWatchEvent.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
+            EpisodeWatchEvent.self, MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
             configurations: configuration)
         let context = ModelContext(container)
         context.insert(LibraryEntry(item: item(id: 10, title: "Only on this device")))
@@ -145,7 +145,7 @@ final class WatchlistImportTests: XCTestCase {
     func testInvalidBackupIsRejectedBeforeAnyRecordsAreInserted() async throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
-            EpisodeWatchEvent.self, MovieWatchEvent.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
+            EpisodeWatchEvent.self, MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
             configurations: configuration)
         let context = ModelContext(container)
 
@@ -184,7 +184,7 @@ final class WatchlistImportTests: XCTestCase {
     func testRepeatedImportIsIdempotent() async throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
-            EpisodeWatchEvent.self, MovieWatchEvent.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
+            EpisodeWatchEvent.self, MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
             configurations: configuration)
         let context = ModelContext(container)
         let viewedAt = Date(timeIntervalSince1970: 1_700_000_000)
@@ -215,11 +215,18 @@ final class WatchlistImportTests: XCTestCase {
             watchedAt: viewedAt,
             source: "manual"
         )
+        let importedRating = ImportedWorkRating(
+            stableID: "episode|101|1396|1|1|1700000000|9.5|Pilot|Great episode|false",
+            kind: "episode", tmdbID: 101, seriesID: 1396, seasonNumber: 1,
+            episodeNumber: 1, title: "Pilot", score: 9.5,
+            review: "Great episode", isSpoiler: false, createdAt: viewedAt
+        )
         let backup = WatchlistBackup(
             library: [LibraryRecord(LibraryEntry(item: item(id: 22, title: "Once")))],
             episodeProgress: [EpisodeProgressRecord(episodeProgress)],
             episodeHistory: [EpisodeHistoryRecord(episodeEvent)],
             movieHistory: [MovieHistoryRecord(movieEvent)],
+            importedWorkRatings: [ImportedWorkRatingRecord(importedRating)],
             customLists: [], customListItems: [], premiereReminders: []
         )
 
@@ -229,15 +236,18 @@ final class WatchlistImportTests: XCTestCase {
         let savedProgress = try context.fetch(FetchDescriptor<EpisodeProgress>())
         let savedEpisodeEvents = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
         let savedMovieEvents = try context.fetch(FetchDescriptor<MovieWatchEvent>())
+        let savedImportedRatings = try context.fetch(FetchDescriptor<ImportedWorkRating>())
 
         XCTAssertEqual(first.newLibraryItems, 1)
         XCTAssertEqual(first.newEpisodeStates, 1)
         XCTAssertEqual(first.newHistoryEvents, 1)
         XCTAssertEqual(first.newMovieHistoryEvents, 1)
+        XCTAssertEqual(first.newImportedWorkRatings, 1)
         XCTAssertEqual(second.newLibraryItems, 0)
         XCTAssertEqual(second.newEpisodeStates, 0)
         XCTAssertEqual(second.newHistoryEvents, 0)
         XCTAssertEqual(second.newMovieHistoryEvents, 0)
+        XCTAssertEqual(second.newImportedWorkRatings, 0)
         XCTAssertEqual(saved.count, 1)
         XCTAssertEqual(savedProgress.count, 1)
         XCTAssertEqual(savedProgress.first?.stableID, episodeProgress.stableID)
@@ -245,12 +255,14 @@ final class WatchlistImportTests: XCTestCase {
         XCTAssertEqual(savedEpisodeEvents.first?.id, episodeEvent.id)
         XCTAssertEqual(savedMovieEvents.count, 1)
         XCTAssertEqual(savedMovieEvents.first?.id, movieEvent.id)
+        XCTAssertEqual(savedImportedRatings.count, 1)
+        XCTAssertEqual(savedImportedRatings.first?.stableID, importedRating.stableID)
     }
 
     func testMergeRestoresEpisodeProgressHistoryListsAndReminders() async throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
-            EpisodeWatchEvent.self, MovieWatchEvent.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
+            EpisodeWatchEvent.self, MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
             configurations: configuration)
         let context = ModelContext(container)
 
@@ -278,6 +290,12 @@ final class WatchlistImportTests: XCTestCase {
             source: "manual"
         )
         let movieEvent = MovieWatchEvent(tmdbID: 550, title: "Fight Club", watchedAt: viewedAt)
+        let importedRating = ImportedWorkRating(
+            stableID: "episode|101|1396|1|1|1700000000|9.5|Pilot|Great episode|false",
+            kind: "episode", tmdbID: 101, seriesID: 1396, seasonNumber: 1,
+            episodeNumber: 1, title: "Pilot", score: 9.5,
+            review: "Great episode", isSpoiler: false, createdAt: viewedAt
+        )
         let list = CustomList(id: "list-favorites", name: "Favoriter",
             createdAt: viewedAt, updatedAt: viewedAt)
         let movie = item(id: 550, title: "Fight Club")
@@ -297,6 +315,7 @@ final class WatchlistImportTests: XCTestCase {
             episodeProgress: [EpisodeProgressRecord(progress)],
             episodeHistory: [EpisodeHistoryRecord(event)],
             movieHistory: [MovieHistoryRecord(movieEvent)],
+            importedWorkRatings: [ImportedWorkRatingRecord(importedRating)],
             customLists: [CustomListRecord(list)],
             customListItems: [CustomListItemRecord(membership)],
             premiereReminders: [PremiereReminderRecord(reminder)]
@@ -307,6 +326,7 @@ final class WatchlistImportTests: XCTestCase {
         XCTAssertEqual(summary.newEpisodeStates, 1)
         XCTAssertEqual(summary.newHistoryEvents, 1)
         XCTAssertEqual(summary.newMovieHistoryEvents, 1)
+        XCTAssertEqual(summary.newImportedWorkRatings, 1)
         XCTAssertEqual(summary.newCustomLists, 1)
         XCTAssertEqual(summary.newCustomListItems, 1)
         XCTAssertEqual(summary.newReminders, 1)
@@ -314,6 +334,7 @@ final class WatchlistImportTests: XCTestCase {
         let restoredProgress = try context.fetch(FetchDescriptor<EpisodeProgress>())
         let restoredHistory = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
         let restoredMovieHistory = try context.fetch(FetchDescriptor<MovieWatchEvent>())
+        let restoredRatings = try context.fetch(FetchDescriptor<ImportedWorkRating>())
         let restoredLists = try context.fetch(FetchDescriptor<CustomList>())
         let restoredItems = try context.fetch(FetchDescriptor<CustomListItem>())
         let restoredReminders = try context.fetch(FetchDescriptor<PremiereReminder>())
@@ -324,6 +345,10 @@ final class WatchlistImportTests: XCTestCase {
         XCTAssertEqual(restoredHistory.first?.watchedAt, viewedAt)
         XCTAssertEqual(restoredMovieHistory.first?.tmdbID, 550)
         XCTAssertEqual(restoredMovieHistory.first?.watchedAt, viewedAt)
+        XCTAssertEqual(restoredRatings.count, 1)
+        XCTAssertEqual(restoredRatings.first?.stableID, importedRating.stableID)
+        XCTAssertEqual(restoredRatings.first?.review, "Great episode")
+        XCTAssertEqual(restoredRatings.first?.score, 9.5)
         XCTAssertEqual(restoredLists.first?.id, list.id)
         XCTAssertEqual(restoredItems.first?.stableID, membership.stableID)
         XCTAssertEqual(restoredReminders.first?.stableID, reminder.stableID)

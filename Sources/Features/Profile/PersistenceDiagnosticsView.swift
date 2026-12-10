@@ -12,6 +12,7 @@ struct PersistenceDiagnosticsView: View {
     @State private var isChecking = false
     @State private var checkedAt: Date?
     @State private var storeLocations: [String] = []
+    @State private var configurationDetails: [String] = []
     @State private var fileInventory: [String] = []
     @State private var sqliteInspection: [String] = []
     @State private var snapshotDocument: PersistenceSnapshotDocument?
@@ -113,6 +114,12 @@ struct PersistenceDiagnosticsView: View {
                         Text("Appversion: \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "okänd") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "okänd"))")
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.secondaryText)
+                        ForEach(Array(configurationDetails.enumerated()), id: \.offset) { _, detail in
+                            Text(detail)
+                                .font(.system(size: 9, design: .monospaced))
+                                .foregroundStyle(WatchlistColor.secondaryText)
+                                .textSelection(.enabled)
+                        }
                         Divider().overlay(WatchlistColor.hairline)
                         Text("FILER I LAGRINGSOMRÅDENA")
                             .font(.system(size: 9, weight: .bold))
@@ -135,6 +142,7 @@ struct PersistenceDiagnosticsView: View {
                                 .foregroundStyle(WatchlistColor.secondaryText)
                                 .textSelection(.enabled)
                         }
+                        #if DEBUG
                         Button(action: prepareDatabaseSnapshot) {
                             HStack {
                                 if isPreparingSnapshot { ProgressView().tint(WatchlistColor.background) }
@@ -158,6 +166,7 @@ struct PersistenceDiagnosticsView: View {
                         Text("Exporten skapar en separat, skrivskyddad SQLite-kopia av den aktiva databasen. Originaldatabasen ändras inte.")
                             .font(.system(size: 9))
                             .foregroundStyle(WatchlistColor.mutedText)
+                        #endif
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -168,7 +177,9 @@ struct PersistenceDiagnosticsView: View {
         }
         .navigationTitle("Lagringsdiagnostik")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .onAppear(perform: runCheck)
+        #if DEBUG
         .fileExporter(
             isPresented: $isExportingSnapshot,
             document: snapshotDocument,
@@ -182,6 +193,7 @@ struct PersistenceDiagnosticsView: View {
                 snapshotStatus = "Kunde inte exportera databaskopian: \(error.localizedDescription)"
             }
         }
+        #endif
     }
 
     private func prepareDatabaseSnapshot() {
@@ -195,7 +207,7 @@ struct PersistenceDiagnosticsView: View {
         Task {
             do {
                 let data = try await Task.detached(priority: .userInitiated) {
-                    try Self.makeReadOnlySnapshot(at: storeURL)
+                    try await Self.makeReadOnlySnapshot(at: storeURL)
                 }.value
                 snapshotDocument = PersistenceSnapshotDocument(data: data)
                 isExportingSnapshot = true
@@ -222,22 +234,53 @@ struct PersistenceDiagnosticsView: View {
             rows.append(check("Listinnehåll · CustomListItem") { try context.fetchCount(FetchDescriptor<CustomListItem>()) })
             rows.append(check("Premiärpåminnelser · PremiereReminder") { try context.fetchCount(FetchDescriptor<PremiereReminder>()) })
             results = rows
-            let storeURLs = context.container.configurations.map { $0.url.standardizedFileURL }
+            let configurations = Array(context.container.configurations)
+            let storeURLs = configurations.map { $0.url.standardizedFileURL }
             storeLocations = storeURLs.map(\.path)
-            fileInventory = Self.inspectStorageFiles(near: storeURLs)
-            sqliteInspection = storeURLs.flatMap { Self.inspectSQLite(at: $0) }
+            configurationDetails = configurations.enumerated().flatMap { index, configuration in
+                [
+                    "Konfiguration \(index + 1): \(configuration.name)",
+                    "App Group: \(configuration.groupAppContainerIdentifier ?? "ingen angiven")",
+                    "Endast minne: \(configuration.isStoredInMemoryOnly ? "Ja" : "Nej")",
+                    "URL: \(configuration.url.standardizedFileURL.path)"
+                ]
+            }
+            // Directory enumeration and full SQLite table counts can be expensive on
+            // larger stores. Keep that forensic work off the main actor so opening
+            // diagnostics never freezes the profile/navigation UI.
+            let storageReport = await Task.detached(priority: .utility) {
+                let inventory = Self.inspectStorageFiles(near: storeURLs)
+                let sqlite = storeURLs.flatMap { Self.inspectSQLite(at: $0) }
+                return (inventory, sqlite)
+            }.value
+            fileInventory = storageReport.0
+            sqliteInspection = storageReport.1
             checkedAt = .now
             isChecking = false
         }
     }
 
-    private static func inspectStorageFiles(near storeURLs: [URL]) -> [String] {
+    nonisolated private static func inspectStorageFiles(near storeURLs: [URL]) -> [String] {
         let manager = FileManager.default
         var directories = Set<URL>()
         for storeURL in storeURLs { directories.insert(storeURL.deletingLastPathComponent()) }
-        if let appSupport = manager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first { directories.insert(appSupport) }
-        if let documents = manager.urls(for: .documentDirectory, in: .userDomainMask).first { directories.insert(documents) }
+        if let appSupport = manager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+            directories.insert(appSupport)
+            directories.insert(appSupport.appendingPathComponent("Watchlist", isDirectory: true))
+        }
+        if let documents = manager.urls(for: .documentDirectory, in: .userDomainMask).first {
+            directories.insert(documents)
+        }
+
         var output: [String] = []
+        let legacyGroupID = "group.3090daa7b8d8c75c.4"
+        if let groupURL = manager.containerURL(forSecurityApplicationGroupIdentifier: legacyGroupID) {
+            let groupSupport = groupURL.appendingPathComponent("Library/Application Support", isDirectory: true)
+            directories.insert(groupSupport)
+            output.append("Känd äldre App Group \(legacyGroupID): åtkomst finns")
+        } else {
+            output.append("Känd äldre App Group \(legacyGroupID): ingen åtkomst från denna appinstallation (det bevisar inte att containern saknas)")
+        }
         for directory in directories.sorted(by: { $0.path < $1.path }) {
             output.append("Mapp: " + directory.path)
             guard let urls = try? manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey], options: [.skipsHiddenFiles]) else {
@@ -260,7 +303,7 @@ struct PersistenceDiagnosticsView: View {
     }
     /// Creates a consistent SQLite snapshot through the backup API.
     /// The source database is opened read-only; only a temporary destination is written.
-    private static func makeReadOnlySnapshot(at sourceURL: URL) throws -> Data {
+    nonisolated private static func makeReadOnlySnapshot(at sourceURL: URL) throws -> Data {
         var source: OpaquePointer?
         let sourceFlags = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX
         let sourceResult = sqlite3_open_v2(sourceURL.path, &source, sourceFlags, nil)
@@ -293,10 +336,25 @@ struct PersistenceDiagnosticsView: View {
             throw NSError(domain: "WatchlistDiagnostics", code: Int(sqlite3_errcode(destination)),
                           userInfo: [NSLocalizedDescriptionKey: String(cString: sqlite3_errmsg(destination))])
         }
-        let stepResult = sqlite3_backup_step(backup, -1)
+        // A live SwiftData store may briefly hold a write lock. Retry transient
+        // BUSY/LOCKED responses instead of failing a valid export immediately.
+        var stepResult: Int32 = SQLITE_OK
+        var retries = 0
+        repeat {
+            stepResult = sqlite3_backup_step(backup, 256)
+            if stepResult == SQLITE_BUSY || stepResult == SQLITE_LOCKED {
+                retries += 1
+                if retries <= 20 {
+                    Thread.sleep(forTimeInterval: 0.05)
+                }
+            }
+        } while (stepResult == SQLITE_OK ||
+                 stepResult == SQLITE_BUSY ||
+                 stepResult == SQLITE_LOCKED) && retries <= 20
+
         let finishResult = sqlite3_backup_finish(backup)
         guard stepResult == SQLITE_DONE, finishResult == SQLITE_OK else {
-            throw NSError(domain: "WatchlistDiagnostics", code: Int(finishResult),
+            throw NSError(domain: "WatchlistDiagnostics", code: Int(stepResult),
                           userInfo: [NSLocalizedDescriptionKey: "SQLite-kopieringen misslyckades (steg \(stepResult), avslut \(finishResult))."])
         }
         return try Data(contentsOf: destinationURL, options: [.mappedIfSafe])
@@ -304,7 +362,7 @@ struct PersistenceDiagnosticsView: View {
 
     /// Opens the active SQLite store read-only and reports raw table row counts.
     /// This does not write, migrate, checkpoint, or alter the database.
-    private static func inspectSQLite(at url: URL) -> [String] {
+    nonisolated private static func inspectSQLite(at url: URL) -> [String] {
         var database: OpaquePointer?
         let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX
         let openResult = sqlite3_open_v2(url.path, &database, flags, nil)
@@ -380,7 +438,7 @@ struct PersistenceDiagnosticsView: View {
         return output
     }
 
-    private static func readSingleValue(_ database: OpaquePointer, sql: String) -> String? {
+    nonisolated private static func readSingleValue(_ database: OpaquePointer, sql: String) -> String? {
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(database, sql, -1, &statement, nil) == SQLITE_OK,
               let statement else { return nil }
