@@ -217,8 +217,8 @@ Dessa är produktförslag från W13 och ska inte felaktigt rapporteras som redan
 - `96caecbcf175c1b072ede13a24fe8f3cd98a65ed`: fyra regressionstester tillagda för återkomststatus.
 - `936a3d4b6f99ce79c3d829f6cdaa5bcd5beca655` och `e9b2fa78a06b3c884cf85dd852bea6316e1d0cfe`: stabilare samlingssidors uppdatering, korrekt filtrerat antal och discovery-filter.
 - `d172df8d3cfddde8a71ba2892463ba38be0e7f92`: tydligt tomläge och skydd mot föråldrade svar i Manga/AniList-sektionen.
-- PR #2 pekar nu på `d172df8d3cfddde8a71ba2892463ba38be0e7f92`.
-- GitHub Actions iOS Build #1466 / run `48515690100` väntar på körning; inget testresultat får ännu markeras som godkänt.
+- PR #2 pekar nu på `1a6143fd85d3529ccbe39f0321a39b0d5804e063`.
+- GitHub Actions iOS Build #1495 / run `48528662655` väntar på körning för den senaste Seenr-korrigeringen; inget resultat för den koden får ännu markeras som godkänt.
 - Ingen IPA har byggts i denna arbetsomgång.
 - Ingen fysisk iPhone-/iPad-testning har utförts i denna arbetsomgång.
 
@@ -233,5 +233,5 @@ Arbeta vidare i en sammanhängande kedja. Ändra inte utvecklingsgren, återstä
 - GitHub Actions iOS Build #1485 / run `48522915439`: simulatorbygge och hela enhetsteststeget godkända.
 - `36d47c3987fb11be36ef29c8cdf4adbce6b00c75` och `e820bd813dc9d6a9d3fece4fd1c8430c8a1e2fca`: avsnittsvisningar med ogiltigt valfritt TMDB-ID behålls med avsnittsnummer som reservidentitet; film-ID förblir obligatoriskt.
 - `94c0730e816b32e5a84cc4b46a2e6855d95a6bda` och `95d57849536597fe73408a482d4f9ea1a87fb612`: integrationstest för att avsnittsprogress och visningshistorik överlever negativa/boolean-ID:n.
-- Dessa senaste ändringar inväntar en egen fullständig CI-körning. Ingen fysisk enhetstestning är gjord och ingen IPA har byggts.
+- Körning #1486 byggde simulatorappen men föll i ett befintligt test för varning om ofullständiga avsnittskoordinater. Avkodaren korrigerades därefter så att poster med giltigt TMDB-ID fortfarande kan ge den specifika varningen. Den korrigerade koden ligger i `1a6143fd85d3529ccbe39f0321a39b0d5804e063` och inväntar CI #1495. Ingen fysisk enhetstestning är gjord och ingen IPA har byggts.
 - `1074dec4fbc20e8151242337ddca77266c5d40f2`, `deee6b2bec2d5ed6b19b10574290435d4a64e248` och `4600e3c343804440d9565dfe7eb6001d64c2f1fb`: validerat ID skiljs från fallback och regressionstestet verifierar att ett giltigt ID från `episode_watches` inte skrivs över. Denna utökade testversion inväntar CI.
