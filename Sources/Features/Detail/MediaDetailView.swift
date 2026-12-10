@@ -2536,15 +2536,25 @@ struct MediaDetailView: View {
         do {
             let client = TMDBConfiguration.makeClient()
             let details = try await client.televisionDetails(id: entry.tmdbID)
-            var airedKeys = Set<String>()
-            for season in details.regularSeasons.sorted(by: { $0.seasonNumber < $1.seasonNumber }) {
-                let seasonDetails = try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
-                for episode in seasonDetails.episodes where
-                    episode.episodeNumber > 0 &&
-                    episode.airDate.map({ UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate) }) == true {
-                    airedKeys.insert(EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber))
+            guard !Task.isCancelled else { return }
+            // Season metadata is independent. Fetch it concurrently so marking
+            // a complete series does not wait for one network round-trip per season.
+            let seasonResponses = try await withThrowingTaskGroup(of: TVSeasonDetails.self) { group in
+                for season in details.regularSeasons.sorted(by: { $0.seasonNumber < $1.seasonNumber }) {
+                    group.addTask {
+                        try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
+                    }
                 }
+                var responses: [TVSeasonDetails] = []
+                for try await response in group { responses.append(response) }
+                return responses
             }
+            guard !Task.isCancelled else { return }
+            let airedKeys = Set(seasonResponses.flatMap(\.episodes).compactMap { episode -> String? in
+                guard episode.episodeNumber > 0,
+                      episode.airDate.map({ UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate) }) == true else { return nil }
+                return EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
+            })
             guard !airedKeys.isEmpty else { return }
             let seriesID = entry.tmdbID
             let descriptor = FetchDescriptor<EpisodeProgress>(predicate: #Predicate { $0.seriesID == seriesID && $0.isWatched })
