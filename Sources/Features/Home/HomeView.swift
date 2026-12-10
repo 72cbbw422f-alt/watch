@@ -666,7 +666,7 @@ struct HomeView: View {
     private func recommendations(entriesByStableID: [String: LibraryEntry]) -> some View {
         let visibleRecommendations = personalRecommendations.filter(\.isAllowedForDiscovery)
         let hasRecommendationSeeds = TMDBConfiguration.isConfigured &&
-            libraryEntries.contains { $0.isFavorite || ($0.personalRating ?? 0) >= 8 }
+            recommendationSeedEntries.contains { $0.isFavorite || ($0.personalRating ?? 0) >= 8 }
 
         return Group {
             if hasRecommendationSeeds || !visibleRecommendations.isEmpty {
