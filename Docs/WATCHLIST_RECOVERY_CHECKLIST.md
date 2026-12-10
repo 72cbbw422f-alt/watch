@@ -151,7 +151,7 @@ Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den akt
 - [x] Dubbletter av samma serie/säsong/avsnitt bevarar ett giltigt TMDB-ID om någon av raderna innehåller ett sådant.
 - [x] Ogiltiga valfria avsnitts-ID:n i `viewings` faller tillbaka till avsnittsnumret så att visningshistorik och progress kan bevaras; filmers TMDB-ID är fortsatt obligatoriskt.
 - [x] Importen skiljer verifierade TMDB-ID:n från reservidentiteter så att ett fallback-ID från `viewings` aldrig skriver över ett giltigt ID från `episode_watches`.
-- [ ] Nya regressionstester för avsnittsvisningar med negativa/boolean-ID:n ska invänta grön CI innan de markeras verifierade.
+- [x] Regressionstester för negativa/boolean-ID:n, ofullständiga koordinater och motstridiga men individuellt giltiga TMDB-ID:n passerar i CI #1500.
 - [ ] Seenr-importen ska behandlas som separat importformat och förbli ej release-godkänd tills dess validering, migrering och transaktionssäkerhet är färdigtestade.
 
 ### 10. Bildhantering, nätverk och iPad
@@ -217,8 +217,8 @@ Dessa är produktförslag från W13 och ska inte felaktigt rapporteras som redan
 - `96caecbcf175c1b072ede13a24fe8f3cd98a65ed`: fyra regressionstester tillagda för återkomststatus.
 - `936a3d4b6f99ce79c3d829f6cdaa5bcd5beca655` och `e9b2fa78a06b3c884cf85dd852bea6316e1d0cfe`: stabilare samlingssidors uppdatering, korrekt filtrerat antal och discovery-filter.
 - `d172df8d3cfddde8a71ba2892463ba38be0e7f92`: tydligt tomläge och skydd mot föråldrade svar i Manga/AniList-sektionen.
-- PR #2 pekar nu på `1a6143fd85d3529ccbe39f0321a39b0d5804e063`.
-- GitHub Actions iOS Build #1495 / run `48528662655` väntar på körning för den senaste Seenr-korrigeringen; inget resultat för den koden får ännu markeras som godkänt.
+- PR #2 pekar nu på `fbfca7956af734adc0998da303b7e7923c514644`.
+- GitHub Actions iOS Build #1500 / run `48529550725` är slutförd med `success` på commit `fbfca7956af734adc0998da303b7e7923c514644`. Simulatorbygge och samtliga 209 enhetstester passerade.
 - Ingen IPA har byggts i denna arbetsomgång.
 - Ingen fysisk iPhone-/iPad-testning har utförts i denna arbetsomgång.
 
@@ -233,5 +233,16 @@ Arbeta vidare i en sammanhängande kedja. Ändra inte utvecklingsgren, återstä
 - GitHub Actions iOS Build #1485 / run `48522915439`: simulatorbygge och hela enhetsteststeget godkända.
 - `36d47c3987fb11be36ef29c8cdf4adbce6b00c75` och `e820bd813dc9d6a9d3fece4fd1c8430c8a1e2fca`: avsnittsvisningar med ogiltigt valfritt TMDB-ID behålls med avsnittsnummer som reservidentitet; film-ID förblir obligatoriskt.
 - `94c0730e816b32e5a84cc4b46a2e6855d95a6bda` och `95d57849536597fe73408a482d4f9ea1a87fb612`: integrationstest för att avsnittsprogress och visningshistorik överlever negativa/boolean-ID:n.
-- Körning #1486 byggde simulatorappen men föll i ett befintligt test för varning om ofullständiga avsnittskoordinater. Avkodaren korrigerades därefter så att poster med giltigt TMDB-ID fortfarande kan ge den specifika varningen. Den korrigerade koden ligger i `1a6143fd85d3529ccbe39f0321a39b0d5804e063` och inväntar CI #1495. Ingen fysisk enhetstestning är gjord och ingen IPA har byggts.
+- Körning #1486 byggde simulatorappen men föll i ett test för varning om ofullständiga avsnittskoordinater. Avkodaren korrigerades därefter. Körning #1494 på äldre commit `639eb919` föll i samma varningsrelaterade test; den senare korrigeringen och efterföljande ID-precedensskydd verifierades i #1500. Ingen fysisk enhetstestning är gjord och ingen IPA har byggts.
 - `1074dec4fbc20e8151242337ddca77266c5d40f2`, `deee6b2bec2d5ed6b19b10574290435d4a64e248` och `4600e3c343804440d9565dfe7eb6001d64c2f1fb`: validerat ID skiljs från fallback och regressionstestet verifierar att ett giltigt ID från `episode_watches` inte skrivs över. Denna utökade testversion inväntar CI.
+
+
+## Verifieringsuppdatering – 2026-12-10, CI #1500
+
+- Aktuell verifierad commit: `fbfca7956af734adc0998da303b7e7923c514644` på `feature/richer-media-detail`.
+- GitHub Actions iOS Build #1500 / run `48529550725`: **success**. XcodeGen, appikongenerering, simulatorbygge och hela enhetsteststeget är godkända. Testsviten rapporterade 209 tester utan fel.
+- Regressionstäckningen omfattar att ogiltiga valfria episode-TMDB-ID:n inte tappar progress/historik, att poster med giltigt avsnitts-ID men ofullständiga koordinater ger en specifik varning, samt att ett giltigt ID från `episode_watches` inte skrivs över av ett annat giltigt men motstridigt ID från `viewings`. Samma företräde gäller både progress och historikhändelser.
+- #1494 på commit `639eb919` misslyckades i varningstestet eftersom den körde äldre kod. Det är inte senaste commit och ska inte beskrivas som ett fel i #1500.
+- PR #2 är fortsatt öppen och Draft. Ingen merge har gjorts.
+- Ingen fysisk iPhone-/iPad-testning har utförts. Ingen IPA har byggts eller levererats.
+- Nästa steg: fortsätt slutgranskningen av Fas A och håll release-gaten stängd tills kritiska manuella kontroller är genomförda.
