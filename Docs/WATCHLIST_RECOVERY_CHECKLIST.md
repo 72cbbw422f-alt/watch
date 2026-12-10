@@ -68,14 +68,17 @@ Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den akt
 
 ### 5. Återkomstbevakning för avklarade serier
 
-- **Delvis / behöver färdigställas:** W13 beskriver en godkänd funktion där avklarade serier ska kunna bevakas mot TMDB. Anteckningarna beskriver kontroll högst en gång per dygn, upptäckt av annonserad säsong och återaktivering när säsongen redan har börjat.
-- [ ] Bekräfta exakt var bevakningen körs och att den inte kräver att användaren manuellt öppnar varje serie.
-- [ ] En avklarad serie ska ligga kvar som Avklarad tills en ny säsong/episod faktiskt upptäcks.
-- [ ] Ny annonserad säsong ska flytta serien till Kommande/Bevakar enligt den beslutade statusmodellen.
-- [ ] När säsongen redan har börjat ska serien återaktiveras och avsnittscachen uppdateras direkt.
-- [ ] När TMDB inte har nya uppgifter ska bevakningen ligga kvar utan att serien försvinner.
-- [ ] Kontrollera dubbletter, tidszoner, API-fel, rate limits, appstart och återförsök.
-- [ ] Lägg till tester för annonserad säsong, redan pågående säsong, ingen förändring och upprepad kontroll.
+- **Kod finns – riktad komplettering incheckad, CI inväntas:** `UpcomingView.refreshReturningSeriesIfNeeded()` kontrollerar valda avklarade serier mot TMDB med 24-timmarsintervall när Kommande-vyn öppnas.
+- [x] Avklarad serie ligger kvar i återkomstbevakningen tills en ny säsong/episod upptäcks.
+- [x] Ny säsong med framtida premiärdatum flyttar serien till `Bevakar` och den visas under Kommande.
+- [x] Säsong som redan har premiärdatum i det förflutna och har avsnitt flyttar serien till `Tittar på`; lokal avsnittscache tvingas uppdateras.
+- [x] En annonserad säsong med datum kan upptäckas även när TMDB ännu rapporterar 0 avsnitt; den stannar då i `Bevakar`.
+- [x] Om TMDB inte har nya uppgifter ligger serien kvar i återkomstbevakningen.
+- [ ] Viktig begränsning: kontrollen körs när Kommande-vyn öppnas, inte som en garanterad iOS-bakgrundsuppgift. Äkta bakgrundsbevakning ska planeras separat och får inte utlovas utan verifierad systemlösning.
+- [ ] Kontrollera dubbletter, tidszoner, API-fel, rate limits, appstart och återförsök på fysisk enhet.
+- Kodcommit: `66169a890518fb18fa3a3035fafccecef50523dd`.
+- Testcommit: `96caecbcf175c1b072ede13a24fe8f3cd98a65ed` (fyra nya tester för 0 avsnitt, framtida säsong, redan premiärsatt säsong och säsong utan episoder).
+- GitHub Actions iOS Build #1462 / run `48514946463` är skapad och väntar på körning.
 
 ### 6. Kalender och påminnelser
 
@@ -179,9 +182,11 @@ Dessa är produktförslag från W13 och ska inte felaktigt rapporteras som redan
 - `bd45f1189df8af1a8e9bb433556b70af244764a4`: IPA-workflowen skyddad med manuell start och explicit release-gate.
 - `81e58bacb0916e7724aeda9c229ec4ba8908e832`: appikongeneratorn ändrad till SVG-originalet.
 - `01eadc09a67b0d0b97c30859f8ab9276d3ed627c`: SVG-originalet ändrat till full bleed för iOS-maskning.
-- PR #2 pekar nu på `01eadc09a67b0d0b97c30859f8ab9276d3ed627c`.
+- `66169a890518fb18fa3a3035fafccecef50523dd`: återkomstbevakning återaktiverar nu redan premiärsatta säsonger som Tittar på och accepterar annonserade säsonger utan avsnittsräkning.
+- `96caecbcf175c1b072ede13a24fe8f3cd98a65ed`: fyra regressionstester tillagda för återkomststatus.
+- PR #2 pekar nu på `96caecbcf175c1b072ede13a24fe8f3cd98a65ed`.
+- GitHub Actions iOS Build #1462 / run `48514946463` väntar på körning; inget testresultat får ännu markeras som godkänt.
 - Ingen IPA har byggts i denna arbetsomgång.
-- GitHub Actions-körning för de nya ändringarna är ännu inte synlig/verifierad. SVG-rasterisering och simulatorbygge måste därför fortfarande betraktas som ej verifierade.
 - Ingen fysisk iPhone-/iPad-testning har utförts i denna arbetsomgång.
 
 ## Arbetsregel
