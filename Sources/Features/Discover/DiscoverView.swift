@@ -38,7 +38,7 @@ struct DiscoverView: View {
             WatchlistColor.background.ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 25) {
+                LazyVStack(alignment: .leading, spacing: 25) {
                     header
                     searchField
                     if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
