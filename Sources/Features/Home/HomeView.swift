@@ -343,7 +343,7 @@ struct HomeView: View {
                                 }
                             }
                             .processors([ImageProcessors.Resize(size: CGSize(width: 1170, height: 660), contentMode: .aspectFill)])
-            .onDisappear(.cancel)
+            .onDisappear(.lowerPriority)
                         } else {
                             heroFallback
                         }
