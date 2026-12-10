@@ -1985,7 +1985,7 @@ private enum HomeStreamingService: Int {
 
     static func match(_ providerName: String) -> HomeStreamingService? {
         let normalized = providerName.lowercased().filter { $0.isLetter || $0.isNumber }
-        switch normalized {
+        return switch normalized {
         case "netflix": .netflix
         case "hbo", "hbomax", "max": .hbo
         case "disney", "disneyplus": .disney
