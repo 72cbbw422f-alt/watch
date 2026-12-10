@@ -267,15 +267,18 @@ struct UpcomingView: View {
 
         let now = Date.now
         let originalLastCheckRaw = returnWatchLastCheckRaw
-        var lastChecks = Dictionary(uniqueKeysWithValues: returnWatchLastCheckRaw
-            .split(separator: ",")
-            .compactMap { pair -> (Int, TimeInterval)? in
-                let parts = pair.split(separator: ":", maxSplits: 1)
-                guard parts.count == 2,
-                      let id = Int(parts[0]),
-                      let timestamp = TimeInterval(parts[1]) else { return nil }
-                return (id, timestamp)
-            })
+        var lastChecks = Dictionary(
+            returnWatchLastCheckRaw
+                .split(separator: ",")
+                .compactMap { pair -> (Int, TimeInterval)? in
+                    let parts = pair.split(separator: ":", maxSplits: 1)
+                    guard parts.count == 2,
+                          let id = Int(parts[0]),
+                          let timestamp = TimeInterval(parts[1]) else { return nil }
+                    return (id, timestamp)
+                },
+            uniquingKeysWith: { first, second in max(first, second) }
+        )
         let dueIDs = ids.filter { id in
             UpcomingSeriesSelection.shouldRefreshReturnWatch(
                 lastCheckedAt: lastChecks[id],
