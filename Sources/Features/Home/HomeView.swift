@@ -158,11 +158,13 @@ struct HomeView: View {
                     LazyVStack(alignment: .leading, spacing: 30) {
                         header
                         featured
+                        homeUpNext(entries: librarySnapshot.followedSeries)
                         newToWatchSection
                         internationalStreamingSection
                         upcomingReleaseSection
                         recommendations(entriesByStableID: entriesByStableID)
                         tonightPicks(items: shelves.tonight, entriesByStableID: entriesByStableID)
+                        continueWatching(entries: librarySnapshot.inProgress)
                         watchlistMixSection(items: shelves.mix, entriesByStableID: entriesByStableID)
                         hiddenGemsSection(items: shelves.hiddenGems, entriesByStableID: entriesByStableID)
                         quickFilters
@@ -197,6 +199,9 @@ struct HomeView: View {
         }
         .task(id: recommendationSeedKey) {
             await loadPersonalRecommendations()
+        }
+        .task(id: continueWatchingSeedKey) {
+            await loadContinueWatchingEpisodes()
         }
         .task(id: selectedStreamingRegion) {
             await loadInternationalStreaming(region: selectedStreamingRegion)
