@@ -127,15 +127,15 @@ struct WatchStatsView: View {
                 WatchStatisticsCalculator.additionalViewingCount(
                     allEvents: events,
                     selectedEvents: selectedEpisodes,
-                    identity: \\.episodeStableID,
-                    watchedAt: \\.watchedAt,
+                    identity: \.episodeStableID,
+                    watchedAt: \.watchedAt,
                     stableID: { $0.id.uuidString }
                 ) +
                 WatchStatisticsCalculator.additionalViewingCount(
                     allEvents: movieEvents,
                     selectedEvents: selectedMovies,
                     identity: { String($0.tmdbID) },
-                    watchedAt: \\.watchedAt,
+                    watchedAt: \.watchedAt,
                     stableID: { $0.id.uuidString }
                 ),
             monthlyCounts: monthly,
