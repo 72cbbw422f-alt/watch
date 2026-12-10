@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import NukeUI
+import Nuke
 
 struct ProgressDashboardView: View {
     @Environment(\.modelContext) private var modelContext
