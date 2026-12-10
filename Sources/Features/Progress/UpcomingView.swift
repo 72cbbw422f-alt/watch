@@ -480,11 +480,7 @@ struct UpcomingView: View {
                             if let image = state.image {
                                 image.resizable().scaledToFill()
                             } else if state.error != nil {
-                                posterPlaceholder.overlay {
-                                    Image(systemName: "photo.badge.exclamationmark")
-                                        .font(.system(size: 12, weight: .light))
-                                        .foregroundStyle(WatchlistColor.mutedText)
-                                }
+                                posterFailurePlaceholder
                             } else {
                                 posterPlaceholder
                             }
@@ -521,6 +517,12 @@ struct UpcomingView: View {
     private var posterPlaceholder: some View {
         RoundedRectangle(cornerRadius: 9).fill(WatchlistColor.surfaceElevated)
             .overlay(Image(systemName: "tv").foregroundStyle(WatchlistColor.mutedText))
+    }
+
+    private var posterFailurePlaceholder: some View {
+        RoundedRectangle(cornerRadius: 9, style: .continuous)
+            .fill(WatchlistColor.surfaceElevated)
+            .overlay(Image(systemName: "photo.badge.exclamationmark").foregroundStyle(WatchlistColor.mutedText))
     }
 
     private func emptySection(_ message: String, symbol: String) -> some View {
