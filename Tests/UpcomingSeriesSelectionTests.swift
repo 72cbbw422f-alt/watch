@@ -2,6 +2,49 @@ import XCTest
 @testable import WATCHLIST
 
 final class UpcomingSeriesSelectionTests: XCTestCase {
+    func testRecentlyWatchedSeriesMovesAheadOfOlderProgress() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertTrue(
+            ProgressQueueOrdering.shouldPrecede(
+                firstWatchedAt: now,
+                firstLibraryUpdatedAt: now.addingTimeInterval(-100_000),
+                secondWatchedAt: now.addingTimeInterval(-3_600),
+                secondLibraryUpdatedAt: now
+            )
+        )
+    }
+
+    func testSeriesWithViewingHistoryPrecedesSeriesWithoutIt() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertTrue(
+            ProgressQueueOrdering.shouldPrecede(
+                firstWatchedAt: now,
+                firstLibraryUpdatedAt: now.addingTimeInterval(-100_000),
+                secondWatchedAt: nil,
+                secondLibraryUpdatedAt: now
+            )
+        )
+        XCTAssertFalse(
+            ProgressQueueOrdering.shouldPrecede(
+                firstWatchedAt: nil,
+                firstLibraryUpdatedAt: now,
+                secondWatchedAt: now.addingTimeInterval(-1),
+                secondLibraryUpdatedAt: now.addingTimeInterval(-100_000)
+            )
+        )
+    }
+
+    func testUnwatchedSeriesKeepLibraryRecencyAsFallback() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertTrue(
+            ProgressQueueOrdering.shouldPrecede(
+                firstWatchedAt: nil,
+                firstLibraryUpdatedAt: now,
+                secondWatchedAt: nil,
+                secondLibraryUpdatedAt: now.addingTimeInterval(-1)
+            )
+        )
+    }
     func testReturnWatchRefreshRunsWhenNeverChecked() {
         XCTAssertTrue(
             UpcomingSeriesSelection.shouldRefreshReturnWatch(
