@@ -27,7 +27,7 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Render app icon from brand SVG
+      - name: Render approved text-free app icon from PNG
         run: swift scripts/render-app-icon.swift
 
       - name: Generate Xcode project
