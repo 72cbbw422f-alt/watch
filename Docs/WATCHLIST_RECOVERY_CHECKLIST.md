@@ -146,6 +146,11 @@ Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den akt
 - [ ] Backup/export och återställning/import ska bevara bibliotek, listor, progress, historik, betyg och påminnelser.
 - [ ] Import ska vara idempotent: samma fil två gånger får inte skapa dubbletter.
 - [ ] Importfel ska redovisas tydligt och får inte skriva över osparade ändringar.
+- [x] Seenr-importens metadata-batcher rullas tillbaka vid avbrott eller sparfel; tidigare sparade checkpoints lämnas intakta.
+- [x] Ogiltiga valfria episode TMDB-ID:n i `episode_watches` faller tillbaka till avsnittsnumret utan att progressposten tappas.
+- [x] Dubbletter av samma serie/säsong/avsnitt bevarar ett giltigt TMDB-ID om någon av raderna innehåller ett sådant.
+- [x] Ogiltiga valfria avsnitts-ID:n i `viewings` faller tillbaka till avsnittsnumret så att visningshistorik och progress kan bevaras; filmers TMDB-ID är fortsatt obligatoriskt.
+- [ ] Nya regressionstester för avsnittsvisningar med negativa/boolean-ID:n ska invänta grön CI innan de markeras verifierade.
 - [ ] Seenr-importen ska behandlas som separat importformat och förbli ej release-godkänd tills dess validering, migrering och transaktionssäkerhet är färdigtestade.
 
 ### 10. Bildhantering, nätverk och iPad
@@ -219,3 +224,12 @@ Dessa är produktförslag från W13 och ska inte felaktigt rapporteras som redan
 ## Arbetsregel
 
 Arbeta vidare i en sammanhängande kedja. Ändra inte utvecklingsgren, återställ inte till Build 1270, slå inte ihop PR:er och bygg inte IPA utan att först verifiera att det är rätt och säkert. Om en punkt inte kan verifieras ska den stå som öppen – inte markeras som klar.
+
+
+### Seenr-import – senaste verifieringsspår 2026-12-10
+
+- `f4bb6060ea7de0ad63a245584a51ead864ac44b5`: regressionstest för dubblettrader och giltigt avsnitts-ID.
+- GitHub Actions iOS Build #1485 / run `48522915439`: simulatorbygge och hela enhetsteststeget godkända.
+- `36d47c3987fb11be36ef29c8cdf4adbce6b00c75` och `e820bd813dc9d6a9d3fece4fd1c8430c8a1e2fca`: avsnittsvisningar med ogiltigt valfritt TMDB-ID behålls med avsnittsnummer som reservidentitet; film-ID förblir obligatoriskt.
+- `94c0730e816b32e5a84cc4b46a2e6855d95a6bda` och `95d57849536597fe73408a482d4f9ea1a87fb612`: integrationstest för att avsnittsprogress och visningshistorik överlever negativa/boolean-ID:n.
+- Dessa senaste ändringar inväntar en egen fullständig CI-körning. Ingen fysisk enhetstestning är gjord och ingen IPA har byggts.
