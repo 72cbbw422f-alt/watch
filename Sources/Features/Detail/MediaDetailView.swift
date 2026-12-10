@@ -1541,6 +1541,7 @@ struct MediaDetailView: View {
         do {
             try modelContext.save()
             persistenceError = nil
+            synchronizeNotificationsAfterLibraryChange()
         } catch {
             let saveError = error.localizedDescription
             modelContext.delete(event)
