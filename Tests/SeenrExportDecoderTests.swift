@@ -881,7 +881,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         let payload = try SeenrExportDecoder.decode(Data(json.utf8))
 
         XCTAssertEqual(payload.viewings.count, 2)
-        XCTAssertEqual(payload.viewings.map(\\.tmdbID), [1, 2])
+        XCTAssertEqual(payload.viewings.map(\.tmdbID), [1, 2])
 
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(
@@ -900,7 +900,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertEqual(progress.count, 2)
         XCTAssertEqual(idsByEpisode[1], 1)
         XCTAssertEqual(idsByEpisode[2], 2)
-        XCTAssertTrue(progress.allSatisfy(\\.isWatched))
+        XCTAssertTrue(progress.allSatisfy(\.isWatched))
         XCTAssertEqual(events.count, 2)
     }
 
