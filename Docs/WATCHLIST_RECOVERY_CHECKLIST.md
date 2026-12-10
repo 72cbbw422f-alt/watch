@@ -34,7 +34,7 @@ Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den akt
 - [ ] Verifiera AniList-fel, tomt svar, retry, omslagsladdning och öppning av mangadetaljer.
 - Kod: `936a3d4b6f99ce79c3d829f6cdaa5bcd5beca655` och `e9b2fa78a06b3c884cf85dd852bea6316e1d0cfe` (samlingssidor).
 - Manga: `d172df8d3cfddde8a71ba2892463ba38be0e7f92`.
-- GitHub Actions iOS Build #1468 / run `48515847814` har godkänt simulatorbygge och hela enhetsteststeget. Körning #1477 / run `48516138591` testar den senaste samlade grenen; simulatorbygget är godkänt och enhetstesterna körs.
+- GitHub Actions iOS Build #1468 / run `48515847814` och #1477 / run `48516138591` har båda godkänt simulatorbygge och hela enhetsteststeget. #1477 verifierar även de nyare migreringstesterna och bildhanteringsändringarna.
 
 ### 1. Varumärke och design
 
@@ -169,7 +169,7 @@ Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den akt
 - [x] Automatisk IPA-trigger via `workflow_run` är borttagen från unsigned-IPA-workflowen.
 - [x] IPA-workflowen är nu manuell och kräver en separat bekräftelse av att release-gaten är godkänd.
 - [ ] Verifiera den uppdaterade icon-generatorn och workflowen i macOS CI.
-- [ ] Kör hela testsviten på den samlade aktuella grenen.
+- [x] Hela testsviten passerar på den samlade aktuella grenen (#1477). Kalenderfixen är också verifierad i #1479.
 - [ ] Kontrollera att PR #2 och main inte har oavsiktliga divergenser eller saknade commits.
 - [ ] Kontrollera versionsnummer/buildnummer och att ingen automatisk IPA skapas.
 - [ ] Slutrapport ska redovisa färdigställda funktioner, verifierade funktioner, åtgärdade buggar, CI-resultat, kvarstående risker och releasebeslut.
