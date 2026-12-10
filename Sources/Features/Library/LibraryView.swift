@@ -8,11 +8,14 @@ enum LibraryEpisodeProgressCounts {
         events: [EpisodeWatchEvent],
         progress: [EpisodeProgress]
     ) -> [Int: Int] {
-        let progressByID = Dictionary(uniqueKeysWithValues: progress.map { ($0.stableID, $0) })
+        // Progress rows may contain duplicate stable IDs after imports or
+        // recovery. A Set gives the same lookup semantics without trapping on
+        // duplicate keys while preserving the event/progress de-duplication.
+        let progressIDs = Set(progress.map(\.stableID))
         var seenEpisodes = Set<String>()
         var counts: [Int: Int] = [:]
 
-        for event in events where progressByID[event.episodeStableID] == nil {
+        for event in events where !progressIDs.contains(event.episodeStableID) {
             if seenEpisodes.insert(event.episodeStableID).inserted {
                 counts[event.seriesID, default: 0] += 1
             }
