@@ -34,7 +34,7 @@ Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den akt
 - [ ] Verifiera AniList-fel, tomt svar, retry, omslagsladdning och öppning av mangadetaljer.
 - Kod: `936a3d4b6f99ce79c3d829f6cdaa5bcd5beca655` och `e9b2fa78a06b3c884cf85dd852bea6316e1d0cfe` (samlingssidor).
 - Manga: `d172df8d3cfddde8a71ba2892463ba38be0e7f92`.
-- GitHub Actions iOS Build #1466 / run `48515690100` väntar på körning; inget resultat är ännu godkänt.
+- GitHub Actions iOS Build #1468 / run `48515847814` har godkänt simulatorbygge och hela enhetsteststeget. Körning #1477 / run `48516138591` testar den senaste samlade grenen; simulatorbygget är godkänt och enhetstesterna körs.
 
 ### 1. Varumärke och design
 
@@ -42,7 +42,7 @@ Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den akt
 - [x] Redigerbara SVG-original finns för appikon, wordmark och primär logotyp.
 - [x] Ikongeneratorn är ändrad till att läsa det godkända SVG-originalet i stället för en separat PNG.
 - [x] SVG-originalet har ändrats till full bleed så att iOS applicerar sin egen ikonmask.
-- [ ] CI måste verifiera att macOS/Xcode kan rasterisera SVG-filen via NSImage och generera 1024×1024 AppIcon.png.
+- [x] CI har verifierat att macOS/Xcode kan rasterisera SVG-filen via NSImage och generera 1024×1024 AppIcon.png (körning #1468).
 - [ ] Kontrollera att appens faktiska asset catalog använder rätt genererad ikon och att inga gamla PNG-källor eller alternativa logotyper oavsiktligt används.
 - [ ] Visuell kontroll av ikon, wordmark, logotyp, färger, typografi och bottennavigation på fysisk iPhone och iPad.
 
@@ -98,6 +98,7 @@ Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den akt
 
 - **Kod finns – verifiering återstår:** PremiereCalendarView har Agenda- och Månadsläge, datumgruppering och separat påminnelsevy. Kalendern har direkt detaljnavigering i den aktuella grenen.
 - [ ] Klick på titel från både agenda- och månadsvy ska öppna rätt MediaDetailView direkt.
+- [x] Kalenderns affischbegäranden sänker nu prioriteten när raden försvinner ur vyn i stället för att avbrytas; fysisk kontroll av snabb scrollning återstår.
 - [ ] Påminnelseklockan ska fungera separat från detaljnavigeringen.
 - [ ] Skapa, ändra, ta bort och återställa påminnelser.
 - [ ] Kontrollera behörighetsstatus när användaren återvänder från iOS-inställningarna.
@@ -137,7 +138,7 @@ Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den akt
 - [ ] Regressionstesta hela migreringsflödet med extra/dubbla poster. Originaldatabasen ska alltid förbli orörd och completion-markören ska inte skrivas vid verifieringsfel.
 - Kodcommit: `90e35dd0ed26eecdd835ac6c825ec777fbd6417a`.
 - Testcommit: `53be1c9fe79e797e48f7517a5970f3c696150105` och `e9a6509a8ea398e8676c50bbe07baf721b89c4a5`.
-- GitHub Actions iOS Build #1468 / run `48515847814`: SVG-ikongenerering och XcodeGen har passerat; simulatorbygget pågår. De fyra nya verifieringstesterna ligger i nästa commit och måste få en egen godkänd CI-körning.
+- GitHub Actions iOS Build #1468 / run `48515847814`: SVG-ikongenering, XcodeGen, simulatorbygge och enhetstester har passerat. Körning #1477 / run `48516138591` har godkänt simulatorbygge; enhetstesterna körs och omfattar de nyare migreringstesterna och bildhanteringen.
 - [ ] Bekräfta att Watchlist använder egen privat databas och inte delar App Group/SwiftData-store med Poddy eller andra appar.
 - [ ] Testa befintlig databas från äldre versioner och säker migrering.
 - [ ] Legacy-store ska aldrig raderas eller öppnas för skrivning som felsökningsgenväg.
@@ -149,7 +150,7 @@ Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den akt
 
 ### 10. Bildhantering, nätverk och iPad
 
-- **Kod finns – riktad stabilitetsändring incheckad, CI inväntas:** NukeUI LazyImage och bildnedskalning används brett. Offscreen-affischer i Upptäck, Manga, Bibliotek och startsidans scrollbara hyllor sänker nu begärans prioritet i stället för att avbryta den när kortet lämnar skärmen. Startsidan behåller avsiktligt avbrytning för den stora hero-bakgrunden.
+- **Kod finns – riktad stabilitetsändring incheckad, CI inväntas:** NukeUI LazyImage och bildnedskalning används brett. Kalenderns affischrad använder nu också `.onDisappear(.lowerPriority)`. Offscreen-affischer i Upptäck, Manga, Bibliotek och startsidans scrollbara hyllor sänker nu begärans prioritet i stället för att avbryta den när kortet lämnar skärmen. Startsidan behåller avsiktligt avbrytning för den stora hero-bakgrunden.
 - [x] Ersätt onödigt `.onDisappear(.cancel)` för scrollbara affischer med `.onDisappear(.lowerPriority)` så snabb scrollning inte avbryter och startar om bildhämtningar i onödan.
 - [ ] Verifiera på fysisk iPhone/iPad att omslag inte blinkar, försvinner eller börjar om vid snabb scrollning, flikbyte och återkomst till skärmen.
 - [ ] Kontrollera minnestryck och att lågt prioriterade begäranden återupptas när korten blir synliga igen.
