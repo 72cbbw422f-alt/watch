@@ -220,7 +220,7 @@ Dessa är produktförslag från W13 och ska inte felaktigt rapporteras som redan
 - `96caecbcf175c1b072ede13a24fe8f3cd98a65ed`: fyra regressionstester tillagda för återkomststatus.
 - `936a3d4b6f99ce79c3d829f6cdaa5bcd5beca655` och `e9b2fa78a06b3c884cf85dd852bea6316e1d0cfe`: stabilare samlingssidors uppdatering, korrekt filtrerat antal och discovery-filter.
 - `d172df8d3cfddde8a71ba2892463ba38be0e7f92`: tydligt tomläge och skydd mot föråldrade svar i Manga/AniList-sektionen.
-- PR #2 pekar nu på `8f9c1bdbe280fdca223caf949f4abf29ebc63500`.
+- Senast verifierade kodcommit: `8f9c1bdbe280fdca223caf949f4abf29ebc63500`. Efter den verifieringen uppdaterades endast denna checklista i commit `70032fd403bc054573c53a5013bd51e87c57bf65`.
 - GitHub Actions iOS Build #1500 / run `48529550725` är slutförd med `success` på commit `fbfca7956af734adc0998da303b7e7923c514644`. Simulatorbygge och samtliga 209 enhetstester passerade.
 - GitHub Actions iOS Build #1509 / run `48540181623` är slutförd med `success` på commit `8f9c1bdbe280fdca223caf949f4abf29ebc63500`. Simulatorbygge och hela enhetsteststeget passerade.
 - Statistikfixen för omtittningar över årsskiften är incheckad i `ecba89a`, `f612191` och `b0d9ffb`; Swift key-path-syntax korrigerades i `8f9c1bd`.
@@ -255,7 +255,7 @@ Arbeta vidare i en sammanhängande kedja. Ändra inte utvecklingsgren, återstä
 
 ## Verifieringsuppdatering – 2026-12-10, CI #1509
 
-- Senaste commit: `8f9c1bdbe280fdca223caf949f4abf29ebc63500` på `feature/richer-media-detail`.
+- Senast verifierade kodcommit: `8f9c1bdbe280fdca223caf949f4abf29ebc63500` på `feature/richer-media-detail`. Därefter uppdaterades endast denna checklista i `70032fd403bc054573c53a5013bd51e87c57bf65`.
 - GitHub Actions iOS Build #1509 / run `48540181623`: **success**. Xcode-val, XcodeGen, appikongenerering, simulatorbygge och enhetsteststeget passerade.
 - Årsöversiktens omtittningsmått korrigerades så att tidigare års första visning beaktas när valt års omtittningar räknas. Tre regressionstester täcker årsskifte, första visning och flera omtittningar.
 - CI #1504 / run `48537175462` godkände också föregående bildhanteringsändringar.
