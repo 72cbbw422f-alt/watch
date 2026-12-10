@@ -38,13 +38,9 @@ struct ProgressDashboardView: View {
     @State private var loadError: String?
     @AppStorage("watchlist.returnWatch.ids") private var returnWatchIDsRaw = ""
 
-    private var latestWatchedAtBySeries: [Int: Date] {
-        Dictionary(grouping: watchedProgress, by: \.seriesID)
+    private func makeSeriesEntries() -> [LibraryEntry] {
+        let latestWatchedAt = Dictionary(grouping: watchedProgress, by: \.seriesID)
             .compactMapValues { progress in progress.compactMap(\.watchedAt).max() }
-    }
-
-    private var seriesEntries: [LibraryEntry] {
-        let latestWatchedAt = latestWatchedAtBySeries
         return entries
             .filter { ($0.mediaKind == "tv" || $0.mediaKind == "television") && ($0.status == .watching || $0.status == .monitoring) }
             .sorted {
@@ -62,6 +58,13 @@ struct ProgressDashboardView: View {
     private var watchedKeys: Set<String> { Set(watchedProgress.map(\.stableID)) }
 
     var body: some View {
+        // Derive the ordered queue once per render and share it with both the
+        // task identity and visible list. Previously each reference rebuilt the
+        // watched-date dictionary and sorted the full series collection again.
+        let queueEntries = makeSeriesEntries()
+        let currentWatchedKeys = watchedKeys
+        let queueRequestKey = queueEntries.map(\.tmdbID).sorted().map(String.init).joined(separator: ",")
+
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
@@ -71,18 +74,18 @@ struct ProgressDashboardView: View {
                         segment("Avsnitt", value: 0)
                         segment("Filmer", value: 1)
                     }.padding(.horizontal, 20)
-                    if selectedSegment == 0 { episodeQueue } else { movieQueue }
+                    if selectedSegment == 0 { episodeQueue(entries: queueEntries) } else { movieQueue }
                 }.padding(.top, 22).padding(.bottom, 50)
             }
         }
         .searchable(text: $searchText, prompt: selectedSegment == 0 ? "Sök bland serier" : "Sök bland filmer")
         .navigationDestination(for: MediaItem.self) { MediaDetailView(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
-        .task(id: seriesEntries.map(\.tmdbID).sorted().map(String.init).joined(separator: ",")) { await loadNextEpisodes() }
+        .task(id: queueRequestKey) { await loadNextEpisodes() }
         // Episode progress can be changed from the detail screen or a season
         // action while this tab remains alive. Refresh the queue when that
         // persisted set changes, not only when the series list changes.
-        .onChange(of: watchedKeys) { _, _ in
+        .onChange(of: currentWatchedKeys) { _, _ in
             Task { await loadNextEpisodes() }
         }
     }
@@ -153,14 +156,14 @@ struct ProgressDashboardView: View {
         }.buttonStyle(.plain)
     }
 
-    private var episodeQueue: some View {
+    private func episodeQueue(entries: [LibraryEntry]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             sectionTitle("NÄSTA TILLGÄNGLIGA AVSNITT", count: nextEpisodes.count)
             if isLoading && nextEpisodes.isEmpty { ProgressView().tint(WatchlistColor.accent).frame(maxWidth: .infinity).padding(35) }
             else if nextEpisodes.isEmpty { emptyState("Inga tillgängliga avsnitt just nu", detail: "När nya avsnitt släpps eller en serie får en ny säsong dyker nästa avsnitt upp här.") }
             else {
                 LazyVStack(spacing: 12) {
-                    ForEach(seriesEntries.filter { nextEpisodes[$0.tmdbID] != nil && (searchText.isEmpty || $0.title.localizedCaseInsensitiveContains(searchText)) }) { entry in
+                    ForEach(entries.filter { nextEpisodes[$0.tmdbID] != nil && (searchText.isEmpty || $0.title.localizedCaseInsensitiveContains(searchText)) }) { entry in
                         if let episode = nextEpisodes[entry.tmdbID] { episodeRow(entry, episode: episode) }
                     }
                 }
@@ -337,7 +340,7 @@ struct ProgressDashboardView: View {
         loadError = nil
 
         let watched = watchedKeys
-        let queueEntries = seriesEntries
+        let queueEntries = makeSeriesEntries()
         let cacheBySeries = Dictionary(grouping: cachedNextEpisodes, by: \.seriesID)
         let now = Date.now
         let cacheLifetime: TimeInterval = 12 * 60 * 60
