@@ -123,11 +123,21 @@ struct WatchStatsView: View {
             totalEvents: selectedEpisodes.count + selectedMovies.count,
             uniqueEpisodes: uniqueEpisodeCount,
             uniqueMovies: uniqueMovieCount,
-            rewatchEvents: WatchStatisticsCalculator.additionalViewingCount(
-                totalEvents: selectedEpisodes.count + selectedMovies.count,
-                uniqueEpisodes: uniqueEpisodeCount,
-                uniqueMovies: uniqueMovieCount
-            ),
+            rewatchEvents:
+                WatchStatisticsCalculator.additionalViewingCount(
+                    allEvents: events,
+                    selectedEvents: selectedEpisodes,
+                    identity: \\.episodeStableID,
+                    watchedAt: \\.watchedAt,
+                    stableID: { $0.id.uuidString }
+                ) +
+                WatchStatisticsCalculator.additionalViewingCount(
+                    allEvents: movieEvents,
+                    selectedEvents: selectedMovies,
+                    identity: { String($0.tmdbID) },
+                    watchedAt: \\.watchedAt,
+                    stableID: { $0.id.uuidString }
+                ),
             monthlyCounts: monthly,
             topSeries: Array(series),
             topMovies: Array(movies)
