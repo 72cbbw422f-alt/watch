@@ -64,7 +64,7 @@ actor WatchlistImportDatabase {
         )
     }
 
-    /// Merge is additive: existing local records are never overwritten or deleted.
+    /// Ordinary imports are additive. Recovery mode reconciles matching records from the verified legacy snapshot.
     func merge(_ backup: WatchlistBackup, replacingExistingRecords: Bool = false) throws -> WatchlistImportPreview {
         let summary = try preview(backup)
         try modelContext.transaction {
