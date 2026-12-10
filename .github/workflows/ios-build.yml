@@ -7,7 +7,7 @@ on:
 
 concurrency:
   group: ios-build-${{ github.ref_name }}
-  # Let the active verification finish; rapid follow-up commits must not cancel tests.
+  # Keep verification orderly; no IPA artifacts are produced before the final release gate.
   cancel-in-progress: false
 
 jobs:
@@ -48,26 +48,3 @@ jobs:
           fi
           echo "Running tests on simulator $DEVICE_ID"
           xcodebuild -project WATCHLIST.xcodeproj -scheme WATCHLIST -destination "platform=iOS Simulator,id=$DEVICE_ID" -destination-timeout 60 -parallel-testing-enabled NO MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" CODE_SIGNING_ALLOWED=NO test
-      - name: Archive unsigned iOS app for device testing
-        run: |
-          xcodebuild -project WATCHLIST.xcodeproj -scheme WATCHLIST -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/WATCHLIST.xcarchive" MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" CODE_SIGNING_ALLOWED=NO archive
-          APP_PATH="$RUNNER_TEMP/WATCHLIST.xcarchive/Products/Applications/WATCHLIST.app"
-          test -d "$APP_PATH"
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_PATH/Info.plist"
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Info.plist"
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_PATH/Info.plist"
-
-      - name: Package unsigned test IPA
-        run: |
-          mkdir -p "$RUNNER_TEMP/ipa/Payload"
-          ditto "$RUNNER_TEMP/WATCHLIST.xcarchive/Products/Applications/WATCHLIST.app" "$RUNNER_TEMP/ipa/Payload/WATCHLIST.app"
-          cd "$RUNNER_TEMP/ipa"
-          zip -qry "$RUNNER_TEMP/WATCHLIST_1.0.0_${BUILD_NUMBER}_unsigned.ipa" Payload
-
-      - name: Upload test IPA
-        uses: actions/upload-artifact@v4
-        with:
-          name: WATCHLIST-test-IPA-${{ github.run_number }}
-          path: ${{ runner.temp }}/WATCHLIST_1.0.0_${{ github.run_number }}_unsigned.ipa
-          if-no-files-found: error
-          retention-days: 7
