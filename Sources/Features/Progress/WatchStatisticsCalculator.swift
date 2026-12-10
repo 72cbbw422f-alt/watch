@@ -19,6 +19,28 @@ enum WatchStatisticsCalculator {
         max(totalEvents - uniqueEpisodes - uniqueMovies, 0)
     }
 
+    /// Counts selected viewing events that are not the first recorded viewing
+    /// of their identity across the complete history, including earlier years.
+    static func additionalViewingCount<Event>(
+        allEvents: [Event],
+        selectedEvents: [Event],
+        identity: (Event) -> String,
+        watchedAt: (Event) -> Date,
+        stableID: (Event) -> String
+    ) -> Int {
+        let firstEventIDs = Set(
+            Dictionary(grouping: allEvents, by: identity).compactMap { _, values in
+                values.min {
+                    let lhsDate = watchedAt($0)
+                    let rhsDate = watchedAt($1)
+                    if lhsDate != rhsDate { return lhsDate < rhsDate }
+                    return stableID($0) < stableID($1)
+                }.map(stableID)
+            }
+        )
+        return selectedEvents.filter { !firstEventIDs.contains(stableID($0)) }.count
+    }
+
     /// Returns one count for each calendar month, January through December.
     static func monthlyCounts(
         episodeDates: [Date],
