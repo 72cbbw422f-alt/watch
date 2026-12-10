@@ -146,7 +146,7 @@ struct HomeView: View {
 
             GeometryReader { geometry in
                 ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 30) {
+                    LazyVStack(alignment: .leading, spacing: 30) {
                         header
                         featured
                         newToWatchSection
@@ -994,8 +994,13 @@ struct HomeView: View {
         var grouped: [Int: HomeStreamingProviderShelf] = [:]
         for release in internationalStreaming {
             for provider in internationalStreamingProviders[release.id] ?? [] {
+                guard let service = HomeStreamingService.match(provider.providerName) else { continue }
                 if grouped[provider.providerID] == nil {
-                    grouped[provider.providerID] = HomeStreamingProviderShelf(provider: provider, releases: [])
+                    grouped[provider.providerID] = HomeStreamingProviderShelf(
+                        provider: provider,
+                        service: service,
+                        releases: []
+                    )
                 }
                 grouped[provider.providerID]?.releases.append(release)
             }
@@ -1004,17 +1009,13 @@ struct HomeView: View {
             .map { shelf in
                 HomeStreamingProviderShelf(
                     provider: shelf.provider,
+                    service: shelf.service,
                     releases: Array(shelf.releases.sorted { $0.sortDate > $1.sortDate }.prefix(10))
                 )
             }
             .filter { !$0.releases.isEmpty }
-            .sorted {
-                if $0.provider.displayPriority != $1.provider.displayPriority {
-                    return $0.provider.displayPriority < $1.provider.displayPriority
-                }
-                return $0.provider.providerName.localizedCaseInsensitiveCompare($1.provider.providerName) == .orderedAscending
-            }
-            .prefix(10)
+            .sorted { $0.service.rawValue < $1.service.rawValue }
+            .prefix(8)
             .map { $0 }
     }
 
@@ -1088,7 +1089,7 @@ struct HomeView: View {
                                 .frame(width: 27, height: 27)
                                 .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                             }
-                            Text(shelf.provider.providerName)
+                            Text(shelf.service.displayName)
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(WatchlistColor.primaryText)
                             Spacer()
@@ -1938,8 +1939,48 @@ private struct HomeUpcomingRelease: Identifiable {
     var id: String { item.stableID }
 }
 
+private enum HomeStreamingService: Int {
+    case netflix
+    case hbo
+    case disney
+    case discovery
+    case primeVideo
+    case showtime
+    case appleTV
+    case britbox
+
+    var displayName: String {
+        switch self {
+        case .netflix: "Netflix"
+        case .hbo: "HBO Max"
+        case .disney: "Disney+"
+        case .discovery: "Discovery+"
+        case .primeVideo: "Prime Video"
+        case .showtime: "Showtime"
+        case .appleTV: "Apple TV+"
+        case .britbox: "BritBox"
+        }
+    }
+
+    static func match(_ providerName: String) -> HomeStreamingService? {
+        let normalized = providerName.lowercased().filter { $0.isLetter || $0.isNumber }
+        switch normalized {
+        case "netflix": .netflix
+        case "hbo", "hbomax", "max": .hbo
+        case "disney", "disneyplus": .disney
+        case "discovery", "discoveryplus": .discovery
+        case "primevideo", "amazonprimevideo": .primeVideo
+        case "showtime": .showtime
+        case "appletv", "appletvplus": .appleTV
+        case "britbox": .britbox
+        default: nil
+        }
+    }
+}
+
 private struct HomeStreamingProviderShelf: Identifiable {
     let provider: TMDBWatchProvider
+    let service: HomeStreamingService
     var releases: [HomeUpcomingRelease]
     var id: Int { provider.providerID }
 }
