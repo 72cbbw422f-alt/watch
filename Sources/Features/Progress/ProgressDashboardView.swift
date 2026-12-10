@@ -39,8 +39,8 @@ struct ProgressDashboardView: View {
     @AppStorage("watchlist.returnWatch.ids") private var returnWatchIDsRaw = ""
 
     private var latestWatchedAtBySeries: [Int: Date] {
-        Dictionary(grouping: watchedProgress, by: \\.seriesID)
-            .compactMapValues { progress in progress.compactMap(\\.watchedAt).max() }
+        Dictionary(grouping: watchedProgress, by: \.seriesID)
+            .compactMapValues { progress in progress.compactMap(\.watchedAt).max() }
     }
 
     private var seriesEntries: [LibraryEntry] {
