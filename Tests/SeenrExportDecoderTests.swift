@@ -854,4 +854,54 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertEqual(payload.episodes[2].tmdbID, 2964686)
     }
 
+
+    @MainActor
+    func testEpisodeViewingsWithInvalidOptionalIDsKeepProgressAndHistory() async throws {
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [],
+          "movies": [],
+          "episode_watches": [],
+          "viewings": [
+            {
+              "type": "episode",
+              "work": {"tmdb_id": -7, "show_tmdb_id": 125988, "season": 1, "episode": 1, "title": "Episode One"},
+              "watched_at": "2024-01-01T10:00:00Z"
+            },
+            {
+              "type": "episode",
+              "work": {"tmdb_id": true, "show_tmdb_id": 125988, "season": 1, "episode": 2, "title": "Episode Two"},
+              "watched_at": "2024-01-02T10:00:00Z"
+            }
+          ],
+          "ratings": []
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+
+        XCTAssertEqual(payload.viewings.count, 2)
+        XCTAssertEqual(payload.viewings.map(\\.tmdbID), [1, 2])
+
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self,
+            MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self,
+            CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+
+        _ = try await SeenrImportService.merge(payload, into: context)
+        let progress = try context.fetch(FetchDescriptor<EpisodeProgress>())
+        let events = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
+        let idsByEpisode = Dictionary(uniqueKeysWithValues: progress.map { ($0.episodeNumber, $0.episodeID) })
+
+        XCTAssertEqual(progress.count, 2)
+        XCTAssertEqual(idsByEpisode[1], 1)
+        XCTAssertEqual(idsByEpisode[2], 2)
+        XCTAssertTrue(progress.allSatisfy(\\.isWatched))
+        XCTAssertEqual(events.count, 2)
+    }
+
 }
