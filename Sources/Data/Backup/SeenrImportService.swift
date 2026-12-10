@@ -535,6 +535,7 @@ actor SeenrImportDatabase {
         let season: Int
         let number: Int
         let episodeID: Int
+        let hasValidatedTMDBID: Bool
         let title: String
         let airDate: String?
         let watchedAt: Date?
@@ -554,14 +555,16 @@ actor SeenrImportDatabase {
                     // contains one. An earlier malformed optional ID must not leave
                     // the merged progress record stuck with the episode-number fallback.
                     episodeID: episode.tmdbID ?? existing.episodeID,
+                    hasValidatedTMDBID: existing.hasValidatedTMDBID || episode.tmdbID != nil,
                     title: existing.title, airDate: existing.airDate,
                     watchedAt: [existing.watchedAt, latestDate].compactMap { $0 }.max()
                 )
             } else {
                 candidates[key] = EpisodeProgressCandidate(
                     seriesID: episode.seriesID, season: episode.season, number: episode.number,
-                    episodeID: episode.tmdbID ?? episode.number, title: episode.title,
-                    airDate: episode.airDate, watchedAt: latestDate
+                    episodeID: episode.tmdbID ?? episode.number,
+                    hasValidatedTMDBID: episode.tmdbID != nil,
+                    title: episode.title, airDate: episode.airDate, watchedAt: latestDate
                 )
             }
         }
@@ -575,13 +578,16 @@ actor SeenrImportDatabase {
                     seriesID: existing.seriesID, season: existing.season, number: existing.number,
                     // A validated viewing ID may fill a missing aggregate ID, but
                     // a fallback episode number must never replace a real TMDB ID.
-                    episodeID: viewing.hasValidTMDBID ? viewing.tmdbID : existing.episodeID,
+                    episodeID: viewing.hasValidTMDBID && !existing.hasValidatedTMDBID
+                        ? viewing.tmdbID : existing.episodeID,
+                    hasValidatedTMDBID: existing.hasValidatedTMDBID || viewing.hasValidTMDBID,
                     title: existing.title, airDate: existing.airDate,
                     watchedAt: [existing.watchedAt, viewing.watchedAt].compactMap { $0 }.max()
                 )
             } else {
                 candidates[key] = EpisodeProgressCandidate(
                     seriesID: seriesID, season: season, number: number, episodeID: viewing.tmdbID,
+                    hasValidatedTMDBID: viewing.hasValidTMDBID,
                     title: viewing.title, airDate: nil, watchedAt: viewing.watchedAt
                 )
             }
