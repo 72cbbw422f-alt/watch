@@ -1,12 +1,13 @@
 import AppKit
 import Foundation
 
-// The editable SVG is the single source of truth for the production app icon.
-let source = URL(fileURLWithPath: "Brand/AppIcon/Watchlist-AppIcon-Source.svg")
+// The approved, text-free 3D app icon is the source of truth.
+// Keep it separate from the in-app logo/wordmark.
+let source = URL(fileURLWithPath: "App/Assets.xcassets/AppIcon.appiconset/WatchlistAppIcon.PNG")
 let destination = URL(fileURLWithPath: "App/Assets.xcassets/AppIcon.appiconset/AppIcon.png")
 
 guard let image = NSImage(contentsOf: source) else {
-    fatalError("Could not load Watchlist app icon SVG at \(source.path)")
+    fatalError("Could not load approved Watchlist app icon at \(source.path)")
 }
 
 let targetSize = NSSize(width: 1024, height: 1024)
@@ -50,4 +51,4 @@ try FileManager.default.createDirectory(
     withIntermediateDirectories: true
 )
 try png.write(to: destination, options: NSData.WritingOptions.atomic)
-print("Generated 1024x1024 Watchlist app icon from the approved SVG at \(destination.path)")
+print("Generated 1024x1024 text-free Watchlist app icon from the approved PNG at \(destination.path)")
