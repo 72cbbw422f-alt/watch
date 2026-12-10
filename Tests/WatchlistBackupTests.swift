@@ -175,7 +175,7 @@ final class WatchlistBackupTests: XCTestCase {
         XCTAssertEqual(savedByID["movie-550"]?.personalNotes, "Behåll mina anteckningar")
         XCTAssertNotNil(savedByID["movie-680"])
         XCTAssertNotNil(savedByID["movie-13"])
-        XCTAssertEqual(savedReminders.map(\\.stableID), ["movie-13"])
+        XCTAssertEqual(savedReminders.map(\.stableID), ["movie-13"])
     }
 
     func testOlderSchemaV1BackupWithoutMovieHistoryStillDecodes() throws {
