@@ -1000,18 +1000,18 @@ struct HomeView: View {
     ]
 
     private var streamingProviderShelves: [HomeStreamingProviderShelf] {
-        var grouped: [Int: HomeStreamingProviderShelf] = [:]
+        var grouped: [HomeStreamingService: HomeStreamingProviderShelf] = [:]
         for release in internationalStreaming {
             for provider in internationalStreamingProviders[release.id] ?? [] {
                 guard let service = HomeStreamingService.match(provider.providerName) else { continue }
-                if grouped[provider.providerID] == nil {
-                    grouped[provider.providerID] = HomeStreamingProviderShelf(
+                if grouped[service] == nil {
+                    grouped[service] = HomeStreamingProviderShelf(
                         provider: provider,
                         service: service,
                         releases: []
                     )
                 }
-                grouped[provider.providerID]?.releases.append(release)
+                grouped[service]?.releases.append(release)
             }
         }
         return grouped.values
@@ -1991,5 +1991,5 @@ private struct HomeStreamingProviderShelf: Identifiable {
     let provider: TMDBWatchProvider
     let service: HomeStreamingService
     var releases: [HomeUpcomingRelease]
-    var id: Int { provider.providerID }
+    var id: Int { service.rawValue }
 }
