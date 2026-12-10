@@ -119,11 +119,17 @@ struct LibraryView: View {
         let visibleEntries = snapshot.visibleEntries
         let displayedEntries = Array(visibleEntries.prefix(displayedLimit))
         let watchedCounts = watchedEpisodeCountsBySeries
-        // Count alone misses a replacement when one watched episode is reset
-        // and another is marked watched in the same update.
-        let watchedEpisodeIdentity = Set(
-            episodeWatchEvents.map { "event:\($0.episodeStableID)" }
-        ).union(episodeProgress.map { "progress:\($0.stableID):\($0.isWatched)" }).hashValue
+        // History events are append-only, so their count detects every new event.
+        // Hash only the much smaller mutable progress collection for watched-state
+        // changes; scanning the full imported history on every body render caused
+        // avoidable work while scrolling and loading artwork.
+        var progressHasher = Hasher()
+        for progress in episodeProgress {
+            progressHasher.combine(progress.stableID)
+            progressHasher.combine(progress.isWatched)
+            progressHasher.combine(progress.watchedAt)
+        }
+        let watchedEpisodeIdentity = "\(episodeWatchEvents.count)-\(progressHasher.finalize())"
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
