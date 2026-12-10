@@ -524,12 +524,23 @@ struct ProgressDashboardView: View {
         do {
             try modelContext.save()
             loadError = nil
+            synchronizeNotificationsAfterLibraryChange()
         } catch {
             let saveError = error.localizedDescription
             modelContext.delete(event)
             entry.statusRawValue = previousStatus
             entry.dateUpdated = previousUpdatedAt
             loadError = saveError
+        }
+    }
+
+    private func synchronizeNotificationsAfterLibraryChange() {
+        Task { @MainActor in
+            do {
+                _ = try await WatchlistNotificationService.synchronize(in: modelContext, force: true)
+            } catch {
+                // A failed refresh is retried on the next app activation.
+            }
         }
     }
 
