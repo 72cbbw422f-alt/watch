@@ -39,6 +39,61 @@ final class WatchStatisticsCalculatorTests: XCTestCase {
         )
     }
 
+    private struct Viewing {
+        let id: String
+        let identity: String
+        let date: Date
+    }
+
+    func testRewatchInSelectedYearCountsWhenFirstViewingWasInEarlierYear() {
+        let first = Viewing(id: "first", identity: "movie-550", date: date("2025-06-01T10:00:00Z"))
+        let rewatch = Viewing(id: "rewatch", identity: "movie-550", date: date("2026-02-01T10:00:00Z"))
+
+        XCTAssertEqual(
+            WatchStatisticsCalculator.additionalViewingCount(
+                allEvents: [first, rewatch],
+                selectedEvents: [rewatch],
+                identity: { $0.identity },
+                watchedAt: { $0.date },
+                stableID: { $0.id }
+            ),
+            1
+        )
+    }
+
+    func testFirstViewingInSelectedYearIsNotCountedAsRewatch() {
+        let first = Viewing(id: "first", identity: "episode-1", date: date("2026-02-01T10:00:00Z"))
+
+        XCTAssertEqual(
+            WatchStatisticsCalculator.additionalViewingCount(
+                allEvents: [first],
+                selectedEvents: [first],
+                identity: { $0.identity },
+                watchedAt: { $0.date },
+                stableID: { $0.id }
+            ),
+            0
+        )
+    }
+
+    func testOnlyEventsAfterEarliestViewingAreCountedAsRewatches() {
+        let first = Viewing(id: "a", identity: "episode-1", date: date("2025-01-01T10:00:00Z"))
+        let second = Viewing(id: "b", identity: "episode-1", date: date("2026-01-01T10:00:00Z"))
+        let third = Viewing(id: "c", identity: "episode-1", date: date("2026-02-01T10:00:00Z"))
+        let unrelated = Viewing(id: "d", identity: "episode-2", date: date("2026-03-01T10:00:00Z"))
+
+        XCTAssertEqual(
+            WatchStatisticsCalculator.additionalViewingCount(
+                allEvents: [first, second, third, unrelated],
+                selectedEvents: [second, third, unrelated],
+                identity: { $0.identity },
+                watchedAt: { $0.date },
+                stableID: { $0.id }
+            ),
+            2
+        )
+    }
+
     func testMonthlyCountsCombineFilmAndEpisodeEvents() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
