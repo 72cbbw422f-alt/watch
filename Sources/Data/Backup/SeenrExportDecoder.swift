@@ -88,6 +88,16 @@ enum SeenrExportError: LocalizedError {
 }
 
 enum SeenrExportDecoder {
+    /// Identifies the format from the parsed JSON root, independent of whitespace,
+    /// key order, or how far into the file the format field appears.
+    static func isSeenrExport(_ data: Data) -> Bool {
+        guard let object = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]),
+              let root = object as? [String: Any] else {
+            return false
+        }
+        return (root["format"] as? String) == "seenr-export/2"
+    }
+
     static func decode(_ data: Data) throws -> SeenrImportPayload {
         let object: Any
         do {
