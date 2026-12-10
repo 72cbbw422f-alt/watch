@@ -154,7 +154,7 @@ struct HomeCollectionView: View {
             // Ignore an older response if pull-to-refresh or a retry started
             // another request while this collection was loading.
             guard !Task.isCancelled, loadRequestID == requestID else { return }
-            items = fetchedItems.filter(\\.isAllowedForDiscovery)
+            items = fetchedItems.filter(\.isAllowedForDiscovery)
         } catch {
             guard !Task.isCancelled, loadRequestID == requestID else { return }
             errorMessage = error.localizedDescription
