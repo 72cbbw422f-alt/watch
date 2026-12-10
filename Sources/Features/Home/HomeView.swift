@@ -37,6 +37,7 @@ struct HomeView: View {
     @State private var continueWatchingRequestID = UUID()
     @AppStorage(DiscoveryCountryPreferences.storageKey) private var hiddenOriginCountries = DiscoveryCountryPreferences.defaultCodes.joined(separator: ",")
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var libraryEntries: [LibraryEntry]
+    @Query(filter: #Predicate<LibraryEntry> { $0.isFavorite || $0.personalRating != nil }) private var recommendationSeedEntries: [LibraryEntry]
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgressEntries: [EpisodeProgress]
 
     // Build one lookup in the parent instead of letting every poster tile fetch the entire library.
@@ -93,7 +94,7 @@ struct HomeView: View {
         // those inputs explicitly so SwiftUI restarts the task when they change.
         let latestLibraryUpdate = libraryEntries.first?.dateUpdated.timeIntervalSince1970 ?? 0
         var seedHasher = Hasher()
-        for entry in libraryEntries where entry.isFavorite || entry.personalRating != nil {
+        for entry in recommendationSeedEntries {
             seedHasher.combine(entry.stableID)
             seedHasher.combine(entry.isFavorite)
             seedHasher.combine(entry.personalRating)
