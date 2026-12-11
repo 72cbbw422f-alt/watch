@@ -510,9 +510,9 @@ struct ProgressDashboardView: View {
             // The Progress cache is populated with every regular season when a
             // series is first hydrated. Reuse those episodes for the caught-up
             // check and request only seasons that are genuinely absent.
-            let cachedRows = cachedNextEpisodes.filter {
-                $0.seriesID == entry.tmdbID && $0.seasonNumber > 0 && $0.episodeNumber > 0
-            }
+            let progressWriter = EpisodeProgressWriter(modelContainer: modelContext.container)
+            let cachedEpisodes = try await progressWriter.cachedEpisodes(for: entry.tmdbID)
+            let cachedRows = cachedEpisodes.filter { $0.seasonNumber > 0 && $0.episodeNumber > 0 }
             let cachedSeasonNumbers = Set(cachedRows.map(\.seasonNumber))
             let missingSeasons = details.regularSeasons
                 .filter { !cachedSeasonNumbers.contains($0.seasonNumber) }
@@ -541,7 +541,7 @@ struct ProgressDashboardView: View {
                       episode.airDate.map({ UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate) }) == true else { return nil }
                 return EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
             })
-            let currentWatchedKeys = Set(watchedProgress.lazy.filter { $0.seriesID == entry.tmdbID }.map(\.stableID)).union([justWatchedID])
+            let currentWatchedKeys = try await progressWriter.watchedStableIDs(for: entry.tmdbID).union([justWatchedID])
             guard !airedEpisodeKeys.isEmpty, airedEpisodeKeys.isSubset(of: currentWatchedKeys) else { return }
             let previousReturnWatchIDs = returnWatchIDsRaw
             let previousStatus = entry.statusRawValue
