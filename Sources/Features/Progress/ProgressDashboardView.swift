@@ -80,7 +80,7 @@ struct ProgressDashboardView: View {
         .searchable(text: $searchText, prompt: selectedSegment == 0 ? "Sök bland serier" : "Sök bland filmer")
         .navigationDestination(for: MediaItem.self) { MediaDetailView(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
-        .task(id: queueRequestKey) { await loadNextEpisodes() }
+        .task(id: queueRequestKey) { await loadNextEpisodes(refreshRemote: false) }
     }
 
     private var header: some View {
@@ -490,14 +490,9 @@ struct ProgressDashboardView: View {
         guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
         nextEpisodes = result
 
-        // Continue hydrating the remaining series in the background, five at a
-        // time. Checkmark changes and ordinary renders use cache-only mode.
-        if refreshRemote && needsRefresh.count > refreshBatch.count {
-            Task {
-                await Task.yield()
-                await loadNextEpisodes()
-            }
-        }
+        // Do not recursively hydrate the entire library after the page opens.
+        // Remote refresh is an explicit pull-to-refresh action; ordinary entry
+        // and SwiftUI updates remain cache-only to keep scrolling responsive.
     }
 
     @MainActor private func updateReturnWatchIfCaughtUp(entry: LibraryEntry, justWatchedID: String) async {
