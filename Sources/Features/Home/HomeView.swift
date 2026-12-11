@@ -389,7 +389,7 @@ struct HomeView: View {
                             Text(String(year))
                         }
                         if item.voteAverage > 0 {
-                            Label(item.voteAverage.formatted(.number.locale(Locale(identifier: "sv_SE")).precision(.fractionLength(1))), systemImage: "star.fill")
+                            Label(String(format: "%.1f", item.voteAverage), systemImage: "star.fill")
                         }
                     }
                     .font(.system(size: 9, weight: .semibold))
@@ -1775,7 +1775,7 @@ private struct MediaPosterTile: View {
                     Text("·")
                     Image(systemName: "star.fill")
                         .foregroundStyle(WatchlistColor.accent)
-                    Text(item.voteAverage.formatted(.number.locale(Locale(identifier: "sv_SE")).precision(.fractionLength(1))))
+                    Text(String(format: "%.1f", item.voteAverage))
                 }
             }
             .font(.system(size: 8, weight: .bold))
