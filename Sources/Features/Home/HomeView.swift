@@ -224,18 +224,41 @@ struct HomeView: View {
             homeShelfSnapshot = HomeShelfSnapshot(tonight: shelves.tonight, mix: shelves.mix, hiddenGems: shelves.hiddenGems)
         }
         .task {
+            // Load the primary shelf first. Stagger the secondary catalogue
+            // requests so they do not compete with first interaction and artwork.
             await loadTrending()
-            await loadRecentlyAvailable()
-            await loadUpcomingReleases()
+            guard !Task.isCancelled else { return }
+            do {
+                try await Task.sleep(nanoseconds: 1_500_000_000)
+                try Task.checkCancellation()
+                await loadRecentlyAvailable()
+                try await Task.sleep(nanoseconds: 1_500_000_000)
+                try Task.checkCancellation()
+                await loadUpcomingReleases()
+            } catch {
+                // Leaving the home screen cancels its deferred catalogue work.
+            }
         }
         .task(id: recommendationSeedKey) {
-            await loadPersonalRecommendations()
+            do {
+                try await Task.sleep(nanoseconds: 3_000_000_000)
+                try Task.checkCancellation()
+                await loadPersonalRecommendations()
+            } catch {
+                // Recommendations are secondary to immediate navigation.
+            }
         }
         .task(id: continueWatchingSeedKey) {
             await loadContinueWatchingEpisodes()
         }
         .task(id: selectedStreamingRegion) {
-            await loadInternationalStreaming(region: selectedStreamingRegion)
+            do {
+                try await Task.sleep(nanoseconds: 6_000_000_000)
+                try Task.checkCancellation()
+                await loadInternationalStreaming(region: selectedStreamingRegion)
+            } catch {
+                // Streaming catalogue work is deferred until the first screen settles.
+            }
         }
     }
 
