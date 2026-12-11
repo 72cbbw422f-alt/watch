@@ -99,6 +99,15 @@ enum WatchlistNotificationService {
         await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
 
+    /// Removes only the automatic premiere reminder for a movie the user has
+    /// just marked as watched. Avoid a full-library TMDB synchronization for
+    /// this single local status change.
+    static func removeMoviePremiereNotification(tmdbID: Int) {
+        let identifier = identifierPrefix + "movie-\(tmdbID)"
+        UNUserNotificationCenter.current()
+            .removePendingNotificationRequests(withIdentifiers: [identifier])
+    }
+
     /// Rebuilds the app-managed local requests from current library metadata.
     /// This does not prompt for permission and never removes the user's manual premiere reminders.
     static func synchronize(
