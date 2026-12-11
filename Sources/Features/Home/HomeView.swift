@@ -24,6 +24,7 @@ struct HomeView: View {
     @State private var internationalStreamingError: String?
     @State private var internationalStreamingProviderLookupFailed = false
     @State private var internationalStreamingRequestID = UUID()
+    @State private var selectedStreamingService: Int? = nil
     @State private var hiddenGemItems: [MediaItem] = []
     @State private var isLoadingTrending = false
     @State private var hasLoadedTrending = false
@@ -1050,8 +1051,23 @@ struct HomeView: View {
             .map { $0 }
     }
 
+    private var visibleStreamingShelves: [HomeStreamingProviderShelf] {
+        guard let selectedStreamingService else { return streamingProviderShelves }
+        return streamingProviderShelves.filter { $0.service.rawValue == selectedStreamingService }
+    }
+
+    private var allStreamingReleases: [HomeUpcomingRelease] {
+        var seen = Set<String>()
+        return streamingProviderShelves
+            .flatMap(\.releases)
+            .sorted { $0.sortDate > $1.sortDate }
+            .filter { seen.insert($0.id).inserted }
+            .prefix(18)
+            .map { $0 }
+    }
+
     private var internationalStreamingSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 13) {
             VStack(alignment: .leading, spacing: 5) {
                 Text("STREAMING")
                     .font(.system(size: 8, weight: .heavy))
@@ -1068,7 +1084,7 @@ struct HomeView: View {
                         .padding(.horizontal, 9).padding(.vertical, 6)
                         .background(WatchlistColor.accent.opacity(0.12), in: Capsule())
                 }
-                Text("Nya filmer och serier per streamingtjänst i vald region.")
+                Text("Välj tjänst för att se de senaste filmerna och serierna.")
                     .font(.system(size: 10))
                     .foregroundStyle(WatchlistColor.secondaryText)
             }
@@ -1106,62 +1122,95 @@ struct HomeView: View {
                     .foregroundStyle(WatchlistColor.secondaryText)
                     .padding(.horizontal, 20)
             } else {
-                ForEach(streamingProviderShelves) { shelf in
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack(spacing: 9) {
-                            if let logoURL = shelf.provider.logoURL {
-                                LazyImage(url: logoURL) { state in
-                                    if let image = state.image {
-                                        image.resizable().scaledToFit()
-                                    } else {
-                                        RoundedRectangle(cornerRadius: 6).fill(WatchlistColor.surfaceElevated)
-                                    }
-                                }
-                                .frame(width: 27, height: 27)
-                                .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-                            }
-                            Text(shelf.service.displayName)
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(WatchlistColor.primaryText)
-                            Spacer()
-                            Text("NYTT")
-                                .font(.system(size: 7, weight: .heavy))
-                                .tracking(1)
-                                .foregroundStyle(WatchlistColor.accent)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 9) {
+                        Button {
+                            selectedStreamingService = nil
+                        } label: {
+                            Text("Alla")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(selectedStreamingService == nil ? WatchlistColor.primaryText : WatchlistColor.secondaryText)
+                                .padding(.horizontal, 13)
+                                .frame(height: 42)
+                                .background(selectedStreamingService == nil ? WatchlistColor.surfaceElevated : WatchlistColor.surface, in: Capsule())
+                                .overlay(Capsule().stroke(selectedStreamingService == nil ? WatchlistColor.accent.opacity(0.65) : WatchlistColor.hairline, lineWidth: 1))
                         }
-                        .padding(.horizontal, 20)
+                        .buttonStyle(.plain)
 
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(alignment: .top, spacing: 12) {
-                                ForEach(shelf.releases) { release in
-                                    NavigationLink(value: release.item) {
-                                        VStack(alignment: .leading, spacing: 6) {
-                                            ZStack(alignment: .topLeading) {
-                                                MediaPosterTile(item: release.item, rank: nil, savedEntry: nil)
-                                                Text(release.kindLabel)
-                                                    .font(.system(size: 7, weight: .heavy))
-                                                    .tracking(0.45)
-                                                    .foregroundStyle(.white)
-                                                    .padding(.horizontal, 6).padding(.vertical, 4)
-                                                    .background(WatchlistColor.accent.opacity(0.95), in: Capsule())
-                                                    .padding(6)
+                        ForEach(streamingProviderShelves) { shelf in
+                            Button {
+                                selectedStreamingService = shelf.service.rawValue
+                            } label: {
+                                Group {
+                                    if let logoURL = shelf.provider.logoURL {
+                                        LazyImage(url: logoURL) { state in
+                                            if let image = state.image {
+                                                image.resizable().scaledToFit()
+                                            } else {
+                                                Text(String(shelf.service.displayName.prefix(2)).uppercased())
+                                                    .font(.system(size: 10, weight: .bold))
+                                                    .foregroundStyle(WatchlistColor.primaryText)
                                             }
-                                            .frame(width: 132)
-                                            Text(release.dateLabel)
-                                                .font(.system(size: 9, weight: .bold))
-                                                .foregroundStyle(WatchlistColor.accent)
-                                                .lineLimit(1)
                                         }
-                                        .frame(width: 132, alignment: .leading)
+                                        .frame(width: 38, height: 38)
+                                        .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                                    } else {
+                                        Text(String(shelf.service.displayName.prefix(2)).uppercased())
+                                            .font(.system(size: 10, weight: .bold))
+                                            .foregroundStyle(WatchlistColor.primaryText)
+                                            .frame(width: 38, height: 38)
                                     }
-                                    .buttonStyle(.plain)
                                 }
+                                .padding(2)
+                                .background(selectedStreamingService == shelf.service.rawValue ? WatchlistColor.surfaceElevated : WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(selectedStreamingService == shelf.service.rawValue ? WatchlistColor.accent.opacity(0.7) : WatchlistColor.hairline, lineWidth: 1))
                             }
-                            .padding(.horizontal, 20)
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(shelf.service.displayName)
                         }
+                    }
+                    .padding(.horizontal, 20)
+                }
+
+                if selectedStreamingService == nil {
+                    streamingReleaseCarousel(allStreamingReleases)
+                } else {
+                    ForEach(visibleStreamingShelves) { shelf in
+                        streamingReleaseCarousel(shelf.releases)
                     }
                 }
             }
+        }
+    }
+
+    private func streamingReleaseCarousel(_ releases: [HomeUpcomingRelease]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .top, spacing: 12) {
+                ForEach(releases) { release in
+                    NavigationLink(value: release.item) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ZStack(alignment: .topLeading) {
+                                MediaPosterTile(item: release.item, rank: nil, savedEntry: nil)
+                                Text(release.kindLabel)
+                                    .font(.system(size: 7, weight: .heavy))
+                                    .tracking(0.45)
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 6).padding(.vertical, 4)
+                                    .background(WatchlistColor.accent.opacity(0.95), in: Capsule())
+                                    .padding(6)
+                            }
+                            .frame(width: 132)
+                            Text(release.dateLabel)
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundStyle(WatchlistColor.accent)
+                                .lineLimit(1)
+                        }
+                        .frame(width: 132, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 20)
         }
     }
 
