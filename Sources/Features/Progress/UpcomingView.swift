@@ -211,7 +211,7 @@ struct UpcomingView: View {
                         } else {
                             LazyVStack(spacing: 14) {
                                 ForEach(datedEpisodes) { entry in
-                                    NavigationLink(value: entry.mediaItem) {
+                                    NavigationLink { MediaDetailView(item: entry.mediaItem) } label: {
                                         upcomingRow(entry, subtitle: entry.nextEpisodeCode ?? "Kommande avsnitt", detail: formattedDateOrFallback(entry.nextEpisodeAirDate))
                                     }.buttonStyle(.plain)
                                 }
@@ -225,7 +225,7 @@ struct UpcomingView: View {
                         } else {
                             LazyVStack(spacing: 14) {
                                 ForEach(returningSeries) { entry in
-                                    NavigationLink(value: entry.mediaItem) {
+                                    NavigationLink { MediaDetailView(item: entry.mediaItem) } label: {
                                         upcomingRow(entry, subtitle: "Bevakar seriens återkomst", detail: returnWatchDateLabel(for: entry))
                                     }.buttonStyle(.plain)
                                 }
@@ -238,7 +238,7 @@ struct UpcomingView: View {
                         } else {
                             LazyVStack(spacing: 14) {
                                 ForEach(upcomingMovies) { entry in
-                                    NavigationLink(value: entry.mediaItem) {
+                                    NavigationLink { MediaDetailView(item: entry.mediaItem) } label: {
                                         upcomingRow(entry, subtitle: "Film · premiär", detail: formattedDateOrFallback(entry.releaseDate))
                                     }.buttonStyle(.plain)
                                 }
