@@ -54,13 +54,14 @@ struct ProgressDashboardView: View {
     }
 
     var body: some View {
-        // Derive the ordered queue once per render and share it with both the
-        // task identity and visible list. Previously each reference rebuilt the
-        // watched-date dictionary and sorted the full series collection again.
+        // Keep the task identity constant-time. Building a comma-separated ID
+        // string here walked every followed series on every body evaluation,
+        // including scroll-driven renders. LibraryEntry.status updates
+        // dateUpdated, and the query is newest-first, so count + newest update
+        // reliably invalidates the queue when its membership or status changes.
         let queueEntries = makeSeriesEntries()
-        // entries are already ordered by dateUpdated; avoid sorting the full
-        // series-ID list during every scroll-driven body evaluation.
-        let queueRequestKey = queueEntries.map { String($0.tmdbID) }.joined(separator: ",")
+        let latestLibraryUpdate = entries.first?.dateUpdated.timeIntervalSince1970 ?? 0
+        let queueRequestKey = "\(entries.count)#\(latestLibraryUpdate)"
 
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
