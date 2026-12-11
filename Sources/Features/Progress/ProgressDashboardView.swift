@@ -611,16 +611,6 @@ struct ProgressDashboardView: View {
         }
     }
 
-    private func synchronizeNotificationsAfterLibraryChange() {
-        Task { @MainActor in
-            do {
-                _ = try await WatchlistNotificationService.synchronize(in: modelContext, force: true)
-            } catch {
-                // A failed refresh is retried on the next app activation.
-            }
-        }
-    }
-
     private func markWatched(entry: LibraryEntry, episode: TVEpisode) {
         let seriesID = entry.tmdbID
         let key = EpisodeProgress.makeStableID(
