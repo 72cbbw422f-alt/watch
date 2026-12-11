@@ -86,11 +86,28 @@ struct AppRootView: View {
         .toolbarBackground(.visible, for: .tabBar)
         .toolbarColorScheme(.dark, for: .tabBar)
         .task {
-            await synchronizeNotifications()
+            // Let the first screen become interactive before doing the
+            // library-wide notification refresh and its optional TMDB requests.
+            do {
+                try await Task.sleep(nanoseconds: 20_000_000_000)
+                try Task.checkCancellation()
+                await synchronizeNotifications()
+            } catch {
+                // A cancelled startup task must not delay or block the UI.
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
-            Task { await synchronizeNotifications() }
+            Task {
+                // Returning to the app should also prioritize interaction.
+                do {
+                    try await Task.sleep(nanoseconds: 8_000_000_000)
+                    try Task.checkCancellation()
+                    await synchronizeNotifications()
+                } catch {
+                    // The next activation can retry the refresh.
+                }
+            }
         }
     }
 
