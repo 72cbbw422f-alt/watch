@@ -80,6 +80,11 @@ struct ProgressDashboardView: View {
         .navigationDestination(for: MediaItem.self) { MediaDetailView(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
         .task(id: queueRequestKey) { await loadNextEpisodes() }
+        // A watched-state write changes the query count. Rebuild only from the
+        // local episode cache; never perform network refresh work after a tap.
+        .onChange(of: watchedProgress.count) { _, _ in
+            Task { await loadNextEpisodes(refreshRemote: false) }
+        }
     }
 
     private var header: some View {
