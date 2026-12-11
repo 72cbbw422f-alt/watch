@@ -611,7 +611,7 @@ struct ProgressDashboardView: View {
                 await MainActor.run {
                     // Advance only this series from its already-loaded episode cache.
                     // A watched tap must not rebuild and sort the entire Progress queue.
-                    let watchedKeys = Set(watchedProgress.map(\\.stableID)).union([key])
+                    let watchedKeys = Set(watchedProgress.map(\.stableID)).union([key])
                     let nextCachedEpisode = cachedNextEpisodes
                         .filter { row in
                             guard row.seriesID == seriesID,
