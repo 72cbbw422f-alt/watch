@@ -260,7 +260,17 @@ struct HomeView: View {
             }
         }
         .task(id: continueWatchingSeedKey) {
-            await loadContinueWatchingEpisodes()
+            // Up Next is a secondary shelf below the hero and primary library
+            // content. Let the first screen settle before starting its series-
+            // by-series TMDB requests and watched-history processing.
+            do {
+                try await Task.sleep(nanoseconds: 2_500_000_000)
+                try Task.checkCancellation()
+                WatchlistPerformanceLog.mark("home.continue_watching.deferred_start")
+                await loadContinueWatchingEpisodes()
+            } catch {
+                // A tab change or updated seed cancels work that has not started.
+            }
         }
         .task(id: selectedStreamingRegion) {
             do {
