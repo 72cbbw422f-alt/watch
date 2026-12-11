@@ -4,7 +4,7 @@ import SwiftData
 /// Persists individual episode progress away from SwiftUI's main actor.
 @ModelActor
 actor EpisodeProgressWriter {
-    func setWatched(_ watched: Bool, seriesID: Int, episode: TVEpisode) throws {
+    func setWatched(_ watched: Bool, seriesID: Int, episode: TVEpisode, todayISODate: String) throws -> TVEpisode? {
         let stableID = EpisodeProgress.makeStableID(
             seriesID: seriesID,
             seasonNumber: episode.seasonNumber,
@@ -21,7 +21,7 @@ actor EpisodeProgressWriter {
         } else if watched {
             modelContext.insert(EpisodeProgress(seriesID: seriesID, episode: episode, isWatched: true))
         } else {
-            return
+            return nil
         }
 
         // Keep the viewing event log consistent with the progress state.
@@ -38,5 +38,34 @@ actor EpisodeProgressWriter {
             modelContext.rollback()
             throw error
         }
+
+        let cachedDescriptor = FetchDescriptor<CachedNextEpisode>(
+            predicate: #Predicate<CachedNextEpisode> { $0.seriesID == seriesID },
+            sortBy: [SortDescriptor(\.seasonNumber), SortDescriptor(\.episodeNumber)]
+        )
+        let cachedRows = try modelContext.fetch(cachedDescriptor)
+        let watchedDescriptor = FetchDescriptor<EpisodeProgress>(
+            predicate: #Predicate<EpisodeProgress> { $0.seriesID == seriesID && $0.isWatched }
+        )
+        let watchedIDs = Set(try modelContext.fetch(watchedDescriptor).map(\.stableID))
+        return cachedRows.first { row in
+            guard row.episodeNumber > 0, let airDate = row.airDate, airDate <= todayISODate else { return false }
+            return !watchedIDs.contains(row.stableID)
+        }?.episode
+    }
+
+    func cachedEpisodes(for seriesID: Int) throws -> [TVEpisode] {
+        let descriptor = FetchDescriptor<CachedNextEpisode>(
+            predicate: #Predicate<CachedNextEpisode> { $0.seriesID == seriesID },
+            sortBy: [SortDescriptor(\.seasonNumber), SortDescriptor(\.episodeNumber)]
+        )
+        return try modelContext.fetch(descriptor).map(\.episode)
+    }
+
+    func watchedStableIDs(for seriesID: Int) throws -> Set<String> {
+        let descriptor = FetchDescriptor<EpisodeProgress>(
+            predicate: #Predicate<EpisodeProgress> { $0.seriesID == seriesID && $0.isWatched }
+        )
+        return Set(try modelContext.fetch(descriptor).map(\.stableID))
     }
 }
