@@ -55,14 +55,15 @@ final class MDBListClientTests: XCTestCase {
           {"source":"metacritic","value":"67","score":67},
           {"source":"rottentomatoes","value":"79%","score":79},
           {"source":"tmdb","value":"84","score":8.4},
+          {"source":"trakt","value":"55","score":5.5},
           {"source":"unknownsource","value":"A+","score":null}
         ]
         """.data(using: .utf8)!
 
         let ratings = try JSONDecoder().decode([MDBListRating].self, from: payload)
 
-        XCTAssertEqual(ratings.map(\.displayValue), ["8.8", "4.2", "67", "79%", "84", "A+"])
-        XCTAssertEqual(ratings.map(\.scaleLabel), ["AV 10", "AV 5", "AV 100", "POSITIVA", "AV 10", nil])
+        XCTAssertEqual(ratings.map(\.displayValue), ["8.8", "4.2", "67", "79%", "8.4", "5.5", "A+"])
+        XCTAssertEqual(ratings.map(\.scaleLabel), ["AV 10", "AV 5", "AV 100", "POSITIVA", "AV 10", "AV 10", nil])
     }
 
     func testWhitespaceOnlyRatingValueFallsBackToNumericScore() throws {
