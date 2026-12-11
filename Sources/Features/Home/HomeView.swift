@@ -219,18 +219,13 @@ struct HomeView: View {
             NavigationStack { HomeCollectionView(collection: collection) }
                 .preferredColorScheme(.dark)
         }
-        .task(id: homeLibrarySeedKey) {
-            // Build the SwiftData-backed home snapshot only when source data changes,
-            // not on every scroll-driven SwiftUI body evaluation.
-            await Task.yield()
-            homeLibrarySnapshot = makeHomeLibrarySnapshot()
-        }
         .task(id: homeShelfSeedKey) {
-            // Shelf filtering and de-duplication are data work, not view work.
-            // Recompute only when the underlying recommendation/trending/library
-            // inputs change, never during scroll-driven body evaluations.
+            // Build the SwiftData snapshot and discovery shelves together so a
+            // library change cannot leave shelves using the previous saved-ID set.
             await Task.yield()
-            let shelves = makeHomeShelves(savedIDs: homeLibrarySnapshot.savedIDs)
+            let snapshot = makeHomeLibrarySnapshot()
+            homeLibrarySnapshot = snapshot
+            let shelves = makeHomeShelves(savedIDs: snapshot.savedIDs)
             homeShelfSnapshot = HomeShelfSnapshot(tonight: shelves.tonight, mix: shelves.mix, hiddenGems: shelves.hiddenGems)
         }
         .task {
