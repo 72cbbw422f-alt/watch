@@ -91,7 +91,7 @@ actor EpisodeProgressWriter {
         let airedEpisodeIDs = Set(episodes.compactMap { episode -> String? in
             guard episode.seasonNumber > 0,
                   episode.episodeNumber > 0,
-                  episode.airDate.map({ $0 <= todayISODate }) == true else { return nil }
+                  episode.airDate.map({ UpcomingDateFormatting.isOnOrBefore($0, today: todayISODate) }) == true else { return nil }
             return EpisodeProgress.makeStableID(
                 seriesID: seriesID,
                 seasonNumber: episode.seasonNumber,
