@@ -36,6 +36,19 @@ private struct NotificationScheduleReplacementError: LocalizedError {
 
 /// Keeps notification metadata refreshes from repeating on every tab or
 /// foreground transition while still allowing an explicit forced refresh.
+/// Keeps app-managed requests below iOS's pending limit while preserving
+/// capacity for the user's separately managed premiere reminders.
+enum WatchlistNotificationCapacity {
+    static let systemLimit = 64
+    static let preferredManagedLimit = 60
+
+    static func managedLimit(existingRequestCount: Int, existingManagedCount: Int) -> Int {
+        let unmanagedCount = max(0, existingRequestCount - existingManagedCount)
+        let availableSlots = max(0, systemLimit - unmanagedCount)
+        return min(preferredManagedLimit, availableSlots)
+    }
+}
+
 enum WatchlistNotificationSyncPolicy {
     static let minimumInterval: TimeInterval = 6 * 60 * 60
     static let retryInterval: TimeInterval = 30 * 60
@@ -366,12 +379,18 @@ enum WatchlistNotificationService {
             }
         }
 
-        // Keep the nearest known events within iOS's pending-notification limit.
+        // Keep the nearest known events within the remaining iOS capacity.
+        // Manual premiere reminders are not ours to remove, so reserve their
+        // existing slots before replacing the app-managed schedule.
         let orderedRequests: [UNNotificationRequest] = requests.sorted {
             (lhs: UNNotificationRequest, rhs: UNNotificationRequest) -> Bool in
             scheduledDate(for: lhs.trigger) < scheduledDate(for: rhs.trigger)
         }
-        let limitedRequests: [UNNotificationRequest] = Array(orderedRequests.prefix(60))
+        let managedLimit = WatchlistNotificationCapacity.managedLimit(
+            existingRequestCount: existing.count,
+            existingManagedCount: oldIDs.count
+        )
+        let limitedRequests: [UNNotificationRequest] = Array(orderedRequests.prefix(managedLimit))
 
         // A cancelled refresh must not persist a partial metadata snapshot or
         // replace the previous notification schedule.
