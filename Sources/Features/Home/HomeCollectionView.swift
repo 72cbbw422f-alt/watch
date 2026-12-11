@@ -198,7 +198,7 @@ private struct CollectionPosterCard: View {
                     if item.voteAverage > 0 {
                         Text("·")
                         Image(systemName: "star.fill").foregroundStyle(WatchlistColor.accent)
-                        Text(String(format: "%.1f", item.voteAverage))
+                        Text(item.voteAverage.formatted(.number.locale(Locale(identifier: "sv_SE")).precision(.fractionLength(1))))
                     }
                 }
                 .font(.system(size: 8, weight: .bold))
