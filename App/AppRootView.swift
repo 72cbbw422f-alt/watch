@@ -85,6 +85,9 @@ struct AppRootView: View {
         .toolbarBackground(WatchlistColor.background, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)
         .toolbarColorScheme(.dark, for: .tabBar)
+        .onChange(of: selectedTab) { _, newValue in
+            WatchlistPerformanceLog.mark("navigation.tab_changed=\(newValue)")
+        }
         .task {
             // Let the first screen become interactive before doing the
             // library-wide notification refresh and its optional TMDB requests.
