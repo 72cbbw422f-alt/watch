@@ -1212,7 +1212,7 @@ struct HomeView: View {
                       selectedStreamingRegion == region else { return }
                 let batchEnd = min(batchStart + 6, visibleReleases.count)
                 let batch = Array(visibleReleases[batchStart..<batchEnd])
-                await withTaskGroup(of: (String, [TMDBWatchProvider], Bool).self) { group in
+                let batchResults = await withTaskGroup(of: (String, [TMDBWatchProvider], Bool).self) { group in
                     for release in batch {
                         group.addTask {
                             do {
@@ -1223,13 +1223,30 @@ struct HomeView: View {
                             }
                         }
                     }
-                    for await (stableID, providers, failed) in group {
-                        guard !Task.isCancelled,
-                              internationalStreamingRequestID == requestID,
-                              selectedStreamingRegion == region else { continue }
-                        internationalStreamingProviders[stableID] = providers
-                        if failed { internationalStreamingProviderLookupFailed = true }
+
+                    var results: [(String, [TMDBWatchProvider], Bool)] = []
+                    for await result in group {
+                        results.append(result)
                     }
+                    return results
+                }
+
+                guard !Task.isCancelled,
+                      internationalStreamingRequestID == requestID,
+                      selectedStreamingRegion == region else { return }
+
+                // Publish one state change per batch instead of one per title.
+                // This avoids repeatedly rebuilding the large home view while
+                // provider metadata is being hydrated.
+                var updatedProviders = internationalStreamingProviders
+                var hadLookupFailure = false
+                for (stableID, providers, failed) in batchResults {
+                    updatedProviders[stableID] = providers
+                    hadLookupFailure = hadLookupFailure || failed
+                }
+                internationalStreamingProviders = updatedProviders
+                if hadLookupFailure {
+                    internationalStreamingProviderLookupFailed = true
                 }
             }
         } catch {
