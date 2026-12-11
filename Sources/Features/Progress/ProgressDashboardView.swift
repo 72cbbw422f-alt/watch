@@ -79,6 +79,9 @@ struct ProgressDashboardView: View {
         .searchable(text: $searchText, prompt: selectedSegment == 0 ? "Sök bland serier" : "Sök bland filmer")
         .navigationDestination(for: MediaItem.self) { MediaDetailView(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
+        .onAppear {
+            WatchlistPerformanceLog.mark("progress.first_appear entries=\(entries.count) watched=\(watchedProgress.count) cachedEpisodes=\(cachedNextEpisodes.count)")
+        }
         .task(id: seriesEntriesSeedKey) {
             let snapshot = makeSeriesEntriesSnapshot()
             guard !Task.isCancelled else { return }
@@ -345,6 +348,7 @@ struct ProgressDashboardView: View {
     }
 
     @MainActor private func loadNextEpisodes(refreshRemote: Bool = true) async {
+        let cacheBuildStart = ProcessInfo.processInfo.systemUptime
         let requestID = UUID()
         episodeLoadRequestID = requestID
         loadError = nil
@@ -379,6 +383,7 @@ struct ProgressDashboardView: View {
             }
         }
         nextEpisodes = result
+        WatchlistPerformanceLog.measure("progress.local_cache_queue_built entries=\(queueEntries.count) cached=\(cachedNextEpisodes.count) watched=\(watchedProgress.count) refreshCandidates=\(needsRefresh.count)", since: cacheBuildStart)
 
         guard !needsRefresh.isEmpty, TMDBConfiguration.isConfigured else {
             isLoading = false
@@ -493,6 +498,7 @@ struct ProgressDashboardView: View {
         }
         guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
         nextEpisodes = result
+        WatchlistPerformanceLog.mark("progress.remote_refresh.finished seriesRefreshed=\(refreshBatch.count)")
 
         // Do not recursively hydrate the entire library after the page opens.
         // Remote refresh is an explicit pull-to-refresh action; ordinary entry
