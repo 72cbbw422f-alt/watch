@@ -527,7 +527,7 @@ struct ProgressDashboardView: View {
                       episode.airDate.map({ UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate) }) == true else { return nil }
                 return EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
             })
-            let currentWatchedKeys = watchedKeys.union([justWatchedID])
+            let currentWatchedKeys = Set(watchedProgress.map(\.stableID)).union([justWatchedID])
             guard !airedEpisodeKeys.isEmpty, airedEpisodeKeys.isSubset(of: currentWatchedKeys) else { return }
             let previousReturnWatchIDs = returnWatchIDsRaw
             let previousStatus = entry.statusRawValue
