@@ -80,11 +80,6 @@ struct ProgressDashboardView: View {
         .navigationDestination(for: MediaItem.self) { MediaDetailView(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
         .task(id: queueRequestKey) { await loadNextEpisodes() }
-        // A watched-state write changes the query count. Rebuild only from the
-        // local episode cache; never perform network refresh work after a tap.
-        .onChange(of: watchedProgress.count) { _, _ in
-            Task { await loadNextEpisodes(refreshRemote: false) }
-        }
     }
 
     private var header: some View {
@@ -614,9 +609,27 @@ struct ProgressDashboardView: View {
                 try await writer.setWatched(true, seriesID: seriesID, episode: episode)
 
                 await MainActor.run {
-                    // The watched-progress query triggers a cache-only queue
-                    // refresh. Avoid starting a second full remote refresh here.
-                    if nextEpisodes[seriesID] == nil {
+                    // Advance only this series from its already-loaded episode cache.
+                    // A watched tap must not rebuild and sort the entire Progress queue.
+                    let watchedKeys = Set(watchedProgress.map(\\.stableID)).union([key])
+                    let nextCachedEpisode = cachedNextEpisodes
+                        .filter { row in
+                            guard row.seriesID == seriesID,
+                                  row.episodeNumber > 0,
+                                  let airDate = row.airDate,
+                                  UpcomingDateFormatting.isOnOrBefore(airDate, today: Self.todayISODate)
+                            else { return false }
+                            return !watchedKeys.contains(row.stableID)
+                        }
+                        .min {
+                            if $0.seasonNumber != $1.seasonNumber { return $0.seasonNumber < $1.seasonNumber }
+                            return $0.episodeNumber < $1.episodeNumber
+                        }
+                    nextEpisodes[seriesID] = nextCachedEpisode?.episode
+
+                    // The expensive return-watch metadata check is only needed
+                    // once the local cache has no remaining released episodes.
+                    if nextCachedEpisode == nil {
                         Task { await updateReturnWatchIfCaughtUp(entry: entry, justWatchedID: key) }
                     }
                 }
