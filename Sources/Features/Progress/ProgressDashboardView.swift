@@ -40,30 +40,23 @@ struct ProgressDashboardView: View {
     @AppStorage("watchlist.returnWatch.ids") private var returnWatchIDsRaw = ""
 
     private func makeSeriesEntries() -> [LibraryEntry] {
-        let latestWatchedAt = Dictionary(grouping: watchedProgress, by: \.seriesID)
-            .compactMapValues { progress in progress.compactMap(\.watchedAt).max() }
-        return entries
-            .filter { ($0.mediaKind == "tv" || $0.mediaKind == "television") && ($0.status == .watching || $0.status == .monitoring) }
-            .sorted {
-                ProgressQueueOrdering.shouldPrecede(
-                    firstWatchedAt: latestWatchedAt[$0.tmdbID],
-                    firstLibraryUpdatedAt: $0.dateUpdated,
-                    secondWatchedAt: latestWatchedAt[$1.tmdbID],
-                    secondLibraryUpdatedAt: $1.dateUpdated
-                )
-            }
+        // The SwiftData query already returns newest library updates first.
+        // Do not regroup and sort the complete watched-history table on every
+        // SwiftUI render; that work made a single checkmark stall the list.
+        entries.filter {
+            ($0.mediaKind == "tv" || $0.mediaKind == "television") &&
+            ($0.status == .watching || $0.status == .monitoring)
+        }
     }
     private var movieEntries: [LibraryEntry] {
         entries.filter { $0.mediaKind == "movie" && $0.status == .wantToWatch && (searchText.isEmpty || $0.title.localizedCaseInsensitiveContains(searchText)) }
     }
-    private var watchedKeys: Set<String> { Set(watchedProgress.map(\.stableID)) }
 
     var body: some View {
         // Derive the ordered queue once per render and share it with both the
         // task identity and visible list. Previously each reference rebuilt the
         // watched-date dictionary and sorted the full series collection again.
         let queueEntries = makeSeriesEntries()
-        let currentWatchedKeys = watchedKeys
         let queueRequestKey = queueEntries.map(\.tmdbID).sorted().map(String.init).joined(separator: ",")
 
         ZStack {
@@ -87,14 +80,6 @@ struct ProgressDashboardView: View {
         .navigationDestination(for: MediaItem.self) { MediaDetailView(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
         .task(id: queueRequestKey) { await loadNextEpisodes() }
-        // Episode progress can be changed from the detail screen or a season
-        // action while this tab remains alive. Refresh the queue when that
-        // persisted set changes, not only when the series list changes.
-        .onChange(of: currentWatchedKeys) { _, _ in
-            // Progress changes only need a local cache recalculation. Never
-            // trigger dozens of remote season requests from a checkmark tap.
-            Task { await loadNextEpisodes(refreshRemote: false) }
-        }
     }
 
     private var header: some View {
@@ -346,9 +331,16 @@ struct ProgressDashboardView: View {
         episodeLoadRequestID = requestID
         loadError = nil
 
-        let watched = watchedKeys
+        let watched = Set(watchedProgress.map(\.stableID))
         let queueEntries = makeSeriesEntries()
-        let cacheBySeries = Dictionary(grouping: cachedNextEpisodes, by: \.seriesID)
+        let cacheBySeries = Dictionary(
+            grouping: cachedNextEpisodes.sorted {
+                if $0.seriesID != $1.seriesID { return $0.seriesID < $1.seriesID }
+                if $0.seasonNumber != $1.seasonNumber { return $0.seasonNumber < $1.seasonNumber }
+                return $0.episodeNumber < $1.episodeNumber
+            },
+            by: \.seriesID
+        )
         let now = Date.now
         let cacheLifetime: TimeInterval = 12 * 60 * 60
         var result: [Int: TVEpisode] = [:]
@@ -358,11 +350,8 @@ struct ProgressDashboardView: View {
         // unwatched episode from that cache before deciding whether TMDB is needed.
         for entry in queueEntries {
             let cached = cacheBySeries[entry.tmdbID] ?? []
-            let ordered = cached.sorted {
-                if $0.seasonNumber != $1.seasonNumber { return $0.seasonNumber < $1.seasonNumber }
-                return $0.episodeNumber < $1.episodeNumber
-            }
-            if let next = ordered.first(where: { row in
+            // cacheBySeries is already ordered by season and episode.
+            if let next = cached.first(where: { row in
                 let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: row.seasonNumber, episodeNumber: row.episodeNumber)
                 let released = row.airDate.map { UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate) } == true
                 return !watched.contains(key) && released && row.episodeNumber > 0
