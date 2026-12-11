@@ -223,13 +223,18 @@ struct LibraryView: View {
                 .padding(.bottom, 42)
             }
         }
+        .onAppear {
+            WatchlistPerformanceLog.mark("library.first_appear entries=\(entries.count) progress=\(episodeProgress.count) events=\(episodeWatchEvents.count)")
+        }
         .task(id: librarySnapshotSeedKey) {
+            let snapshotStart = ProcessInfo.processInfo.systemUptime
             // Filtering and sorting a large imported library belongs in an
             // invalidation task, not in body where image and scroll updates
             // would repeat the full collection scan.
             await Task.yield()
             guard !Task.isCancelled else { return }
             librarySnapshot = makeLibrarySnapshot()
+            WatchlistPerformanceLog.measure("library.snapshot_built total=\(entries.count)", since: snapshotStart)
         }
         .task(id: searchText) {
             // Avoid rescanning the entire SwiftData collection for every
