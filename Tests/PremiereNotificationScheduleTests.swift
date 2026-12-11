@@ -144,7 +144,7 @@ final class PremiereNotificationScheduleTests: XCTestCase {
         )
         XCTAssertEqual(
             WatchlistNotificationCapacity.managedLimit(existingRequestCount: 50, existingManagedCount: 10),
-            28
+            24
         )
     }
 
