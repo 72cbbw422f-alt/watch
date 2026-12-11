@@ -42,6 +42,7 @@ struct HomeView: View {
     @Query(filter: #Predicate<LibraryEntry> { $0.isFavorite || $0.personalRating != nil }) private var recommendationSeedEntries: [LibraryEntry]
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgressEntries: [EpisodeProgress]
     @State private var homeLibrarySnapshot = HomeLibrarySnapshot()
+    @State private var hasLoggedFirstAppearance = false
 
     private struct HomeLibrarySnapshot {
         var inProgress: [LibraryEntry] = []
@@ -210,11 +211,18 @@ struct HomeView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .onAppear {
+            guard !hasLoggedFirstAppearance else { return }
+            hasLoggedFirstAppearance = true
+            WatchlistPerformanceLog.mark("home.first_appear")
+            WatchlistPerformanceLog.mark("home.query_counts.library=\(libraryEntries.count) progress=\(episodeProgressEntries.count)")
+        }
         .sheet(item: $selectedCollection) { collection in
             NavigationStack { HomeCollectionView(collection: collection) }
                 .preferredColorScheme(.dark)
         }
         .task(id: homeShelfSeedKey) {
+            let snapshotStart = ProcessInfo.processInfo.systemUptime
             // Build the SwiftData snapshot and discovery shelves together so a
             // library change cannot leave shelves using the previous saved-ID set.
             await Task.yield()
@@ -222,11 +230,14 @@ struct HomeView: View {
             homeLibrarySnapshot = snapshot
             let shelves = makeHomeShelves(savedIDs: snapshot.savedIDs)
             homeShelfSnapshot = HomeShelfSnapshot(tonight: shelves.tonight, mix: shelves.mix, hiddenGems: shelves.hiddenGems)
+            WatchlistPerformanceLog.measure("home.snapshot_and_shelves.complete", since: snapshotStart)
         }
         .task {
+            let catalogueStart = ProcessInfo.processInfo.systemUptime
             // Load the primary shelf first. Stagger the secondary catalogue
             // requests so they do not compete with first interaction and artwork.
             await loadTrending()
+            WatchlistPerformanceLog.measure("home.trending_initial_load.complete", since: catalogueStart)
             guard !Task.isCancelled else { return }
             do {
                 try await Task.sleep(nanoseconds: 1_500_000_000)
