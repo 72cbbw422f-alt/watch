@@ -320,7 +320,7 @@ struct MediaDetailView: View {
                         }
                         heroMetadataChip(item.kind == .movie ? "FILM" : "TV-SERIE")
                         if item.voteAverage > 0 {
-                            Label(String(format: "%.1f", item.voteAverage), systemImage: "star.fill")
+                            Label(item.voteAverage.formatted(.number.locale(Locale(identifier: "sv_SE")).precision(.fractionLength(1))), systemImage: "star.fill")
                                 .font(.system(size: 10, weight: .bold))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 10)
@@ -838,7 +838,7 @@ struct MediaDetailView: View {
                 }
                 Spacer(minLength: 4)
                 if let rating = review.authorDetails.rating {
-                    Label(String(format: "%.1f", rating), systemImage: "star.fill")
+                    Label(rating.formatted(.number.locale(Locale(identifier: "sv_SE")).precision(.fractionLength(1))), systemImage: "star.fill")
                         .font(.system(size: 10, weight: .bold))
                         .foregroundStyle(DetailPalette.background)
                         .padding(.horizontal, 10)
@@ -1713,7 +1713,7 @@ struct MediaDetailView: View {
                 metadataText(String(year))
             }
             if item.voteAverage > 0 {
-                metadataText("★  " + String(format: "%.1f", item.voteAverage))
+                metadataText("★  " + item.voteAverage.formatted(.number.locale(Locale(identifier: "sv_SE")).precision(.fractionLength(1))))
             }
         }
         .padding(.horizontal, 20)
@@ -1810,7 +1810,7 @@ struct MediaDetailView: View {
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(DetailPalette.primaryText)
                                 Spacer()
-                                Text(String(format: "%.1f/10", rating.score))
+                                Text(rating.score.formatted(.number.locale(Locale(identifier: "sv_SE")).precision(.fractionLength(1))) + "/10")
                                     .font(.system(size: 12, weight: .bold, design: .rounded))
                                     .foregroundStyle(DetailPalette.accent)
                             }
@@ -2299,7 +2299,7 @@ struct MediaDetailView: View {
                         }
                     }
                     Spacer(minLength: 4)
-                    Text(String(format: "%.1f", seasonRating.score))
+                    Text(seasonRating.score.formatted(.number.locale(Locale(identifier: "sv_SE")).precision(.fractionLength(1))))
                         .font(.system(size: 23, weight: .black, design: .rounded))
                         .foregroundStyle(DetailPalette.primaryText)
                     Text("/10")
@@ -3328,7 +3328,7 @@ private struct SimilarTitleTile: View {
                 .lineLimit(2)
                 .frame(width: 112, alignment: .leading)
             if item.voteAverage > 0 {
-                Label(String(format: "%.1f", item.voteAverage), systemImage: "star.fill")
+                Label(item.voteAverage.formatted(.number.locale(Locale(identifier: "sv_SE")).precision(.fractionLength(1))), systemImage: "star.fill")
                     .font(.system(size: 9, weight: .medium))
                     .foregroundStyle(DetailPalette.secondaryText)
             }
