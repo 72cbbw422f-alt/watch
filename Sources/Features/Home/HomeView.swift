@@ -925,18 +925,23 @@ struct HomeView: View {
         }
 
         let client = TMDBConfiguration.makeClient()
-        async let trending = client.trendingThisWeek()
-        async let gems = client.hiddenGems()
-        async let popular = client.popularTitles()
 
+        // Prioritize the featured shelf: it is the first visual element on the
+        // home screen. Do not start the secondary discovery requests until its
+        // data has arrived, so the initial render competes with less network and
+        // decoding work.
         do {
-            let results = try await trending
+            let results = try await client.trendingThisWeek()
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             trendingItems = results.filter(\.isAllowedForDiscovery)
         } catch {
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             trendingError = error.localizedDescription
         }
+
+        guard !Task.isCancelled, trendingRequestID == requestID else { return }
+        async let gems = client.hiddenGems()
+        async let popular = client.popularTitles()
 
         do {
             let results = try await gems
