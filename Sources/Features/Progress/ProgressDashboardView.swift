@@ -31,6 +31,7 @@ struct ProgressDashboardView: View {
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var watchedProgress: [EpisodeProgress]
     @Query(sort: [SortDescriptor(\CachedNextEpisode.seriesID), SortDescriptor(\CachedNextEpisode.seasonNumber), SortDescriptor(\CachedNextEpisode.episodeNumber)]) private var cachedNextEpisodes: [CachedNextEpisode]
     @State private var nextEpisodes: [Int: TVEpisode] = [:]
+    @State private var seriesEntriesSnapshot: [LibraryEntry] = []
     @State private var isLoading = true
     @State private var episodeLoadRequestID = UUID()
     @State private var refreshedSeriesIDs: Set<Int> = []
@@ -40,10 +41,12 @@ struct ProgressDashboardView: View {
     @State private var loadError: String?
     @AppStorage("watchlist.returnWatch.ids") private var returnWatchIDsRaw = ""
 
-    private func makeSeriesEntries() -> [LibraryEntry] {
-        // The SwiftData query already returns newest library updates first.
-        // Do not regroup and sort the complete watched-history table on every
-        // SwiftUI render; that work made a single checkmark stall the list.
+    private var seriesEntriesSeedKey: String {
+        let latestUpdate = entries.first?.dateUpdated.timeIntervalSince1970 ?? 0
+        return "\(entries.count)#\(latestUpdate)"
+    }
+
+    private func makeSeriesEntriesSnapshot() -> [LibraryEntry] {
         entries.filter {
             ($0.mediaKind == "tv" || $0.mediaKind == "television") &&
             ($0.status == .watching || $0.status == .monitoring)
@@ -54,14 +57,7 @@ struct ProgressDashboardView: View {
     }
 
     var body: some View {
-        // Keep the task identity constant-time. Building a comma-separated ID
-        // string here walked every followed series on every body evaluation,
-        // including scroll-driven renders. LibraryEntry.status updates
-        // dateUpdated, and the query is newest-first, so count + newest update
-        // reliably invalidates the queue when its membership or status changes.
-        let queueEntries = makeSeriesEntries()
-        let latestLibraryUpdate = entries.first?.dateUpdated.timeIntervalSince1970 ?? 0
-        let queueRequestKey = "\(entries.count)#\(latestLibraryUpdate)"
+        let queueEntries = seriesEntriesSnapshot
 
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
@@ -83,7 +79,12 @@ struct ProgressDashboardView: View {
         .searchable(text: $searchText, prompt: selectedSegment == 0 ? "Sök bland serier" : "Sök bland filmer")
         .navigationDestination(for: MediaItem.self) { MediaDetailView(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
-        .task(id: queueRequestKey) { await loadNextEpisodes(refreshRemote: false) }
+        .task(id: seriesEntriesSeedKey) {
+            let snapshot = makeSeriesEntriesSnapshot()
+            guard !Task.isCancelled else { return }
+            seriesEntriesSnapshot = snapshot
+            await loadNextEpisodes(refreshRemote: false)
+        }
     }
 
     private var header: some View {
