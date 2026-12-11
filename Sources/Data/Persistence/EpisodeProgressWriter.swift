@@ -4,6 +4,16 @@ import SwiftData
 /// Persists individual episode progress away from SwiftUI's main actor.
 @ModelActor
 actor EpisodeProgressWriter {
+    /// Backwards-compatible entry point for detail screens that do not need
+    /// the next queue item returned to the caller.
+    func setWatched(_ watched: Bool, seriesID: Int, episode: TVEpisode) throws {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .current
+        formatter.dateFormat = "yyyy-MM-dd"
+        _ = try setWatched(watched, seriesID: seriesID, episode: episode, todayISODate: formatter.string(from: .now))
+    }
+
     func setWatched(_ watched: Bool, seriesID: Int, episode: TVEpisode, todayISODate: String) throws -> TVEpisode? {
         let stableID = EpisodeProgress.makeStableID(
             seriesID: seriesID,
