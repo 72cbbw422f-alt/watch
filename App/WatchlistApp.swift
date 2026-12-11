@@ -2,6 +2,24 @@ import SwiftUI
 import SwiftData
 import UniformTypeIdentifiers
 import Nuke
+import os
+
+/// Lightweight startup timing visible in the device console and Instruments.
+enum WatchlistPerformanceLog {
+    static let logger = Logger(
+        subsystem: Bundle.main.bundleIdentifier ?? "Watchlist",
+        category: "Performance"
+    )
+
+    static func mark(_ event: String) {
+        logger.notice("\(event, privacy: .public) uptime=\(ProcessInfo.processInfo.systemUptime)")
+    }
+
+    static func measure(_ event: String, since start: TimeInterval) {
+        let elapsed = ProcessInfo.processInfo.systemUptime - start
+        logger.notice("\(event, privacy: .public) duration=\(String(format: "%.3f", elapsed), privacy: .public)s")
+    }
+}
 
 @main
 struct WatchlistApp: App {
@@ -9,6 +27,8 @@ struct WatchlistApp: App {
     private let persistenceError: String?
 
     init() {
+        let startupStart = ProcessInfo.processInfo.systemUptime
+        WatchlistPerformanceLog.mark("startup.app_init.begin")
         let imageConfiguration = ImagePipeline.Configuration.withDataCache(
             name: "watchlist-artwork",
             sizeLimit: 250 * 1024 * 1024
@@ -17,11 +37,18 @@ struct WatchlistApp: App {
         imageConfiguration.imageDecodingQueue.maxConcurrentOperationCount = 2
         imageConfiguration.imageProcessingQueue.maxConcurrentOperationCount = 2
         ImagePipeline.shared = ImagePipeline(configuration: imageConfiguration)
+        WatchlistPerformanceLog.mark("startup.image_pipeline.ready")
 
         do {
+            let databaseStart = ProcessInfo.processInfo.systemUptime
+            WatchlistPerformanceLog.mark("startup.model_container.begin")
             watchlistContainer = try WatchlistPersistence.makeContainer()
+            WatchlistPerformanceLog.measure("startup.model_container.complete", since: databaseStart)
+            WatchlistPerformanceLog.measure("startup.app_init.complete", since: startupStart)
             persistenceError = nil
         } catch {
+            WatchlistPerformanceLog.mark("startup.model_container.failed")
+            WatchlistPerformanceLog.measure("startup.app_init.failed", since: startupStart)
             // Never create a replacement store when an older store may contain data.
             watchlistContainer = nil
             persistenceError = error.localizedDescription
