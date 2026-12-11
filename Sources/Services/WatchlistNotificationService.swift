@@ -166,6 +166,16 @@ enum WatchlistNotificationService {
                 ((entry.mediaKind == MediaKind.television.rawValue || entry.mediaKind == "tv") &&
                     returnWatchIDs.contains(entry.tmdbID))
         }
+        // Fetch episode history in batches rather than issuing two SwiftData
+        // queries for every followed series. The old per-series pattern scaled
+        // database work linearly with the number of TV titles.
+        let watchedProgress = try context.fetch(
+            FetchDescriptor<EpisodeProgress>(predicate: #Predicate { $0.isWatched })
+        )
+        let watchEvents = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
+        let watchedProgressBySeries = Dictionary(grouping: watchedProgress, by: \.seriesID)
+        let watchEventsBySeries = Dictionary(grouping: watchEvents, by: \.seriesID)
+
         var requests: [UNNotificationRequest] = []
         var streamingSnapshotsToCommit: [String: (key: String, providerIDs: [Int])] = [:]
         var streamingBaselineSnapshotsToCommit: [String: [Int]] = [:]
@@ -280,15 +290,8 @@ enum WatchlistNotificationService {
                             entry.nextEpisodeCode = nil
                             entry.nextEpisodeAirDate = nil
                         }
-                        let watchedSeriesID = entry.tmdbID
-                        let watchedDescriptor = FetchDescriptor<EpisodeProgress>(
-                            predicate: #Predicate { $0.seriesID == watchedSeriesID && $0.isWatched }
-                        )
-                        let watchedEpisodes = try context.fetch(watchedDescriptor)
-                        let historyDescriptor = FetchDescriptor<EpisodeWatchEvent>(
-                            predicate: #Predicate { $0.seriesID == watchedSeriesID }
-                        )
-                        let watchHistory = try context.fetch(historyDescriptor)
+                        let watchedEpisodes = watchedProgressBySeries[entry.tmdbID] ?? []
+                        let watchHistory = watchEventsBySeries[entry.tmdbID] ?? []
                         let latestWatchedSeason = UpcomingSeriesSelection.highestWatchedSeason(
                             progressSeasonNumbers: watchedEpisodes.map(\.seasonNumber),
                             historySeasonNumbers: watchHistory.map(\.seasonNumber)
