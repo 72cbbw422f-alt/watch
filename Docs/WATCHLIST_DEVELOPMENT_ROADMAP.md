@@ -163,3 +163,10 @@ The checklist is a manual quality gate, not an automatic assertion that the app 
 - These are source changes and diagnostics only. No simulator build, XCTest run or physical-device performance measurement has yet been confirmed. Do not describe the change as a measured performance improvement until timings are collected on device.
 - No IPA has been built or uploaded. The test-IPA workflow remains separate from the final release workflow.
 - The active branch is currently one commit behind `main`. The latest `main` change alters the unsigned-IPA workflow and removes the explicit boolean release confirmation present on this branch. Keep the stricter branch release gate; do not merge or replace it without reviewing the release implications.
+
+### Notification capacity follow-up — 2026-12-11
+
+- Automatic notification scheduling now calculates available capacity after counting separately managed/manual reminders already pending in iOS.
+- The app retains its preferred ceiling of 60 automatic requests, but reduces that number when manual reminders occupy part of the system's 64-request pending limit. Manual reminders are never included in the automatic replacement/removal set.
+- Added regression tests for mixed manual/automatic schedules, a full pending queue and the preferred 60-request ceiling.
+- Source and test changes are committed. XCTest and simulator build remain unverified because no workflow run is available for the latest commit.
