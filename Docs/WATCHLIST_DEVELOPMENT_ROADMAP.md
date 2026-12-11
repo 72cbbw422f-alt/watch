@@ -170,3 +170,11 @@ The checklist is a manual quality gate, not an automatic assertion that the app 
 - The app retains its preferred ceiling of 60 automatic requests, but reduces that number when manual reminders occupy part of the system's 64-request pending limit. Manual reminders are never included in the automatic replacement/removal set.
 - Added regression tests for mixed manual/automatic schedules, a full pending queue and the preferred 60-request ceiling.
 - Source and test changes are committed. XCTest and simulator build remain unverified because no workflow run is available for the latest commit.
+
+### Artwork and TMDB request review — 2026-12-11
+
+- Reviewed the shared Nuke pipeline and representative artwork surfaces in Home, Discover, Library, Calendar and Media Detail. The app already routes artwork through `LazyImage` and a single shared pipeline with a 250 MB data-cache limit and bounded decode/processing queues.
+- Reviewed `TMDBClient`: requests use `URLSession.shared`, GET semantics, a 20-second timeout and existing server response caching policy. No custom cache policy was added because overriding TMDB/server cache headers without evidence could serve stale metadata.
+- The Home screen already staggers secondary catalogue requests and defers Continue Watching. Detail-page requests are independently task-scoped and several loaders already guard against stale/cancelled responses.
+- No speculative image-cache or request-concurrency rewrite was made. These paths need device-side Instruments/OSLog measurements before changing cache sizes, queue widths or request behavior.
+- Next verification target: collect real device timings for first artwork paint, Home's initial network burst and detail-page navigation, then optimize only the measured bottleneck.
