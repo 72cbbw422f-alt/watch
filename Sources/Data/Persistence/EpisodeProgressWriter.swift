@@ -103,7 +103,7 @@ actor EpisodeProgressWriter {
         let watchedDescriptor = FetchDescriptor<EpisodeProgress>(
             predicate: #Predicate<EpisodeProgress> { $0.seriesID == seriesID && $0.isWatched }
         )
-        var watchedIDs = Set(try modelContext.fetch(watchedDescriptor).map(\\.stableID))
+        var watchedIDs = Set(try modelContext.fetch(watchedDescriptor).map(\.stableID))
         watchedIDs.insert(justWatchedID)
         return airedEpisodeIDs.isSubset(of: watchedIDs)
     }
