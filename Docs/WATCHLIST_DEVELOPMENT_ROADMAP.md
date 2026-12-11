@@ -154,3 +154,12 @@ No IPA is to be created or delivered until all nine conditions are met:
 9. Final version and build-number checks are complete.
 
 The checklist is a manual quality gate, not an automatic assertion that the app has been tested. The final report must state what is complete, what was verified, which bugs were fixed, the actual build/test results, remaining risks and whether the app is genuinely ready for one consolidated IPA.
+
+
+## Performance investigation — 2026-12-11
+
+- Added lightweight OSLog checkpoints for app initialization, SwiftData container creation, first Home appearance, Home snapshot construction, initial trending load, navigation tab changes, Progress queue construction/remote refresh, Library snapshot construction and Up Next processing.
+- Deferred the secondary Home “Up Next” TMDB work by 2.5 seconds. The task is cancellable and still refreshes the same followed-series data; this is intended to let the hero and first interaction settle before the additional network work begins.
+- These are source changes and diagnostics only. No simulator build, XCTest run or physical-device performance measurement has yet been confirmed. Do not describe the change as a measured performance improvement until timings are collected on device.
+- No IPA has been built or uploaded. The test-IPA workflow remains separate from the final release workflow.
+- The active branch is currently one commit behind `main`. The latest `main` change alters the unsigned-IPA workflow and removes the explicit boolean release confirmation present on this branch. Keep the stricter branch release gate; do not merge or replace it without reviewing the release implications.
