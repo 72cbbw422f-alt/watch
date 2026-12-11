@@ -62,11 +62,10 @@ struct HomeView: View {
             if entry.status == .watching {
                 inProgress.append(entry)
             }
-            // Up Next is reserved for series the user is monitoring but has
-            // not marked as actively watching. Actively watched titles belong
-            // exclusively to the Continue Watching shelf below.
+            // Up Next is the user's "want to watch" queue. Active series
+            // belong in Continue Watching; monitored series are tracked elsewhere.
             if entry.mediaKind == MediaKind.television.rawValue &&
-                (entry.status == .monitoring || entry.status == .watching) {
+                entry.status == .wantToWatch {
                 followedSeries.append(entry)
             }
             if entry.status == .wantToWatch || entry.status == .monitoring {
@@ -156,7 +155,6 @@ struct HomeView: View {
                     LazyVStack(alignment: .leading, spacing: 30) {
                         header
                         featured
-                        homeUpNext(entries: librarySnapshot.followedSeries)
                         continueWatching(entries: librarySnapshot.inProgress)
                         homeUpNext(entries: librarySnapshot.followedSeries)
                         newToWatchSection
@@ -490,7 +488,7 @@ struct HomeView: View {
         // libraryEntries is already ordered newest-first by its SwiftData query.
         let series = libraryEntries.filter {
             $0.mediaKind == MediaKind.television.rawValue &&
-                ($0.status == .monitoring || $0.status == .watching)
+                $0.status == .wantToWatch
         }
         let requestID = UUID()
         continueWatchingRequestID = requestID
