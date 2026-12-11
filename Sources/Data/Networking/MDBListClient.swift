@@ -21,8 +21,21 @@ struct MDBListRating: Decodable, Identifiable, Sendable {
         }
     }
     var displayValue: String {
-        if let value, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return value }
-        if let score { return String(format: "%.1f", score) }
+        let tenPointSources: Set<String> = ["imdb", "tmdb", "trakt", "myanimelist", "metacriticuser"]
+        if let value, !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            guard tenPointSources.contains(source.lowercased()),
+                  let numeric = Double(value.replacingOccurrences(of: ",", with: ".")),
+                  numeric > 10, numeric <= 100 else {
+                return value
+            }
+            return String(format: "%.1f", numeric / 10)
+        }
+        if let score {
+            let normalized = tenPointSources.contains(source.lowercased()) && score > 10 && score <= 100
+                ? score / 10
+                : score
+            return String(format: "%.1f", normalized)
+        }
         return "—"
     }
 
