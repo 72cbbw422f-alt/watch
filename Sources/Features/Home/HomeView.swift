@@ -66,7 +66,7 @@ struct HomeView: View {
             // not marked as actively watching. Actively watched titles belong
             // exclusively to the Continue Watching shelf below.
             if entry.mediaKind == MediaKind.television.rawValue &&
-                entry.status == .monitoring {
+                (entry.status == .monitoring || entry.status == .watching) {
                 followedSeries.append(entry)
             }
             if entry.status == .wantToWatch || entry.status == .monitoring {
@@ -488,7 +488,8 @@ struct HomeView: View {
         // and sorted saved-for-later shelf a second time for no benefit.
         // libraryEntries is already ordered newest-first by its SwiftData query.
         let series = libraryEntries.filter {
-            $0.mediaKind == MediaKind.television.rawValue && $0.status == .monitoring
+            $0.mediaKind == MediaKind.television.rawValue &&
+                ($0.status == .monitoring || $0.status == .watching)
         }
         let requestID = UUID()
         continueWatchingRequestID = requestID
