@@ -335,7 +335,9 @@ struct HomeView: View {
     }
 
     private func featuredCard(for item: MediaItem) -> some View {
-        NavigationLink(value: item) {
+        NavigationLink {
+            MediaDetailView(item: item)
+        } label: {
             ZStack(alignment: .bottomLeading) {
                 Rectangle()
                     .fill(WatchlistColor.surfaceElevated)
