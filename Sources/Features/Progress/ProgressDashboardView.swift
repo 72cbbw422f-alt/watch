@@ -506,13 +506,22 @@ struct ProgressDashboardView: View {
             let client = TMDBConfiguration.makeClient()
             let details = try await client.televisionDetails(id: entry.tmdbID)
             guard !Task.isCancelled else { return }
-            // Season metadata is independent. Fetch in small concurrent batches:
-            // this avoids serial round-trips without flooding TMDB for long-running shows.
-            let seasons = details.regularSeasons.sorted { $0.seasonNumber < $1.seasonNumber }
-            var seasonResponses: [TVSeasonDetails] = []
-            for startIndex in stride(from: 0, to: seasons.count, by: 4) {
+
+            // The Progress cache is populated with every regular season when a
+            // series is first hydrated. Reuse those episodes for the caught-up
+            // check and request only seasons that are genuinely absent.
+            let cachedRows = cachedNextEpisodes.filter {
+                $0.seriesID == entry.tmdbID && $0.seasonNumber > 0 && $0.episodeNumber > 0
+            }
+            let cachedSeasonNumbers = Set(cachedRows.map(\.seasonNumber))
+            let missingSeasons = details.regularSeasons
+                .filter { !cachedSeasonNumbers.contains($0.seasonNumber) }
+                .sorted { $0.seasonNumber < $1.seasonNumber }
+
+            var airedEpisodes = cachedRows.map(\.episode)
+            for startIndex in stride(from: 0, to: missingSeasons.count, by: 4) {
                 guard !Task.isCancelled else { return }
-                let batch = Array(seasons[startIndex..<min(startIndex + 4, seasons.count)])
+                let batch = Array(missingSeasons[startIndex..<min(startIndex + 4, missingSeasons.count)])
                 let batchResponses = try await withThrowingTaskGroup(of: TVSeasonDetails.self) { group in
                     for season in batch {
                         group.addTask {
@@ -523,15 +532,16 @@ struct ProgressDashboardView: View {
                     for try await response in group { responses.append(response) }
                     return responses
                 }
-                seasonResponses.append(contentsOf: batchResponses)
+                airedEpisodes.append(contentsOf: batchResponses.flatMap(\.episodes))
             }
+
             guard !Task.isCancelled else { return }
-            let airedEpisodeKeys = Set(seasonResponses.flatMap(\.episodes).compactMap { episode -> String? in
+            let airedEpisodeKeys = Set(airedEpisodes.compactMap { episode -> String? in
                 guard episode.episodeNumber > 0,
                       episode.airDate.map({ UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate) }) == true else { return nil }
                 return EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
             })
-            let currentWatchedKeys = Set(watchedProgress.map(\.stableID)).union([justWatchedID])
+            let currentWatchedKeys = Set(watchedProgress.lazy.filter { $0.seriesID == entry.tmdbID }.map(\.stableID)).union([justWatchedID])
             guard !airedEpisodeKeys.isEmpty, airedEpisodeKeys.isSubset(of: currentWatchedKeys) else { return }
             let previousReturnWatchIDs = returnWatchIDsRaw
             let previousStatus = entry.statusRawValue
