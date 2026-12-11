@@ -31,7 +31,7 @@ struct ProgressDashboardView: View {
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var watchedProgress: [EpisodeProgress]
     @Query private var cachedNextEpisodes: [CachedNextEpisode]
     @State private var nextEpisodes: [Int: TVEpisode] = [:]
-    @State private var isLoading = false
+    @State private var isLoading = true
     @State private var episodeLoadRequestID = UUID()
     @State private var selectedSegment = 0
     @State private var searchText = ""
