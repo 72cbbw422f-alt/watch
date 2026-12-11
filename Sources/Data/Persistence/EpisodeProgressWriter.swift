@@ -78,4 +78,33 @@ actor EpisodeProgressWriter {
         )
         return Set(try modelContext.fetch(descriptor).map(\.stableID))
     }
+
+    /// Performs the final aired-episode comparison on the model actor rather
+    /// than the UI actor. The caller supplies the cached and remotely fetched
+    /// episode metadata; this actor owns the watched-state fetch and set work.
+    func hasWatchedAllAiredEpisodes(
+        seriesID: Int,
+        episodes: [TVEpisode],
+        todayISODate: String,
+        including justWatchedID: String
+    ) throws -> Bool {
+        let airedEpisodeIDs = Set(episodes.compactMap { episode -> String? in
+            guard episode.seasonNumber > 0,
+                  episode.episodeNumber > 0,
+                  episode.airDate.map({ $0 <= todayISODate }) == true else { return nil }
+            return EpisodeProgress.makeStableID(
+                seriesID: seriesID,
+                seasonNumber: episode.seasonNumber,
+                episodeNumber: episode.episodeNumber
+            )
+        })
+        guard !airedEpisodeIDs.isEmpty else { return false }
+
+        let watchedDescriptor = FetchDescriptor<EpisodeProgress>(
+            predicate: #Predicate<EpisodeProgress> { $0.seriesID == seriesID && $0.isWatched }
+        )
+        var watchedIDs = Set(try modelContext.fetch(watchedDescriptor).map(\\.stableID))
+        watchedIDs.insert(justWatchedID)
+        return airedEpisodeIDs.isSubset(of: watchedIDs)
+    }
 }
