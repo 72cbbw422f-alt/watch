@@ -1047,7 +1047,6 @@ struct HomeView: View {
             }
             .filter { !$0.releases.isEmpty }
             .sorted { $0.service.rawValue < $1.service.rawValue }
-            .prefix(8)
             .map { $0 }
     }
 
@@ -1980,6 +1979,15 @@ private enum HomeStreamingService: Int {
     case showtime
     case appleTV
     case britbox
+    case viaplay
+    case skyShowtime
+    case paramountPlus
+    case mubi
+    case crunchyroll
+    case tv4Play
+    case tele2Play
+    case sfAnytime
+    case rakutenTV
 
     var displayName: String {
         switch self {
@@ -1991,6 +1999,15 @@ private enum HomeStreamingService: Int {
         case .showtime: "Showtime"
         case .appleTV: "Apple TV+"
         case .britbox: "BritBox"
+        case .viaplay: "Viaplay"
+        case .skyShowtime: "SkyShowtime"
+        case .paramountPlus: "Paramount+"
+        case .mubi: "MUBI"
+        case .crunchyroll: "Crunchyroll"
+        case .tv4Play: "TV4 Play"
+        case .tele2Play: "Tele2 Play"
+        case .sfAnytime: "SF Anytime"
+        case .rakutenTV: "Rakuten TV"
         }
     }
 
@@ -1998,21 +2015,39 @@ private enum HomeStreamingService: Int {
         let normalized = providerName.lowercased().filter { $0.isLetter || $0.isNumber }
         switch normalized {
         case "netflix":
-            return HomeStreamingService.netflix
+            return .netflix
         case "hbo", "hbomax", "max":
-            return HomeStreamingService.hbo
+            return .hbo
         case "disney", "disneyplus":
-            return HomeStreamingService.disney
+            return .disney
         case "discovery", "discoveryplus":
-            return HomeStreamingService.discovery
+            return .discovery
         case "primevideo", "amazonprimevideo":
-            return HomeStreamingService.primeVideo
+            return .primeVideo
         case "showtime":
-            return HomeStreamingService.showtime
+            return .showtime
         case "appletv", "appletvplus":
-            return HomeStreamingService.appleTV
+            return .appleTV
         case "britbox":
-            return HomeStreamingService.britbox
+            return .britbox
+        case "viaplay":
+            return .viaplay
+        case "skyshowtime":
+            return .skyShowtime
+        case "paramount", "paramountplus":
+            return .paramountPlus
+        case "mubi":
+            return .mubi
+        case "crunchyroll":
+            return .crunchyroll
+        case "tv4play":
+            return .tv4Play
+        case "tele2play":
+            return .tele2Play
+        case "sfanytime":
+            return .sfAnytime
+        case "rakutentv":
+            return .rakutenTV
         default:
             return nil
         }
