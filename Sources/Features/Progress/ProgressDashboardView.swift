@@ -187,7 +187,7 @@ struct ProgressDashboardView: View {
                 LazyVStack(spacing: 12) {
                     ForEach(movieEntries) { entry in
                         HStack(spacing: 13) {
-                            NavigationLink(value: entry.mediaItem) {
+                            NavigationLink { MediaDetailView(item: entry.mediaItem) } label: {
                                 HStack(spacing: 13) {
                                     poster(entry)
                                     VStack(alignment: .leading, spacing: 5) {
