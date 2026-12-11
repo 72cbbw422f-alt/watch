@@ -136,4 +136,33 @@ final class PremiereNotificationScheduleTests: XCTestCase {
         XCTAssertEqual(components.hour, 0)
         XCTAssertEqual(stockholm.timeZone.secondsFromGMT(for: scheduled), 7_200)
     }
+
+    func testNotificationCapacityReservesSlotsForManualReminders() {
+        XCTAssertEqual(
+            WatchlistNotificationCapacity.managedLimit(existingRequestCount: 12, existingManagedCount: 8),
+            60
+        )
+        XCTAssertEqual(
+            WatchlistNotificationCapacity.managedLimit(existingRequestCount: 50, existingManagedCount: 10),
+            28
+        )
+    }
+
+    func testNotificationCapacityNeverExceedsSystemLimit() {
+        XCTAssertEqual(
+            WatchlistNotificationCapacity.managedLimit(existingRequestCount: 64, existingManagedCount: 20),
+            20
+        )
+        XCTAssertEqual(
+            WatchlistNotificationCapacity.managedLimit(existingRequestCount: 70, existingManagedCount: 0),
+            0
+        )
+    }
+
+    func testNotificationCapacityRetainsPreferredManagedLimitWhenSpaceAllows() {
+        XCTAssertEqual(
+            WatchlistNotificationCapacity.managedLimit(existingRequestCount: 4, existingManagedCount: 4),
+            60
+        )
+    }
 }
