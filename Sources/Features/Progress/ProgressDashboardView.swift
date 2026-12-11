@@ -29,11 +29,12 @@ struct ProgressDashboardView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var watchedProgress: [EpisodeProgress]
-    @Query private var cachedNextEpisodes: [CachedNextEpisode]
+    @Query(sort: [SortDescriptor(\CachedNextEpisode.seriesID), SortDescriptor(\CachedNextEpisode.seasonNumber), SortDescriptor(\CachedNextEpisode.episodeNumber)]) private var cachedNextEpisodes: [CachedNextEpisode]
     @State private var nextEpisodes: [Int: TVEpisode] = [:]
     @State private var isLoading = true
     @State private var episodeLoadRequestID = UUID()
     @State private var refreshedSeriesIDs: Set<Int> = []
+    @State private var recentlyAdvancedSeriesIDs: [Int] = []
     @State private var selectedSegment = 0
     @State private var searchText = ""
     @State private var loadError: String?
@@ -154,8 +155,21 @@ struct ProgressDashboardView: View {
             if isLoading && nextEpisodes.isEmpty { ProgressView().tint(WatchlistColor.accent).frame(maxWidth: .infinity).padding(35) }
             else if nextEpisodes.isEmpty { emptyState("Inga tillgängliga avsnitt just nu", detail: "När nya avsnitt släpps eller en serie får en ny säsong dyker nästa avsnitt upp här.") }
             else {
+                // Keep the series just advanced by a watched action at the top.
+                // Remaining rows retain the library's existing recency order.
+                let availableEntries = entries.filter {
+                    nextEpisodes[$0.tmdbID] != nil &&
+                    (searchText.isEmpty || $0.title.localizedCaseInsensitiveContains(searchText))
+                }
+                let prioritizedEntries = recentlyAdvancedSeriesIDs.compactMap { seriesID in
+                    availableEntries.first { $0.tmdbID == seriesID }
+                }
+                let prioritizedIDs = Set(prioritizedEntries.map(\.tmdbID))
+                let orderedEntries = prioritizedEntries + availableEntries.filter {
+                    !prioritizedIDs.contains($0.tmdbID)
+                }
                 LazyVStack(spacing: 12) {
-                    ForEach(entries.filter { nextEpisodes[$0.tmdbID] != nil && (searchText.isEmpty || $0.title.localizedCaseInsensitiveContains(searchText)) }) { entry in
+                    ForEach(orderedEntries) { entry in
                         if let episode = nextEpisodes[entry.tmdbID] { episodeRow(entry, episode: episode) }
                     }
                 }
@@ -333,14 +347,9 @@ struct ProgressDashboardView: View {
 
         let watched = Set(watchedProgress.map(\.stableID))
         let queueEntries = makeSeriesEntries()
-        let cacheBySeries = Dictionary(
-            grouping: cachedNextEpisodes.sorted {
-                if $0.seriesID != $1.seriesID { return $0.seriesID < $1.seriesID }
-                if $0.seasonNumber != $1.seasonNumber { return $0.seasonNumber < $1.seasonNumber }
-                return $0.episodeNumber < $1.episodeNumber
-            },
-            by: \.seriesID
-        )
+        // SwiftData supplies this cache in series/season/episode order, so
+        // grouping it no longer requires sorting the entire cache on the UI actor.
+        let cacheBySeries = Dictionary(grouping: cachedNextEpisodes, by: \.seriesID)
         let now = Date.now
         let cacheLifetime: TimeInterval = 12 * 60 * 60
         var result: [Int: TVEpisode] = [:]
@@ -613,6 +622,7 @@ struct ProgressDashboardView: View {
                     // A watched tap must not rebuild and sort the entire Progress queue.
                     let watchedKeys = Set(watchedProgress.map(\.stableID)).union([key])
                     let nextCachedEpisode = cachedNextEpisodes
+                        .lazy
                         .filter { row in
                             guard row.seriesID == seriesID,
                                   row.episodeNumber > 0,
@@ -626,11 +636,20 @@ struct ProgressDashboardView: View {
                             return $0.episodeNumber < $1.episodeNumber
                         }
                     nextEpisodes[seriesID] = nextCachedEpisode?.episode
+                    // Promote this series as soon as its next released episode
+                    // is available, independent of its library update timestamp.
+                    recentlyAdvancedSeriesIDs.removeAll { $0 == seriesID }
+                    if nextCachedEpisode != nil {
+                        recentlyAdvancedSeriesIDs.insert(seriesID, at: 0)
+                    }
 
-                    // The expensive return-watch metadata check is only needed
-                    // once the local cache has no remaining released episodes.
+                    // Let SwiftUI render the immediate queue update before the
+                    // full return-watch metadata check for a completed run.
                     if nextCachedEpisode == nil {
-                        Task { await updateReturnWatchIfCaughtUp(entry: entry, justWatchedID: key) }
+                        Task {
+                            await Task.yield()
+                            await updateReturnWatchIfCaughtUp(entry: entry, justWatchedID: key)
+                        }
                     }
                 }
             } catch {
