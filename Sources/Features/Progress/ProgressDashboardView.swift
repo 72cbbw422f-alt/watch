@@ -579,68 +579,41 @@ struct ProgressDashboardView: View {
     }
 
     private func markWatched(entry: LibraryEntry, episode: TVEpisode) {
-        let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
-        let descriptor = FetchDescriptor<EpisodeProgress>(predicate: #Predicate { $0.stableID == key })
+        let seriesID = entry.tmdbID
+        let key = EpisodeProgress.makeStableID(
+            seriesID: seriesID,
+            seasonNumber: episode.seasonNumber,
+            episodeNumber: episode.episodeNumber
+        )
+        let container = modelContext.container
 
-        var changedProgress: EpisodeProgress?
-        var previousProgressState: (isWatched: Bool, watchedAt: Date?, dateUpdated: Date)?
-        var insertedProgress: EpisodeProgress?
-        var insertedEvent: EpisodeWatchEvent?
+        // Optimistically remove the completed episode from the visible queue.
+        // Persist on the dedicated model actor so a SwiftData fetch/save cannot
+        // block scrolling or touch handling on the main actor.
+        nextEpisodes[seriesID] = nil
 
-        do {
-            let existing = try modelContext.fetch(descriptor).first
-            let wasWatched = existing?.isWatched ?? false
-            if let existing {
-                // Keep enough state to restore this row without rolling back
-                // unrelated edits elsewhere in the shared model context.
-                previousProgressState = (
-                    isWatched: existing.isWatched,
-                    watchedAt: existing.watchedAt,
-                    dateUpdated: existing.dateUpdated
-                )
-                changedProgress = existing
-                existing.setWatched(true)
-            } else {
-                let progress = EpisodeProgress(seriesID: entry.tmdbID, episode: episode, isWatched: true)
-                insertedProgress = progress
-                modelContext.insert(progress)
+        Task {
+            do {
+                let writer = EpisodeProgressWriter(modelContainer: container)
+                try await writer.setWatched(true, seriesID: seriesID, episode: episode)
+
+                await MainActor.run {
+                    Task {
+                        // The local episode catalogue can provide the next item
+                        // immediately. Only perform the slower return-watch check
+                        // when no released episode remains.
+                        await loadNextEpisodes()
+                        guard nextEpisodes[seriesID] == nil else { return }
+                        await updateReturnWatchIfCaughtUp(entry: entry, justWatchedID: key)
+                        await loadNextEpisodes()
+                    }
+                }
+            } catch {
+                await MainActor.run {
+                    loadError = "Avsnittet kunde inte markeras som sett: \(error.localizedDescription)"
+                    Task { await loadNextEpisodes() }
+                }
             }
-
-            // Progress is idempotent: reopening or refreshing the queue must not
-            // create a second history event for an episode already marked as seen.
-            if !wasWatched {
-                let event = EpisodeWatchEvent(seriesID: entry.tmdbID, episode: episode)
-                insertedEvent = event
-                modelContext.insert(event)
-            }
-            try modelContext.save()
-            // Keep the episode catalogue. The just-watched key is excluded from
-            // the next local selection, so no network request is needed here.
-            nextEpisodes[entry.tmdbID] = nil
-            Task {
-                // Refresh the lightweight queue first. The expensive full-season
-                // catch-up check is only needed when no released episode remains.
-                await loadNextEpisodes()
-                guard nextEpisodes[entry.tmdbID] == nil else { return }
-                await updateReturnWatchIfCaughtUp(entry: entry, justWatchedID: key)
-                await loadNextEpisodes()
-            }
-        } catch {
-            let saveError = error.localizedDescription
-
-            // Revert only the records touched by this action. Do not call
-            // ModelContext.rollback(), which would also discard unrelated edits.
-            if let insertedEvent { modelContext.delete(insertedEvent) }
-            if let insertedProgress { modelContext.delete(insertedProgress) }
-            if let changedProgress, let previousProgressState {
-                changedProgress.isWatched = previousProgressState.isWatched
-                changedProgress.watchedAt = previousProgressState.watchedAt
-                changedProgress.dateUpdated = previousProgressState.dateUpdated
-            }
-
-            // The failed SwiftData save is atomic; restoring the in-memory rows
-            // is sufficient and avoids a second save committing other pending edits.
-            loadError = "Avsnittet kunde inte markeras som sett: \(saveError)"
         }
     }
 }
