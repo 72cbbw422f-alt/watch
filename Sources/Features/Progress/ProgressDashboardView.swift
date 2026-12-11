@@ -518,7 +518,7 @@ struct ProgressDashboardView: View {
                 .filter { !cachedSeasonNumbers.contains($0.seasonNumber) }
                 .sorted { $0.seasonNumber < $1.seasonNumber }
 
-            var airedEpisodes = cachedRows.map(\.episode)
+            var airedEpisodes = cachedRows
             for startIndex in stride(from: 0, to: missingSeasons.count, by: 4) {
                 guard !Task.isCancelled else { return }
                 let batch = Array(missingSeasons[startIndex..<min(startIndex + 4, missingSeasons.count)])
@@ -541,7 +541,8 @@ struct ProgressDashboardView: View {
                       episode.airDate.map({ UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate) }) == true else { return nil }
                 return EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
             })
-            let currentWatchedKeys = try await progressWriter.watchedStableIDs(for: entry.tmdbID).union([justWatchedID])
+            let watchedIDs = try await progressWriter.watchedStableIDs(for: entry.tmdbID)
+            let currentWatchedKeys = watchedIDs.union([justWatchedID])
             guard !airedEpisodeKeys.isEmpty, airedEpisodeKeys.isSubset(of: currentWatchedKeys) else { return }
             let previousReturnWatchIDs = returnWatchIDsRaw
             let previousStatus = entry.statusRawValue
