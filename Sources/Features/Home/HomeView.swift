@@ -176,7 +176,7 @@ struct HomeView: View {
                 }
                 .frame(width: geometry.size.width, alignment: .leading)
                 .refreshable {
-                    await loadTrending()
+                    await loadTrending(force: true)
                     await loadRecentlyAvailable(force: true)
                     await loadUpcomingReleases(force: true)
                     await loadPersonalRecommendations()
@@ -865,7 +865,8 @@ struct HomeView: View {
     }
 
     @MainActor
-    private func loadTrending() async {
+    private func loadTrending(force: Bool = false) async {
+        guard force || (!isLoadingTrending && !hasLoadedTrending) else { return }
         guard TMDBConfiguration.isConfigured else {
             hasLoadedTrending = true
             return
@@ -1094,6 +1095,8 @@ struct HomeView: View {
                 HStack(spacing: 8) {
                     ForEach(streamingRegions, id: \.code) { region in
                         Button {
+                            guard selectedStreamingRegion != region.code else { return }
+                            selectedStreamingService = nil
                             selectedStreamingRegion = region.code
                         } label: {
                             Text(region.label)
