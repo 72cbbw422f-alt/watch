@@ -33,6 +33,7 @@ struct ProgressDashboardView: View {
     @State private var nextEpisodes: [Int: TVEpisode] = [:]
     @State private var isLoading = true
     @State private var episodeLoadRequestID = UUID()
+    @State private var refreshedSeriesIDs: Set<Int> = []
     @State private var selectedSegment = 0
     @State private var searchText = ""
     @State private var loadError: String?
@@ -77,6 +78,10 @@ struct ProgressDashboardView: View {
                     if selectedSegment == 0 { episodeQueue(entries: queueEntries) } else { movieQueue }
                 }.padding(.top, 22).padding(.bottom, 50)
             }
+            .refreshable {
+                refreshedSeriesIDs.removeAll()
+                await loadNextEpisodes()
+            }
         }
         .searchable(text: $searchText, prompt: selectedSegment == 0 ? "Sök bland serier" : "Sök bland filmer")
         .navigationDestination(for: MediaItem.self) { MediaDetailView(item: $0) }
@@ -86,7 +91,9 @@ struct ProgressDashboardView: View {
         // action while this tab remains alive. Refresh the queue when that
         // persisted set changes, not only when the series list changes.
         .onChange(of: currentWatchedKeys) { _, _ in
-            Task { await loadNextEpisodes() }
+            // Progress changes only need a local cache recalculation. Never
+            // trigger dozens of remote season requests from a checkmark tap.
+            Task { await loadNextEpisodes(refreshRemote: false) }
         }
     }
 
@@ -334,7 +341,7 @@ struct ProgressDashboardView: View {
         }.frame(maxWidth: .infinity).padding(28).background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
     }
 
-    @MainActor private func loadNextEpisodes() async {
+    @MainActor private func loadNextEpisodes(refreshRemote: Bool = true) async {
         let requestID = UUID()
         episodeLoadRequestID = requestID
         loadError = nil
@@ -363,7 +370,9 @@ struct ProgressDashboardView: View {
                 result[entry.tmdbID] = next.episode
             }
             let newestFetch = cached.map(\.fetchedAt).max()
-            if cached.isEmpty || newestFetch.map({ now.timeIntervalSince($0) >= cacheLifetime }) ?? true {
+            if refreshRemote,
+               !refreshedSeriesIDs.contains(entry.tmdbID),
+               (cached.isEmpty || newestFetch.map({ now.timeIntervalSince($0) >= cacheLifetime }) ?? true) {
                 needsRefresh.append(entry)
             }
         }
@@ -377,7 +386,12 @@ struct ProgressDashboardView: View {
         defer { if episodeLoadRequestID == requestID { isLoading = false } }
 
         let client = TMDBConfiguration.makeClient()
-        for entry in needsRefresh {
+        // Refresh in small batches. The cached queue is already visible, and
+        // yielding between batches keeps scrolling and taps responsive even
+        // when a library contains dozens of followed series.
+        let refreshBatch = Array(needsRefresh.prefix(5))
+        for entry in refreshBatch {
+            refreshedSeriesIDs.insert(entry.tmdbID)
             guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
             var existingSnapshots: [(CachedNextEpisode, TVEpisode, Date)] = []
             var previousNextEpisode: (title: String?, code: String?, airDate: String?)?
@@ -456,7 +470,6 @@ struct ProgressDashboardView: View {
                     let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
                     return !watched.contains(key) && episode.airDate.map { UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate) } == true
                 })
-                nextEpisodes = result
             } catch {
                 // Undo only this series' cache refresh. Never roll back the shared
                 // context, which may contain unrelated user edits.
@@ -478,6 +491,15 @@ struct ProgressDashboardView: View {
         }
         guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
         nextEpisodes = result
+
+        // Continue hydrating the remaining series in the background, five at a
+        // time. Checkmark changes and ordinary renders use cache-only mode.
+        if refreshRemote && needsRefresh.count > refreshBatch.count {
+            Task {
+                await Task.yield()
+                await loadNextEpisodes()
+            }
+        }
     }
 
     @MainActor private func updateReturnWatchIfCaughtUp(entry: LibraryEntry, justWatchedID: String) async {
@@ -598,14 +620,10 @@ struct ProgressDashboardView: View {
                 try await writer.setWatched(true, seriesID: seriesID, episode: episode)
 
                 await MainActor.run {
-                    Task {
-                        // The local episode catalogue can provide the next item
-                        // immediately. Only perform the slower return-watch check
-                        // when no released episode remains.
-                        await loadNextEpisodes()
-                        guard nextEpisodes[seriesID] == nil else { return }
-                        await updateReturnWatchIfCaughtUp(entry: entry, justWatchedID: key)
-                        await loadNextEpisodes()
+                    // The watched-progress query triggers a cache-only queue
+                    // refresh. Avoid starting a second full remote refresh here.
+                    if nextEpisodes[seriesID] == nil {
+                        Task { await updateReturnWatchIfCaughtUp(entry: entry, justWatchedID: key) }
                     }
                 }
             } catch {
