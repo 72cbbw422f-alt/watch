@@ -157,12 +157,13 @@ struct HomeView: View {
                         header
                         featured
                         homeUpNext(entries: librarySnapshot.followedSeries)
+                        continueWatching(entries: librarySnapshot.inProgress)
+                        homeUpNext(entries: librarySnapshot.followedSeries)
                         newToWatchSection
                         internationalStreamingSection
                         upcomingReleaseSection
                         recommendations(entriesByStableID: entriesByStableID)
                         tonightPicks(items: shelves.tonight, entriesByStableID: entriesByStableID)
-                        continueWatching(entries: librarySnapshot.inProgress)
                         watchlistMixSection(items: shelves.mix, entriesByStableID: entriesByStableID)
                         hiddenGemsSection(items: shelves.hiddenGems, entriesByStableID: entriesByStableID)
                         quickFilters
