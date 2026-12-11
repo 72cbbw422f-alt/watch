@@ -467,7 +467,7 @@ struct HomeView: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 12) {
                             ForEach(entries.prefix(10)) { entry in
-                                NavigationLink(value: entry.mediaItem) {
+                                NavigationLink { MediaDetailView(item: entry.mediaItem) } label: {
                                     UpNextEpisodeCard(
                                         entry: entry,
                                         episode: continueWatchingNextEpisodes[entry.stableID]
@@ -597,7 +597,7 @@ struct HomeView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 12) {
                         ForEach(entries.prefix(8)) { entry in
-                            NavigationLink(value: entry.mediaItem) {
+                            NavigationLink { MediaDetailView(item: entry.mediaItem) } label: {
                                 ContinueWatchingCard(entry: entry)
                             }
                             .buttonStyle(.plain)
@@ -657,7 +657,7 @@ struct HomeView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 13) {
                         ForEach(Array(items.enumerated()), id: \.element.stableID) { index, item in
-                            NavigationLink(value: item) {
+                            NavigationLink { MediaDetailView(item: item) } label: {
                                 MediaPosterTile(item: item, rank: index + 1, savedEntry: entriesByStableID[item.stableID])
                             }
                             .buttonStyle(.plain)
@@ -690,7 +690,7 @@ struct HomeView: View {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(alignment: .top, spacing: 13) {
                                 ForEach(Array(visibleRecommendations.enumerated()), id: \.element.stableID) { index, item in
-                                    NavigationLink(value: item) {
+                                    NavigationLink { MediaDetailView(item: item) } label: {
                                         MediaPosterTile(item: item, rank: index + 1, savedEntry: entriesByStableID[item.stableID])
                                     }
                                     .buttonStyle(.plain)
@@ -844,7 +844,7 @@ struct HomeView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 13) {
                         ForEach(Array(discoveryItems.prefix(12).enumerated()), id: \.element.stableID) { index, item in
-                            NavigationLink(value: item) {
+                            NavigationLink { MediaDetailView(item: item) } label: {
                                 MediaPosterTile(item: item, rank: index + 2, savedEntry: entriesByStableID[item.stableID])
                             }
                             .buttonStyle(.plain)
@@ -950,7 +950,7 @@ struct HomeView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 13) {
                         ForEach(Array(visibleRecentlyAvailable.prefix(16).enumerated()), id: \.element.id) { index, release in
-                            NavigationLink(value: release.item) {
+                            NavigationLink { MediaDetailView(item: release.item) } label: {
                                 VStack(alignment: .leading, spacing: 7) {
                                     ZStack(alignment: .topLeading) {
                                         MediaPosterTile(item: release.item, rank: nil, savedEntry: nil)
@@ -1199,7 +1199,7 @@ struct HomeView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .top, spacing: 12) {
                 ForEach(releases) { release in
-                    NavigationLink(value: release.item) {
+                    NavigationLink { MediaDetailView(item: release.item) } label: {
                         VStack(alignment: .leading, spacing: 6) {
                             ZStack(alignment: .topLeading) {
                                 MediaPosterTile(item: release.item, rank: nil, savedEntry: nil)
@@ -1408,7 +1408,7 @@ struct HomeView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 13) {
                         ForEach(Array(visibleUpcomingReleases.prefix(12).enumerated()), id: \.element.id) { index, release in
-                            NavigationLink(value: release.item) {
+                            NavigationLink { MediaDetailView(item: release.item) } label: {
                                 VStack(alignment: .leading, spacing: 7) {
                                     ZStack(alignment: .topLeading) {
                                         MediaPosterTile(item: release.item, rank: index + 1, savedEntry: nil)
@@ -1574,7 +1574,7 @@ struct HomeView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 13) {
                         ForEach(Array(entries.prefix(12).enumerated()), id: \.element.stableID) { index, entry in
-                            NavigationLink(value: entry.mediaItem) {
+                            NavigationLink { MediaDetailView(item: entry.mediaItem) } label: {
                                 MediaPosterTile(item: entry.mediaItem, rank: index + 1, savedEntry: entry)
                             }
                             .buttonStyle(.plain)
