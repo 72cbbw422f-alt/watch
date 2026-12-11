@@ -37,8 +37,8 @@ private enum LibrarySortOrder: Equatable {
 
 struct LibraryView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \LibraryEntry.dateAdded, order: .reverse) private var entries: [LibraryEntry]
-    @Query private var episodeProgress: [EpisodeProgress]
+    @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
+    @Query(sort: \EpisodeProgress.dateUpdated, order: .reverse) private var episodeProgress: [EpisodeProgress]
     // The library only needs distinct episode identities per series; sorting the entire
     // immutable history by timestamp adds persistent-store work without changing counts.
     @Query private var episodeWatchEvents: [EpisodeWatchEvent]
@@ -56,7 +56,21 @@ struct LibraryView: View {
     @State private var artworkRepairMessage: String?
     @State private var watchedEpisodeCountsBySeries: [Int: Int] = [:]
 
-    private func makeLibrarySnapshot() -> (visibleEntries: [LibraryEntry], watched: Int, watching: Int, favorites: Int) {
+    private struct LibrarySnapshot {
+        var visibleEntries: [LibraryEntry] = []
+        var watched = 0
+        var watching = 0
+        var favorites = 0
+    }
+
+    @State private var librarySnapshot = LibrarySnapshot()
+
+    private var librarySnapshotSeedKey: String {
+        let latestUpdate = entries.first?.dateUpdated.timeIntervalSince1970 ?? 0
+        return "\(entries.count)#\(latestUpdate)#\(selectedStatus?.rawValue ?? "all")#\(selectedKind)#\(favoritesOnly)#\(sortOrder)#\(appliedSearchText)"
+    }
+
+    private func makeLibrarySnapshot() -> LibrarySnapshot {
         let term = appliedSearchText.trimmingCharacters(in: .whitespacesAndNewlines)
         var matching: [LibraryEntry] = []
         var watchedCount = 0
@@ -80,9 +94,7 @@ struct LibraryView: View {
 
         switch sortOrder {
         case .recentlyAdded:
-            // The SwiftData query already delivers entries newest-first.
-            // Filtering preserves that order, so no additional sort is needed.
-            break
+            matching.sort { $0.dateAdded > $1.dateAdded }
         case .title:
             matching.sort {
                 let comparison = $0.title.localizedCaseInsensitiveCompare($1.title)
@@ -104,7 +116,7 @@ struct LibraryView: View {
             }
         }
 
-        return (matching, watchedCount, watchingCount, favoriteCount)
+        return LibrarySnapshot(visibleEntries: matching, watched: watchedCount, watching: watchingCount, favorites: favoriteCount)
     }
 
     private func watchedEpisodeCount(for entry: LibraryEntry) -> Int {
@@ -113,23 +125,15 @@ struct LibraryView: View {
     }
 
     private var watchedEpisodeIdentity: String {
-        // History events are append-only, so their count detects every new event.
-        // Hash only the much smaller mutable progress collection for watched-state
-        // changes; scanning the full imported history on every body render caused
-        // avoidable work while scrolling and loading artwork.
-        var progressHasher = Hasher()
-        for progress in episodeProgress {
-            progressHasher.combine(progress.stableID)
-            progressHasher.combine(progress.isWatched)
-            progressHasher.combine(progress.watchedAt)
-        }
-        return "\(episodeWatchEvents.count)-\(progressHasher.finalize())"
+        // Progress is sorted newest-updated first. Every watched-state mutation
+        // updates dateUpdated, so count + newest timestamp invalidates the
+        // derived counts without hashing thousands of rows during every render.
+        let latestProgressUpdate = episodeProgress.first?.dateUpdated.timeIntervalSince1970 ?? 0
+        return "\(episodeWatchEvents.count)-\(episodeProgress.count)-\(latestProgressUpdate)"
     }
 
     var body: some View {
-        // Compute expensive collection transforms once per render and reuse them
-        // throughout the library screen.
-        let snapshot = makeLibrarySnapshot()
+        let snapshot = librarySnapshot
         let visibleEntries = snapshot.visibleEntries
         let displayedEntries = Array(visibleEntries.prefix(displayedLimit))
         let watchedCounts = watchedEpisodeCountsBySeries
@@ -218,6 +222,14 @@ struct LibraryView: View {
                 .padding(.top, 22)
                 .padding(.bottom, 42)
             }
+        }
+        .task(id: librarySnapshotSeedKey) {
+            // Filtering and sorting a large imported library belongs in an
+            // invalidation task, not in body where image and scroll updates
+            // would repeat the full collection scan.
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            librarySnapshot = makeLibrarySnapshot()
         }
         .task(id: searchText) {
             // Avoid rescanning the entire SwiftData collection for every
