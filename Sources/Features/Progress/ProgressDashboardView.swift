@@ -548,14 +548,15 @@ struct ProgressDashboardView: View {
             }
 
             guard !Task.isCancelled else { return }
-            let airedEpisodeKeys = Set(airedEpisodes.compactMap { episode -> String? in
-                guard episode.episodeNumber > 0,
-                      episode.airDate.map({ UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate) }) == true else { return nil }
-                return EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
-            })
-            let watchedIDs = try await progressWriter.watchedStableIDs(for: entry.tmdbID)
-            let currentWatchedKeys = watchedIDs.union([justWatchedID])
-            guard !airedEpisodeKeys.isEmpty, airedEpisodeKeys.isSubset(of: currentWatchedKeys) else { return }
+            // The final full-season comparison and watched-state fetch run on
+            // the dedicated model actor, not on the Progress screen's UI actor.
+            let isCaughtUp = try await progressWriter.hasWatchedAllAiredEpisodes(
+                seriesID: entry.tmdbID,
+                episodes: airedEpisodes,
+                todayISODate: Self.todayISODate,
+                including: justWatchedID
+            )
+            guard isCaughtUp else { return }
             let previousReturnWatchIDs = returnWatchIDsRaw
             let previousStatus = entry.statusRawValue
             let previousUpdatedAt = entry.dateUpdated
