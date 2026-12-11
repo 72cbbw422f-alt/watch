@@ -115,17 +115,12 @@ struct HomeView: View {
     }
 
     private var recommendationSeedKey: String {
-        // Favorites and personal ratings drive the recommendation seeds, but
-        // changing either does not update LibraryEntry.dateUpdated. Include
-        // those inputs explicitly so SwiftUI restarts the task when they change.
+        // Favorite and personal-rating edits both update dateUpdated in their
+        // persistence actions. The library query is sorted by that field, so
+        // its newest row is a constant-time invalidation token. Avoid hashing
+        // every favorite/rated entry during every SwiftUI body evaluation.
         let latestLibraryUpdate = libraryEntries.first?.dateUpdated.timeIntervalSince1970 ?? 0
-        var seedHasher = Hasher()
-        for entry in recommendationSeedEntries {
-            seedHasher.combine(entry.stableID)
-            seedHasher.combine(entry.isFavorite)
-            seedHasher.combine(entry.personalRating)
-        }
-        return "\(libraryEntries.count)#updated:\(latestLibraryUpdate)#seedHash:\(seedHasher.finalize())"
+        return "\(libraryEntries.count)#updated:\(latestLibraryUpdate)"
     }
 
     private var visibleRecentlyAvailable: [HomeUpcomingRelease] {
