@@ -41,8 +41,22 @@ struct HomeView: View {
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var libraryEntries: [LibraryEntry]
     @Query(filter: #Predicate<LibraryEntry> { $0.isFavorite || $0.personalRating != nil }) private var recommendationSeedEntries: [LibraryEntry]
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgressEntries: [EpisodeProgress]
+    @State private var homeLibrarySnapshot = HomeLibrarySnapshot()
 
-    private func makeHomeLibrarySnapshot() -> (inProgress: [LibraryEntry], followedSeries: [LibraryEntry], savedForLater: [LibraryEntry], savedIDs: Set<String>, entriesByStableID: [String: LibraryEntry]) {
+    private struct HomeLibrarySnapshot {
+        var inProgress: [LibraryEntry] = []
+        var followedSeries: [LibraryEntry] = []
+        var savedForLater: [LibraryEntry] = []
+        var savedIDs: Set<String> = []
+        var entriesByStableID: [String: LibraryEntry] = [:]
+    }
+
+    private var homeLibrarySeedKey: String {
+        let latestLibraryUpdate = libraryEntries.first?.dateUpdated.timeIntervalSince1970 ?? 0
+        return "\(libraryEntries.count)#updated:\(latestLibraryUpdate)#\(recommendationSeedKey)"
+    }
+
+    private func makeHomeLibrarySnapshot() -> HomeLibrarySnapshot {
         var inProgress: [LibraryEntry] = []
         var followedSeries: [LibraryEntry] = []
         var savedForLater: [LibraryEntry] = []
@@ -74,7 +88,7 @@ struct HomeView: View {
             }
         }
         savedForLater.sort { $0.dateAdded > $1.dateAdded }
-        return (inProgress, followedSeries, savedForLater, savedIDs, entriesByStableID)
+        return HomeLibrarySnapshot(inProgress: inProgress, followedSeries: followedSeries, savedForLater: savedForLater, savedIDs: savedIDs, entriesByStableID: entriesByStableID)
     }
 
     private var continueWatchingSeedKey: String {
@@ -145,7 +159,7 @@ struct HomeView: View {
     }
 
     var body: some View {
-        let librarySnapshot = makeHomeLibrarySnapshot()
+        let librarySnapshot = homeLibrarySnapshot
         let entriesByStableID = librarySnapshot.entriesByStableID
         let shelves = makeHomeShelves(savedIDs: librarySnapshot.savedIDs)
         ZStack {
@@ -189,6 +203,12 @@ struct HomeView: View {
         .sheet(item: $selectedCollection) { collection in
             NavigationStack { HomeCollectionView(collection: collection) }
                 .preferredColorScheme(.dark)
+        }
+        .task(id: homeLibrarySeedKey) {
+            // Build the SwiftData-backed home snapshot only when source data changes,
+            // not on every scroll-driven SwiftUI body evaluation.
+            await Task.yield()
+            homeLibrarySnapshot = makeHomeLibrarySnapshot()
         }
         .task {
             await loadTrending()
