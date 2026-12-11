@@ -20,6 +20,7 @@ struct HomeView: View {
     @AppStorage("watchlist.streaming.region") private var selectedStreamingRegion = "SE"
     @State private var internationalStreaming: [HomeUpcomingRelease] = []
     @State private var internationalStreamingProviders: [String: [TMDBWatchProvider]] = [:]
+    @State private var internationalProviderCatalog: [TMDBWatchProvider] = []
     @State private var isLoadingInternationalStreaming = false
     @State private var internationalStreamingError: String?
     @State private var internationalStreamingProviderLookupFailed = false
@@ -1140,17 +1141,18 @@ struct HomeView: View {
                         }
                         .buttonStyle(.plain)
 
-                        ForEach(streamingProviderShelves) { shelf in
+                        ForEach(HomeStreamingService.allCases, id: \.rawValue) { service in
                             Button {
-                                selectedStreamingService = shelf.service.rawValue
+                                selectedStreamingService = service.rawValue
                             } label: {
                                 Group {
-                                    if let logoURL = shelf.provider.logoURL {
+                                    if let provider = internationalProviderCatalog.first(where: { HomeStreamingService.match($0.providerName) == service }),
+                                       let logoURL = provider.logoURL {
                                         LazyImage(url: logoURL) { state in
                                             if let image = state.image {
                                                 image.resizable().scaledToFit()
                                             } else {
-                                                Text(String(shelf.service.displayName.prefix(2)).uppercased())
+                                                Text(String(service.displayName.prefix(2)).uppercased())
                                                     .font(.system(size: 10, weight: .bold))
                                                     .foregroundStyle(WatchlistColor.primaryText)
                                             }
@@ -1158,18 +1160,18 @@ struct HomeView: View {
                                         .frame(width: 38, height: 38)
                                         .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                                     } else {
-                                        Text(String(shelf.service.displayName.prefix(2)).uppercased())
+                                        Text(String(service.displayName.prefix(2)).uppercased())
                                             .font(.system(size: 10, weight: .bold))
                                             .foregroundStyle(WatchlistColor.primaryText)
                                             .frame(width: 38, height: 38)
                                     }
                                 }
                                 .padding(2)
-                                .background(selectedStreamingService == shelf.service.rawValue ? WatchlistColor.surfaceElevated : WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(selectedStreamingService == shelf.service.rawValue ? WatchlistColor.accent.opacity(0.7) : WatchlistColor.hairline, lineWidth: 1))
+                                .background(selectedStreamingService == service.rawValue ? WatchlistColor.surfaceElevated : WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(selectedStreamingService == service.rawValue ? WatchlistColor.accent.opacity(0.7) : WatchlistColor.hairline, lineWidth: 1))
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(shelf.service.displayName)
+                            .accessibilityLabel(service.displayName)
                         }
                     }
                     .padding(.horizontal, 20)
@@ -1177,6 +1179,11 @@ struct HomeView: View {
 
                 if selectedStreamingService == nil {
                     streamingReleaseCarousel(allStreamingReleases)
+                } else if visibleStreamingShelves.isEmpty {
+                    Text("Inga nya titlar hittades för den här tjänsten i vald region just nu.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(WatchlistColor.secondaryText)
+                        .padding(.horizontal, 20)
                 } else {
                     ForEach(visibleStreamingShelves) { shelf in
                         streamingReleaseCarousel(shelf.releases)
@@ -1224,6 +1231,7 @@ struct HomeView: View {
         internationalStreamingRequestID = requestID
         internationalStreaming = []
         internationalStreamingProviders = [:]
+        internationalProviderCatalog = []
         internationalStreamingProviderLookupFailed = false
         isLoadingInternationalStreaming = true
         internationalStreamingError = nil
@@ -1234,7 +1242,14 @@ struct HomeView: View {
             let client = TMDBConfiguration.makeClient()
             async let movies = client.newlyStreamingMovies(region: region)
             async let series = client.newlyStreamingTelevision(region: region)
-            let (movieItems, seriesItems) = try await (movies, series)
+            async let movieProviders = try? client.availableWatchProviders(for: "movie", country: region)
+            async let tvProviders = try? client.availableWatchProviders(for: "tv", country: region)
+            let (movieItems, seriesItems, movieCatalog, tvCatalog) = try await (movies, series, movieProviders, tvProviders)
+            var providerByID: [Int: TMDBWatchProvider] = [:]
+            for provider in (movieCatalog ?? []) + (tvCatalog ?? []) {
+                providerByID[provider.providerID] = provider
+            }
+            internationalProviderCatalog = providerByID.values.sorted { $0.displayPriority < $1.displayPriority }
             var merged: [HomeUpcomingRelease] = []
             var seen = Set<String>()
             for (items, label) in [(movieItems, "FILM"), (seriesItems, "SERIE")] {
@@ -2039,7 +2054,7 @@ private struct HomeUpcomingRelease: Identifiable {
     var id: String { item.stableID }
 }
 
-private enum HomeStreamingService: Int {
+private enum HomeStreamingService: Int, CaseIterable {
     case netflix
     case hbo
     case disney
