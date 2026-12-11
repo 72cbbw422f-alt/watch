@@ -68,7 +68,7 @@ struct DiscoverView: View {
                     } else {
                         LazyVStack(spacing: 12) {
                             ForEach(results) { item in
-                                NavigationLink(value: item) {
+                                NavigationLink { MediaDetailView(item: item) } label: {
                                     MediaSearchRow(item: item)
                                 }
                                 .buttonStyle(.plain)
@@ -214,7 +214,7 @@ struct DiscoverView: View {
                 }
             }.padding(.horizontal, 12).padding(.vertical, 9)
             ForEach(liveSuggestions.prefix(10)) { item in
-                NavigationLink(value: item) {
+                NavigationLink { MediaDetailView(item: item) } label: {
                     HStack(spacing: 10) {
                         suggestionPoster(item)
                         VStack(alignment: .leading, spacing: 3) {
@@ -382,7 +382,7 @@ struct DiscoverView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 14) {
                         ForEach(visibleTrendingItems.prefix(20)) { item in
-                            NavigationLink(value: item) {
+                            NavigationLink { MediaDetailView(item: item) } label: {
                                 DiscoverPosterTile(
                                     item: item,
                                     savedEntry: savedEntriesByStableID[item.stableID]
