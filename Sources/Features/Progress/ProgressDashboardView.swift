@@ -504,6 +504,19 @@ struct ProgressDashboardView: View {
             let details = try await client.televisionDetails(id: entry.tmdbID)
             guard !Task.isCancelled else { return }
 
+            // A season finale can have a confirmed next episode that is not
+            // released yet and therefore is intentionally absent from the
+            // Progress queue. In that case this is not a completed series:
+            // update the upcoming metadata and stop before scanning every
+            // uncached season. This keeps the last-episode action lightweight.
+            if let upcoming = details.nextEpisodeToAir {
+                entry.nextEpisodeTitle = upcoming.name
+                entry.nextEpisodeCode = upcoming.displayCode
+                entry.nextEpisodeAirDate = upcoming.airDate
+                try modelContext.save()
+                return
+            }
+
             // The Progress cache is populated with every regular season when a
             // series is first hydrated. Reuse those episodes for the caught-up
             // check and request only seasons that are genuinely absent.
