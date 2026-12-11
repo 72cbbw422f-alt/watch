@@ -552,6 +552,7 @@ struct HomeView: View {
 
     @MainActor
     private func loadContinueWatchingEpisodes() async {
+        let continueWatchingStart = ProcessInfo.processInfo.systemUptime
         // This async task only needs the monitored series. Building the full
         // home snapshot here also allocated the saved-ID set, stable-ID lookup
         // and sorted saved-for-later shelf a second time for no benefit.
@@ -573,7 +574,9 @@ struct HomeView: View {
         // A delimiter-based key here previously never matched "tv-{id}-s{n}-e{n}",
         // causing Up Next to repeatedly suggest S01:E01 even when it was watched.
         // The SwiftData query already restricts this collection to watched episodes.
+        let watchedKeyBuildStart = ProcessInfo.processInfo.systemUptime
         let watchedKeys = Set(episodeProgressEntries.lazy.map(\.stableID))
+        WatchlistPerformanceLog.measure("home.continue_watching.watched_keys_built count=\(watchedKeys.count) series=\(series.count)", since: watchedKeyBuildStart)
         var results: [String: TVEpisode] = [:]
         let maximumConcurrentSeries = 3
 
@@ -634,6 +637,7 @@ struct HomeView: View {
 
         guard !Task.isCancelled, continueWatchingRequestID == requestID else { return }
         continueWatchingNextEpisodes = results
+        WatchlistPerformanceLog.measure("home.continue_watching.complete resolved=\(results.count) series=\(series.count)", since: continueWatchingStart)
     }
 
     private func continueWatching(entries: [LibraryEntry]) -> some View {
