@@ -625,37 +625,23 @@ struct ProgressDashboardView: View {
         Task {
             do {
                 let writer = EpisodeProgressWriter(modelContainer: container)
-                try await writer.setWatched(true, seriesID: seriesID, episode: episode)
+                let nextEpisode = try await writer.setWatched(
+                    true, seriesID: seriesID, episode: episode, todayISODate: Self.todayISODate
+                )
 
                 await MainActor.run {
-                    // Advance only this series from its already-loaded episode cache.
-                    // A watched tap must not rebuild and sort the entire Progress queue.
-                    let watchedKeys = Set(watchedProgress.map(\.stableID)).union([key])
-                    let nextCachedEpisode = cachedNextEpisodes
-                        .lazy
-                        .filter { row in
-                            guard row.seriesID == seriesID,
-                                  row.episodeNumber > 0,
-                                  let airDate = row.airDate,
-                                  UpcomingDateFormatting.isOnOrBefore(airDate, today: Self.todayISODate)
-                            else { return false }
-                            return !watchedKeys.contains(row.stableID)
-                        }
-                        .min {
-                            if $0.seasonNumber != $1.seasonNumber { return $0.seasonNumber < $1.seasonNumber }
-                            return $0.episodeNumber < $1.episodeNumber
-                        }
-                    nextEpisodes[seriesID] = nextCachedEpisode?.episode
+                    // The model actor returns the next released episode from this series only.
+                    nextEpisodes[seriesID] = nextEpisode
                     // Promote this series as soon as its next released episode
                     // is available, independent of its library update timestamp.
                     recentlyAdvancedSeriesIDs.removeAll { $0 == seriesID }
-                    if nextCachedEpisode != nil {
+                    if nextEpisode != nil {
                         recentlyAdvancedSeriesIDs.insert(seriesID, at: 0)
                     }
 
                     // Let SwiftUI render the immediate queue update before the
                     // full return-watch metadata check for a completed run.
-                    if nextCachedEpisode == nil {
+                    if nextEpisode == nil {
                         Task {
                             await Task.yield()
                             await updateReturnWatchIfCaughtUp(entry: entry, justWatchedID: key)
