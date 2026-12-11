@@ -320,6 +320,18 @@ actor TMDBClient: MediaSearching {
         return response.results[country]
     }
 
+    func availableWatchProviders(for mediaType: String, country: String) async throws -> [TMDBWatchProvider] {
+        let response = try await fetch(
+            path: "/watch/providers/\(mediaType)",
+            as: TMDBWatchProviderCatalog.self,
+            queryItems: [
+                URLQueryItem(name: "watch_region", value: country),
+                URLQueryItem(name: "language", value: "sv-SE")
+            ]
+        )
+        return response.results.sorted { $0.displayPriority < $1.displayPriority }
+    }
+
     func televisionDetails(id: Int) async throws -> TVSeriesDetails {
         try await fetch(
             path: "/tv/\(id)",
@@ -680,6 +692,10 @@ struct TMDBCrewMember: Decodable, Identifiable, Sendable {
     var asCastMember: TMDBCastMember {
         TMDBCastMember(id: id, name: name, character: localizedJob, profilePath: profilePath, order: 0)
     }
+}
+
+struct TMDBWatchProviderCatalog: Decodable, Sendable {
+    let results: [TMDBWatchProvider]
 }
 
 struct TMDBWatchProviderResponse: Decodable, Sendable {
