@@ -166,13 +166,26 @@ enum WatchlistNotificationService {
                 ((entry.mediaKind == MediaKind.television.rawValue || entry.mediaKind == "tv") &&
                     returnWatchIDs.contains(entry.tmdbID))
         }
-        // Fetch episode history in batches rather than issuing two SwiftData
-        // queries for every followed series. The old per-series pattern scaled
-        // database work linearly with the number of TV titles.
+        // Fetch only watched history for TV titles in this sync. Keep the
+        // batched-query benefit without loading unrelated or orphaned history
+        // from the entire database into memory.
+        let followedSeriesIDs = Array(Set(entries.compactMap { entry in
+            entry.mediaKind == MediaKind.movie.rawValue ? nil : entry.tmdbID
+        }))
         let watchedProgress = try context.fetch(
-            FetchDescriptor<EpisodeProgress>(predicate: #Predicate { $0.isWatched })
+            FetchDescriptor<EpisodeProgress>(
+                predicate: #Predicate {
+                    $0.isWatched && followedSeriesIDs.contains($0.seriesID)
+                }
+            )
         )
-        let watchEvents = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
+        let watchEvents = try context.fetch(
+            FetchDescriptor<EpisodeWatchEvent>(
+                predicate: #Predicate {
+                    followedSeriesIDs.contains($0.seriesID)
+                }
+            )
+        )
         let watchedProgressBySeries = Dictionary(grouping: watchedProgress, by: \.seriesID)
         let watchEventsBySeries = Dictionary(grouping: watchEvents, by: \.seriesID)
 
