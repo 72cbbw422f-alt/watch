@@ -601,7 +601,7 @@ struct ProgressDashboardView: View {
         do {
             try modelContext.save()
             loadError = nil
-            synchronizeNotificationsAfterLibraryChange()
+            WatchlistNotificationService.removeMoviePremiereNotification(tmdbID: entry.tmdbID)
         } catch {
             let saveError = error.localizedDescription
             modelContext.delete(event)
