@@ -58,7 +58,9 @@ struct ProgressDashboardView: View {
         // task identity and visible list. Previously each reference rebuilt the
         // watched-date dictionary and sorted the full series collection again.
         let queueEntries = makeSeriesEntries()
-        let queueRequestKey = queueEntries.map(\.tmdbID).sorted().map(String.init).joined(separator: ",")
+        // entries are already ordered by dateUpdated; avoid sorting the full
+        // series-ID list during every scroll-driven body evaluation.
+        let queueRequestKey = queueEntries.map { String($0.tmdbID) }.joined(separator: ",")
 
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
