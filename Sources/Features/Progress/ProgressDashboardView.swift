@@ -350,7 +350,7 @@ struct ProgressDashboardView: View {
         loadError = nil
 
         let watched = Set(watchedProgress.map(\.stableID))
-        let queueEntries = makeSeriesEntries()
+        let queueEntries = seriesEntriesSnapshot
         // SwiftData supplies this cache in series/season/episode order, so
         // grouping it no longer requires sorting the entire cache on the UI actor.
         let cacheBySeries = Dictionary(grouping: cachedNextEpisodes, by: \.seriesID)
