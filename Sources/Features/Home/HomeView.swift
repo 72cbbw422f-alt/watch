@@ -56,6 +56,21 @@ struct HomeView: View {
         return "\(libraryEntries.count)#updated:\(latestLibraryUpdate)#\(recommendationSeedKey)"
     }
 
+    private struct HomeShelfSnapshot {
+        var tonight: [MediaItem] = []
+        var mix: [MediaItem] = []
+        var hiddenGems: [MediaItem] = []
+    }
+
+    @State private var homeShelfSnapshot = HomeShelfSnapshot()
+
+    private var homeShelfSeedKey: String {
+        let trendingKey = trendingItems.map(\.stableID).joined(separator: ",")
+        let recommendationKey = personalRecommendations.map(\.stableID).joined(separator: ",")
+        let hiddenKey = hiddenGemItems.map(\.stableID).joined(separator: ",")
+        return "\(homeLibrarySeedKey)#t:\(trendingKey)#r:\(recommendationKey)#h:\(hiddenKey)"
+    }
+
     private func makeHomeLibrarySnapshot() -> HomeLibrarySnapshot {
         var inProgress: [LibraryEntry] = []
         var followedSeries: [LibraryEntry] = []
@@ -161,7 +176,7 @@ struct HomeView: View {
     var body: some View {
         let librarySnapshot = homeLibrarySnapshot
         let entriesByStableID = librarySnapshot.entriesByStableID
-        let shelves = makeHomeShelves(savedIDs: librarySnapshot.savedIDs)
+        let shelves = homeShelfSnapshot
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
 
@@ -209,6 +224,14 @@ struct HomeView: View {
             // not on every scroll-driven SwiftUI body evaluation.
             await Task.yield()
             homeLibrarySnapshot = makeHomeLibrarySnapshot()
+        }
+        .task(id: homeShelfSeedKey) {
+            // Shelf filtering and de-duplication are data work, not view work.
+            // Recompute only when the underlying recommendation/trending/library
+            // inputs change, never during scroll-driven body evaluations.
+            await Task.yield()
+            let shelves = makeHomeShelves(savedIDs: homeLibrarySnapshot.savedIDs)
+            homeShelfSnapshot = HomeShelfSnapshot(tonight: shelves.tonight, mix: shelves.mix, hiddenGems: shelves.hiddenGems)
         }
         .task {
             await loadTrending()
