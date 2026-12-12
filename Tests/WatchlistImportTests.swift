@@ -432,7 +432,7 @@ final class WatchlistImportTests: XCTestCase {
         let backupReminder = PremiereReminder(
             stableID: "movie-550", tmdbID: 550, mediaKind: MediaKind.movie.rawValue,
             title: "Fight Club (restored)", premiereDate: restoredAt,
-            leadDays: 7, notificationID: "restored-reminder", dateCreated: restoredAt
+            leadDays: 7, notificationID: "premiere-movie-550", dateCreated: restoredAt
         )
 
         let localProgress = EpisodeProgress(seriesID: 1396, episode: episode, isWatched: false)
@@ -511,7 +511,7 @@ final class WatchlistImportTests: XCTestCase {
         XCTAssertEqual(memberships.first?.dateAdded, restoredAt)
         XCTAssertEqual(reminders.first?.title, "Fight Club (restored)")
         XCTAssertEqual(reminders.first?.leadDays, 7)
-        XCTAssertEqual(reminders.first?.notificationID, "restored-reminder")
+        XCTAssertEqual(reminders.first?.notificationID, "premiere-movie-550")
     }
 
 }
