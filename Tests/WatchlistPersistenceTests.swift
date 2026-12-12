@@ -349,46 +349,52 @@ final class WatchlistPersistenceTests: XCTestCase {
 
         XCTAssertTrue(FileManager.default.fileExists(atPath: legacyURL.path))
 
-        // Reopen using the exact same legacy schema, but disallow all saves.
-        let readOnlyConfiguration = ModelConfiguration(
-            schema: legacySchema,
-            url: legacyURL,
-            allowsSave: false,
-            cloudKitDatabase: .none
-        )
-        let readOnlyContainer = try ModelContainer(
-            for: legacySchema,
-            configurations: [readOnlyConfiguration]
-        )
-        let readOnlyContext = ModelContext(readOnlyContainer)
-        let backup = try WatchlistBackupService.makeBackup(from: readOnlyContext)
-        try backup.validate()
+        // Keep the read-only container and every context inside this scope.
+        // SwiftData otherwise still holds the SQLite files open when the test's
+        // deferred temporary-directory cleanup removes them.
+        let backup: WatchlistBackup = try {
+            // Reopen using the exact same legacy schema, but disallow all saves.
+            let readOnlyConfiguration = ModelConfiguration(
+                schema: legacySchema,
+                url: legacyURL,
+                allowsSave: false,
+                cloudKitDatabase: .none
+            )
+            let readOnlyContainer = try ModelContainer(
+                for: legacySchema,
+                configurations: [readOnlyConfiguration]
+            )
+            let readOnlyContext = ModelContext(readOnlyContainer)
+            let backup = try WatchlistBackupService.makeBackup(from: readOnlyContext)
+            try backup.validate()
 
-        XCTAssertEqual(backup.library.count, 1)
-        XCTAssertEqual(backup.library.first?.stableID, "movie-550")
-        XCTAssertEqual(backup.library.first?.title, "Fight Club")
-        XCTAssertEqual(backup.library.first?.isFavorite, true)
-        XCTAssertEqual(backup.library.first?.personalRating, 9)
-        XCTAssertEqual(backup.library.first?.personalNotes, "Ska bevaras vid migrering.")
-        XCTAssertEqual(backup.episodeProgress.count, 1)
-        XCTAssertEqual(backup.episodeProgress.first?.watchedAt, Date(timeIntervalSince1970: 1_700_000_000))
-        XCTAssertEqual(backup.episodeHistory.count, 1)
-        XCTAssertEqual(backup.movieHistory?.count, 1)
-        XCTAssertEqual(backup.importedWorkRatings?.count, 1)
-        XCTAssertEqual(backup.customLists.map(\.id), ["legacy-list"])
-        XCTAssertEqual(backup.customListItems.count, 1)
-        XCTAssertEqual(backup.customListItems.first?.listID, "legacy-list")
-        XCTAssertEqual(backup.premiereReminders.count, 1)
+            XCTAssertEqual(backup.library.count, 1)
+            XCTAssertEqual(backup.library.first?.stableID, "movie-550")
+            XCTAssertEqual(backup.library.first?.title, "Fight Club")
+            XCTAssertEqual(backup.library.first?.isFavorite, true)
+            XCTAssertEqual(backup.library.first?.personalRating, 9)
+            XCTAssertEqual(backup.library.first?.personalNotes, "Ska bevaras vid migrering.")
+            XCTAssertEqual(backup.episodeProgress.count, 1)
+            XCTAssertEqual(backup.episodeProgress.first?.watchedAt, Date(timeIntervalSince1970: 1_700_000_000))
+            XCTAssertEqual(backup.episodeHistory.count, 1)
+            XCTAssertEqual(backup.movieHistory?.count, 1)
+            XCTAssertEqual(backup.importedWorkRatings?.count, 1)
+            XCTAssertEqual(backup.customLists.map(\.id), ["legacy-list"])
+            XCTAssertEqual(backup.customListItems.count, 1)
+            XCTAssertEqual(backup.customListItems.first?.listID, "legacy-list")
+            XCTAssertEqual(backup.premiereReminders.count, 1)
 
-        // A write attempt must fail; reopening must still return the original title.
-        let protectedEntry = try XCTUnwrap(readOnlyContext.fetch(FetchDescriptor<LibraryEntry>()).first)
-        protectedEntry.title = "Must not be saved"
-        XCTAssertThrowsError(try readOnlyContext.save())
+            // A write attempt must fail; reopening must still return the original title.
+            let protectedEntry = try XCTUnwrap(readOnlyContext.fetch(FetchDescriptor<LibraryEntry>()).first)
+            protectedEntry.title = "Must not be saved"
+            XCTAssertThrowsError(try readOnlyContext.save())
 
-        let verificationContext = ModelContext(readOnlyContainer)
-        let unchangedEntry = try XCTUnwrap(verificationContext.fetch(FetchDescriptor<LibraryEntry>()).first)
-        XCTAssertEqual(unchangedEntry.title, "Fight Club")
-        XCTAssertTrue(FileManager.default.fileExists(atPath: legacyURL.path))
+            let verificationContext = ModelContext(readOnlyContainer)
+            let unchangedEntry = try XCTUnwrap(verificationContext.fetch(FetchDescriptor<LibraryEntry>()).first)
+            XCTAssertEqual(unchangedEntry.title, "Fight Club")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: legacyURL.path))
+            return backup
+        }()
 
         // Exercise the production reader as a detached export path as well.
         let detachedBackup = try LegacyWatchlistStoreReader.makeBackup(
