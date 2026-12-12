@@ -1,11 +1,8 @@
 name: Build Watchlist Test IPA
 
-# Temporary visual-QA package only. This does not mark the release checklist complete
-# and does not publish or merge anything to main.
+# Temporary visual-QA package only. This workflow is manual so ordinary commits
+# and CI verification can never create or upload an IPA.
 on:
-  push:
-    branches:
-      - feature/richer-media-detail
   workflow_dispatch:
     inputs:
       ref:
