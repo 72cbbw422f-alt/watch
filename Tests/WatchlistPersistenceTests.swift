@@ -576,18 +576,22 @@ final class WatchlistPersistenceTests: XCTestCase {
         destinationContext = nil
         migratedContainer = nil
 
-        let retriedContainer = try await LegacyWatchlistMigrationService.migrate(
+        var retriedContainer: ModelContainer? = try await LegacyWatchlistMigrationService.migrate(
             applicationSupportDirectory: directory
         )
-        let retriedContext = ModelContext(retriedContainer)
-        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<LibraryEntry>()).count, 1)
-        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<EpisodeProgress>()).count, 1)
-        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<EpisodeWatchEvent>()).count, 1)
-        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<MovieWatchEvent>()).count, 1)
-        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<ImportedWorkRating>()).count, 1)
-        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<CustomList>()).count, 1)
-        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<CustomListItem>()).count, 1)
-        XCTAssertEqual(try retriedContext.fetch(FetchDescriptor<PremiereReminder>()).count, 1)
+        var retriedContext: ModelContext? = retriedContainer.map(ModelContext.init)
+        XCTAssertEqual(try retriedContext!.fetch(FetchDescriptor<LibraryEntry>()).count, 1)
+        XCTAssertEqual(try retriedContext!.fetch(FetchDescriptor<EpisodeProgress>()).count, 1)
+        XCTAssertEqual(try retriedContext!.fetch(FetchDescriptor<EpisodeWatchEvent>()).count, 1)
+        XCTAssertEqual(try retriedContext!.fetch(FetchDescriptor<MovieWatchEvent>()).count, 1)
+        XCTAssertEqual(try retriedContext!.fetch(FetchDescriptor<ImportedWorkRating>()).count, 1)
+        XCTAssertEqual(try retriedContext!.fetch(FetchDescriptor<CustomList>()).count, 1)
+        XCTAssertEqual(try retriedContext!.fetch(FetchDescriptor<CustomListItem>()).count, 1)
+        XCTAssertEqual(try retriedContext!.fetch(FetchDescriptor<PremiereReminder>()).count, 1)
+
+        // Release SwiftData/SQLite handles before deferred temporary-store cleanup.
+        retriedContext = nil
+        retriedContainer = nil
 
         XCTAssertTrue(FileManager.default.fileExists(atPath: legacyURL.path))
         let finalSourceBackup = try LegacyWatchlistStoreReader.makeBackup(from: legacyURL)
