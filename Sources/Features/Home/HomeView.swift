@@ -1333,6 +1333,13 @@ struct HomeView: View {
             async let movieProviders = try? client.availableWatchProviders(for: "movie", country: region)
             async let tvProviders = try? client.availableWatchProviders(for: "tv", country: region)
             let (movieItems, seriesItems, movieCatalog, tvCatalog) = try await (movies, series, movieProviders, tvProviders)
+            // Validate ownership before publishing any result from this region.
+            // A previous region request may finish after the user has switched
+            // countries; even its provider catalogue must not leak into the new view.
+            guard !Task.isCancelled,
+                  internationalStreamingRequestID == requestID,
+                  selectedStreamingRegion == region else { return }
+
             var providerByID: [Int: TMDBWatchProvider] = [:]
             for provider in (movieCatalog ?? []) + (tvCatalog ?? []) {
                 providerByID[provider.providerID] = provider
@@ -1351,7 +1358,6 @@ struct HomeView: View {
                     ))
                 }
             }
-            guard !Task.isCancelled, internationalStreamingRequestID == requestID, selectedStreamingRegion == region else { return }
             let sorted = merged.sorted { $0.sortDate > $1.sortDate }
             internationalStreaming = sorted
 
