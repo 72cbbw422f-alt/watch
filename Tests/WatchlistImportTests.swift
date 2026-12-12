@@ -461,8 +461,39 @@ final class WatchlistImportTests: XCTestCase {
         )
         let localOnlyList = CustomList(id: "list-local-only", name: "Local only",
             createdAt: viewedAt, updatedAt: viewedAt)
+        let localOnlyEpisode = TVEpisode(
+            id: 202, name: "Local episode", overview: "Device-only episode",
+            episodeNumber: 2, seasonNumber: 1, airDate: "2026-01-17",
+            runtime: 45, stillPath: nil, voteAverage: 7
+        )
+        let localOnlyProgress = EpisodeProgress(
+            seriesID: 999, episode: localOnlyEpisode, isWatched: true
+        )
+        let localOnlyEpisodeEvent = EpisodeWatchEvent(
+            id: UUID(), seriesID: 999, episodeID: 202, seasonNumber: 1,
+            episodeNumber: 2, episodeTitle: "Local episode",
+            watchedAt: viewedAt, source: "manual"
+        )
+        let localOnlyMovieEvent = MovieWatchEvent(
+            id: UUID(), tmdbID: 999, title: "Local-only movie",
+            posterPath: nil, watchedAt: viewedAt, source: "manual"
+        )
+        let localOnlyRating = ImportedWorkRating(
+            stableID: "movie|999|0|0|0|1700000000|8.0|Local-only movie|Local review|false",
+            kind: "movie", tmdbID: 999, seriesID: nil, seasonNumber: nil,
+            episodeNumber: nil, title: "Local-only movie", score: 8,
+            review: "Local review", isSpoiler: false, createdAt: viewedAt
+        )
+        let localOnlyMembership = CustomListItem(
+            listID: localOnlyList.id, item: item(id: 999, title: "Local-only list item")
+        )
+        let localOnlyReminder = PremiereReminder(
+            stableID: "movie-999", tmdbID: 999, mediaKind: MediaKind.movie.rawValue,
+            title: "Local-only reminder", premiereDate: viewedAt, leadDays: 1,
+            notificationID: "premiere-movie-999", dateCreated: viewedAt
+        )
 
-        for model in [localProgress] { context.insert(model) }
+        context.insert(localProgress)
         context.insert(localEpisodeEvent)
         context.insert(localMovieEvent)
         context.insert(localRating)
@@ -470,6 +501,12 @@ final class WatchlistImportTests: XCTestCase {
         context.insert(localMembership)
         context.insert(localReminder)
         context.insert(localOnlyList)
+        context.insert(localOnlyProgress)
+        context.insert(localOnlyEpisodeEvent)
+        context.insert(localOnlyMovieEvent)
+        context.insert(localOnlyRating)
+        context.insert(localOnlyMembership)
+        context.insert(localOnlyReminder)
         try context.save()
 
         let backup = WatchlistBackup(
@@ -495,23 +532,34 @@ final class WatchlistImportTests: XCTestCase {
         let memberships = try context.fetch(FetchDescriptor<CustomListItem>())
         let reminders = try context.fetch(FetchDescriptor<PremiereReminder>())
 
-        XCTAssertEqual(progress.count, 1)
-        XCTAssertTrue(progress.first?.isWatched == true)
-        XCTAssertEqual(progress.first?.watchedAt, restoredAt)
-        XCTAssertEqual(episodeHistory.first?.episodeTitle, "Pilot (restored)")
-        XCTAssertEqual(episodeHistory.first?.sourceRawValue, "backup")
-        XCTAssertEqual(movieHistory.first?.title, "Fight Club (restored)")
-        XCTAssertEqual(movieHistory.first?.watchedAt, restoredAt)
-        XCTAssertEqual(ratings.first?.title, "Pilot (restored)")
-        XCTAssertEqual(ratings.first?.review, "Restored review")
-        XCTAssertEqual(ratings.first?.score, 9.5)
-        XCTAssertTrue(ratings.first?.isSpoiler == true)
+        XCTAssertEqual(progress.count, 2)
+        XCTAssertTrue(progress.first(where: { $0.stableID == backupProgress.stableID })?.isWatched == true)
+        XCTAssertEqual(progress.first(where: { $0.stableID == backupProgress.stableID })?.watchedAt, restoredAt)
+        XCTAssertTrue(progress.first(where: { $0.stableID == localOnlyProgress.stableID })?.isWatched == true)
+        XCTAssertEqual(episodeHistory.count, 2)
+        XCTAssertEqual(episodeHistory.first(where: { $0.id == backupEpisodeEvent.id })?.episodeTitle, "Pilot (restored)")
+        XCTAssertEqual(episodeHistory.first(where: { $0.id == backupEpisodeEvent.id })?.sourceRawValue, "backup")
+        XCTAssertNotNil(episodeHistory.first(where: { $0.id == localOnlyEpisodeEvent.id }))
+        XCTAssertEqual(movieHistory.count, 2)
+        XCTAssertEqual(movieHistory.first(where: { $0.id == backupMovieEvent.id })?.title, "Fight Club (restored)")
+        XCTAssertEqual(movieHistory.first(where: { $0.id == backupMovieEvent.id })?.watchedAt, restoredAt)
+        XCTAssertNotNil(movieHistory.first(where: { $0.id == localOnlyMovieEvent.id }))
+        XCTAssertEqual(ratings.count, 2)
+        XCTAssertEqual(ratings.first(where: { $0.stableID == backupRating.stableID })?.title, "Pilot (restored)")
+        XCTAssertEqual(ratings.first(where: { $0.stableID == backupRating.stableID })?.review, "Restored review")
+        XCTAssertEqual(ratings.first(where: { $0.stableID == backupRating.stableID })?.score, 9.5)
+        XCTAssertTrue(ratings.first(where: { $0.stableID == backupRating.stableID })?.isSpoiler == true)
+        XCTAssertNotNil(ratings.first(where: { $0.stableID == localOnlyRating.stableID }))
         XCTAssertEqual(lists.first(where: { $0.id == backupList.id })?.name, "Restored list")
         XCTAssertNotNil(lists.first(where: { $0.id == localOnlyList.id }))
-        XCTAssertEqual(memberships.first?.dateAdded, restoredAt)
-        XCTAssertEqual(reminders.first?.title, "Fight Club (restored)")
-        XCTAssertEqual(reminders.first?.leadDays, 7)
-        XCTAssertEqual(reminders.first?.notificationID, "premiere-movie-550")
+        XCTAssertEqual(memberships.count, 2)
+        XCTAssertEqual(memberships.first(where: { $0.stableID == backupMembership.stableID })?.dateAdded, restoredAt)
+        XCTAssertNotNil(memberships.first(where: { $0.stableID == localOnlyMembership.stableID }))
+        XCTAssertEqual(reminders.count, 2)
+        XCTAssertEqual(reminders.first(where: { $0.stableID == backupReminder.stableID })?.title, "Fight Club (restored)")
+        XCTAssertEqual(reminders.first(where: { $0.stableID == backupReminder.stableID })?.leadDays, 7)
+        XCTAssertEqual(reminders.first(where: { $0.stableID == backupReminder.stableID })?.notificationID, "premiere-movie-550")
+        XCTAssertNotNil(reminders.first(where: { $0.stableID == localOnlyReminder.stableID }))
     }
 
 }
