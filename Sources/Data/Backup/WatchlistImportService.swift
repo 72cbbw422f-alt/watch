@@ -95,7 +95,7 @@ actor WatchlistImportDatabase {
         let reminderIDs = Set(remindersByID.keys)
 
         let existingLibraryIDs = Set(libraryByID.keys)
-        let incomingLibraryIDs = Set(backup.library.map(\\.stableID))
+        let incomingLibraryIDs = Set(backup.library.map(\.stableID))
         summary = WatchlistImportPreview(
             newLibraryItems: backup.library.filter { !existingLibraryIDs.contains($0.stableID) }.count,
             matchingLibraryItems: backup.library.filter { existingLibraryIDs.contains($0.stableID) }.count,
