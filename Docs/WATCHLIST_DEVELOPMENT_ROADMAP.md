@@ -185,3 +185,9 @@ The checklist is a manual quality gate, not an automatic assertion that the app 
 - Removed the automatic push trigger. Test IPA packaging is now available only through an explicit manual workflow dispatch. The separate simulator build-and-test workflow remains the normal push verification path and does not package an IPA.
 - The release IPA workflow remains separately manual and protected by its explicit `confirm_release_gate` input. Preserve that stricter release gate.
 - Workflow source has been updated; GitHub Actions execution has not yet been observed, so the change is not described as runtime-verified.
+
+### Test IPA approval guard — 2026-12-12
+
+- Tightened the manual visual-test IPA workflow with a required `confirm_visual_test` boolean input that defaults to `false`. The packaging job runs only when the user explicitly sets it to `true`.
+- This is a second safeguard in addition to removing the automatic push trigger. Ordinary commits and an unconfirmed manual dispatch cannot create or upload a test IPA.
+- The workflow change is committed; no IPA was requested or built. Runtime execution of the workflow has not been performed.
