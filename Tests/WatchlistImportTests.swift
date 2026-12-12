@@ -392,4 +392,124 @@ final class WatchlistImportTests: XCTestCase {
         XCTAssertEqual(restoredReminders.first?.stableID, reminder.stableID)
         XCTAssertEqual(restoredReminders.first?.notificationID, reminder.notificationID)
     }
+
+    func testRecoveryImportReconcilesAllMatchingRecordTypesAndPreservesLocalOnlyRecords() async throws {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
+            EpisodeWatchEvent.self, MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
+            configurations: configuration)
+        let context = ModelContext(container)
+
+        let viewedAt = Date(timeIntervalSince1970: 1_700_000_000)
+        let restoredAt = Date(timeIntervalSince1970: 1_710_000_000)
+        let episode = TVEpisode(
+            id: 101, name: "Pilot", overview: "First episode",
+            episodeNumber: 1, seasonNumber: 1, airDate: "2026-01-10",
+            runtime: 45, stillPath: nil, voteAverage: 8
+        )
+        let backupProgress = EpisodeProgress(seriesID: 1396, episode: episode, isWatched: true)
+        backupProgress.watchedAt = restoredAt
+        backupProgress.dateUpdated = restoredAt
+        let backupEpisodeEvent = EpisodeWatchEvent(
+            id: UUID(), seriesID: 1396, episodeID: 101, seasonNumber: 1,
+            episodeNumber: 1, episodeTitle: "Pilot (restored)",
+            watchedAt: restoredAt, source: "backup"
+        )
+        let backupMovieEvent = MovieWatchEvent(
+            id: UUID(), tmdbID: 550, title: "Fight Club (restored)", watchedAt: restoredAt
+        )
+        let ratingID = "episode|101|1396|1|1|1700000000|9.5|Pilot|Great episode|false"
+        let backupRating = ImportedWorkRating(
+            stableID: ratingID, kind: "episode", tmdbID: 101, seriesID: 1396,
+            seasonNumber: 1, episodeNumber: 1, title: "Pilot (restored)",
+            score: 9.5, review: "Restored review", isSpoiler: true, createdAt: restoredAt
+        )
+        let backupList = CustomList(id: "list-recovery", name: "Restored list",
+            createdAt: viewedAt, updatedAt: restoredAt)
+        let backupMembership = CustomListItem(listID: backupList.id, item: item(id: 550, title: "Fight Club"))
+        backupMembership.dateAdded = restoredAt
+        let backupReminder = PremiereReminder(
+            stableID: "movie-550", tmdbID: 550, mediaKind: MediaKind.movie.rawValue,
+            title: "Fight Club (restored)", premiereDate: restoredAt,
+            leadDays: 7, notificationID: "restored-reminder", dateCreated: restoredAt
+        )
+
+        let localProgress = EpisodeProgress(seriesID: 1396, episode: episode, isWatched: false)
+        let localEpisodeEvent = EpisodeWatchEvent(
+            id: backupEpisodeEvent.id, seriesID: 1396, episodeID: 101,
+            seasonNumber: 1, episodeNumber: 1, episodeTitle: "Old episode",
+            watchedAt: viewedAt, source: "old"
+        )
+        let localMovieEvent = MovieWatchEvent(
+            id: backupMovieEvent.id, tmdbID: 550, title: "Old movie", watchedAt: viewedAt
+        )
+        let localRating = ImportedWorkRating(
+            stableID: ratingID, kind: "episode", tmdbID: 101, seriesID: 1396,
+            seasonNumber: 1, episodeNumber: 1, title: "Old rating",
+            score: 2, review: "Old review", isSpoiler: false, createdAt: viewedAt
+        )
+        let localList = CustomList(id: backupList.id, name: "Old list",
+            createdAt: viewedAt, updatedAt: viewedAt)
+        let localMembership = CustomListItem(listID: backupList.id, item: item(id: 550, title: "Fight Club"))
+        localMembership.dateAdded = viewedAt
+        let localReminder = PremiereReminder(
+            stableID: backupReminder.stableID, tmdbID: 550, mediaKind: MediaKind.movie.rawValue,
+            title: "Old reminder", premiereDate: viewedAt, leadDays: 1,
+            notificationID: "old-reminder", dateCreated: viewedAt
+        )
+        let localOnlyList = CustomList(id: "list-local-only", name: "Local only",
+            createdAt: viewedAt, updatedAt: viewedAt)
+
+        for model in [localProgress] { context.insert(model) }
+        context.insert(localEpisodeEvent)
+        context.insert(localMovieEvent)
+        context.insert(localRating)
+        context.insert(localList)
+        context.insert(localMembership)
+        context.insert(localReminder)
+        context.insert(localOnlyList)
+        try context.save()
+
+        let backup = WatchlistBackup(
+            library: [],
+            episodeProgress: [EpisodeProgressRecord(backupProgress)],
+            episodeHistory: [EpisodeHistoryRecord(backupEpisodeEvent)],
+            movieHistory: [MovieHistoryRecord(backupMovieEvent)],
+            importedWorkRatings: [ImportedWorkRatingRecord(backupRating)],
+            customLists: [CustomListRecord(backupList)],
+            customListItems: [CustomListItemRecord(backupMembership)],
+            premiereReminders: [PremiereReminderRecord(backupReminder)]
+        )
+
+        _ = try await WatchlistImportService.merge(
+            backup, into: context, replacingExistingLibraryRecords: true
+        )
+
+        let progress = try context.fetch(FetchDescriptor<EpisodeProgress>())
+        let episodeHistory = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
+        let movieHistory = try context.fetch(FetchDescriptor<MovieWatchEvent>())
+        let ratings = try context.fetch(FetchDescriptor<ImportedWorkRating>())
+        let lists = try context.fetch(FetchDescriptor<CustomList>())
+        let memberships = try context.fetch(FetchDescriptor<CustomListItem>())
+        let reminders = try context.fetch(FetchDescriptor<PremiereReminder>())
+
+        XCTAssertEqual(progress.count, 1)
+        XCTAssertTrue(progress.first?.isWatched == true)
+        XCTAssertEqual(progress.first?.watchedAt, restoredAt)
+        XCTAssertEqual(episodeHistory.first?.episodeTitle, "Pilot (restored)")
+        XCTAssertEqual(episodeHistory.first?.sourceRawValue, "backup")
+        XCTAssertEqual(movieHistory.first?.title, "Fight Club (restored)")
+        XCTAssertEqual(movieHistory.first?.watchedAt, restoredAt)
+        XCTAssertEqual(ratings.first?.title, "Pilot (restored)")
+        XCTAssertEqual(ratings.first?.review, "Restored review")
+        XCTAssertEqual(ratings.first?.score, 9.5)
+        XCTAssertTrue(ratings.first?.isSpoiler == true)
+        XCTAssertEqual(lists.first(where: { $0.id == backupList.id })?.name, "Restored list")
+        XCTAssertNotNil(lists.first(where: { $0.id == localOnlyList.id }))
+        XCTAssertEqual(memberships.first?.dateAdded, restoredAt)
+        XCTAssertEqual(reminders.first?.title, "Fight Club (restored)")
+        XCTAssertEqual(reminders.first?.leadDays, 7)
+        XCTAssertEqual(reminders.first?.notificationID, "restored-reminder")
+    }
+
 }
