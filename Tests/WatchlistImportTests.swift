@@ -259,6 +259,44 @@ final class WatchlistImportTests: XCTestCase {
         XCTAssertEqual(savedImportedRatings.first?.stableID, importedRating.stableID)
     }
 
+    func testRecoveryImportReconcilesMatchingItemsAndPreservesLocalOnlyItems() async throws {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
+            EpisodeWatchEvent.self, MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
+            configurations: configuration)
+        let context = ModelContext(container)
+
+        let existing = LibraryEntry(item: item(id: 1, title: "Current local title"))
+        existing.personalNotes = "Local note"
+        let localOnly = LibraryEntry(item: item(id: 2, title: "Device-only title"))
+        context.insert(existing)
+        context.insert(localOnly)
+        try context.save()
+
+        let backupEntry = LibraryEntry(item: item(id: 1, title: "Verified backup title"))
+        backupEntry.personalNotes = "Verified backup note"
+        let backup = WatchlistBackup(
+            library: [LibraryRecord(backupEntry)],
+            episodeProgress: [], episodeHistory: [], customLists: [],
+            customListItems: [], premiereReminders: []
+        )
+
+        let summary = try await WatchlistImportService.merge(
+            backup,
+            into: context,
+            replacingExistingLibraryRecords: true
+        )
+        let saved = try context.fetch(FetchDescriptor<LibraryEntry>())
+
+        XCTAssertEqual(summary.newLibraryItems, 0)
+        XCTAssertEqual(summary.matchingLibraryItems, 1)
+        XCTAssertEqual(summary.localOnlyLibraryItems, 1)
+        XCTAssertEqual(saved.count, 2)
+        XCTAssertEqual(saved.first(where: { $0.stableID == "movie-1" })?.title, "Verified backup title")
+        XCTAssertEqual(saved.first(where: { $0.stableID == "movie-1" })?.personalNotes, "Verified backup note")
+        XCTAssertNotNil(saved.first(where: { $0.stableID == "movie-2" }))
+    }
+
     func testMergeRestoresEpisodeProgressHistoryListsAndReminders() async throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: LibraryEntry.self, EpisodeProgress.self,
