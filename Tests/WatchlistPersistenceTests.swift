@@ -291,11 +291,12 @@ final class WatchlistPersistenceTests: XCTestCase {
                 allowsSave: true,
                 cloudKitDatabase: .none
             )
-            let legacyContainer = try ModelContainer(
+            var legacyContainer: ModelContainer? = try ModelContainer(
                 for: legacySchema,
                 configurations: [writeConfiguration]
             )
-            let context = ModelContext(legacyContainer)
+            var legacyContext: ModelContext? = legacyContainer.map(ModelContext.init)
+            let context = try XCTUnwrap(legacyContext)
             let item = MediaItem(
                 id: 550,
                 kind: .movie,
@@ -345,6 +346,10 @@ final class WatchlistPersistenceTests: XCTestCase {
                 notificationID: "premiere-movie-550", dateCreated: viewedAt
             ))
             try context.save()
+            // Explicitly release both SwiftData handles before the test's
+            // deferred cleanup removes the temporary SQLite store.
+            legacyContext = nil
+            legacyContainer = nil
         }
 
         XCTAssertTrue(FileManager.default.fileExists(atPath: legacyURL.path))
