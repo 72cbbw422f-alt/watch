@@ -416,7 +416,8 @@ final class WatchlistImportTests: XCTestCase {
             watchedAt: restoredAt, source: "backup"
         )
         let backupMovieEvent = MovieWatchEvent(
-            id: UUID(), tmdbID: 550, title: "Fight Club (restored)", watchedAt: restoredAt
+            id: UUID(), tmdbID: 550, title: "Fight Club (restored)",
+            posterPath: nil, watchedAt: restoredAt, source: "backup"
         )
         let ratingID = "episode|101|1396|1|1|1700000000|9.5|Pilot|Great episode|false"
         let backupRating = ImportedWorkRating(
@@ -441,7 +442,8 @@ final class WatchlistImportTests: XCTestCase {
             watchedAt: viewedAt, source: "old"
         )
         let localMovieEvent = MovieWatchEvent(
-            id: backupMovieEvent.id, tmdbID: 550, title: "Old movie", watchedAt: viewedAt
+            id: backupMovieEvent.id, tmdbID: 550, title: "Old movie",
+            posterPath: nil, watchedAt: viewedAt, source: "old"
         )
         let localRating = ImportedWorkRating(
             stableID: ratingID, kind: "episode", tmdbID: 101, seriesID: 1396,
