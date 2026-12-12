@@ -66,7 +66,8 @@ actor WatchlistImportDatabase {
 
     /// Ordinary imports are additive. Recovery mode reconciles matching records from the verified legacy snapshot.
     func merge(_ backup: WatchlistBackup, replacingExistingRecords: Bool = false) throws -> WatchlistImportPreview {
-        let summary = try preview(backup)
+        try backup.validate()
+        var summary: WatchlistImportPreview!
         try modelContext.transaction {
         let library = try modelContext.fetch(FetchDescriptor<LibraryEntry>())
         let states = try modelContext.fetch(FetchDescriptor<EpisodeProgress>())
@@ -92,6 +93,21 @@ actor WatchlistImportDatabase {
         let listIDs = Set(listsByID.keys)
         let listItemIDs = Set(listItemsByID.keys)
         let reminderIDs = Set(remindersByID.keys)
+
+        let existingLibraryIDs = Set(libraryByID.keys)
+        let incomingLibraryIDs = Set(backup.library.map(\\.stableID))
+        summary = WatchlistImportPreview(
+            newLibraryItems: backup.library.filter { !existingLibraryIDs.contains($0.stableID) }.count,
+            matchingLibraryItems: backup.library.filter { existingLibraryIDs.contains($0.stableID) }.count,
+            localOnlyLibraryItems: existingLibraryIDs.subtracting(incomingLibraryIDs).count,
+            newEpisodeStates: backup.episodeProgress.filter { !stateIDs.contains($0.stableID) }.count,
+            newHistoryEvents: backup.episodeHistory.filter { !historyIDs.contains($0.id) }.count,
+            newMovieHistoryEvents: (backup.movieHistory ?? []).filter { !movieHistoryIDs.contains($0.id) }.count,
+            newImportedWorkRatings: (backup.importedWorkRatings ?? []).filter { !importedRatingIDs.contains($0.stableID) }.count,
+            newCustomLists: backup.customLists.filter { !listIDs.contains($0.id) }.count,
+            newCustomListItems: backup.customListItems.filter { !listItemIDs.contains($0.stableID) }.count,
+            newReminders: backup.premiereReminders.filter { !reminderIDs.contains($0.stableID) }.count
+        )
 
         if replacingExistingRecords {
             for record in backup.library {
