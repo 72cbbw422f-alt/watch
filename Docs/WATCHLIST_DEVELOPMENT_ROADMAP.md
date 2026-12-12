@@ -178,3 +178,10 @@ The checklist is a manual quality gate, not an automatic assertion that the app 
 - The Home screen already staggers secondary catalogue requests and defers Continue Watching. Detail-page requests are independently task-scoped and several loaders already guard against stale/cancelled responses.
 - No speculative image-cache or request-concurrency rewrite was made. These paths need device-side Instruments/OSLog measurements before changing cache sizes, queue widths or request behavior.
 - Next verification target: collect real device timings for first artwork paint, Home's initial network burst and detail-page navigation, then optimize only the measured bottleneck.
+
+### IPA workflow safety follow-up — 2026-12-12
+
+- Found that `.github/workflows/test-ipa.yml` still had a `push` trigger on the active development branch. That meant an ordinary source commit could automatically build and upload a test IPA, contrary to the current no-IPA-during-development rule.
+- Removed the automatic push trigger. Test IPA packaging is now available only through an explicit manual workflow dispatch. The separate simulator build-and-test workflow remains the normal push verification path and does not package an IPA.
+- The release IPA workflow remains separately manual and protected by its explicit `confirm_release_gate` input. Preserve that stricter release gate.
+- Workflow source has been updated; GitHub Actions execution has not yet been observed, so the change is not described as runtime-verified.
