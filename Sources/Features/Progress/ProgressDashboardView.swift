@@ -664,7 +664,7 @@ struct ProgressDashboardView: View {
             } catch {
                 await MainActor.run {
                     loadError = "Avsnittet kunde inte markeras som sett: \(error.localizedDescription)"
-                    Task { await loadNextEpisodes() }
+                    Task { await loadNextEpisodes(refreshRemote: false) }
                 }
             }
         }
