@@ -2,7 +2,7 @@ name: iOS Build
 
 on:
   push:
-    branches: [main, feature/richer-media-detail]
+    branches: [main, feature/richer-media-detail, integration/resolve-main-workflow]
   workflow_dispatch:
 
 concurrency:
