@@ -393,10 +393,13 @@ struct ProgressDashboardView: View {
         defer { if episodeLoadRequestID == requestID { isLoading = false } }
 
         let client = TMDBConfiguration.makeClient()
-        // Refresh in small batches. The cached queue is already visible, and
-        // yielding between batches keeps scrolling and taps responsive even
-        // when a library contains dozens of followed series.
-        let refreshBatch = Array(needsRefresh.prefix(5))
+        // Refresh every stale series during an explicit pull-to-refresh.
+        // Each series is processed sequentially (its seasons are fetched in
+        // bounded parallel groups), so the queue remains visible and the UI
+        // can continue handling interactions while network requests suspend.
+        // Limiting this to the first five meant later series were never reached:
+        // each pull cleared refreshedSeriesIDs and selected the same first five.
+        let refreshBatch = needsRefresh
         for entry in refreshBatch {
             refreshedSeriesIDs.insert(entry.tmdbID)
             guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
