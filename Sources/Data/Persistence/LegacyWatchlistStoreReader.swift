@@ -42,13 +42,19 @@ enum LegacyWatchlistStoreReader {
             allowsSave: false,
             cloudKitDatabase: .none
         )
-        let container = try ModelContainer(
-            for: legacySchema,
-            configurations: [configuration]
-        )
-        let context = ModelContext(container)
-        let backup = try WatchlistBackupService.makeBackup(from: context, exportedAt: exportedAt)
-        try backup.validate()
+        // Limit the lifetime of SwiftData's container and context to this
+        // closure so SQLite handles are released before the detached value
+        // leaves the reader and callers can safely clean up temporary stores.
+        let backup: WatchlistBackup = try {
+            let container = try ModelContainer(
+                for: legacySchema,
+                configurations: [configuration]
+            )
+            let context = ModelContext(container)
+            let backup = try WatchlistBackupService.makeBackup(from: context, exportedAt: exportedAt)
+            try backup.validate()
+            return backup
+        }()
         return backup
     }
 }
