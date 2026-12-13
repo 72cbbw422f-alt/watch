@@ -46,7 +46,16 @@ enum WatchlistPerformanceLog {
                 }
                 let existingSize = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
                 if existingSize + data.count > maximumLogBytes {
-                    try data.write(to: url, options: .atomic)
+                    let existingData = (try? Data(contentsOf: url)) ?? Data()
+                    let combinedData = existingData + data
+                    let tail = Data(combinedData.suffix(maximumLogBytes))
+                    let completeLines: Data
+                    if let firstNewline = tail.firstIndex(of: 0x0A) {
+                        completeLines = Data(tail[tail.index(after: firstNewline)...])
+                    } else {
+                        completeLines = tail
+                    }
+                    try completeLines.write(to: url, options: .atomic)
                 } else {
                     let handle = try FileHandle(forWritingTo: url)
                     defer { try? handle.close() }
