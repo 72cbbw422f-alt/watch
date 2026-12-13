@@ -90,8 +90,8 @@ final class CustomListTests: XCTestCase {
 
         let savedLists = try context.fetch(FetchDescriptor<CustomList>())
         let savedMemberships = try context.fetch(FetchDescriptor<CustomListItem>())
-        XCTAssertEqual(savedLists.map(\\.id), [list.id])
-        XCTAssertEqual(savedMemberships.map(\\.stableID), [membership.stableID])
+        XCTAssertEqual(savedLists.map(\.id), [list.id])
+        XCTAssertEqual(savedMemberships.map(\.stableID), [membership.stableID])
     }
 
     func testDeletedMembershipCanBeRestoredBeforeSave() throws {
