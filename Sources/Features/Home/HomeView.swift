@@ -227,10 +227,21 @@ struct HomeView: View {
             // Build the SwiftData snapshot and discovery shelves together so a
             // library change cannot leave shelves using the previous saved-ID set.
             await Task.yield()
+            let librarySnapshotStart = ProcessInfo.processInfo.systemUptime
             let snapshot = makeHomeLibrarySnapshot()
             homeLibrarySnapshot = snapshot
+            WatchlistPerformanceLog.measure(
+                "home.library_snapshot.complete entries=\(libraryEntries.count) saved=\(snapshot.savedIDs.count)",
+                since: librarySnapshotStart
+            )
+
+            let shelvesStart = ProcessInfo.processInfo.systemUptime
             let shelves = makeHomeShelves(savedIDs: snapshot.savedIDs)
             homeShelfSnapshot = HomeShelfSnapshot(tonight: shelves.tonight, mix: shelves.mix, hiddenGems: shelves.hiddenGems)
+            WatchlistPerformanceLog.measure(
+                "home.shelf_derivation.complete trending=\(trendingItems.count) gems=\(hiddenGemItems.count) recommendations=\(personalRecommendations.count)",
+                since: shelvesStart
+            )
             WatchlistPerformanceLog.measure("home.snapshot_and_shelves.complete", since: snapshotStart)
         }
         .task {
