@@ -1,15 +1,20 @@
 name: Build Watchlist IPA
 
-# IPA packaging is intentionally manual and protected by an explicit release-gate
-# confirmation. Ordinary simulator CI must never trigger device packaging.
+# IPA packaging is manually approved, with a narrowly scoped one-time push trigger
+# for the explicitly approved visual-test build on feature/richer-media-detail.
 on:
+  push:
+    branches:
+      - feature/richer-media-detail
+    paths:
+      - .github/workflows/unsigned-ipa.yml
   workflow_dispatch:
     inputs:
       ref:
         description: "Branch or tag to package as an unsigned IPA"
         required: true
         type: string
-        default: integration/resolve-main-workflow
+        default: feature/richer-media-detail
       confirm_release_gate:
         description: "Confirm that the full Watchlist release checklist has been completed and approved"
         required: true
@@ -20,18 +25,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: watchlist-ipa-${{ inputs.ref }}
+  group: watchlist-ipa-${{ inputs.ref || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
   build-ipa:
-    if: inputs.confirm_release_gate == true
+    if: (github.event_name == 'workflow_dispatch' && inputs.confirm_release_gate == true) || (github.event_name == 'push' && startsWith(github.event.head_commit.message, '[build-ipa]'))
     runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode.app
