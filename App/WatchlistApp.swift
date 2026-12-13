@@ -10,14 +10,60 @@ enum WatchlistPerformanceLog {
         subsystem: Bundle.main.bundleIdentifier ?? "Watchlist",
         category: "Performance"
     )
+    private static let fileQueue = DispatchQueue(label: "se.niklas.watchlist.performance-log")
+    private static let maximumLogBytes = 1_000_000
+
+    private static var logURL: URL? {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("watchlist-performance.log")
+    }
 
     static func mark(_ event: String) {
+        let line = "\(event) uptime=\(String(format: "%.3f", ProcessInfo.processInfo.systemUptime))"
         logger.notice("\(event, privacy: .public) uptime=\(ProcessInfo.processInfo.systemUptime)")
+        append(line)
     }
 
     static func measure(_ event: String, since start: TimeInterval) {
         let elapsed = ProcessInfo.processInfo.systemUptime - start
-        logger.notice("\(event, privacy: .public) duration=\(String(format: "%.3f", elapsed), privacy: .public)s")
+        let duration = String(format: "%.3f", elapsed)
+        logger.notice("\(event, privacy: .public) duration=\(duration, privacy: .public)s")
+        append("\(event) duration=\(duration)s")
+    }
+
+    private static func append(_ line: String) {
+        fileQueue.async {
+            guard let url = logURL else { return }
+            let data = Data((line + "\\n").utf8)
+            do {
+                try FileManager.default.createDirectory(
+                    at: url.deletingLastPathComponent(),
+                    withIntermediateDirectories: true
+                )
+                if !FileManager.default.fileExists(atPath: url.path) {
+                    FileManager.default.createFile(atPath: url.path, contents: data)
+                    return
+                }
+                let existingSize = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+                if existingSize + data.count > maximumLogBytes {
+                    try data.write(to: url, options: .atomic)
+                } else {
+                    let handle = try FileHandle(forWritingTo: url)
+                    defer { try? handle.close() }
+                    try handle.seekToEnd()
+                    try handle.write(contentsOf: data)
+                }
+            } catch {
+                logger.error("Could not persist performance log: \\(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    static func exportData() -> Data {
+        fileQueue.sync {
+            guard let url = logURL else { return Data() }
+            return (try? Data(contentsOf: url)) ?? Data()
+        }
     }
 }
 
