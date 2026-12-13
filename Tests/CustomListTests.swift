@@ -64,4 +64,60 @@ final class CustomListTests: XCTestCase {
         XCTAssertEqual(membership.mediaItem, series)
         XCTAssertEqual(membership.mediaKind, MediaKind.television.rawValue)
     }
+
+    func testDeletedListAndMembershipCanBeRestoredBeforeSave() throws {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: CustomList.self, CustomListItem.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+        let list = CustomList(name: "Återställning")
+        let movie = makeItem(id: 550, kind: .movie)
+        let membership = CustomListItem(listID: list.id, item: movie)
+
+        context.insert(list)
+        context.insert(membership)
+        try context.save()
+
+        context.delete(membership)
+        context.delete(list)
+
+        // Mirrors CustomListsView.delete(_:)'s recovery path after a save error.
+        context.insert(list)
+        context.insert(membership)
+        try context.save()
+
+        let savedLists = try context.fetch(FetchDescriptor<CustomList>())
+        let savedMemberships = try context.fetch(FetchDescriptor<CustomListItem>())
+        XCTAssertEqual(savedLists.map(\\.id), [list.id])
+        XCTAssertEqual(savedMemberships.map(\\.stableID), [membership.stableID])
+    }
+
+    func testDeletedMembershipCanBeRestoredBeforeSave() throws {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: CustomList.self, CustomListItem.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+        let list = CustomList(name: "Återställning")
+        let membership = CustomListItem(
+            listID: list.id,
+            item: makeItem(id: 550, kind: .movie)
+        )
+
+        context.insert(list)
+        context.insert(membership)
+        try context.save()
+
+        context.delete(membership)
+        context.insert(membership)
+        try context.save()
+
+        let saved = try context.fetch(FetchDescriptor<CustomListItem>())
+        XCTAssertEqual(saved.count, 1)
+        XCTAssertEqual(saved.first?.stableID, membership.stableID)
+    }
+
 }
