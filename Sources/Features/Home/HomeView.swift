@@ -64,12 +64,13 @@ struct HomeView: View {
     }
 
     @State private var homeShelfSnapshot = HomeShelfSnapshot()
+    @State private var homeShelfRevision = 0
 
     private var homeShelfSeedKey: String {
-        let trendingKey = trendingItems.map(\.stableID).joined(separator: ",")
-        let recommendationKey = personalRecommendations.map(\.stableID).joined(separator: ",")
-        let hiddenKey = hiddenGemItems.map(\.stableID).joined(separator: ",")
-        return "\(homeLibrarySeedKey)#t:\(trendingKey)#r:\(recommendationKey)#h:\(hiddenKey)"
+        // Source arrays are replaced as complete responses. Increment the
+        // revision at those mutation points instead of rebuilding and joining
+        // every stable ID during each SwiftUI body evaluation.
+        return "\(homeLibrarySeedKey)#shelves:\(homeShelfRevision)"
     }
 
     private func makeHomeLibrarySnapshot() -> HomeLibrarySnapshot {
@@ -815,6 +816,7 @@ struct HomeView: View {
 
         guard TMDBConfiguration.isConfigured else {
             personalRecommendations = []
+            homeShelfRevision &+= 1
             isLoadingRecommendations = false
             hasLoadedRecommendations = true
             return
@@ -892,6 +894,7 @@ struct HomeView: View {
 
         guard !Task.isCancelled, recommendationRequestID == requestID else { return }
         personalRecommendations = recommendations
+        homeShelfRevision &+= 1
     }
 
     private func trending(entriesByStableID: [String: LibraryEntry]) -> some View {
@@ -977,6 +980,7 @@ struct HomeView: View {
             let results = try await client.trendingThisWeek()
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             trendingItems = results.filter(\.isAllowedForDiscovery)
+            homeShelfRevision &+= 1
         } catch {
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             trendingError = error.localizedDescription
@@ -990,9 +994,11 @@ struct HomeView: View {
             let results = try await gems
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             hiddenGemItems = results.filter(\.isAllowedForDiscovery)
+            homeShelfRevision &+= 1
         } catch {
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             hiddenGemItems = []
+            homeShelfRevision &+= 1
         }
 
         do {
