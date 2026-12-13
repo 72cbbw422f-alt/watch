@@ -212,6 +212,19 @@ enum WatchlistNotificationService {
         let tmdbClient = TMDBConfiguration.isConfigured ? TMDBConfiguration.makeClient() : nil
         var hadTransientFailure = false
         var metadataSnapshots: [(entry: LibraryEntry, title: String?, code: String?, airDate: String?)] = []
+        // Metadata is mutated while awaiting remote requests. If cancellation or
+        // another error exits before the SwiftData save, restore every touched
+        // entry so a later unrelated save cannot persist a partial refresh.
+        var didCommitMetadata = false
+        defer {
+            if !didCommitMetadata {
+                for snapshot in metadataSnapshots {
+                    snapshot.entry.nextEpisodeTitle = snapshot.title
+                    snapshot.entry.nextEpisodeCode = snapshot.code
+                    snapshot.entry.nextEpisodeAirDate = snapshot.airDate
+                }
+            }
+        }
 
         for entry in entries {
             if WatchlistNotificationPreferences.streaming, let tmdbClient {
@@ -401,16 +414,8 @@ enum WatchlistNotificationService {
         // pending requests from earlier successful syncs remain untouched.
         // Snapshot values are captured from the pre-sync state below via the
         // original values retained for each entry.
-        do {
-            try context.save()
-        } catch {
-            for snapshot in metadataSnapshots {
-                snapshot.entry.nextEpisodeTitle = snapshot.title
-                snapshot.entry.nextEpisodeCode = snapshot.code
-                snapshot.entry.nextEpisodeAirDate = snapshot.airDate
-            }
-            throw error
-        }
+        try context.save()
+        didCommitMetadata = true
 
         // Remove obsolete app-managed requests before adding the replacement set.
         // Adding first can temporarily exceed iOS's pending-notification limit
