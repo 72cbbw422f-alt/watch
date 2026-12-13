@@ -9,7 +9,7 @@ on:
         description: "Branch or tag to package as an unsigned IPA"
         required: true
         type: string
-        default: feature/richer-media-detail
+        default: integration/resolve-main-workflow
       confirm_release_gate:
         description: "Confirm that the full Watchlist release checklist has been completed and approved"
         required: true
