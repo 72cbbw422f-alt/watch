@@ -218,7 +218,7 @@ struct PersistenceDiagnosticsView: View {
             case .success:
                 performanceLogStatus = "Prestandaloggen har exporterats. Skicka filen hit för analys."
             case .failure(let error):
-                performanceLogStatus = "Kunde inte exportera prestandaloggen: \\(error.localizedDescription)"
+                performanceLogStatus = "Kunde inte exportera prestandaloggen: \(error.localizedDescription)"
             }
         }
         #if DEBUG
