@@ -117,3 +117,4 @@ jobs:
           retention-days: 14
 
 # Approved by the user for the Watchlist diagnostic test IPA build.
+# This run packages the current instrumentation for device-side measurement; it is not a release build.
