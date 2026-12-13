@@ -246,7 +246,7 @@ struct PersistenceDiagnosticsView: View {
             return
         }
         performanceLogDocument = PersistenceSnapshotDocument(data: data)
-        performanceLogStatus = "Loggen är klar (\\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))). Välj var den ska sparas."
+        performanceLogStatus = "Loggen är klar (\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))). Välj var den ska sparas."
         isExportingPerformanceLog = true
     }
 
