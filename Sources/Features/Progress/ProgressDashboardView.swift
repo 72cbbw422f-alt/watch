@@ -363,11 +363,15 @@ struct ProgressDashboardView: View {
         episodeLoadRequestID = requestID
         loadError = nil
 
+        let watchedBuildStart = ProcessInfo.processInfo.systemUptime
         let watched = Set(watchedProgress.map(\.stableID))
+        WatchlistPerformanceLog.measure("progress.watched_set_built count=\(watched.count)", since: watchedBuildStart)
         let queueEntries = seriesEntriesSnapshot
         // SwiftData supplies this cache in series/season/episode order, so
         // grouping it no longer requires sorting the entire cache on the UI actor.
+        let cacheGroupStart = ProcessInfo.processInfo.systemUptime
         let cacheBySeries = Dictionary(grouping: cachedNextEpisodes, by: \.seriesID)
+        WatchlistPerformanceLog.measure("progress.cache_grouped rows=\(cachedNextEpisodes.count) series=\(cacheBySeries.count)", since: cacheGroupStart)
         let now = Date.now
         let cacheLifetime: TimeInterval = 12 * 60 * 60
         var result: [Int: TVEpisode] = [:]
@@ -375,7 +379,10 @@ struct ProgressDashboardView: View {
 
         // All fetched season episodes are stored locally. Select the next
         // unwatched episode from that cache before deciding whether TMDB is needed.
+        let queueScanStart = ProcessInfo.processInfo.systemUptime
+        var cacheRowsScanned = 0
         for entry in queueEntries {
+            cacheRowsScanned += (cacheBySeries[entry.tmdbID] ?? []).count
             let cached = cacheBySeries[entry.tmdbID] ?? []
             // cacheBySeries is already ordered by season and episode.
             if let next = cached.first(where: { row in
@@ -392,6 +399,7 @@ struct ProgressDashboardView: View {
                 needsRefresh.append(entry)
             }
         }
+        WatchlistPerformanceLog.measure("progress.queue_scan_complete entries=\(queueEntries.count) cacheRowsVisited=\(cacheRowsScanned) resolved=\(result.count) refreshCandidates=\(needsRefresh.count)", since: queueScanStart)
         nextEpisodes = result
         WatchlistPerformanceLog.measure("progress.local_cache_queue_built entries=\(queueEntries.count) cached=\(cachedNextEpisodes.count) watched=\(watchedProgress.count) refreshCandidates=\(needsRefresh.count)", since: cacheBuildStart)
 
