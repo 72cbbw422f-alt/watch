@@ -54,7 +54,7 @@ enum WatchlistPerformanceLog {
                     try handle.write(contentsOf: data)
                 }
             } catch {
-                logger.error("Could not persist performance log: \\(error.localizedDescription, privacy: .public)")
+                logger.error("Could not persist performance log: \(error.localizedDescription, privacy: .public)")
             }
         }
     }
