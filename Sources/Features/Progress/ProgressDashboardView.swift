@@ -32,6 +32,7 @@ struct ProgressDashboardView: View {
     @Query(sort: [SortDescriptor(\CachedNextEpisode.seriesID), SortDescriptor(\CachedNextEpisode.seasonNumber), SortDescriptor(\CachedNextEpisode.episodeNumber)]) private var cachedNextEpisodes: [CachedNextEpisode]
     @State private var nextEpisodes: [Int: TVEpisode] = [:]
     @State private var seriesEntriesSnapshot: [LibraryEntry] = []
+    @State private var movieEntriesSnapshot: [LibraryEntry] = []
     @State private var isLoading = true
     @State private var episodeLoadRequestID = UUID()
     @State private var refreshedSeriesIDs: Set<Int> = []
@@ -52,12 +53,18 @@ struct ProgressDashboardView: View {
             ($0.status == .watching || $0.status == .monitoring)
         }
     }
-    private var movieEntries: [LibraryEntry] {
-        entries.filter { $0.mediaKind == "movie" && $0.status == .wantToWatch && (searchText.isEmpty || $0.title.localizedCaseInsensitiveContains(searchText)) }
+    private func makeMovieEntriesSnapshot() -> [LibraryEntry] {
+        entries.filter { $0.mediaKind == "movie" && $0.status == .wantToWatch }
+    }
+
+    private var filteredMovieEntries: [LibraryEntry] {
+        guard !searchText.isEmpty else { return movieEntriesSnapshot }
+        return movieEntriesSnapshot.filter { $0.title.localizedCaseInsensitiveContains(searchText) }
     }
 
     var body: some View {
         let queueEntries = seriesEntriesSnapshot
+        let visibleMovieEntries = filteredMovieEntries
 
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
@@ -68,7 +75,7 @@ struct ProgressDashboardView: View {
                         segment("Avsnitt", value: 0)
                         segment("Filmer", value: 1)
                     }.padding(.horizontal, 20)
-                    if selectedSegment == 0 { episodeQueue(entries: queueEntries) } else { movieQueue }
+                    if selectedSegment == 0 { episodeQueue(entries: queueEntries) } else { movieQueue(entries: visibleMovieEntries) }
                 }.padding(.top, 22).padding(.bottom, 50)
             }
             .refreshable {
@@ -85,7 +92,10 @@ struct ProgressDashboardView: View {
         .task(id: seriesEntriesSeedKey) {
             let snapshot = makeSeriesEntriesSnapshot()
             guard !Task.isCancelled else { return }
+            let movieSnapshot = makeMovieEntriesSnapshot()
+            guard !Task.isCancelled else { return }
             seriesEntriesSnapshot = snapshot
+            movieEntriesSnapshot = movieSnapshot
             await loadNextEpisodes(refreshRemote: false)
         }
     }
@@ -185,13 +195,13 @@ struct ProgressDashboardView: View {
         }.padding(.horizontal, 20)
     }
 
-    private var movieQueue: some View {
+    private func movieQueue(entries: [LibraryEntry]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionTitle("FILMER ATT SE", count: movieEntries.count)
-            if movieEntries.isEmpty { emptyState("Din filmlista är tom", detail: "Filmer du lägger till med statusen Vill se hamnar här.") }
+            sectionTitle("FILMER ATT SE", count: entries.count)
+            if entries.isEmpty { emptyState("Din filmlista är tom", detail: "Filmer du lägger till med statusen Vill se hamnar här.") }
             else {
                 LazyVStack(spacing: 12) {
-                    ForEach(movieEntries) { entry in
+                    ForEach(entries) { entry in
                         HStack(spacing: 13) {
                             NavigationLink { MediaDetailView(item: entry.mediaItem) } label: {
                                 HStack(spacing: 13) {
