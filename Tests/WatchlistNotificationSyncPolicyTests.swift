@@ -67,4 +67,33 @@ final class WatchlistNotificationSyncPolicyTests: XCTestCase {
             referenceDate.addingTimeInterval(WatchlistNotificationSyncPolicy.retryInterval)
         )
     }
+
+    func testManagedNotificationLimitReservesCapacityForManualReminders() {
+        XCTAssertEqual(
+            WatchlistNotificationCapacity.managedLimit(existingRequestCount: 0, existingManagedCount: 0),
+            60
+        )
+        XCTAssertEqual(
+            WatchlistNotificationCapacity.managedLimit(existingRequestCount: 62, existingManagedCount: 60),
+            2
+        )
+        XCTAssertEqual(
+            WatchlistNotificationCapacity.managedLimit(existingRequestCount: 64, existingManagedCount: 60),
+            0
+        )
+    }
+
+    func testManagedNotificationLimitNeverExceedsPreferredLimit() {
+        XCTAssertEqual(
+            WatchlistNotificationCapacity.managedLimit(existingRequestCount: 80, existingManagedCount: 0),
+            60
+        )
+    }
+
+    func testManagedNotificationLimitIgnoresNegativeUnmanagedCount() {
+        XCTAssertEqual(
+            WatchlistNotificationCapacity.managedLimit(existingRequestCount: 20, existingManagedCount: 25),
+            60
+        )
+    }
 }
