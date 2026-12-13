@@ -96,4 +96,16 @@ final class WatchlistNotificationSyncPolicyTests: XCTestCase {
             60
         )
     }
+    func testNotificationDateParserAcceptsValidDateOnlyValue() {
+        XCTAssertNotNil(WatchlistNotificationDateParser.parse("2026-12-13"))
+    }
+
+    func testNotificationDateParserRejectsImpossibleCalendarDate() {
+        XCTAssertNil(WatchlistNotificationDateParser.parse("2026-02-30"))
+    }
+
+    func testNotificationDateParserRejectsNonCanonicalDateFormat() {
+        XCTAssertNil(WatchlistNotificationDateParser.parse("2026-2-3"))
+    }
+
 }
