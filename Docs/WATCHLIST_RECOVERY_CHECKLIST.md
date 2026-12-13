@@ -9,7 +9,7 @@ Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den akt
 - Repository: `72cbbw422f-alt/watch`
 - Arbetsgren: `feature/richer-media-detail`
 - PR: #2, öppen och fortfarande Draft.
-- PR #1 (`fix/isolated-watchlist-persistence`) är också öppen som Draft. Den aktiva arbetsgrenen är 523 commits före PR #1-grenen och har 0 commits bakom den; PR #2-grenen innehåller alltså PR #1:s historik. Slå inte ihop PR:erna separat utan att först granska den samlade diffen mot main.
+- PR #1 (`fix/isolated-watchlist-persistence`) är också öppen som Draft enligt tidigare kontroll. Historiska commit-avstånd i äldre checklistversioner är inaktuella; kontrollera alltid aktuell jämförelse mot GitHub innan beslut. PR #2 ska granskas som en samlad diff mot `main` och får inte mergas utan uttryckligt godkännande.
 - Historisk referens: Build 1270. Den är en beteende-/kvalitetsbaslinje, inte en version som ska återställas över den nyare koden.
 - Inga ändringar får radera eller ersätta användardata, och ingen IPA får byggas eller levereras innan slutgranskningen är godkänd.
 
