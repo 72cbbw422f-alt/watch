@@ -290,9 +290,17 @@ struct LibraryView: View {
         // The event log can be large after a Seenr import. Rebuild the lookup
         // only when the number of source records changes, not on every SwiftUI
         // body evaluation caused by scrolling, image loading or selection.
-        watchedEpisodeCountsBySeries = LibraryEpisodeProgressCounts.make(
+        // Measure the work before considering moving it off the main actor or
+        // changing the persistence query shape.
+        let start = ProcessInfo.processInfo.systemUptime
+        let counts = LibraryEpisodeProgressCounts.make(
             events: episodeWatchEvents,
             progress: episodeProgress
+        )
+        watchedEpisodeCountsBySeries = counts
+        WatchlistPerformanceLog.measure(
+            "library.episode_counts_built events=\(episodeWatchEvents.count) progress=\(episodeProgress.count) series=\(counts.count)",
+            since: start
         )
     }
 
