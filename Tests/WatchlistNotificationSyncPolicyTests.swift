@@ -85,8 +85,8 @@ final class WatchlistNotificationSyncPolicyTests: XCTestCase {
 
     func testManagedNotificationLimitNeverExceedsPreferredLimit() {
         XCTAssertEqual(
-            WatchlistNotificationCapacity.managedLimit(existingRequestCount: 10, existingManagedCount: 0),
-            54
+            WatchlistNotificationCapacity.managedLimit(existingRequestCount: 80, existingManagedCount: 80),
+            60
         )
     }
 
