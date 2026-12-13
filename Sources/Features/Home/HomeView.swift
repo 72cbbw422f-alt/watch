@@ -579,10 +579,15 @@ struct HomeView: View {
         // home snapshot here also allocated the saved-ID set, stable-ID lookup
         // and sorted saved-for-later shelf a second time for no benefit.
         // libraryEntries is already ordered newest-first by its SwiftData query.
+        let seriesFilterStart = ProcessInfo.processInfo.systemUptime
         let series = libraryEntries.filter {
             $0.mediaKind == MediaKind.television.rawValue &&
                 $0.status == .wantToWatch
         }
+        WatchlistPerformanceLog.measure(
+            "home.continue_watching.series_filter_complete libraryEntries=\(libraryEntries.count) series=\(series.count)",
+            since: seriesFilterStart
+        )
         let requestID = UUID()
         continueWatchingRequestID = requestID
         guard TMDBConfiguration.isConfigured, !series.isEmpty else {
@@ -590,8 +595,13 @@ struct HomeView: View {
             return
         }
 
+        let seedBuildStart = ProcessInfo.processInfo.systemUptime
         let client = TMDBConfiguration.makeClient()
         let seeds = series.map { (stableID: $0.stableID, tmdbID: $0.tmdbID) }
+        WatchlistPerformanceLog.measure(
+            "home.continue_watching.seeds_built count=\(seeds.count)",
+            since: seedBuildStart
+        )
         // Use the exact stable ID format consumed by TVEpisodeSelection.
         // A delimiter-based key here previously never matched "tv-{id}-s{n}-e{n}",
         // causing Up Next to repeatedly suggest S01:E01 even when it was watched.
@@ -601,6 +611,7 @@ struct HomeView: View {
         WatchlistPerformanceLog.measure("home.continue_watching.watched_keys_built count=\(watchedKeys.count) series=\(series.count)", since: watchedKeyBuildStart)
         var results: [String: TVEpisode] = [:]
         let maximumConcurrentSeries = 3
+        let remoteFetchStart = ProcessInfo.processInfo.systemUptime
 
         // Limit simultaneous TMDB work. Large imports can contain many followed
         // series, and starting every season request at once competes with UI work.
@@ -657,6 +668,10 @@ struct HomeView: View {
             }
         }
 
+        WatchlistPerformanceLog.measure(
+            "home.continue_watching.remote_fetch_complete requestedSeries=\(seeds.count) resolved=\(results.count) concurrency=\(maximumConcurrentSeries)",
+            since: remoteFetchStart
+        )
         guard !Task.isCancelled, continueWatchingRequestID == requestID else { return }
         continueWatchingNextEpisodes = results
         WatchlistPerformanceLog.measure("home.continue_watching.complete resolved=\(results.count) series=\(series.count)", since: continueWatchingStart)
