@@ -158,7 +158,7 @@ struct TMDBSettingsView: View {
                 feedback = "Anslutningen är verifierad och token är sparad."
                 feedbackIsError = false
             } catch {
-                feedback = "Anslutningen kunde inte verifieras: \\(error.localizedDescription)"
+                feedback = "Anslutningen kunde inte verifieras: \(error.localizedDescription)"
                 feedbackIsError = true
             }
             isCheckingToken = false
