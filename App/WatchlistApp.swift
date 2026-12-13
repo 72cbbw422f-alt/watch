@@ -34,7 +34,7 @@ enum WatchlistPerformanceLog {
     private static func append(_ line: String) {
         fileQueue.async {
             guard let url = logURL else { return }
-            let data = Data((line + "\\n").utf8)
+            let data = Data((line + "\n").utf8)
             do {
                 try FileManager.default.createDirectory(
                     at: url.deletingLastPathComponent(),
