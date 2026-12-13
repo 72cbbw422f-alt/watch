@@ -837,6 +837,7 @@ struct HomeView: View {
 
         guard !seeds.isEmpty else {
             personalRecommendations = []
+            homeShelfRevision &+= 1
             isLoadingRecommendations = false
             hasLoadedRecommendations = true
             return
