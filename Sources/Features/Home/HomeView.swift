@@ -978,7 +978,9 @@ struct HomeView: View {
         // data has arrived, so the initial render competes with less network and
         // decoding work.
         do {
+            let requestStart = ProcessInfo.processInfo.systemUptime
             let results = try await client.trendingThisWeek()
+            WatchlistPerformanceLog.measure("home.trending.request_complete results=\(results.count)", since: requestStart)
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             trendingItems = results.filter(\.isAllowedForDiscovery)
             homeShelfRevision &+= 1
@@ -992,7 +994,9 @@ struct HomeView: View {
         async let popular = client.popularTitles()
 
         do {
+            let requestStart = ProcessInfo.processInfo.systemUptime
             let results = try await gems
+            WatchlistPerformanceLog.measure("home.hidden_gems.request_complete results=\(results.count)", since: requestStart)
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             hiddenGemItems = results.filter(\.isAllowedForDiscovery)
             homeShelfRevision &+= 1
@@ -1003,7 +1007,9 @@ struct HomeView: View {
         }
 
         do {
+            let requestStart = ProcessInfo.processInfo.systemUptime
             let results = try await popular
+            WatchlistPerformanceLog.measure("home.popular.request_complete results=\(results.count)", since: requestStart)
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             popularItems = results.filter(\.isAllowedForDiscovery)
         } catch {
