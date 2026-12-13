@@ -115,3 +115,5 @@ jobs:
           path: Watchlist-${{ env.IPA_VERSION }}.ipa
           if-no-files-found: error
           retention-days: 14
+
+# Approved by the user for the Watchlist diagnostic test IPA build.
