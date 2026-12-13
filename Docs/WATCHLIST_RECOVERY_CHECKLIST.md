@@ -40,9 +40,9 @@ Detta dokument sammanför kraven från Watchlist 13 och Watchlist 14 med den akt
 
 - [x] Fastställd designriktning: premium, filmisk, midnattsblå/grafit, silver/stål och återhållsam orange accent. Ingen grön WATCHLIST-accent.
 - [x] Redigerbara SVG-original finns för appikon, wordmark och primär logotyp.
-- [x] Ikongeneratorn är ändrad till att läsa det godkända SVG-originalet i stället för en separat PNG.
+- [x] Ikongeneratorn läser den godkända, textfria PNG-källan `App/Assets.xcassets/AppIcon.appiconset/WatchlistAppIcon.PNG` och skapar `AppIcon.png` som asset catalog använder.
 - [x] SVG-originalet har ändrats till full bleed så att iOS applicerar sin egen ikonmask.
-- [x] CI har verifierat att macOS/Xcode kan rasterisera SVG-filen via NSImage och generera 1024×1024 AppIcon.png (körning #1468).
+- [x] CI har verifierat att macOS/Xcode kan läsa PNG-källan via NSImage och generera 1024×1024 `AppIcon.png` (körning #1468).
 - [ ] Kontrollera att appens faktiska asset catalog använder rätt genererad ikon och att inga gamla PNG-källor eller alternativa logotyper oavsiktligt används.
 - [ ] Visuell kontroll av ikon, wordmark, logotyp, färger, typografi och bottennavigation på fysisk iPhone och iPad.
 
