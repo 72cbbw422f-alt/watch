@@ -267,7 +267,9 @@ final class WatchlistPersistenceTests: XCTestCase {
 
     func testLegacySchemaStoreCanBeOpenedReadOnlyExportedAndRestored() async throws {
         let directory = try temporarySupportDirectory()
-        defer { try? FileManager.default.removeItem(at: directory) }
+        // SwiftData/SQLite may keep transient file descriptors alive briefly
+        // after container teardown. Keep this isolated fixture on disk until
+        // the simulator test process exits instead of unlinking live DB/WAL files.
 
         let legacyURL = directory.appendingPathComponent(WatchlistPersistence.legacyDefaultStoreFileName)
         let legacySchema = Schema([
