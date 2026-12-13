@@ -19,6 +19,9 @@ struct PersistenceDiagnosticsView: View {
     @State private var isPreparingSnapshot = false
     @State private var isExportingSnapshot = false
     @State private var snapshotStatus: String?
+    @State private var performanceLogDocument: PersistenceSnapshotDocument?
+    @State private var isExportingPerformanceLog = false
+    @State private var performanceLogStatus: String?
 
     private struct DiagnosticRow: Identifiable {
         let name: String
@@ -142,6 +145,32 @@ struct PersistenceDiagnosticsView: View {
                                 .foregroundStyle(WatchlistColor.secondaryText)
                                 .textSelection(.enabled)
                         }
+
+                        Divider().overlay(WatchlistColor.hairline)
+                        Text("PRESTANDA")
+                            .font(.system(size: 9, weight: .bold))
+                            .tracking(1.4)
+                            .foregroundStyle(WatchlistColor.accent)
+                        Text("Samla uppstart, bibliotek, startsida och nätverksmätningar från den här enheten. Loggen innehåller tekniska tider och antal, inte filmdatabasens innehåll.")
+                            .font(.system(size: 10))
+                            .foregroundStyle(WatchlistColor.secondaryText)
+                        Button(action: preparePerformanceLogExport) {
+                            Label(isExportingPerformanceLog ? "Förbereder logg…" : "Exportera prestandalogg",
+                                  systemImage: "waveform.path.ecg")
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(WatchlistColor.background)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 12)
+                                .background(WatchlistColor.accent, in: RoundedRectangle(cornerRadius: 12))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(isExportingPerformanceLog)
+                        if let performanceLogStatus {
+                            Text(performanceLogStatus)
+                                .font(.system(size: 10))
+                                .foregroundStyle(WatchlistColor.secondaryText)
+                                .textSelection(.enabled)
+                        }
                         #if DEBUG
                         Button(action: prepareDatabaseSnapshot) {
                             HStack {
@@ -179,6 +208,19 @@ struct PersistenceDiagnosticsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .onAppear(perform: runCheck)
+        .fileExporter(
+            isPresented: $isExportingPerformanceLog,
+            document: performanceLogDocument,
+            contentType: .plainText,
+            defaultFilename: "watchlist-performance.log"
+        ) { result in
+            switch result {
+            case .success:
+                performanceLogStatus = "Prestandaloggen har exporterats. Skicka filen hit för analys."
+            case .failure(let error):
+                performanceLogStatus = "Kunde inte exportera prestandaloggen: \\(error.localizedDescription)"
+            }
+        }
         #if DEBUG
         .fileExporter(
             isPresented: $isExportingSnapshot,
@@ -194,6 +236,18 @@ struct PersistenceDiagnosticsView: View {
             }
         }
         #endif
+    }
+
+    private func preparePerformanceLogExport() {
+        guard !isExportingPerformanceLog else { return }
+        let data = WatchlistPerformanceLog.exportData()
+        guard !data.isEmpty else {
+            performanceLogStatus = "Ingen prestandalogg finns ännu. Använd appen en stund och försök igen."
+            return
+        }
+        performanceLogDocument = PersistenceSnapshotDocument(data: data)
+        performanceLogStatus = "Loggen är klar (\\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))). Välj var den ska sparas."
+        isExportingPerformanceLog = true
     }
 
     private func prepareDatabaseSnapshot() {
