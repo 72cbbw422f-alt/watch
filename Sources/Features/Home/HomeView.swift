@@ -766,7 +766,16 @@ struct HomeView: View {
             since: remoteFetchStart
         )
         guard !Task.isCancelled, continueWatchingRequestID == requestID else { return }
-        continueWatchingNextEpisodes = results
+
+        // Keep a valid persisted candidate visible when its refresh failed.
+        // A successful refresh replaces the cache entry, or removes it when
+        // there is no longer an aired unwatched episode.
+        var mergedResults = cachedResults
+        for stableID in successfullyFetchedSeries {
+            mergedResults.removeValue(forKey: stableID)
+        }
+        mergedResults.merge(results) { _, refreshed in refreshed }
+        continueWatchingNextEpisodes = mergedResults
         persistContinueWatchingCache(results, series: series, successfullyFetchedSeries: successfullyFetchedSeries)
         WatchlistPerformanceLog.measure("home.continue_watching.complete resolved=\(results.count) series=\(series.count)", since: continueWatchingStart)
     }
