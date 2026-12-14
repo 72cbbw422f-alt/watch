@@ -111,16 +111,33 @@ struct WatchStatsView: View {
             entries.map { ($0.tmdbID, $0.title) },
             uniquingKeysWith: { first, _ in first }
         )
-        let groupedSeries = Dictionary(grouping: selectedEpisodes, by: \.seriesID)
-        let series = groupedSeries.map { id, values in
-            WatchSeriesStat(id: id, title: names[id] ?? "Serie", count: values.count)
+        // Count top titles directly instead of retaining a temporary array
+        // of every event in each group. Queries are newest-first, so the first
+        // movie title encountered remains the same title used by the old logic.
+        var seriesCounts: [Int: Int] = [:]
+        seriesCounts.reserveCapacity(selectedEpisodes.count)
+        for event in selectedEpisodes {
+            seriesCounts[event.seriesID, default: 0] += 1
+        }
+        let series = seriesCounts.map { id, count in
+            WatchSeriesStat(id: id, title: names[id] ?? "Serie", count: count)
         }.sorted {
             if $0.count != $1.count { return $0.count > $1.count }
             return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
         }.prefix(5).map { $0 }
-        let groupedMovies = Dictionary(grouping: selectedMovies, by: \.tmdbID)
-        let movies = groupedMovies.map { id, values in
-            (id: id, title: values.first?.title ?? "Film", count: values.count)
+
+        var movieCounts: [Int: Int] = [:]
+        var movieTitles: [Int: String] = [:]
+        movieCounts.reserveCapacity(selectedMovies.count)
+        movieTitles.reserveCapacity(selectedMovies.count)
+        for event in selectedMovies {
+            movieCounts[event.tmdbID, default: 0] += 1
+            if movieTitles[event.tmdbID] == nil {
+                movieTitles[event.tmdbID] = event.title
+            }
+        }
+        let movies = movieCounts.map { id, count in
+            (id: id, title: movieTitles[id] ?? "Film", count: count)
         }.sorted {
             if $0.count != $1.count { return $0.count > $1.count }
             return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
