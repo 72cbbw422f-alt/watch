@@ -382,4 +382,14 @@ final class UpcomingSeriesSelectionTests: XCTestCase {
         )
     }
 
+    func testFastISODateValidationHandlesLeapYearsAndMonthLengths() {
+        for valid in ["0001-01-01", "2024-02-29", "2000-02-29", "2026-04-30", "9999-12-31"] {
+            XCTAssertTrue(UpcomingDateFormatting.isValidISODate(valid), "Expected valid date: \\(valid)")
+        }
+
+        for invalid in ["0000-01-01", "2023-02-29", "1900-02-29", "2026-04-31", "2026-13-01", "2026-00-10", "2026-01-00", "2026-1-01", "2026/01/01", "abcd-01-01"] {
+            XCTAssertFalse(UpcomingDateFormatting.isValidISODate(invalid), "Expected invalid date: \\(invalid)")
+        }
+    }
+
 }
