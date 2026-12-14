@@ -75,7 +75,15 @@ enum WatchStatisticsCalculator {
         calendar: Calendar
     ) -> [Int] {
         var counts = Array(repeating: 0, count: 12)
-        for date in episodeDates + movieDates {
+
+        // Iterate the two collections separately to avoid allocating a
+        // concatenated date array for large viewing histories.
+        for date in episodeDates {
+            let month = calendar.component(.month, from: date)
+            guard (1...12).contains(month) else { continue }
+            counts[month - 1] += 1
+        }
+        for date in movieDates {
             let month = calendar.component(.month, from: date)
             guard (1...12).contains(month) else { continue }
             counts[month - 1] += 1
