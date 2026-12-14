@@ -88,7 +88,8 @@ final class TVEpisodeModelsTests: XCTestCase {
         let next = TVEpisodeSelection.nextUnwatchedEpisode(
             in: episodes,
             seriesID: 1396,
-            watchedKeys: watched
+            watchedKeys: watched,
+            todayISODate: "2024-01-08"
         )
 
         XCTAssertEqual(next?.id, 12)
@@ -111,7 +112,8 @@ final class TVEpisodeModelsTests: XCTestCase {
             TVEpisodeSelection.nextUnwatchedEpisode(
                 in: episodes,
                 seriesID: 1396,
-                watchedKeys: watched
+                watchedKeys: watched,
+                todayISODate: "2024-01-08"
             )
         )
     }
