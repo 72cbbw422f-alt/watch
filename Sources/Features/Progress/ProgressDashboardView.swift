@@ -382,17 +382,35 @@ struct ProgressDashboardView: View {
         let queueScanStart = ProcessInfo.processInfo.systemUptime
         var cacheRowsScanned = 0
         for entry in queueEntries {
-            cacheRowsScanned += (cacheBySeries[entry.tmdbID] ?? []).count
             let cached = cacheBySeries[entry.tmdbID] ?? []
-            // cacheBySeries is already ordered by season and episode.
-            if let next = cached.first(where: { row in
-                let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: row.seasonNumber, episodeNumber: row.episodeNumber)
-                let released = row.airDate.map { UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate) } == true
-                return !watched.contains(key) && released && row.episodeNumber > 0
-            }) {
-                result[entry.tmdbID] = next.episode
+            cacheRowsScanned += cached.count
+
+            // The cache is already ordered by season and episode. Find the
+            // next released, unwatched episode and newest fetch timestamp in
+            // one pass instead of scanning the same series cache twice.
+            var nextEpisode: CachedNextEpisode?
+            var newestFetch: Date?
+            for row in cached {
+                if newestFetch == nil || row.fetchedAt > newestFetch! {
+                    newestFetch = row.fetchedAt
+                }
+                if nextEpisode == nil {
+                    let key = EpisodeProgress.makeStableID(
+                        seriesID: entry.tmdbID,
+                        seasonNumber: row.seasonNumber,
+                        episodeNumber: row.episodeNumber
+                    )
+                    let released = row.airDate.map {
+                        UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate)
+                    } == true
+                    if !watched.contains(key), released, row.episodeNumber > 0 {
+                        nextEpisode = row
+                    }
+                }
             }
-            let newestFetch = cached.map(\.fetchedAt).max()
+            if let nextEpisode {
+                result[entry.tmdbID] = nextEpisode.episode
+            }
             if refreshRemote,
                !refreshedSeriesIDs.contains(entry.tmdbID),
                (cached.isEmpty || newestFetch.map({ now.timeIntervalSince($0) >= cacheLifetime }) ?? true) {
