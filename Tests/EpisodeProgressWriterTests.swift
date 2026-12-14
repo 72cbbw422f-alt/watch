@@ -1,0 +1,72 @@
+import XCTest
+import SwiftData
+@testable import WATCHLIST
+
+final class EpisodeProgressWriterTests: XCTestCase {
+    private func makeEpisode() throws -> TVEpisode {
+        let json = """
+        {
+          "id": 62085,
+          "name": "Pilot",
+          "overview": "The first episode",
+          "episode_number": 1,
+          "season_number": 1,
+          "air_date": "2008-01-20",
+          "runtime": 58,
+          "still_path": null,
+          "vote_average": 8.1
+        }
+        """
+        return try JSONDecoder().decode(TVEpisode.self, from: Data(json.utf8))
+    }
+
+    func testRepeatedWatchedWriteDoesNotCreateDuplicateViewingEvent() async throws {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: EpisodeProgress.self,
+            EpisodeWatchEvent.self,
+            CachedNextEpisode.self,
+            configurations: configuration
+        )
+        let writer = EpisodeProgressWriter(modelContainer: container)
+        let episode = try makeEpisode()
+
+        try await writer.setWatched(true, seriesID: 1396, episode: episode, todayISODate: "2026-12-14")
+        try await writer.setWatched(true, seriesID: 1396, episode: episode, todayISODate: "2026-12-14")
+
+        let context = ModelContext(container)
+        let progress = try context.fetch(FetchDescriptor<EpisodeProgress>())
+        let events = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
+
+        XCTAssertEqual(progress.count, 1)
+        XCTAssertTrue(progress[0].isWatched)
+        XCTAssertEqual(events.count, 1)
+        XCTAssertEqual(events[0].episodeStableID, progress[0].stableID)
+    }
+
+    func testRewatchAfterResetCreatesNewViewingEventAndPreservesHistory() async throws {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: EpisodeProgress.self,
+            EpisodeWatchEvent.self,
+            CachedNextEpisode.self,
+            configurations: configuration
+        )
+        let writer = EpisodeProgressWriter(modelContainer: container)
+        let episode = try makeEpisode()
+
+        try await writer.setWatched(true, seriesID: 1396, episode: episode, todayISODate: "2026-12-14")
+        try await writer.setWatched(false, seriesID: 1396, episode: episode, todayISODate: "2026-12-14")
+        try await writer.setWatched(true, seriesID: 1396, episode: episode, todayISODate: "2026-12-14")
+
+        let context = ModelContext(container)
+        let progress = try context.fetch(FetchDescriptor<EpisodeProgress>())
+        let events = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
+
+        XCTAssertEqual(progress.count, 1)
+        XCTAssertTrue(progress[0].isWatched)
+        XCTAssertEqual(events.count, 2)
+        XCTAssertEqual(Set(events.map(\.episodeStableID)), [progress[0].stableID])
+        XCTAssertEqual(Set(events.map(\.id)).count, 2)
+    }
+}
