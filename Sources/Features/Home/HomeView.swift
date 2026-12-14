@@ -627,12 +627,13 @@ struct HomeView: View {
         var seasonRequestSeconds = 0.0
         var seasonRequestCount = 0
         var slowestSeriesSeconds = 0.0
+        var failureCounts: [String: Int] = [:]
 
         // Limit simultaneous TMDB work. Large imports can contain many followed
         // series, and starting every season request at once competes with UI work.
         // Return per-series timings so the aggregate log separates series-detail
         // latency from season-detail latency without emitting dozens of log lines.
-        await withTaskGroup(of: (String, TVEpisode?, Double, Double, Int, Double).self) { group in
+        await withTaskGroup(of: (String, TVEpisode?, Double, Double, Int, Double, String?).self) { group in
             var nextSeedIndex = 0
 
             func addNextSeriesTask() {
@@ -670,12 +671,29 @@ struct HomeView: View {
                                 seriesID: seed.tmdbID,
                                 watchedKeys: watchedKeys
                             ) {
-                                return (seed.stableID, next, detailsSeconds, seasonsSeconds, requestedSeasons, ProcessInfo.processInfo.systemUptime - seriesStart)
+                                return (seed.stableID, next, detailsSeconds, seasonsSeconds, requestedSeasons, ProcessInfo.processInfo.systemUptime - seriesStart, nil)
                             }
                         }
-                        return (seed.stableID, nil, detailsSeconds, seasonsSeconds, requestedSeasons, ProcessInfo.processInfo.systemUptime - seriesStart)
+                        return (seed.stableID, nil, detailsSeconds, seasonsSeconds, requestedSeasons, ProcessInfo.processInfo.systemUptime - seriesStart, nil)
                     } catch {
-                        return (seed.stableID, nil, detailsSeconds, seasonsSeconds, requestedSeasons, ProcessInfo.processInfo.systemUptime - seriesStart)
+                        // A replaced home task is expected; do not count cancellation as a request failure.
+                        if Task.isCancelled || error is CancellationError {
+                            return (seed.stableID, nil, detailsSeconds, seasonsSeconds, requestedSeasons, ProcessInfo.processInfo.systemUptime - seriesStart, nil)
+                        }
+                        let failureKind: String
+                        if let tmdbError = error as? TMDBError {
+                            switch tmdbError {
+                            case .missingAccessToken: failureKind = "missing_access_token"
+                            case .invalidResponse: failureKind = "invalid_response"
+                            case .httpStatus(let status): failureKind = "http_\\(status)"
+                            case .decodingFailed: failureKind = "decoding_failed"
+                            }
+                        } else if let urlError = error as? URLError {
+                            failureKind = "url_\\(urlError.code.rawValue)"
+                        } else {
+                            failureKind = String(describing: type(of: error))
+                        }
+                        return (seed.stableID, nil, detailsSeconds, seasonsSeconds, requestedSeasons, ProcessInfo.processInfo.systemUptime - seriesStart, failureKind)
                     }
                 }
             }
@@ -684,7 +702,7 @@ struct HomeView: View {
                 addNextSeriesTask()
             }
 
-            while let (stableID, episode, detailsSeconds, seasonsSeconds, requestedSeasons, seriesSeconds) = await group.next() {
+            while let (stableID, episode, detailsSeconds, seasonsSeconds, requestedSeasons, seriesSeconds, failureKind) = await group.next() {
                 guard !Task.isCancelled, continueWatchingRequestID == requestID else {
                     group.cancelAll()
                     return
@@ -694,12 +712,13 @@ struct HomeView: View {
                 seasonRequestSeconds += seasonsSeconds
                 seasonRequestCount += requestedSeasons
                 slowestSeriesSeconds = max(slowestSeriesSeconds, seriesSeconds)
+                if let failureKind { failureCounts[failureKind, default: 0] += 1 }
                 addNextSeriesTask()
             }
         }
 
         WatchlistPerformanceLog.measure(
-            "home.continue_watching.remote_fetch_complete requestedSeries=\(seeds.count) resolved=\(results.count) concurrency=\(maximumConcurrentSeries) detailsTotal=\(String(format: "%.3f", detailsRequestSeconds))s seasonTotal=\(String(format: "%.3f", seasonRequestSeconds))s seasonRequests=\(seasonRequestCount) slowestSeries=\(String(format: "%.3f", slowestSeriesSeconds))s",
+            "home.continue_watching.remote_fetch_complete requestedSeries=\(seeds.count) resolved=\(results.count) failures=\(failureCounts.values.reduce(0, +)) failureKinds=\(failureCounts.sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }.joined(separator: ",")) concurrency=\(maximumConcurrentSeries) detailsTotal=\(String(format: "%.3f", detailsRequestSeconds))s seasonTotal=\(String(format: "%.3f", seasonRequestSeconds))s seasonRequests=\(seasonRequestCount) slowestSeries=\(String(format: "%.3f", slowestSeriesSeconds))s",
             since: remoteFetchStart
         )
         guard !Task.isCancelled, continueWatchingRequestID == requestID else { return }
