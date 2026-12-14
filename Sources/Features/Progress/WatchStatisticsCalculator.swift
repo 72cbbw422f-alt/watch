@@ -10,6 +10,19 @@ enum WatchStatisticsCalculator {
         Set(episodeIDs).count
     }
 
+    /// Builds compact identity counts without allocating grouped event arrays.
+    static func countsByIdentity<Event, Key: Hashable>(
+        events: [Event],
+        identity: (Event) -> Key
+    ) -> [Key: Int] {
+        var counts: [Key: Int] = [:]
+        counts.reserveCapacity(events.count)
+        for event in events {
+            counts[identity(event), default: 0] += 1
+        }
+        return counts
+    }
+
     /// Counts viewing events beyond the first event for each distinct title/episode.
     static func additionalViewingCount(
         totalEvents: Int,
