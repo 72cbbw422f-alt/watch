@@ -148,8 +148,13 @@ enum WatchStatisticsCalculator {
 
     /// Average events per month with at least one registered viewing.
     static func averagePerActiveMonth(_ monthlyCounts: [Int]) -> Double {
-        let activeMonths = monthlyCounts.filter { $0 > 0 }
-        guard !activeMonths.isEmpty else { return 0 }
-        return Double(activeMonths.reduce(0, +)) / Double(activeMonths.count)
+        var total = 0
+        var activeMonthCount = 0
+        for count in monthlyCounts where count > 0 {
+            total += count
+            activeMonthCount += 1
+        }
+        guard activeMonthCount > 0 else { return 0 }
+        return Double(total) / Double(activeMonthCount)
     }
 }
