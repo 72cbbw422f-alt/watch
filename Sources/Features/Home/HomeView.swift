@@ -621,12 +621,23 @@ struct HomeView: View {
         // The SwiftData query already restricts this collection to watched episodes.
         let watchedKeyBuildStart = ProcessInfo.processInfo.systemUptime
         let watchedKeys = Set(episodeProgressEntries.lazy.map(\.stableID))
-        // Render the last known Up Next item immediately while the network refresh runs.
-        var cachedResults: [String: TVEpisode] = [:]
+        // Render the newest persisted Up Next item immediately while the network refresh runs.
+        // Old cache rows can remain after a series advances; select by fetch time and
+        // never let an older row overwrite the most recently fetched candidate.
+        let seriesByTMDBID = Dictionary(series.map { ($0.tmdbID, $0.stableID) }, uniquingKeysWith: { first, _ in first })
+        var newestCachedRows: [Int: CachedNextEpisode] = [:]
         for cached in cachedNextEpisodeEntries {
-            guard let entry = series.first(where: { $0.tmdbID == cached.seriesID }),
+            guard seriesByTMDBID[cached.seriesID] != nil,
                   !watchedKeys.contains(cached.stableID) else { continue }
-            cachedResults[entry.stableID] = cached.episode
+            if let current = newestCachedRows[cached.seriesID], current.fetchedAt >= cached.fetchedAt {
+                continue
+            }
+            newestCachedRows[cached.seriesID] = cached
+        }
+        var cachedResults: [String: TVEpisode] = [:]
+        for (seriesID, cached) in newestCachedRows {
+            guard let stableID = seriesByTMDBID[seriesID] else { continue }
+            cachedResults[stableID] = cached.episode
         }
         continueWatchingNextEpisodes = cachedResults
         WatchlistPerformanceLog.mark(cachedResults.isEmpty
@@ -751,10 +762,16 @@ struct HomeView: View {
                     seasonNumber: episode.seasonNumber,
                     episodeNumber: episode.episodeNumber
                 )
-                if let cached = cachedNextEpisodeEntries.first(where: { $0.stableID == episodeStableID }) {
+                let existingRows = cachedNextEpisodeEntries.filter { $0.seriesID == seriesID }
+                if let cached = existingRows.first(where: { $0.stableID == episodeStableID }) {
                     cached.update(with: episode)
                 } else {
                     modelContext.insert(CachedNextEpisode(seriesID: seriesID, episode: episode))
+                }
+                // Keep exactly one current candidate per series. Otherwise a stale
+                // episode can be selected after a later refresh or watched-state change.
+                for stale in existingRows where stale.stableID != episodeStableID {
+                    modelContext.delete(stale)
                 }
             }
             try modelContext.save()
