@@ -10,6 +10,34 @@ enum WatchStatisticsCalculator {
         Set(episodeIDs).count
     }
 
+    /// Counts distinct episode identities directly from events, avoiding an
+    /// intermediate array of identity strings for large annual histories.
+    static func uniqueEpisodeCount<Event>(
+        events: [Event],
+        identity: (Event) -> String
+    ) -> Int {
+        var identities = Set<String>()
+        identities.reserveCapacity(events.count)
+        for event in events {
+            identities.insert(identity(event))
+        }
+        return identities.count
+    }
+
+    /// Counts distinct movie IDs directly from events without mapping an
+    /// intermediate array of IDs.
+    static func uniqueMovieCount<Event>(
+        events: [Event],
+        identity: (Event) -> Int
+    ) -> Int {
+        var identities = Set<Int>()
+        identities.reserveCapacity(events.count)
+        for event in events {
+            identities.insert(identity(event))
+        }
+        return identities.count
+    }
+
     /// Builds compact identity counts without allocating grouped event arrays.
     static func countsByIdentity<Event, Key: Hashable>(
         events: [Event],
@@ -87,6 +115,27 @@ enum WatchStatisticsCalculator {
             let month = calendar.component(.month, from: date)
             guard (1...12).contains(month) else { continue }
             counts[month - 1] += 1
+        }
+        return counts
+    }
+
+    /// Counts months directly from event collections without allocating
+    /// separate arrays of dates for the annual dashboard.
+    static func monthlyCounts<Episode, Movie>(
+        episodeEvents: [Episode],
+        movieEvents: [Movie],
+        watchedAt: (Episode) -> Date,
+        movieWatchedAt: (Movie) -> Date,
+        calendar: Calendar
+    ) -> [Int] {
+        var counts = Array(repeating: 0, count: 12)
+        for event in episodeEvents {
+            let month = calendar.component(.month, from: watchedAt(event))
+            if (1...12).contains(month) { counts[month - 1] += 1 }
+        }
+        for event in movieEvents {
+            let month = calendar.component(.month, from: movieWatchedAt(event))
+            if (1...12).contains(month) { counts[month - 1] += 1 }
         }
         return counts
     }
