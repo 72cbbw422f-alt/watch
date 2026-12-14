@@ -627,8 +627,7 @@ struct ProgressDashboardView: View {
         }
     }
     private static var todayISODate: String {
-        let formatter = DateFormatter(); formatter.locale = Locale(identifier: "en_US_POSIX"); formatter.timeZone = .current; formatter.dateFormat = "yyyy-MM-dd"
-        return formatter.string(from: .now)
+        UpcomingDateFormatting.todayISODate()
     }
 
     private func markMovieWatched(_ entry: LibraryEntry) {
