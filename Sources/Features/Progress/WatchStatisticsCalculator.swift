@@ -31,7 +31,7 @@ enum WatchStatisticsCalculator {
         identity: (Event) -> Int
     ) -> Int {
         var identities = Set<Int>()
-        identities.reserveCapacity(events.count)
+        identities.reserveCapacity(min(events.count, 512))
         for event in events {
             identities.insert(identity(event))
         }
