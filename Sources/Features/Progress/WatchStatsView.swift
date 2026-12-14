@@ -123,7 +123,7 @@ struct WatchStatsView: View {
         // of every event in each group. Queries are newest-first, so the first
         // movie title encountered remains the same title used by the old logic.
         var seriesCounts: [Int: Int] = [:]
-        seriesCounts.reserveCapacity(selectedEpisodes.count)
+        seriesCounts.reserveCapacity(min(selectedEpisodes.count, 512))
         for event in selectedEpisodes {
             seriesCounts[event.seriesID, default: 0] += 1
         }
@@ -136,8 +136,8 @@ struct WatchStatsView: View {
 
         var movieCounts: [Int: Int] = [:]
         var movieTitles: [Int: String] = [:]
-        movieCounts.reserveCapacity(selectedMovies.count)
-        movieTitles.reserveCapacity(selectedMovies.count)
+        movieCounts.reserveCapacity(min(selectedMovies.count, 512))
+        movieTitles.reserveCapacity(min(selectedMovies.count, 512))
         for event in selectedMovies {
             movieCounts[event.tmdbID, default: 0] += 1
             if movieTitles[event.tmdbID] == nil {
