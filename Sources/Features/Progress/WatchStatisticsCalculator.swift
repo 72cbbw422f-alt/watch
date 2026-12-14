@@ -17,7 +17,7 @@ enum WatchStatisticsCalculator {
         identity: (Event) -> String
     ) -> Int {
         var identities = Set<String>()
-        identities.reserveCapacity(events.count)
+        identities.reserveCapacity(min(events.count, 512))
         for event in events {
             identities.insert(identity(event))
         }
@@ -44,7 +44,7 @@ enum WatchStatisticsCalculator {
         identity: (Event) -> Key
     ) -> [Key: Int] {
         var counts: [Key: Int] = [:]
-        counts.reserveCapacity(events.count)
+        counts.reserveCapacity(min(events.count, 512))
         for event in events {
             counts[identity(event), default: 0] += 1
         }
