@@ -46,15 +46,41 @@ enum UpcomingDateFormatting {
         return isoDate <= today
     }
 
+    /// Validates the fixed-width Gregorian date without allocating a
+    /// DateFormatter. This path is used while filtering large episode lists.
     static func isValidISODate(_ isoDate: String) -> Bool {
-        let parser = DateFormatter()
-        parser.locale = Locale(identifier: "en_US_POSIX")
-        parser.calendar = Calendar(identifier: .gregorian)
-        parser.timeZone = TimeZone(secondsFromGMT: 0)
-        parser.dateFormat = "yyyy-MM-dd"
-        parser.isLenient = false
-        guard let date = parser.date(from: isoDate) else { return false }
-        return parser.string(from: date) == isoDate
+        let bytes = Array(isoDate.utf8)
+        guard bytes.count == 10,
+              bytes[4] == 45,
+              bytes[7] == 45 else { return false }
+
+        @inline(__always)
+        func number(_ range: Range<Int>) -> Int? {
+            var value = 0
+            for index in range {
+                let digit = bytes[index]
+                guard digit >= 48, digit <= 57 else { return nil }
+                value = value * 10 + Int(digit - 48)
+            }
+            return value
+        }
+
+        guard let year = number(0..<4),
+              let month = number(5..<7),
+              let day = number(8..<10),
+              year > 0,
+              (1...12).contains(month),
+              day > 0 else { return false }
+
+        let isLeapYear = year.isMultiple(of: 4)
+            && (!year.isMultiple(of: 100) || year.isMultiple(of: 400))
+        let daysInMonth: Int
+        switch month {
+        case 2: daysInMonth = isLeapYear ? 29 : 28
+        case 4, 6, 9, 11: daysInMonth = 30
+        default: daysInMonth = 31
+        }
+        return day <= daysInMonth
     }
 }
 
