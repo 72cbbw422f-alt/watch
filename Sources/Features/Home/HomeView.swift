@@ -43,6 +43,8 @@ struct HomeView: View {
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgressEntries: [EpisodeProgress]
     @State private var homeLibrarySnapshot = HomeLibrarySnapshot()
     @State private var hasLoggedFirstAppearance = false
+    @State private var hasLoggedFeaturedAppearance = false
+    @State private var hasLoggedContinueWatchingAppearance = false
 
     private struct HomeLibrarySnapshot {
         var inProgress: [LibraryEntry] = []
@@ -393,6 +395,11 @@ struct HomeView: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
             }
+        }
+        .onAppear {
+            guard !hasLoggedFeaturedAppearance else { return }
+            hasLoggedFeaturedAppearance = true
+            WatchlistPerformanceLog.mark("home.featured_section_first_appearance")
         }
     }
 
