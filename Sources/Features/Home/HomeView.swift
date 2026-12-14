@@ -652,6 +652,7 @@ struct HomeView: View {
         var seasonRequestCount = 0
         var slowestSeriesSeconds = 0.0
         var failureCounts: [String: Int] = [:]
+        var successfullyFetchedSeries = Set<String>()
 
         // Limit simultaneous TMDB work. Large imports can contain many followed
         // series, and starting every season request at once competes with UI work.
@@ -732,6 +733,7 @@ struct HomeView: View {
                     return
                 }
                 if let episode { results[stableID] = episode }
+                if failureKind == nil { successfullyFetchedSeries.insert(stableID) }
                 detailsRequestSeconds += detailsSeconds
                 seasonRequestSeconds += seasonsSeconds
                 seasonRequestCount += requestedSeasons
@@ -747,22 +749,32 @@ struct HomeView: View {
         )
         guard !Task.isCancelled, continueWatchingRequestID == requestID else { return }
         continueWatchingNextEpisodes = results
-        persistContinueWatchingCache(results, series: series)
+        persistContinueWatchingCache(results, series: series, successfullyFetchedSeries: successfullyFetchedSeries)
         WatchlistPerformanceLog.measure("home.continue_watching.complete resolved=\(results.count) series=\(series.count)", since: continueWatchingStart)
     }
 
     @MainActor
-    private func persistContinueWatchingCache(_ results: [String: TVEpisode], series: [LibraryEntry]) {
+    private func persistContinueWatchingCache(
+        _ results: [String: TVEpisode],
+        series: [LibraryEntry],
+        successfullyFetchedSeries: Set<String>
+    ) {
         let seriesByStableID = Dictionary(uniqueKeysWithValues: series.map { ($0.stableID, $0.tmdbID) })
         do {
-            for (stableID, episode) in results {
+            for stableID in successfullyFetchedSeries {
                 guard let seriesID = seriesByStableID[stableID] else { continue }
+                let existingRows = cachedNextEpisodeEntries.filter { $0.seriesID == seriesID }
+                guard let episode = results[stableID] else {
+                    // A successful refresh with no unwatched aired episode must
+                    // clear the previous candidate; a failed request must not.
+                    for stale in existingRows { modelContext.delete(stale) }
+                    continue
+                }
                 let episodeStableID = EpisodeProgress.makeStableID(
                     seriesID: seriesID,
                     seasonNumber: episode.seasonNumber,
                     episodeNumber: episode.episodeNumber
                 )
-                let existingRows = cachedNextEpisodeEntries.filter { $0.seriesID == seriesID }
                 if let cached = existingRows.first(where: { $0.stableID == episodeStableID }) {
                     cached.update(with: episode)
                 } else {
