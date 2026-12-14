@@ -76,6 +76,41 @@ final class WatchStatisticsCalculatorTests: XCTestCase {
         )
     }
 
+    func testSameTimestampUsesStableIDToChooseFirstViewing() {
+        let first = Viewing(id: "a", identity: "episode-1", date: date("2026-01-01T10:00:00Z"))
+        let second = Viewing(id: "b", identity: "episode-1", date: date("2026-01-01T10:00:00Z"))
+
+        XCTAssertEqual(
+            WatchStatisticsCalculator.additionalViewingCount(
+                allEvents: [second, first],
+                selectedEvents: [first, second],
+                identity: { $0.identity },
+                watchedAt: { $0.date },
+                stableID: { $0.id }
+            ),
+            1
+        )
+    }
+
+    func testSameTimestampRewatchResultDoesNotDependOnFetchOrder() {
+        let first = Viewing(id: "a", identity: "episode-1", date: date("2026-01-01T10:00:00Z"))
+        let second = Viewing(id: "b", identity: "episode-1", date: date("2026-01-01T10:00:00Z"))
+        let expected = 1
+
+        for events in [[first, second], [second, first]] {
+            XCTAssertEqual(
+                WatchStatisticsCalculator.additionalViewingCount(
+                    allEvents: events,
+                    selectedEvents: events,
+                    identity: { $0.identity },
+                    watchedAt: { $0.date },
+                    stableID: { $0.id }
+                ),
+                expected
+            )
+        }
+    }
+
     func testOnlyEventsAfterEarliestViewingAreCountedAsRewatches() {
         let first = Viewing(id: "a", identity: "episode-1", date: date("2025-01-01T10:00:00Z"))
         let second = Viewing(id: "b", identity: "episode-1", date: date("2026-01-01T10:00:00Z"))
