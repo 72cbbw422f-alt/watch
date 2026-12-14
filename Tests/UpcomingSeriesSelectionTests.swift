@@ -135,6 +135,28 @@ final class UpcomingSeriesSelectionTests: XCTestCase {
         )
     }
 
+    func testTodayISODateUsesSuppliedLocalCalendarAndTimezone() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        let instant = ISO8601DateFormatter().date(from: "2026-12-15T01:00:00Z")!
+
+        XCTAssertEqual(
+            UpcomingDateFormatting.todayISODate(for: instant, calendar: calendar),
+            "2026-12-14"
+        )
+    }
+
+    func testTodayISODateRespectsPositiveTimezoneAcrossUTCDateBoundary() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Pacific/Kiritimati")!
+        let instant = ISO8601DateFormatter().date(from: "2026-12-14T12:30:00Z")!
+
+        XCTAssertEqual(
+            UpcomingDateFormatting.todayISODate(for: instant, calendar: calendar),
+            "2026-12-15"
+        )
+    }
+
     func testFormatsDateInSwedishWithoutChangingCalendarDay() {
         XCTAssertEqual(
             UpcomingDateFormatting.displayDate(from: "2026-12-08"),
