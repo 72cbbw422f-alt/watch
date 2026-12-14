@@ -198,6 +198,49 @@ final class WatchStatisticsCalculatorTests: XCTestCase {
         )
     }
 
+    func testEventBasedUniqueCountsAvoidChangingDistinctIdentitySemantics() {
+        let events = [
+            Viewing(id: "a", identity: "episode-1", date: date("2026-01-01T10:00:00Z")),
+            Viewing(id: "b", identity: "episode-1", date: date("2026-01-02T10:00:00Z")),
+            Viewing(id: "c", identity: "episode-2", date: date("2026-01-03T10:00:00Z"))
+        ]
+        XCTAssertEqual(
+            WatchStatisticsCalculator.uniqueEpisodeCount(events: events, identity: { $0.identity }),
+            2
+        )
+        XCTAssertEqual(
+            WatchStatisticsCalculator.uniqueMovieCount(events: [550, 550, 680], identity: { $0 }),
+            2
+        )
+    }
+
+    func testEventBasedMonthlyCountsMatchDateBasedCounts() {
+        let episodes = [
+            Viewing(id: "a", identity: "episode-1", date: date("2026-01-02T10:00:00Z")),
+            Viewing(id: "b", identity: "episode-2", date: date("2026-03-01T10:00:00Z"))
+        ]
+        let movies = [
+            Viewing(id: "c", identity: "movie-550", date: date("2026-01-25T10:00:00Z")),
+            Viewing(id: "d", identity: "movie-680", date: date("2026-12-31T10:00:00Z"))
+        ]
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+
+        let eventCounts = WatchStatisticsCalculator.monthlyCounts(
+            episodeEvents: episodes,
+            movieEvents: movies,
+            watchedAt: { $0.date },
+            movieWatchedAt: { $0.date },
+            calendar: calendar
+        )
+        let dateCounts = WatchStatisticsCalculator.monthlyCounts(
+            episodeDates: episodes.map(\\.date),
+            movieDates: movies.map(\\.date),
+            calendar: calendar
+        )
+        XCTAssertEqual(eventCounts, dateCounts)
+    }
+
     private func date(_ value: String) -> Date {
         ISO8601DateFormatter().date(from: value)!
     }
