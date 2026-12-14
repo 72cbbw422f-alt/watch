@@ -49,38 +49,43 @@ enum UpcomingDateFormatting {
     /// Validates the fixed-width Gregorian date directly from UTF-8 storage,
     /// avoiding formatter and temporary-array allocations in episode filters.
     static func isValidISODate(_ isoDate: String) -> Bool {
-        isoDate.utf8.withContiguousStorageIfAvailable { bytes in
-            guard bytes.count == 10,
-                  bytes[4] == 45,
-                  bytes[7] == 45 else { return false }
+        let bytes = isoDate.utf8
+        guard bytes.count == 10 else { return false }
 
-            func number(_ range: Range<Int>) -> Int? {
-                var value = 0
-                for index in range {
-                    let digit = bytes[index]
-                    guard digit >= 48, digit <= 57 else { return nil }
-                    value = value * 10 + Int(digit - 48)
-                }
-                return value
+        let start = bytes.startIndex
+        let yearSeparator = bytes.index(start, offsetBy: 4)
+        let monthSeparator = bytes.index(start, offsetBy: 7)
+        guard bytes[yearSeparator] == 45,
+              bytes[monthSeparator] == 45 else { return false }
+
+        func number(from offset: Int, count: Int) -> Int? {
+            var value = 0
+            var index = bytes.index(start, offsetBy: offset)
+            for _ in 0..<count {
+                let digit = bytes[index]
+                guard digit >= 48, digit <= 57 else { return nil }
+                value = value * 10 + Int(digit - 48)
+                bytes.formIndex(after: &index)
             }
+            return value
+        }
 
-            guard let year = number(0..<4),
-                  let month = number(5..<7),
-                  let day = number(8..<10),
-                  year > 0,
-                  (1...12).contains(month),
-                  day > 0 else { return false }
+        guard let year = number(from: 0, count: 4),
+              let month = number(from: 5, count: 2),
+              let day = number(from: 8, count: 2),
+              year > 0,
+              (1...12).contains(month),
+              day > 0 else { return false }
 
-            let isLeapYear = year.isMultiple(of: 4)
-                && (!year.isMultiple(of: 100) || year.isMultiple(of: 400))
-            let daysInMonth: Int
-            switch month {
-            case 2: daysInMonth = isLeapYear ? 29 : 28
-            case 4, 6, 9, 11: daysInMonth = 30
-            default: daysInMonth = 31
-            }
-            return day <= daysInMonth
-        } ?? false
+        let isLeapYear = year.isMultiple(of: 4)
+            && (!year.isMultiple(of: 100) || year.isMultiple(of: 400))
+        let daysInMonth: Int
+        switch month {
+        case 2: daysInMonth = isLeapYear ? 29 : 28
+        case 4, 6, 9, 11: daysInMonth = 30
+        default: daysInMonth = 31
+        }
+        return day <= daysInMonth
     }
 }
 
