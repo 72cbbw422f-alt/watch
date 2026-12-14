@@ -40,7 +40,7 @@ struct HomeView: View {
     @AppStorage(DiscoveryCountryPreferences.storageKey) private var hiddenOriginCountries = DiscoveryCountryPreferences.defaultCodes.joined(separator: ",")
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var libraryEntries: [LibraryEntry]
     @Query(filter: #Predicate<LibraryEntry> { $0.isFavorite || $0.personalRating != nil }) private var recommendationSeedEntries: [LibraryEntry]
-    @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgressEntries: [EpisodeProgress]
+    @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }, sort: \EpisodeProgress.dateUpdated, order: .reverse) private var episodeProgressEntries: [EpisodeProgress]
     @Environment(\.modelContext) private var modelContext
     @Query private var cachedNextEpisodeEntries: [CachedNextEpisode]
     @State private var homeLibrarySnapshot = HomeLibrarySnapshot()
@@ -117,7 +117,8 @@ struct HomeView: View {
         // update token is enough to invalidate the async task without rebuilding
         // and sorting every followed-series ID on each SwiftUI render.
         let latestLibraryUpdate = libraryEntries.first?.dateUpdated.timeIntervalSince1970 ?? 0
-        return "\(libraryEntries.count)#updated:\(latestLibraryUpdate)#progress:\(episodeProgressEntries.count)"
+        let latestProgressUpdate = episodeProgressEntries.first?.dateUpdated.timeIntervalSince1970 ?? 0
+        return "\(libraryEntries.count)#updated:\(latestLibraryUpdate)#progress:\(episodeProgressEntries.count)#progressUpdated:\(latestProgressUpdate)"
     }
 
     private var recommendationSeedKey: String {
