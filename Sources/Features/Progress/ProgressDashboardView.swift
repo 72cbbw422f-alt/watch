@@ -28,7 +28,7 @@ enum ProgressQueueOrdering {
 struct ProgressDashboardView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
-    @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var watchedProgress: [EpisodeProgress]
+    @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }, sort: \EpisodeProgress.dateUpdated, order: .reverse) private var watchedProgress: [EpisodeProgress]
     @Query(sort: [SortDescriptor(\CachedNextEpisode.seriesID), SortDescriptor(\CachedNextEpisode.seasonNumber), SortDescriptor(\CachedNextEpisode.episodeNumber)]) private var cachedNextEpisodes: [CachedNextEpisode]
     @State private var nextEpisodes: [Int: TVEpisode] = [:]
     @State private var seriesEntriesSnapshot: [LibraryEntry] = []
@@ -43,8 +43,9 @@ struct ProgressDashboardView: View {
     @AppStorage("watchlist.returnWatch.ids") private var returnWatchIDsRaw = ""
 
     private var seriesEntriesSeedKey: String {
-        let latestUpdate = entries.first?.dateUpdated.timeIntervalSince1970 ?? 0
-        return "\(entries.count)#\(latestUpdate)"
+        let latestLibraryUpdate = entries.first?.dateUpdated.timeIntervalSince1970 ?? 0
+        let latestProgressUpdate = watchedProgress.first?.dateUpdated.timeIntervalSince1970 ?? 0
+        return "\(entries.count)#\(latestLibraryUpdate)#\(watchedProgress.count)#\(latestProgressUpdate)"
     }
 
     private func makeSeriesEntriesSnapshot() -> [LibraryEntry] {
