@@ -7,11 +7,12 @@ actor EpisodeProgressWriter {
     /// Backwards-compatible entry point for detail screens that do not need
     /// the next queue item returned to the caller.
     func setWatched(_ watched: Bool, seriesID: Int, episode: TVEpisode) throws {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = .current
-        formatter.dateFormat = "yyyy-MM-dd"
-        _ = try setWatched(watched, seriesID: seriesID, episode: episode, todayISODate: formatter.string(from: .now))
+        _ = try setWatched(
+            watched,
+            seriesID: seriesID,
+            episode: episode,
+            todayISODate: UpcomingDateFormatting.todayISODate()
+        )
     }
 
     func setWatched(_ watched: Bool, seriesID: Int, episode: TVEpisode, todayISODate: String) throws -> TVEpisode? {
@@ -59,7 +60,9 @@ actor EpisodeProgressWriter {
         )
         let watchedIDs = Set(try modelContext.fetch(watchedDescriptor).map(\.stableID))
         return cachedRows.first { row in
-            guard row.episodeNumber > 0, let airDate = row.airDate, airDate <= todayISODate else { return false }
+            guard row.seasonNumber > 0,
+                  row.episodeNumber > 0,
+                  row.airDate.map({ UpcomingDateFormatting.isOnOrBefore($0, today: todayISODate) }) == true else { return false }
             return !watchedIDs.contains(row.stableID)
         }?.episode
     }
