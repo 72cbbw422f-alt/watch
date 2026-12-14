@@ -65,7 +65,7 @@ enum UpcomingDateFormatting {
                 let digit = bytes[index]
                 guard digit >= 48, digit <= 57 else { return nil }
                 value = value * 10 + Int(digit - 48)
-                bytes.formIndex(after: &index)
+                index = bytes.index(after: index)
             }
             return value
         }
