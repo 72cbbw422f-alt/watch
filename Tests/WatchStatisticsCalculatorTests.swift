@@ -234,8 +234,8 @@ final class WatchStatisticsCalculatorTests: XCTestCase {
             calendar: calendar
         )
         let dateCounts = WatchStatisticsCalculator.monthlyCounts(
-            episodeDates: episodes.map(\\.date),
-            movieDates: movies.map(\\.date),
+            episodeDates: episodes.map(\.date),
+            movieDates: movies.map(\.date),
             calendar: calendar
         )
         XCTAssertEqual(eventCounts, dateCounts)
