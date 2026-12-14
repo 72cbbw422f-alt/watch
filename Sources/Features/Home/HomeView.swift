@@ -621,6 +621,7 @@ struct HomeView: View {
         // The SwiftData query already restricts this collection to watched episodes.
         let watchedKeyBuildStart = ProcessInfo.processInfo.systemUptime
         let watchedKeys = Set(episodeProgressEntries.lazy.map(\.stableID))
+        let todayISODate = UpcomingDateFormatting.todayISODate()
         // Render the newest persisted Up Next item immediately while the network refresh runs.
         // Old cache rows can remain after a series advances; select by fetch time and
         // never let an older row overwrite the most recently fetched candidate.
@@ -628,6 +629,9 @@ struct HomeView: View {
         var newestCachedRows: [Int: CachedNextEpisode] = [:]
         for cached in cachedNextEpisodeEntries {
             guard seriesByTMDBID[cached.seriesID] != nil,
+                  cached.seasonNumber > 0,
+                  cached.episodeNumber > 0,
+                  cached.airDate.map({ UpcomingDateFormatting.isOnOrBefore($0, today: todayISODate) }) == true,
                   !watchedKeys.contains(cached.stableID) else { continue }
             if let current = newestCachedRows[cached.seriesID], current.fetchedAt >= cached.fetchedAt {
                 continue
@@ -695,7 +699,7 @@ struct HomeView: View {
                                 in: seasonDetails.episodes,
                                 seriesID: seed.tmdbID,
                                 watchedKeys: watchedKeys,
-                                todayISODate: UpcomingDateFormatting.todayISODate()
+                                todayISODate: todayISODate
                             ) {
                                 return (seed.stableID, next, detailsSeconds, seasonsSeconds, requestedSeasons, ProcessInfo.processInfo.systemUptime - seriesStart, nil)
                             }
