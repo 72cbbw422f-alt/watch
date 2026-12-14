@@ -105,12 +105,16 @@ struct EpisodeHistoryView: View {
     }
 
     var body: some View {
-        // Build lookup tables once per view update. Filtering the complete event
-        // arrays separately for every history row scales poorly after large imports.
-        let episodeRewatchCounts = Dictionary(grouping: events, by: \.episodeStableID)
-            .mapValues { max($0.count - 1, 0) }
-        let movieRewatchCounts = Dictionary(grouping: movieEvents, by: \.tmdbID)
-            .mapValues { max($0.count - 1, 0) }
+        // Count identities in one pass. Dictionary(grouping:) would allocate
+        // a temporary event array for every episode and movie in the history.
+        let episodeRewatchCounts = WatchStatisticsCalculator.countsByIdentity(
+            events: events,
+            identity: \.episodeStableID
+        ).mapValues { max($0 - 1, 0) }
+        let movieRewatchCounts = WatchStatisticsCalculator.countsByIdentity(
+            events: movieEvents,
+            identity: \.tmdbID
+        ).mapValues { max($0 - 1, 0) }
         let rows = makeHistoryRows(limit: visibleHistoryLimit)
         let sections = makeHistorySections(from: rows)
         let hasMoreHistory = rows.count < events.count + movieEvents.count
