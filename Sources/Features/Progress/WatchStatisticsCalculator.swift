@@ -73,7 +73,7 @@ enum WatchStatisticsCalculator {
         // pass avoids Dictionary(grouping:), which temporarily allocates an
         // array for every identity and duplicates references across the history.
         var firstEvents: [String: (date: Date, id: String)] = [:]
-        firstEvents.reserveCapacity(allEvents.count)
+        firstEvents.reserveCapacity(min(allEvents.count, 512))
 
         for event in allEvents {
             let key = identity(event)
