@@ -633,8 +633,21 @@ struct HomeView: View {
                   cached.episodeNumber > 0,
                   cached.airDate.map({ UpcomingDateFormatting.isOnOrBefore($0, today: todayISODate) }) == true,
                   !watchedKeys.contains(cached.stableID) else { continue }
-            if let current = newestCachedRows[cached.seriesID], current.fetchedAt >= cached.fetchedAt {
-                continue
+            if let current = newestCachedRows[cached.seriesID] {
+                // Fetch timestamps can be identical for legacy rows written in
+                // the same transaction. Break ties by episode order so SwiftData
+                // query ordering never decides which stale candidate is shown.
+                let shouldKeepCurrent: Bool
+                if current.fetchedAt != cached.fetchedAt {
+                    shouldKeepCurrent = current.fetchedAt > cached.fetchedAt
+                } else if current.seasonNumber != cached.seasonNumber {
+                    shouldKeepCurrent = current.seasonNumber < cached.seasonNumber
+                } else if current.episodeNumber != cached.episodeNumber {
+                    shouldKeepCurrent = current.episodeNumber < cached.episodeNumber
+                } else {
+                    shouldKeepCurrent = current.stableID <= cached.stableID
+                }
+                if shouldKeepCurrent { continue }
             }
             newestCachedRows[cached.seriesID] = cached
         }
