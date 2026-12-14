@@ -66,7 +66,7 @@ final class EpisodeProgressWriterTests: XCTestCase {
         XCTAssertEqual(progress.count, 1)
         XCTAssertTrue(progress[0].isWatched)
         XCTAssertEqual(events.count, 2)
-        XCTAssertEqual(Set(events.map(\.episodeStableID)), [progress[0].stableID])
+        XCTAssertEqual(Set(events.map(\.episodeStableID)), Set([progress[0].stableID]))
         XCTAssertEqual(Set(events.map(\.id)).count, 2)
     }
 }
