@@ -40,7 +40,7 @@ struct HomeView: View {
     @AppStorage(DiscoveryCountryPreferences.storageKey) private var hiddenOriginCountries = DiscoveryCountryPreferences.defaultCodes.joined(separator: ",")
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var libraryEntries: [LibraryEntry]
     @Query(filter: #Predicate<LibraryEntry> { $0.isFavorite || $0.personalRating != nil }) private var recommendationSeedEntries: [LibraryEntry]
-    @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }, sort: \EpisodeProgress.dateUpdated, order: .reverse) private var episodeProgressEntries: [EpisodeProgress]
+    @Query(sort: \EpisodeProgress.dateUpdated, order: .reverse) private var episodeProgressEntries: [EpisodeProgress]
     @Environment(\.modelContext) private var modelContext
     @Query private var cachedNextEpisodeEntries: [CachedNextEpisode]
     @State private var homeLibrarySnapshot = HomeLibrarySnapshot()
@@ -620,7 +620,7 @@ struct HomeView: View {
         // causing Up Next to repeatedly suggest S01:E01 even when it was watched.
         // The SwiftData query already restricts this collection to watched episodes.
         let watchedKeyBuildStart = ProcessInfo.processInfo.systemUptime
-        let watchedKeys = Set(episodeProgressEntries.lazy.map(\.stableID))
+        let watchedKeys = Set(episodeProgressEntries.lazy.filter(\.isWatched).map(\.stableID))
         let todayISODate = UpcomingDateFormatting.todayISODate()
         // Render the newest persisted Up Next item immediately while the network refresh runs.
         // Old cache rows can remain after a series advances; select by fetch time and
