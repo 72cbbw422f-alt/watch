@@ -623,10 +623,16 @@ struct HomeView: View {
         var results: [String: TVEpisode] = [:]
         let maximumConcurrentSeries = 3
         let remoteFetchStart = ProcessInfo.processInfo.systemUptime
+        var detailsRequestSeconds = 0.0
+        var seasonRequestSeconds = 0.0
+        var seasonRequestCount = 0
+        var slowestSeriesSeconds = 0.0
 
         // Limit simultaneous TMDB work. Large imports can contain many followed
         // series, and starting every season request at once competes with UI work.
-        await withTaskGroup(of: (String, TVEpisode?).self) { group in
+        // Return per-series timings so the aggregate log separates series-detail
+        // latency from season-detail latency without emitting dozens of log lines.
+        await withTaskGroup(of: (String, TVEpisode?, Double, Double, Int, Double).self) { group in
             var nextSeedIndex = 0
 
             func addNextSeriesTask() {
@@ -635,8 +641,14 @@ struct HomeView: View {
                 nextSeedIndex += 1
 
                 group.addTask {
+                    let seriesStart = ProcessInfo.processInfo.systemUptime
+                    var detailsSeconds = 0.0
+                    var seasonsSeconds = 0.0
+                    var requestedSeasons = 0
                     do {
+                        let detailsStart = ProcessInfo.processInfo.systemUptime
                         let details = try await client.televisionDetails(id: seed.tmdbID)
+                        detailsSeconds = ProcessInfo.processInfo.systemUptime - detailsStart
                         let seasons = details.regularSeasons.sorted {
                             $0.seasonNumber < $1.seasonNumber
                         }
@@ -646,21 +658,24 @@ struct HomeView: View {
                         // season of a long-running series.
                         for season in seasons {
                             try Task.checkCancellation()
+                            let seasonStart = ProcessInfo.processInfo.systemUptime
                             let seasonDetails = try await client.televisionSeason(
                                 id: seed.tmdbID,
                                 seasonNumber: season.seasonNumber
                             )
+                            seasonsSeconds += ProcessInfo.processInfo.systemUptime - seasonStart
+                            requestedSeasons += 1
                             if let next = TVEpisodeSelection.nextUnwatchedEpisode(
                                 in: seasonDetails.episodes,
                                 seriesID: seed.tmdbID,
                                 watchedKeys: watchedKeys
                             ) {
-                                return (seed.stableID, next)
+                                return (seed.stableID, next, detailsSeconds, seasonsSeconds, requestedSeasons, ProcessInfo.processInfo.systemUptime - seriesStart)
                             }
                         }
-                        return (seed.stableID, nil)
+                        return (seed.stableID, nil, detailsSeconds, seasonsSeconds, requestedSeasons, ProcessInfo.processInfo.systemUptime - seriesStart)
                     } catch {
-                        return (seed.stableID, nil)
+                        return (seed.stableID, nil, detailsSeconds, seasonsSeconds, requestedSeasons, ProcessInfo.processInfo.systemUptime - seriesStart)
                     }
                 }
             }
@@ -669,18 +684,22 @@ struct HomeView: View {
                 addNextSeriesTask()
             }
 
-            while let (stableID, episode) = await group.next() {
+            while let (stableID, episode, detailsSeconds, seasonsSeconds, requestedSeasons, seriesSeconds) = await group.next() {
                 guard !Task.isCancelled, continueWatchingRequestID == requestID else {
                     group.cancelAll()
                     return
                 }
                 if let episode { results[stableID] = episode }
+                detailsRequestSeconds += detailsSeconds
+                seasonRequestSeconds += seasonsSeconds
+                seasonRequestCount += requestedSeasons
+                slowestSeriesSeconds = max(slowestSeriesSeconds, seriesSeconds)
                 addNextSeriesTask()
             }
         }
 
         WatchlistPerformanceLog.measure(
-            "home.continue_watching.remote_fetch_complete requestedSeries=\(seeds.count) resolved=\(results.count) concurrency=\(maximumConcurrentSeries)",
+            "home.continue_watching.remote_fetch_complete requestedSeries=\(seeds.count) resolved=\(results.count) concurrency=\(maximumConcurrentSeries) detailsTotal=\(String(format: "%.3f", detailsRequestSeconds))s seasonTotal=\(String(format: "%.3f", seasonRequestSeconds))s seasonRequests=\(seasonRequestCount) slowestSeries=\(String(format: "%.3f", slowestSeriesSeconds))s",
             since: remoteFetchStart
         )
         guard !Task.isCancelled, continueWatchingRequestID == requestID else { return }
