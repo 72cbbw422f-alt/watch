@@ -42,11 +42,15 @@ struct EpisodeHistoryView: View {
             hasher.combine(event.seriesID)
             hasher.combine(event.seasonNumber)
             hasher.combine(event.episodeNumber)
+            hasher.combine(event.episodeTitle)
+            hasher.combine(event.sourceRawValue)
         }
         for event in movieEvents {
             hasher.combine(event.id)
             hasher.combine(event.watchedAt)
             hasher.combine(event.tmdbID)
+            hasher.combine(event.title)
+            hasher.combine(event.sourceRawValue)
         }
         for entry in entries {
             hasher.combine(entry.tmdbID)
