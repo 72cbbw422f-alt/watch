@@ -178,6 +178,26 @@ final class WatchStatisticsCalculatorTests: XCTestCase {
         )
     }
 
+    func testCountsByIdentityCountsRepeatedEventsWithoutLosingDistinctTitles() {
+        let events = [
+            Viewing(id: "a", identity: "episode-1", date: date("2026-01-01T10:00:00Z")),
+            Viewing(id: "b", identity: "episode-1", date: date("2026-01-02T10:00:00Z")),
+            Viewing(id: "c", identity: "episode-2", date: date("2026-01-03T10:00:00Z"))
+        ]
+
+        XCTAssertEqual(
+            WatchStatisticsCalculator.countsByIdentity(events: events, identity: { $0.identity }),
+            ["episode-1": 2, "episode-2": 1]
+        )
+    }
+
+    func testCountsByIdentityReturnsEmptyDictionaryForEmptyHistory() {
+        let events: [Viewing] = []
+        XCTAssertTrue(
+            WatchStatisticsCalculator.countsByIdentity(events: events, identity: { $0.identity }).isEmpty
+        )
+    }
+
     private func date(_ value: String) -> Date {
         ISO8601DateFormatter().date(from: value)!
     }
