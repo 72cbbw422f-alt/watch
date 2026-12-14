@@ -685,11 +685,11 @@ struct HomeView: View {
                             switch tmdbError {
                             case .missingAccessToken: failureKind = "missing_access_token"
                             case .invalidResponse: failureKind = "invalid_response"
-                            case .httpStatus(let status): failureKind = "http_\\(status)"
+                            case .httpStatus(let status): failureKind = "http_\(status)"
                             case .decodingFailed: failureKind = "decoding_failed"
                             }
                         } else if let urlError = error as? URLError {
-                            failureKind = "url_\\(urlError.code.rawValue)"
+                            failureKind = "url_\(urlError.code.rawValue)"
                         } else {
                             failureKind = String(describing: type(of: error))
                         }
