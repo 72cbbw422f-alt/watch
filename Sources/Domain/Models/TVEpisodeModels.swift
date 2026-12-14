@@ -101,10 +101,15 @@ enum TVEpisodeSelection {
     static func nextUnwatchedEpisode(
         in episodes: [TVEpisode],
         seriesID: Int,
-        watchedKeys: Set<String>
+        watchedKeys: Set<String>,
+        todayISODate: String
     ) -> TVEpisode? {
         episodes
-            .filter { $0.seasonNumber > 0 && $0.episodeNumber > 0 }
+            .filter {
+                $0.seasonNumber > 0 &&
+                $0.episodeNumber > 0 &&
+                $0.airDate.map { UpcomingDateFormatting.isOnOrBefore($0, today: todayISODate) } == true
+            }
             .sorted {
                 if $0.seasonNumber != $1.seasonNumber {
                     return $0.seasonNumber < $1.seasonNumber
