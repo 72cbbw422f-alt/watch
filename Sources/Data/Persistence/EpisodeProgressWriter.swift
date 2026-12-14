@@ -50,21 +50,31 @@ actor EpisodeProgressWriter {
             throw error
         }
 
-        let cachedDescriptor = FetchDescriptor<CachedNextEpisode>(
-            predicate: #Predicate<CachedNextEpisode> { $0.seriesID == seriesID },
-            sortBy: [SortDescriptor(\.seasonNumber), SortDescriptor(\.episodeNumber)]
-        )
-        let cachedRows = try modelContext.fetch(cachedDescriptor)
-        let watchedDescriptor = FetchDescriptor<EpisodeProgress>(
-            predicate: #Predicate<EpisodeProgress> { $0.seriesID == seriesID && $0.isWatched }
-        )
-        let watchedIDs = Set(try modelContext.fetch(watchedDescriptor).map(\.stableID))
-        return cachedRows.first { row in
-            guard row.seasonNumber > 0,
-                  row.episodeNumber > 0,
-                  row.airDate.map({ UpcomingDateFormatting.isOnOrBefore($0, today: todayISODate) }) == true else { return false }
-            return !watchedIDs.contains(row.stableID)
-        }?.episode
+        // The progress write is already committed. A secondary cache read must
+        // never turn that successful write into an apparent failure at the caller,
+        // which would otherwise roll back its optimistic UI despite saved data.
+        do {
+            let cachedDescriptor = FetchDescriptor<CachedNextEpisode>(
+                predicate: #Predicate<CachedNextEpisode> { $0.seriesID == seriesID },
+                sortBy: [SortDescriptor(\.seasonNumber), SortDescriptor(\.episodeNumber)]
+            )
+            let cachedRows = try modelContext.fetch(cachedDescriptor)
+            let watchedDescriptor = FetchDescriptor<EpisodeProgress>(
+                predicate: #Predicate<EpisodeProgress> { $0.seriesID == seriesID && $0.isWatched }
+            )
+            let watchedIDs = Set(try modelContext.fetch(watchedDescriptor).map(\.stableID))
+            return cachedRows.first { row in
+                guard row.seasonNumber > 0,
+                      row.episodeNumber > 0,
+                      row.airDate.map({ UpcomingDateFormatting.isOnOrBefore($0, today: todayISODate) }) == true else { return false }
+                return !watchedIDs.contains(row.stableID)
+            }?.episode
+        } catch {
+            // The caller can still render from its persisted local cache on the
+            // next refresh. Do not report the already-saved watched transition
+            // as failed merely because this optional queue lookup failed.
+            return nil
+        }
     }
 
     func cachedEpisodes(for seriesID: Int) throws -> [TVEpisode] {
