@@ -41,6 +41,8 @@ struct HomeView: View {
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var libraryEntries: [LibraryEntry]
     @Query(filter: #Predicate<LibraryEntry> { $0.isFavorite || $0.personalRating != nil }) private var recommendationSeedEntries: [LibraryEntry]
     @Query(filter: #Predicate<EpisodeProgress> { $0.isWatched }) private var episodeProgressEntries: [EpisodeProgress]
+    @Environment(\.modelContext) private var modelContext
+    @Query private var cachedNextEpisodeEntries: [CachedNextEpisode]
     @State private var homeLibrarySnapshot = HomeLibrarySnapshot()
     @State private var hasLoggedFirstAppearance = false
     @State private var hasLoggedFeaturedAppearance = false
@@ -619,6 +621,17 @@ struct HomeView: View {
         // The SwiftData query already restricts this collection to watched episodes.
         let watchedKeyBuildStart = ProcessInfo.processInfo.systemUptime
         let watchedKeys = Set(episodeProgressEntries.lazy.map(\.stableID))
+        // Render the last known Up Next item immediately while the network refresh runs.
+        var cachedResults: [String: TVEpisode] = [:]
+        for cached in cachedNextEpisodeEntries {
+            guard let entry = series.first(where: { $0.tmdbID == cached.seriesID }),
+                  !watchedKeys.contains(cached.stableID) else { continue }
+            cachedResults[entry.stableID] = cached.episode
+        }
+        continueWatchingNextEpisodes = cachedResults
+        WatchlistPerformanceLog.mark(cachedResults.isEmpty
+            ? "home.continue_watching.cache_miss"
+            : "home.continue_watching.cache_hit count=\(cachedResults.count)")
         WatchlistPerformanceLog.measure("home.continue_watching.watched_keys_built count=\(watchedKeys.count) series=\(series.count)", since: watchedKeyBuildStart)
         var results: [String: TVEpisode] = [:]
         let maximumConcurrentSeries = 3
@@ -723,7 +736,33 @@ struct HomeView: View {
         )
         guard !Task.isCancelled, continueWatchingRequestID == requestID else { return }
         continueWatchingNextEpisodes = results
+        persistContinueWatchingCache(results, series: series)
         WatchlistPerformanceLog.measure("home.continue_watching.complete resolved=\(results.count) series=\(series.count)", since: continueWatchingStart)
+    }
+
+    @MainActor
+    private func persistContinueWatchingCache(_ results: [String: TVEpisode], series: [LibraryEntry]) {
+        let seriesByStableID = Dictionary(uniqueKeysWithValues: series.map { ($0.stableID, $0.tmdbID) })
+        do {
+            for (stableID, episode) in results {
+                guard let seriesID = seriesByStableID[stableID] else { continue }
+                let episodeStableID = EpisodeProgress.makeStableID(
+                    seriesID: seriesID,
+                    seasonNumber: episode.seasonNumber,
+                    episodeNumber: episode.episodeNumber
+                )
+                if let cached = cachedNextEpisodeEntries.first(where: { $0.stableID == episodeStableID }) {
+                    cached.update(with: episode)
+                } else {
+                    modelContext.insert(CachedNextEpisode(seriesID: seriesID, episode: episode))
+                }
+            }
+            try modelContext.save()
+            WatchlistPerformanceLog.mark("home.continue_watching.cache_saved count=\(results.count)")
+        } catch {
+            modelContext.rollback()
+            WatchlistPerformanceLog.mark("home.continue_watching.cache_save_failed")
+        }
     }
 
     private func continueWatching(entries: [LibraryEntry]) -> some View {
