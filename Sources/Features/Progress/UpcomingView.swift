@@ -4,6 +4,15 @@ import NukeUI
 import Nuke
 
 enum UpcomingDateFormatting {
+    static func todayISODate(for date: Date = .now, calendar: Calendar = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
+    }
+
     /// TMDB provides date-only values. Parse and format in UTC so a local
     /// timezone offset can never move a premiere to the previous/next day.
     static func displayDate(from isoDate: String) -> String? {
