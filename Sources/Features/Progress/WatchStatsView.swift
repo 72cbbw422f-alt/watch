@@ -100,11 +100,19 @@ struct WatchStatsView: View {
             if year == selectedYear { selectedMovies.append(event) }
         }
 
-        let uniqueEpisodeCount = WatchStatisticsCalculator.uniqueEpisodeCount(selectedEpisodes.map(\.episodeStableID))
-        let uniqueMovieCount = WatchStatisticsCalculator.uniqueMovieCount(selectedMovies.map(\.tmdbID))
+        let uniqueEpisodeCount = WatchStatisticsCalculator.uniqueEpisodeCount(
+            events: selectedEpisodes,
+            identity: \.episodeStableID
+        )
+        let uniqueMovieCount = WatchStatisticsCalculator.uniqueMovieCount(
+            events: selectedMovies,
+            identity: \.tmdbID
+        )
         let monthly = WatchStatisticsCalculator.monthlyCounts(
-            episodeDates: selectedEpisodes.map(\.watchedAt),
-            movieDates: selectedMovies.map(\.watchedAt),
+            episodeEvents: selectedEpisodes,
+            movieEvents: selectedMovies,
+            watchedAt: \.watchedAt,
+            movieWatchedAt: \.watchedAt,
             calendar: calendar
         )
         let names = Dictionary(
