@@ -603,13 +603,12 @@ struct HomeView: View {
         )
         let requestID = UUID()
         continueWatchingRequestID = requestID
-        guard TMDBConfiguration.isConfigured, !series.isEmpty else {
+        guard !series.isEmpty else {
             continueWatchingNextEpisodes = [:]
             return
         }
 
         let seedBuildStart = ProcessInfo.processInfo.systemUptime
-        let client = TMDBConfiguration.makeClient()
         let seeds = series.map { (stableID: $0.stableID, tmdbID: $0.tmdbID) }
         WatchlistPerformanceLog.measure(
             "home.continue_watching.seeds_built count=\(seeds.count)",
@@ -661,6 +660,13 @@ struct HomeView: View {
             ? "home.continue_watching.cache_miss"
             : "home.continue_watching.cache_hit count=\(cachedResults.count)")
         WatchlistPerformanceLog.measure("home.continue_watching.watched_keys_built count=\(watchedKeys.count) series=\(series.count)", since: watchedKeyBuildStart)
+        guard TMDBConfiguration.isConfigured else {
+            // Local cache remains useful offline or before credentials are configured.
+            continueWatchingNextEpisodes = cachedResults
+            WatchlistPerformanceLog.mark("home.continue_watching.cache_only_no_tmdb_configuration count=\(cachedResults.count)")
+            return
+        }
+        let client = TMDBConfiguration.makeClient()
         var results: [String: TVEpisode] = [:]
         let maximumConcurrentSeries = 3
         let remoteFetchStart = ProcessInfo.processInfo.systemUptime
