@@ -29,6 +29,44 @@ struct EpisodeHistoryView: View {
     @State private var pendingRewatchCleanup: ViewingHistoryRow?
     @State private var historyError: String?
     @State private var visibleHistoryLimit = 100
+    @State private var episodeRewatchCounts: [String: Int] = [:]
+    @State private var movieRewatchCounts: [Int: Int] = [:]
+    @State private var cachedSeriesNames: [Int: String] = [:]
+
+    // Rebuild expensive summaries only when the underlying records change.
+    private var historySnapshotIdentity: Int {
+        var hasher = Hasher()
+        for event in events {
+            hasher.combine(event.id)
+            hasher.combine(event.watchedAt)
+            hasher.combine(event.seriesID)
+            hasher.combine(event.seasonNumber)
+            hasher.combine(event.episodeNumber)
+        }
+        for event in movieEvents {
+            hasher.combine(event.id)
+            hasher.combine(event.watchedAt)
+            hasher.combine(event.tmdbID)
+        }
+        for entry in entries {
+            hasher.combine(entry.tmdbID)
+            hasher.combine(entry.title)
+            hasher.combine(entry.mediaKind)
+        }
+        return hasher.finalize()
+    }
+
+    private func refreshHistorySnapshot() {
+        episodeRewatchCounts = WatchStatisticsCalculator.countsByIdentity(
+            events: events,
+            identity: \.episodeStableID
+        ).mapValues { max($0 - 1, 0) }
+        movieRewatchCounts = WatchStatisticsCalculator.countsByIdentity(
+            events: movieEvents,
+            identity: \.tmdbID
+        ).mapValues { max($0 - 1, 0) }
+        cachedSeriesNames = seriesNames
+    }
 
     init() {
         // History only needs series titles. Avoid loading every movie in a large
@@ -48,7 +86,7 @@ struct EpisodeHistoryView: View {
     // requested page instead of materializing and sorting the entire history
     // every time SwiftUI evaluates this screen.
     private func makeHistoryRows(limit: Int) -> [ViewingHistoryRow] {
-        let names = seriesNames
+        let names = cachedSeriesNames
         var rows: [ViewingHistoryRow] = []
         rows.reserveCapacity(min(limit, events.count + movieEvents.count))
         var episodeIndex = 0
@@ -105,16 +143,6 @@ struct EpisodeHistoryView: View {
     }
 
     var body: some View {
-        // Count identities in one pass. Dictionary(grouping:) would allocate
-        // a temporary event array for every episode and movie in the history.
-        let episodeRewatchCounts = WatchStatisticsCalculator.countsByIdentity(
-            events: events,
-            identity: \.episodeStableID
-        ).mapValues { max($0 - 1, 0) }
-        let movieRewatchCounts = WatchStatisticsCalculator.countsByIdentity(
-            events: movieEvents,
-            identity: \.tmdbID
-        ).mapValues { max($0 - 1, 0) }
         let rows = makeHistoryRows(limit: visibleHistoryLimit)
         let sections = makeHistorySections(from: rows)
         let hasMoreHistory = rows.count < events.count + movieEvents.count
@@ -198,6 +226,9 @@ struct EpisodeHistoryView: View {
                 .scrollContentBackground(.hidden)
                 .listStyle(.plain)
             }
+        }
+        .task(id: historySnapshotIdentity) {
+            refreshHistorySnapshot()
         }
         .navigationTitle("Visningshistorik")
         .navigationBarTitleDisplayMode(.inline)
