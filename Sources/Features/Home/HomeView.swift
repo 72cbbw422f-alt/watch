@@ -694,7 +694,8 @@ struct HomeView: View {
                             if let next = TVEpisodeSelection.nextUnwatchedEpisode(
                                 in: seasonDetails.episodes,
                                 seriesID: seed.tmdbID,
-                                watchedKeys: watchedKeys
+                                watchedKeys: watchedKeys,
+                                todayISODate: UpcomingDateFormatting.todayISODate()
                             ) {
                                 return (seed.stableID, next, detailsSeconds, seasonsSeconds, requestedSeasons, ProcessInfo.processInfo.systemUptime - seriesStart, nil)
                             }
