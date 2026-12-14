@@ -44,6 +44,7 @@ struct HomeView: View {
     @State private var homeLibrarySnapshot = HomeLibrarySnapshot()
     @State private var hasLoggedFirstAppearance = false
     @State private var hasLoggedFeaturedAppearance = false
+    @State private var homeFirstAppearUptime: TimeInterval?
 
     private struct HomeLibrarySnapshot {
         var inProgress: [LibraryEntry] = []
@@ -216,6 +217,7 @@ struct HomeView: View {
         .onAppear {
             guard !hasLoggedFirstAppearance else { return }
             hasLoggedFirstAppearance = true
+            homeFirstAppearUptime = ProcessInfo.processInfo.systemUptime
             WatchlistPerformanceLog.mark("home.first_appear")
             WatchlistPerformanceLog.mark("home.query_counts.library=\(libraryEntries.count) progress=\(episodeProgressEntries.count)")
         }
@@ -399,6 +401,9 @@ struct HomeView: View {
             guard !hasLoggedFeaturedAppearance else { return }
             hasLoggedFeaturedAppearance = true
             WatchlistPerformanceLog.mark("home.featured_section_first_appearance")
+            if let start = homeFirstAppearUptime {
+                WatchlistPerformanceLog.measure("home.first_featured_visible", since: start)
+            }
         }
     }
 
