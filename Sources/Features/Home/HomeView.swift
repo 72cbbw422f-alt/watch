@@ -44,7 +44,6 @@ struct HomeView: View {
     @State private var homeLibrarySnapshot = HomeLibrarySnapshot()
     @State private var hasLoggedFirstAppearance = false
     @State private var hasLoggedFeaturedAppearance = false
-    @State private var hasLoggedContinueWatchingAppearance = false
 
     private struct HomeLibrarySnapshot {
         var inProgress: [LibraryEntry] = []
