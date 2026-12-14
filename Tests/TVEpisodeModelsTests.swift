@@ -140,3 +140,61 @@ final class TVEpisodeModelsTests: XCTestCase {
     }
 
 }
+
+
+final class ProgressQueueOrderingTests: XCTestCase {
+    func testRecentlyWatchedSeriesPrecedesOlderViewingHistory() {
+        let recent = Date(timeIntervalSince1970: 2_000)
+        let older = Date(timeIntervalSince1970: 1_000)
+        let libraryRecent = Date(timeIntervalSince1970: 3_000)
+        let libraryOlder = Date(timeIntervalSince1970: 500)
+
+        XCTAssertTrue(ProgressQueueOrdering.shouldPrecede(
+            firstWatchedAt: recent, firstLibraryUpdatedAt: libraryOlder,
+            secondWatchedAt: older, secondLibraryUpdatedAt: libraryRecent
+        ))
+        XCTAssertFalse(ProgressQueueOrdering.shouldPrecede(
+            firstWatchedAt: older, firstLibraryUpdatedAt: libraryRecent,
+            secondWatchedAt: recent, secondLibraryUpdatedAt: libraryOlder
+        ))
+    }
+
+    func testViewingHistoryPrecedesSeriesWithoutHistory() {
+        let watchedAt = Date(timeIntervalSince1970: 1_000)
+        let libraryDate = Date(timeIntervalSince1970: 2_000)
+
+        XCTAssertTrue(ProgressQueueOrdering.shouldPrecede(
+            firstWatchedAt: watchedAt, firstLibraryUpdatedAt: .distantPast,
+            secondWatchedAt: nil, secondLibraryUpdatedAt: libraryDate
+        ))
+        XCTAssertFalse(ProgressQueueOrdering.shouldPrecede(
+            firstWatchedAt: nil, firstLibraryUpdatedAt: libraryDate,
+            secondWatchedAt: watchedAt, secondLibraryUpdatedAt: .distantPast
+        ))
+    }
+
+    func testSeriesWithoutViewingHistoryUseLibraryRecency() {
+        let recent = Date(timeIntervalSince1970: 2_000)
+        let older = Date(timeIntervalSince1970: 1_000)
+
+        XCTAssertTrue(ProgressQueueOrdering.shouldPrecede(
+            firstWatchedAt: nil, firstLibraryUpdatedAt: recent,
+            secondWatchedAt: nil, secondLibraryUpdatedAt: older
+        ))
+        XCTAssertFalse(ProgressQueueOrdering.shouldPrecede(
+            firstWatchedAt: nil, firstLibraryUpdatedAt: older,
+            secondWatchedAt: nil, secondLibraryUpdatedAt: recent
+        ))
+    }
+
+    func testEqualViewingTimestampsFallBackToLibraryRecency() {
+        let watchedAt = Date(timeIntervalSince1970: 1_000)
+
+        XCTAssertTrue(ProgressQueueOrdering.shouldPrecede(
+            firstWatchedAt: watchedAt,
+            firstLibraryUpdatedAt: Date(timeIntervalSince1970: 3_000),
+            secondWatchedAt: watchedAt,
+            secondLibraryUpdatedAt: Date(timeIntervalSince1970: 500)
+        ))
+    }
+}
