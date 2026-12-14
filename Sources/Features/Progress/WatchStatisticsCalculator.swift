@@ -28,17 +28,31 @@ enum WatchStatisticsCalculator {
         watchedAt: (Event) -> Date,
         stableID: (Event) -> String
     ) -> Int {
-        let firstEventIDs = Set(
-            Dictionary(grouping: allEvents, by: identity).compactMap { _, values in
-                values.min {
-                    let lhsDate = watchedAt($0)
-                    let rhsDate = watchedAt($1)
-                    if lhsDate != rhsDate { return lhsDate < rhsDate }
-                    return stableID($0) < stableID($1)
-                }.map(stableID)
+        // Keep only the earliest event identity per episode/movie. A single
+        // pass avoids Dictionary(grouping:), which temporarily allocates an
+        // array for every identity and duplicates references across the history.
+        var firstEvents: [String: (date: Date, id: String)] = [:]
+        firstEvents.reserveCapacity(allEvents.count)
+
+        for event in allEvents {
+            let key = identity(event)
+            let date = watchedAt(event)
+            let id = stableID(event)
+
+            if let current = firstEvents[key] {
+                if date < current.date || (date == current.date && id < current.id) {
+                    firstEvents[key] = (date, id)
+                }
+            } else {
+                firstEvents[key] = (date, id)
             }
-        )
-        return selectedEvents.filter { !firstEventIDs.contains(stableID($0)) }.count
+        }
+
+        return selectedEvents.reduce(into: 0) { count, event in
+            let key = identity(event)
+            guard firstEvents[key]?.id != stableID(event) else { return }
+            count += 1
+        }
     }
 
     /// Returns one count for each calendar month, January through December.
