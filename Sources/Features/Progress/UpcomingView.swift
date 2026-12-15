@@ -162,7 +162,7 @@ struct UpcomingView: View {
     }
 
     private var series: [LibraryEntry] {
-        entries.filter { $0.mediaKind == "tv" || $0.mediaKind == "television" }
+        entries.filter { MediaKind.isTelevisionStorageValue($0.mediaKind) }
     }
 
     private var returningSeries: [LibraryEntry] {
@@ -332,7 +332,7 @@ struct UpcomingView: View {
         let watchedBySeries = Dictionary(grouping: watchedProgress, by: \.seriesID)
         let historyBySeries = Dictionary(grouping: episodeWatchHistory, by: \.seriesID)
         let affectedEntries = entries.filter {
-            dueIDs.contains($0.tmdbID) && ($0.mediaKind == "tv" || $0.mediaKind == "television")
+            dueIDs.contains($0.tmdbID) && MediaKind.isTelevisionStorageValue($0.mediaKind)
         }
         let entrySnapshots = affectedEntries.map {
             (entry: $0, status: $0.statusRawValue, updatedAt: $0.dateUpdated,
@@ -361,7 +361,7 @@ struct UpcomingView: View {
                 restorePendingChanges()
                 return
             }
-            guard let entry = entries.first(where: { $0.tmdbID == id && ($0.mediaKind == "tv" || $0.mediaKind == "television") }),
+            guard let entry = entries.first(where: { $0.tmdbID == id && MediaKind.isTelevisionStorageValue($0.mediaKind) }),
                   UpcomingSeriesSelection.shouldReactivateReturnWatch(status: entry.status) else {
                 continue
             }
