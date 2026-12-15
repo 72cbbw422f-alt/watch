@@ -126,12 +126,22 @@ struct WatchlistBackup: Codable {
         guard customListItems.allSatisfy({ listIDs.contains($0.listID) }) else {
             throw WatchlistBackupError.invalidCustomListItem
         }
+        let canonicalLibraryIDs = library.compactMap { record -> String? in
+            guard let kind = MediaKind.fromStorageValue(record.mediaKind) else { return nil }
+            return "\(kind.rawValue)-\(record.tmdbID)"
+        }
+        let canonicalListItemIDs = customListItems.compactMap { record -> String? in
+            guard let kind = MediaKind.fromStorageValue(record.mediaKind) else { return nil }
+            return "\(record.listID)::\(kind.rawValue)-\(record.tmdbID)"
+        }
         guard Set(library.map(\.stableID)).count == library.count,
+              Set(canonicalLibraryIDs).count == canonicalLibraryIDs.count,
               Set(episodeProgress.map(\.stableID)).count == episodeProgress.count,
               Set(episodeHistory.map(\.id)).count == episodeHistory.count,
               Set((importedWorkRatings ?? []).map(\.stableID)).count == (importedWorkRatings ?? []).count,
               listIDs.count == customLists.count,
               Set(customListItems.map(\.stableID)).count == customListItems.count,
+              Set(canonicalListItemIDs).count == canonicalListItemIDs.count,
               Set(premiereReminders.map(\.stableID)).count == premiereReminders.count else {
             throw WatchlistBackupError.duplicateIdentity
         }
