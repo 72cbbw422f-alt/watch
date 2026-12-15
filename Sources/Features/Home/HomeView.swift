@@ -1473,7 +1473,7 @@ struct HomeView: View {
 
     private func streamingReleaseCarousel(_ releases: [HomeUpcomingRelease]) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .top, spacing: 12) {
+            LazyHStack(alignment: .top, spacing: 12) {
                 ForEach(releases) { release in
                     NavigationLink { MediaDetailView(item: release.item) } label: {
                         VStack(alignment: .leading, spacing: 6) {
