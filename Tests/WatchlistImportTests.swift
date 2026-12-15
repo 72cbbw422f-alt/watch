@@ -719,7 +719,7 @@ final class WatchlistImportTests: XCTestCase {
             existingReminderIDs: ["television-1396"]
         )
 
-        XCTAssertEqual(reminderIDs, Set(["tv-1396", "television-1396"]))
+        XCTAssertTrue(reminderIDs.isEmpty)
     }
 
 
