@@ -101,6 +101,7 @@ struct AppRootView: View {
                 try await Task.sleep(nanoseconds: delay)
                 try Task.checkCancellation()
                 await synchronizeNotifications()
+                try Task.checkCancellation()
                 hasCompletedInitialNotificationSync = true
             } catch {
                 // A later active transition can retry the refresh.
@@ -114,6 +115,8 @@ struct AppRootView: View {
         // remove previously scheduled app-managed requests before returning.
         do {
             _ = try await WatchlistNotificationService.synchronize(in: modelContext, force: force)
+        } catch is CancellationError {
+            throw CancellationError()
         } catch {
             // Notification refresh is non-critical and will retry next time the app becomes active.
         }
