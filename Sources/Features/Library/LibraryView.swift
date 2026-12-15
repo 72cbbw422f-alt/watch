@@ -140,7 +140,8 @@ struct LibraryView: View {
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 25) {
+                // Keep off-screen library sections deferred as the user scrolls.
+                LazyVStack(alignment: .leading, spacing: 25) {
                     header
                     searchAndSort
                     NavigationLink {
