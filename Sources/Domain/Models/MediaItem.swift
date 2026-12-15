@@ -74,12 +74,18 @@ enum MediaKind: String, Codable, CaseIterable, Sendable {
 
     /// Validates identities written by both current and legacy TV storage.
     static func matchesStorageIdentity(_ stableID: String, mediaKind: String, tmdbID: Int) -> Bool {
-        guard let kind = fromStorageValue(mediaKind) else { return false }
-        let canonicalID = "\(kind.rawValue)-\(tmdbID)"
-        guard stableID == canonicalID else {
-            return kind == .television && stableID == "tv-\(tmdbID)"
+        guard tmdbID > 0 else { return false }
+
+        switch mediaKind {
+        case "movie":
+            return stableID == "movie-\(tmdbID)"
+        case "television":
+            return stableID == "television-\(tmdbID)" || stableID == "tv-\(tmdbID)"
+        case "tv":
+            return stableID == "television-\(tmdbID)" || stableID == "tv-\(tmdbID)"
+        default:
+            return false
         }
-        return true
     }
 }
 
