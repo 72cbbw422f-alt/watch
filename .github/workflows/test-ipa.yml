@@ -9,7 +9,7 @@ on:
         description: "Branch to package for visual testing"
         required: true
         type: string
-        default: integration/resolve-main-workflow
+        default: feature/richer-media-detail
       confirm_visual_test:
         description: "Confirm that a test IPA is intentionally approved for visual testing"
         required: true
