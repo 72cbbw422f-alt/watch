@@ -699,4 +699,27 @@ final class WatchlistImportTests: XCTestCase {
     }
 
 
+
+    func testLegacyReminderIdentityDoesNotScheduleDuplicateNotification() {
+        let reminder = PremiereReminder(
+            stableID: "tv-1396", tmdbID: 1396, mediaKind: "tv",
+            title: "Breaking Bad",
+            premiereDate: Date(timeIntervalSince1970: 1_910_000_000),
+            leadDays: 7, notificationID: "premiere-tv-1396",
+            dateCreated: Date(timeIntervalSince1970: 1_710_000_000)
+        )
+        let backup = WatchlistBackup(
+            library: [], episodeProgress: [], episodeHistory: [],
+            customLists: [], customListItems: [],
+            premiereReminders: [PremiereReminderRecord(reminder)]
+        )
+
+        let reminderIDs = WatchlistImportService.reminderIDsToSchedule(
+            from: backup,
+            existingReminderIDs: ["television-1396"]
+        )
+
+        XCTAssertTrue(reminderIDs.isEmpty)
+    }
+
 }
