@@ -45,7 +45,7 @@ final class PremiereReminderTests: XCTestCase {
             existingReminderIDs: [reminder.stableID, "tv-550"]
         )
 
-        XCTAssertEqual(reminderIDs, [reminder.stableID, "tv-550"])
+        XCTAssertEqual(reminderIDs, [reminder.stableID])
     }
 
     func testReminderPersistsInMemory() throws {
