@@ -101,9 +101,12 @@ struct WatchlistBackup: Codable {
             guard !$0.listID.isEmpty, $0.tmdbID > 0,
                   MediaKind.fromStorageValue($0.mediaKind) != nil,
                   MediaKind.matchesStorageIdentity($0.mediaStableID, mediaKind: $0.mediaKind, tmdbID: $0.tmdbID),
-                  $0.stableID == "\($0.listID)::\($0.mediaStableID)" &&
-                $0.voteAverage.isFinite &&
-                (0...10).contains($0.voteAverage)
+                  $0.stableID == "\($0.listID)::\($0.mediaStableID)",
+                  $0.voteAverage.isFinite,
+                  (0...10).contains($0.voteAverage) else {
+                return false
+            }
+            return true
         }) else {
             throw WatchlistBackupError.invalidCustomListItem
         }
