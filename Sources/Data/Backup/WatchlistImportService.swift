@@ -231,7 +231,8 @@ actor WatchlistImportDatabase {
                 value.title = record.title
                 value.premiereDate = record.premiereDate
                 value.leadDays = record.leadDays
-                value.notificationID = record.notificationID
+                // Keep the device-local identifier: it is the key used by
+                // UNUserNotificationCenter for the already scheduled request.
                 value.dateCreated = record.dateCreated
             }
         }
