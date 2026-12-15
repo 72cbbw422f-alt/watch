@@ -244,6 +244,9 @@ struct DiscoverView: View {
                 if let image = state.image { image.resizable().scaledToFill() }
                 else { suggestionPosterPlaceholder(item) }
             }
+            // Suggestion rows display this artwork at only 30×44 points.
+            // Decode to a bounded 3× thumbnail rather than retaining the full source image.
+            .processors([ImageProcessors.Resize(size: CGSize(width: 90, height: 132), contentMode: .aspectFill)])
             .onDisappear(.lowerPriority)
             .frame(width: 30, height: 44)
             .clipShape(RoundedRectangle(cornerRadius: 5))
