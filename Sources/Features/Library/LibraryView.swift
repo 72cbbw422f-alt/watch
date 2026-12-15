@@ -84,7 +84,7 @@ struct LibraryView: View {
             if entry.isFavorite { favoriteCount += 1 }
 
             let matches = (selectedStatus == nil || entry.status == selectedStatus)
-                && (selectedKind == .all || (selectedKind == .movies ? entry.mediaKind == "movie" : entry.mediaKind == "tv" || entry.mediaKind == "television"))
+                && (selectedKind == .all || (selectedKind == .movies ? entry.mediaKind == "movie" : MediaKind.isTelevisionStorageValue(entry.mediaKind)))
                 && (!favoritesOnly || entry.isFavorite)
                 && (term.isEmpty ||
                     entry.title.localizedCaseInsensitiveContains(term) ||
@@ -120,7 +120,7 @@ struct LibraryView: View {
     }
 
     private func watchedEpisodeCount(for entry: LibraryEntry) -> Int {
-        guard entry.mediaKind == "tv" || entry.mediaKind == "television" else { return 0 }
+        guard MediaKind.isTelevisionStorageValue(entry.mediaKind) else { return 0 }
         return watchedEpisodeCountsBySeries[entry.tmdbID, default: 0]
     }
 
@@ -814,7 +814,7 @@ private struct LibraryPosterTile: View {
                         let previousUpdatedAt = entry.dateUpdated
                         let previousReturnWatchIDs = returnWatchIDsRaw
                         entry.status = status
-                        if entry.mediaKind == "tv" || entry.mediaKind == "television" {
+                        if MediaKind.isTelevisionStorageValue(entry.mediaKind) {
                             var ids = Set(returnWatchIDsRaw.split(separator: ",").compactMap { Int($0) })
                             if status == .watched {
                                 ids.insert(entry.tmdbID)
