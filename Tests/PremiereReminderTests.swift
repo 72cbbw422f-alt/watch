@@ -42,10 +42,10 @@ final class PremiereReminderTests: XCTestCase {
 
         let reminderIDs = WatchlistImportService.reminderIDsToSchedule(
             from: backup,
-            existingReminderIDs: [reminder.stableID]
+            existingReminderIDs: [reminder.stableID, "tv-550"]
         )
 
-        XCTAssertEqual(reminderIDs, [reminder.stableID])
+        XCTAssertEqual(reminderIDs, [reminder.stableID, "tv-550"])
     }
 
     func testReminderPersistsInMemory() throws {
