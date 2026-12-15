@@ -422,13 +422,18 @@ enum WatchlistNotificationService {
         // when the previous schedule is already full (60 requests).
         let retainedIDs = Set(limitedRequests.map(\.identifier))
         let obsoleteIDs = oldIDs.filter { !retainedIDs.contains($0) }
+        // If the scene was deactivated after the metadata save, keep the old
+        // notification schedule intact rather than starting a replacement.
+        try Task.checkCancellation()
         center.removePendingNotificationRequests(withIdentifiers: obsoleteIDs)
 
         // Replace the app-managed schedule as a recoverable operation. Keep
         // the original requests in memory so a partial add failure cannot leave
-        // the user with a silently truncated schedule.
+        // the user with a silently truncated schedule. Check cancellation
+        // between additions so the catch path can restore the previous set.
         do {
             for request in limitedRequests {
+                try Task.checkCancellation()
                 try await center.add(request)
             }
         } catch {
