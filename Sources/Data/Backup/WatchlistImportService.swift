@@ -38,6 +38,10 @@ actor WatchlistImportDatabase {
         return "\(listID)::\(identity)"
     }
 
+    private func reminderIdentity(mediaKind: String, tmdbID: Int) -> String? {
+        mediaIdentity(mediaKind: mediaKind, tmdbID: tmdbID)
+    }
+
     /// Returns only reminder identities absent from the local store before an additive import.
     func preview(_ backup: WatchlistBackup) throws -> WatchlistImportPreview {
         try backup.validate()
@@ -58,7 +62,7 @@ actor WatchlistImportDatabase {
         let existingImportedRatings = Set(importedRatings.map(\.stableID))
         let existingLists = Set(lists.map(\.id))
         let existingListItems = Set(listItems.compactMap { listItemIdentity(listID: $0.listID, mediaKind: $0.mediaKind, tmdbID: $0.tmdbID) })
-        let existingReminders = Set(reminders.map(\.stableID))
+        let existingReminders = Set(reminders.compactMap { reminderIdentity(mediaKind: $0.mediaKind, tmdbID: $0.tmdbID) })
 
         return WatchlistImportPreview(
             newLibraryItems: backup.library.filter { !existingLibrary.contains(mediaIdentity(mediaKind: $0.mediaKind, tmdbID: $0.tmdbID) ?? "") }.count,
@@ -70,7 +74,7 @@ actor WatchlistImportDatabase {
             newImportedWorkRatings: (backup.importedWorkRatings ?? []).filter { !existingImportedRatings.contains($0.stableID) }.count,
             newCustomLists: backup.customLists.filter { !existingLists.contains($0.id) }.count,
             newCustomListItems: backup.customListItems.filter { !existingListItems.contains(listItemIdentity(listID: $0.listID, mediaKind: $0.mediaKind, tmdbID: $0.tmdbID) ?? "") }.count,
-            newReminders: backup.premiereReminders.filter { !existingReminders.contains($0.stableID) }.count
+            newReminders: backup.premiereReminders.filter { !existingReminders.contains(reminderIdentity(mediaKind: $0.mediaKind, tmdbID: $0.tmdbID) ?? "") }.count
         )
     }
 
@@ -99,7 +103,9 @@ actor WatchlistImportDatabase {
         let listItemsByID = Dictionary(listItems.compactMap { entry in
             listItemIdentity(listID: entry.listID, mediaKind: entry.mediaKind, tmdbID: entry.tmdbID).map { ($0, entry) }
         }, uniquingKeysWith: { first, _ in first })
-        let remindersByID = Dictionary(reminders.map { ($0.stableID, $0) }, uniquingKeysWith: { first, _ in first })
+        let remindersByID = Dictionary(reminders.compactMap { value in
+            reminderIdentity(mediaKind: value.mediaKind, tmdbID: value.tmdbID).map { ($0, value) }
+        }, uniquingKeysWith: { first, _ in first })
         let stateIDs = Set(statesByID.keys)
         let historyIDs = Set(historyByID.keys)
         let movieHistoryIDs = Set(movieHistoryByID.keys)
@@ -120,7 +126,7 @@ actor WatchlistImportDatabase {
             newImportedWorkRatings: (backup.importedWorkRatings ?? []).filter { !importedRatingIDs.contains($0.stableID) }.count,
             newCustomLists: backup.customLists.filter { !listIDs.contains($0.id) }.count,
             newCustomListItems: backup.customListItems.filter { !listItemIDs.contains(listItemIdentity(listID: $0.listID, mediaKind: $0.mediaKind, tmdbID: $0.tmdbID) ?? "") }.count,
-            newReminders: backup.premiereReminders.filter { !reminderIDs.contains($0.stableID) }.count
+            newReminders: backup.premiereReminders.filter { !reminderIDs.contains(reminderIdentity(mediaKind: $0.mediaKind, tmdbID: $0.tmdbID) ?? "") }.count
         )
 
         if replacingExistingRecords {
@@ -218,7 +224,8 @@ actor WatchlistImportDatabase {
             }
 
             for record in backup.premiereReminders {
-                guard let value = remindersByID[record.stableID] else { continue }
+                guard let identity = reminderIdentity(mediaKind: record.mediaKind, tmdbID: record.tmdbID),
+                      let value = remindersByID[identity] else { continue }
                 value.tmdbID = record.tmdbID
                 value.mediaKind = record.mediaKind
                 value.title = record.title
@@ -330,7 +337,7 @@ actor WatchlistImportDatabase {
             modelContext.insert(membership)
         }
 
-        for record in backup.premiereReminders where !reminderIDs.contains(record.stableID) {
+        for record in backup.premiereReminders where !reminderIDs.contains(reminderIdentity(mediaKind: record.mediaKind, tmdbID: record.tmdbID) ?? "") {
             let reminder = PremiereReminder(
                 stableID: record.stableID,
                 tmdbID: record.tmdbID,
