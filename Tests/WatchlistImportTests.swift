@@ -562,4 +562,52 @@ final class WatchlistImportTests: XCTestCase {
         XCTAssertNotNil(reminders.first(where: { $0.stableID == localOnlyReminder.stableID }))
     }
 
+
+    func testImportMatchesLegacyTelevisionIdentityWithoutCreatingDuplicate() async throws {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self,
+            MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self,
+            CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+        let localItem = MediaItem(
+            id: 1396, kind: .television, title: "Local Breaking Bad",
+            overview: "Local overview", posterPath: nil, backdropPath: nil,
+            releaseDate: nil, voteAverage: 9
+        )
+        let localEntry = LibraryEntry(item: localItem, status: .watching)
+        localEntry.personalNotes = "Mina anteckningar"
+        context.insert(localEntry)
+        try context.save()
+
+        let legacyEntry = LibraryEntry(
+            item: MediaItem(
+                id: 1396, kind: .television, title: "Backup Breaking Bad",
+                overview: "Backup overview", posterPath: nil, backdropPath: nil,
+                releaseDate: nil, voteAverage: 8
+            )
+        )
+        legacyEntry.stableID = "tv-1396"
+        legacyEntry.mediaKind = "tv"
+        let backup = WatchlistBackup(
+            library: [LibraryRecord(legacyEntry)],
+            episodeProgress: [], episodeHistory: [], customLists: [],
+            customListItems: [], premiereReminders: []
+        )
+
+        let preview = try await WatchlistImportService.preview(backup, in: context)
+        let summary = try await WatchlistImportService.merge(backup, into: context)
+        let saved = try context.fetch(FetchDescriptor<LibraryEntry>())
+
+        XCTAssertEqual(preview.newLibraryItems, 0)
+        XCTAssertEqual(preview.matchingLibraryItems, 1)
+        XCTAssertEqual(summary.newLibraryItems, 0)
+        XCTAssertEqual(saved.count, 1)
+        XCTAssertEqual(saved.first?.title, "Local Breaking Bad")
+        XCTAssertEqual(saved.first?.personalNotes, "Mina anteckningar")
+        XCTAssertEqual(saved.first?.statusRawValue, LibraryStatus.watching.rawValue)
+    }
+
 }
