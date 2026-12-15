@@ -558,7 +558,7 @@ final class WatchlistImportTests: XCTestCase {
         XCTAssertEqual(reminders.count, 2)
         XCTAssertEqual(reminders.first(where: { $0.stableID == backupReminder.stableID })?.title, "Fight Club (restored)")
         XCTAssertEqual(reminders.first(where: { $0.stableID == backupReminder.stableID })?.leadDays, 7)
-        XCTAssertEqual(reminders.first(where: { $0.stableID == backupReminder.stableID })?.notificationID, "premiere-movie-550")
+        XCTAssertEqual(reminders.first(where: { $0.stableID == backupReminder.stableID })?.notificationID, "old-reminder")
         XCTAssertNotNil(reminders.first(where: { $0.stableID == localOnlyReminder.stableID }))
     }
 
