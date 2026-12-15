@@ -64,6 +64,13 @@ enum MediaKind: String, Codable, CaseIterable, Sendable {
     static func isTelevisionStorageValue(_ value: String) -> Bool {
         value == television.rawValue || value == "tv"
     }
+
+    /// Decodes both canonical and legacy persisted values without silently
+    /// converting an older television entry into a movie.
+    static func fromStorageValue(_ value: String) -> MediaKind? {
+        if isTelevisionStorageValue(value) { return .television }
+        return MediaKind(rawValue: value)
+    }
 }
 
 struct MediaItem: Identifiable, Codable, Hashable, Sendable {
