@@ -380,7 +380,7 @@ struct DiscoverView: View {
                     .foregroundStyle(WatchlistColor.secondaryText)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 14) {
+                    LazyHStack(alignment: .top, spacing: 14) {
                         ForEach(visibleTrendingItems.prefix(20)) { item in
                             NavigationLink { MediaDetailView(item: item) } label: {
                                 DiscoverPosterTile(
