@@ -35,12 +35,9 @@ enum PremiereNotificationSchedule {
             value: -leadDays,
             to: premiereDate
         ) ?? premiereDate
-        let scheduledDate = calendar.date(
-            bySettingHour: 9,
-            minute: 0,
-            second: 0,
-            of: reminderDate
-        ) ?? reminderDate
+        // Reminder lead time determines the calendar day; delivery is date-based,
+        // not tied to a fixed morning hour.
+        let scheduledDate = calendar.startOfDay(for: reminderDate)
 
         guard scheduledDate > now else {
             throw PremiereNotificationError.reminderTooLate
@@ -81,8 +78,17 @@ enum PremiereNotificationService {
         let settings = await center.notificationSettings()
         switch settings.authorizationStatus {
         case .authorized, .provisional, .ephemeral:
-            try await addNotification(for: reminder, using: center)
-            return true
+            do {
+                try await addNotification(for: reminder, using: center)
+                return true
+            } catch PremiereNotificationError.reminderTooLate {
+                // A revised premiere date can move the selected lead-time day
+                // into the past. Keep the saved reminder date accurate, but
+                // remove its obsolete pending notification instead of failing
+                // the entire calendar reconciliation.
+                center.removePendingNotificationRequests(withIdentifiers: [reminder.notificationID])
+                return false
+            }
         case .notDetermined, .denied:
             // Remove any stale request when permission is unavailable.
             // Otherwise a previously scheduled date could fire if permission is enabled later.
@@ -107,7 +113,7 @@ enum PremiereNotificationService {
         let content = UNMutableNotificationContent()
         content.title = "Kommande premiär"
         content.body = "\(reminder.title) har premiär \(reminder.premiereDate.formatted(date: .abbreviated, time: .omitted))."
-        content.sound = .default
+        content.sound = WatchlistNotificationPreferences.sound ? .default : nil
 
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         let request = UNNotificationRequest(

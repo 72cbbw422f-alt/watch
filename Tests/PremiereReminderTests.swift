@@ -24,6 +24,30 @@ final class PremiereReminderTests: XCTestCase {
         XCTAssertEqual(reminder.premiereDate, premiereDate)
     }
 
+    @MainActor
+    func testOrdinaryImportDoesNotRescheduleExistingReminderThatItPreserves() {
+        let reminder = PremiereReminder(
+            item: makeItem(),
+            premiereDate: Date(timeIntervalSince1970: 1_900_000_000),
+            leadDays: 7
+        )
+        let backup = WatchlistBackup(
+            library: [],
+            episodeProgress: [],
+            episodeHistory: [],
+            customLists: [],
+            customListItems: [],
+            premiereReminders: [PremiereReminderRecord(reminder)]
+        )
+
+        let reminderIDs = WatchlistImportService.reminderIDsToSchedule(
+            from: backup,
+            existingReminderIDs: [reminder.stableID, "tv-550"]
+        )
+
+        XCTAssertTrue(reminderIDs.isEmpty)
+    }
+
     func testReminderPersistsInMemory() throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(

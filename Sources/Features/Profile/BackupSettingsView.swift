@@ -93,6 +93,32 @@ struct BackupSettingsView: View {
                     }
                     .buttonStyle(.plain)
 
+
+                    NavigationLink {
+                        MDBListSettingsView()
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "star.leadinghalf.filled")
+                                .font(.system(size: 18))
+                                .foregroundStyle(WatchlistColor.accent)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Flera betygskällor")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(WatchlistColor.primaryText)
+                                Text(MDBListConfiguration.isConfigured ? "MDBList-nyckel finns sparad" : "Anslut IMDb, Trakt, Letterboxd m.fl.")
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(WatchlistColor.secondaryText)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(WatchlistColor.mutedText)
+                        }
+                        .padding(15)
+                        .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
+                    }
+                    .buttonStyle(.plain)
+
                     VStack(alignment: .leading, spacing: 12) {
                         backupRow("Bibliotek", detail: "Status, favoriter, betyg och anteckningar")
                         backupRow("Avsnittsprogress", detail: "Vilka avsnitt som är markerade som sedda")
@@ -218,6 +244,7 @@ struct BackupSettingsView: View {
         }
         .navigationTitle("Säkerhetskopia")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .fileExporter(
             isPresented: $isExporting,
             document: document,
@@ -302,9 +329,7 @@ struct BackupSettingsView: View {
                 do {
                     let analysis = try await Task.detached(priority: .userInitiated) {
                         let data = try Data(contentsOf: url)
-                        let isSeenr = String(data: data.prefix(2_000), encoding: .utf8)?
-                            .contains("seenr-export/2") == true
-                        if isSeenr {
+                        if SeenrExportDecoder.isSeenrExport(data) {
                             return ImportFileAnalysis.seenr(try SeenrExportDecoder.decode(data))
                         }
                         return ImportFileAnalysis.watchlistBackup(data)
@@ -369,7 +394,7 @@ struct BackupSettingsView: View {
                 }
                 pendingSeenr = nil
                 seenrPreview = nil
-                importedSummary = "Seenr-import klar. \\(summary.newTitles) nya titlar, \\(summary.newEpisodeStates) avsnittsstatusar och \\(summary.newEpisodeHistory + summary.newMovieHistory) visningshändelser och \\(summary.newImportedRatings) säsongs-/avsnittsbetyg har lagts till. Befintliga poster behölls."
+                importedSummary = "Seenr-import klar. \(summary.newTitles) nya titlar, \(summary.newEpisodeStates) avsnittsstatusar och \(summary.newEpisodeHistory + summary.newMovieHistory) visningshändelser och \(summary.newImportedRatings) säsongs-/avsnittsbetyg har lagts till. Befintliga poster behölls."
                 if !summary.warnings.isEmpty {
                     importedSummary? += " Varningar: " + summary.warnings.joined(separator: " ")
                 }
@@ -378,7 +403,7 @@ struct BackupSettingsView: View {
             } catch is CancellationError {
                 errorMessage = "Importen avbröts. Redan sparade delar finns kvar; du kan köra samma export igen utan att skapa dubbletter."
             } catch {
-                errorMessage = "Importen avbröts efter ett sparfel: \\(error.localizedDescription). Redan sparade delar finns kvar; samma export kan köras igen."
+                errorMessage = "Importen avbröts efter ett sparfel: \(error.localizedDescription). Redan sparade delar finns kvar; samma export kan köras igen."
             }
         }
     }

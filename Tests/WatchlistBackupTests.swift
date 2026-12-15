@@ -44,7 +44,7 @@ final class WatchlistBackupTests: XCTestCase {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(
             for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self, MovieWatchEvent.self,
-            CustomList.self, CustomListItem.self, PremiereReminder.self,
+            ImportedWorkRating.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
             configurations: configuration
         )
         let context = ModelContext(container)
@@ -59,9 +59,44 @@ final class WatchlistBackupTests: XCTestCase {
             voteAverage: 8.4
         )
         context.insert(LibraryEntry(item: item))
-        let movieEvent = MovieWatchEvent(tmdbID: 550, title: "Fight Club", watchedAt: Date(timeIntervalSince1970: 1_700_000_000))
+        let timestamp = Date(timeIntervalSince1970: 1_700_000_000)
+        let movieEvent = MovieWatchEvent(tmdbID: 550, title: "Fight Club", watchedAt: timestamp)
         context.insert(movieEvent)
-        context.insert(CustomList(name: "Favoriter"))
+
+        let episode = TVEpisode(
+            id: 101, name: "Pilot", overview: "", episodeNumber: 1,
+            seasonNumber: 1, airDate: "2026-01-10", runtime: 45,
+            stillPath: nil, voteAverage: 8
+        )
+        let progress = EpisodeProgress(seriesID: 1396, episode: episode, isWatched: true)
+        progress.watchedAt = timestamp
+        context.insert(progress)
+        let episodeEvent = EpisodeWatchEvent(
+            id: UUID(), seriesID: 1396, episodeID: 101, seasonNumber: 1,
+            episodeNumber: 1, episodeTitle: "Pilot", watchedAt: timestamp, source: "manual"
+        )
+        context.insert(episodeEvent)
+
+        let importedRating = ImportedWorkRating(
+            stableID: "episode|101|1396|1|1|1700000000|9.5|Pilot|Great episode|false",
+            kind: "episode", tmdbID: 101, seriesID: 1396, seasonNumber: 1,
+            episodeNumber: 1, title: "Pilot", score: 9.5,
+            review: "Great episode", isSpoiler: false, createdAt: timestamp
+        )
+        context.insert(importedRating)
+
+        let list = CustomList(id: "list-favorites", name: "Favoriter",
+            createdAt: timestamp, updatedAt: timestamp)
+        context.insert(list)
+        let membership = CustomListItem(listID: list.id, item: item)
+        context.insert(membership)
+
+        let reminder = PremiereReminder(
+            stableID: "movie-550", tmdbID: 550, mediaKind: MediaKind.movie.rawValue,
+            title: "Fight Club", premiereDate: Date(timeIntervalSince1970: 1_800_000_000),
+            leadDays: 1, notificationID: "premiere-movie-550", dateCreated: timestamp
+        )
+        context.insert(reminder)
         try context.save()
 
         let backup = try WatchlistBackupService.makeBackup(from: context)
@@ -69,12 +104,78 @@ final class WatchlistBackupTests: XCTestCase {
 
         XCTAssertEqual(restored.library.count, 1)
         XCTAssertEqual(restored.customLists.map(\.name), ["Favoriter"])
-        XCTAssertTrue(restored.episodeProgress.isEmpty)
-        XCTAssertTrue(restored.episodeHistory.isEmpty)
+        XCTAssertEqual(restored.episodeProgress.map(\.stableID), [progress.stableID])
+        XCTAssertEqual(restored.episodeHistory.map(\.id), [episodeEvent.id])
         XCTAssertEqual(restored.movieHistory?.count, 1)
         XCTAssertEqual(restored.movieHistory?.first?.id, movieEvent.id)
-        XCTAssertTrue(restored.customListItems.isEmpty)
-        XCTAssertTrue(restored.premiereReminders.isEmpty)
+        XCTAssertEqual(restored.importedWorkRatings?.count, 1)
+        XCTAssertEqual(restored.importedWorkRatings?.first?.stableID, importedRating.stableID)
+        XCTAssertEqual(restored.importedWorkRatings?.first?.review, "Great episode")
+        XCTAssertEqual(restored.customListItems.map(\.stableID), [membership.stableID])
+        XCTAssertEqual(restored.premiereReminders.map(\.stableID), [reminder.stableID])
+    }
+
+    @MainActor
+    func testBackupMergePreservesExistingPersonalDataAndAddsMissingRecords() async throws {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self, MovieWatchEvent.self,
+            ImportedWorkRating.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+
+        let matchingItem = MediaItem(
+            id: 550, kind: .movie, title: "Local Fight Club", overview: "Local overview",
+            posterPath: nil, backdropPath: nil, releaseDate: nil, voteAverage: 0
+        )
+        let matchingEntry = LibraryEntry(item: matchingItem, status: .watching)
+        matchingEntry.isFavorite = true
+        matchingEntry.personalRating = 9
+        matchingEntry.personalNotes = "Behåll mina anteckningar"
+        context.insert(matchingEntry)
+
+        let localOnlyItem = MediaItem(
+            id: 680, kind: .movie, title: "Local-only title", overview: "",
+            posterPath: nil, backdropPath: nil, releaseDate: nil, voteAverage: 0
+        )
+        context.insert(LibraryEntry(item: localOnlyItem, status: .wantToWatch))
+        try context.save()
+
+        let importedEntry = LibraryEntry(
+            item: MediaItem(
+                id: 13, kind: .movie, title: "Forrest Gump", overview: "",
+                posterPath: nil, backdropPath: nil, releaseDate: nil, voteAverage: 0
+            ),
+            status: .watched
+        )
+        let timestamp = Date(timeIntervalSince1970: 1_700_000_000)
+        let reminder = PremiereReminder(
+            stableID: "movie-13", tmdbID: 13, mediaKind: MediaKind.movie.rawValue,
+            title: "Forrest Gump", premiereDate: Date(timeIntervalSince1970: 1_900_000_000),
+            leadDays: 1, notificationID: "premiere-movie-13", dateCreated: timestamp
+        )
+        let backup = WatchlistBackup(
+            library: [LibraryRecord(matchingEntry), LibraryRecord(importedEntry)],
+            episodeProgress: [], episodeHistory: [], customLists: [],
+            customListItems: [], premiereReminders: [PremiereReminderRecord(reminder)]
+        )
+
+        let summary = try await WatchlistImportService.merge(backup, into: context)
+        let savedEntries = try context.fetch(FetchDescriptor<LibraryEntry>())
+        let savedByID = Dictionary(savedEntries.map { ($0.stableID, $0) }, uniquingKeysWith: { first, _ in first })
+        let savedReminders = try context.fetch(FetchDescriptor<PremiereReminder>())
+
+        XCTAssertEqual(summary.newLibraryItems, 1)
+        XCTAssertEqual(savedEntries.count, 3)
+        XCTAssertEqual(savedByID["movie-550"]?.title, "Local Fight Club")
+        XCTAssertEqual(savedByID["movie-550"]?.statusRawValue, LibraryStatus.watching.rawValue)
+        XCTAssertEqual(savedByID["movie-550"]?.isFavorite, true)
+        XCTAssertEqual(savedByID["movie-550"]?.personalRating, 9)
+        XCTAssertEqual(savedByID["movie-550"]?.personalNotes, "Behåll mina anteckningar")
+        XCTAssertNotNil(savedByID["movie-680"])
+        XCTAssertNotNil(savedByID["movie-13"])
+        XCTAssertEqual(savedReminders.map(\.stableID), ["movie-13"])
     }
 
     func testOlderSchemaV1BackupWithoutMovieHistoryStillDecodes() throws {
@@ -94,6 +195,7 @@ final class WatchlistBackupTests: XCTestCase {
         let backup = try WatchlistBackupService.decode(json)
         XCTAssertEqual(backup.schemaVersion, 1)
         XCTAssertTrue((backup.movieHistory ?? []).isEmpty)
+        XCTAssertTrue((backup.importedWorkRatings ?? []).isEmpty)
     }
 
     func testRejectsInvalidLibraryIdentity() throws {
@@ -393,4 +495,119 @@ final class WatchlistBackupTests: XCTestCase {
 
         XCTAssertThrowsError(try WatchlistBackupService.encode(backup))
     }
+
+    func testRejectsImportedRatingOutsideZeroToTen() throws {
+        let rating = ImportedWorkRating(
+            stableID: "episode|101|1396|1|1|1700000000|11|Pilot||false",
+            kind: "episode",
+            tmdbID: 101,
+            seriesID: 1396,
+            seasonNumber: 1,
+            episodeNumber: 1,
+            title: "Pilot",
+            score: 11,
+            review: nil,
+            isSpoiler: false,
+            createdAt: Date(timeIntervalSince1970: 1_700_000_000)
+        )
+        let backup = WatchlistBackup(
+            library: [],
+            episodeProgress: [],
+            episodeHistory: [],
+            importedWorkRatings: [ImportedWorkRatingRecord(rating)],
+            customLists: [],
+            customListItems: [],
+            premiereReminders: []
+        )
+
+        XCTAssertThrowsError(try WatchlistBackupService.encode(backup))
+    }
+
+    func testRejectsDuplicatePremiereReminderIdentities() throws {
+        let reminder = PremiereReminder(
+            stableID: "movie-550",
+            tmdbID: 550,
+            mediaKind: MediaKind.movie.rawValue,
+            title: "Fight Club",
+            premiereDate: Date(timeIntervalSince1970: 1_800_000_000),
+            leadDays: 1,
+            notificationID: "premiere-movie-550",
+            dateCreated: Date(timeIntervalSince1970: 1_700_000_000)
+        )
+        let record = PremiereReminderRecord(reminder)
+        let backup = WatchlistBackup(
+            library: [],
+            episodeProgress: [],
+            episodeHistory: [],
+            customLists: [],
+            customListItems: [],
+            premiereReminders: [record, record]
+        )
+
+        XCTAssertThrowsError(try WatchlistBackupService.encode(backup))
+    }
+
+
+    func testRejectsCanonicalAndLegacyLibraryIdentityDuplicates() throws {
+        let item = MediaItem(
+            id: 1396, kind: .television, title: "Breaking Bad", overview: "",
+            posterPath: nil, backdropPath: nil, releaseDate: nil, voteAverage: 9
+        )
+        let canonical = LibraryEntry(item: item)
+        let legacy = LibraryEntry(item: item)
+        legacy.stableID = "tv-1396"
+        legacy.mediaKind = "tv"
+        let backup = WatchlistBackup(
+            library: [LibraryRecord(canonical), LibraryRecord(legacy)],
+            episodeProgress: [], episodeHistory: [], customLists: [],
+            customListItems: [], premiereReminders: []
+        )
+
+        XCTAssertThrowsError(try WatchlistBackupService.encode(backup))
+    }
+
+    func testRejectsCanonicalAndLegacyCustomListIdentityDuplicates() throws {
+        let list = CustomList(id: "list-series", name: "Serier",
+            createdAt: .now, updatedAt: .now)
+        let item = MediaItem(
+            id: 1396, kind: .television, title: "Breaking Bad", overview: "",
+            posterPath: nil, backdropPath: nil, releaseDate: nil, voteAverage: 9
+        )
+        let canonical = CustomListItem(listID: list.id, item: item)
+        let legacy = CustomListItem(listID: list.id, item: item)
+        legacy.stableID = "\(list.id)::tv-1396"
+        legacy.mediaStableID = "tv-1396"
+        legacy.mediaKind = "tv"
+        let backup = WatchlistBackup(
+            library: [], episodeProgress: [], episodeHistory: [],
+            customLists: [CustomListRecord(list)],
+            customListItems: [CustomListItemRecord(canonical), CustomListItemRecord(legacy)],
+            premiereReminders: []
+        )
+
+        XCTAssertThrowsError(try WatchlistBackupService.encode(backup))
+    }
+
+    func testRejectsCanonicalAndLegacyPremiereReminderIdentityDuplicates() throws {
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let canonical = PremiereReminder(
+            stableID: "television-1396", tmdbID: 1396,
+            mediaKind: MediaKind.television.rawValue, title: "Breaking Bad",
+            premiereDate: date, leadDays: 1,
+            notificationID: "premiere-television-1396", dateCreated: date
+        )
+        let legacy = PremiereReminder(
+            stableID: "tv-1396", tmdbID: 1396, mediaKind: "tv",
+            title: "Breaking Bad", premiereDate: date, leadDays: 1,
+            notificationID: "premiere-tv-1396", dateCreated: date
+        )
+        let backup = WatchlistBackup(
+            library: [], episodeProgress: [], episodeHistory: [],
+            customLists: [], customListItems: [],
+            premiereReminders: [PremiereReminderRecord(canonical), PremiereReminderRecord(legacy)]
+        )
+
+        XCTAssertThrowsError(try WatchlistBackupService.encode(backup))
+    }
+
 }

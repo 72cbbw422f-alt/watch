@@ -46,7 +46,7 @@ struct WatchlistBackup: Codable {
             throw WatchlistBackupError.invalidLibraryRecord
         }
         guard library.allSatisfy({
-            guard let kind = MediaKind(rawValue: $0.mediaKind),
+            guard MediaKind.fromStorageValue($0.mediaKind) != nil,
                   LibraryStatus(rawValue: $0.statusRawValue) != nil,
                   ($0.personalRating.map { (1...10).contains($0) } ?? true),
                   $0.voteAverage.isFinite,
@@ -54,7 +54,7 @@ struct WatchlistBackup: Codable {
                   ($0.episodeTotalCount.map { $0 >= 0 } ?? true) else {
                 return false
             }
-            return $0.stableID == "\(kind.rawValue)-\($0.tmdbID)"
+            return MediaKind.matchesStorageIdentity($0.stableID, mediaKind: $0.mediaKind, tmdbID: $0.tmdbID)
         }) else {
             throw WatchlistBackupError.invalidLibraryRecord
         }
@@ -99,25 +99,25 @@ struct WatchlistBackup: Codable {
         }
         guard customListItems.allSatisfy({
             guard !$0.listID.isEmpty, $0.tmdbID > 0,
-                  let kind = MediaKind(rawValue: $0.mediaKind) else {
+                  MediaKind.fromStorageValue($0.mediaKind) != nil,
+                  MediaKind.matchesStorageIdentity($0.mediaStableID, mediaKind: $0.mediaKind, tmdbID: $0.tmdbID),
+                  $0.stableID == "\($0.listID)::\($0.mediaStableID)",
+                  $0.voteAverage.isFinite,
+                  (0...10).contains($0.voteAverage) else {
                 return false
             }
-            let expectedMediaID = "\(kind.rawValue)-\($0.tmdbID)"
-            return $0.mediaStableID == expectedMediaID &&
-                $0.stableID == "\($0.listID)::\(expectedMediaID)" &&
-                $0.voteAverage.isFinite &&
-                (0...10).contains($0.voteAverage)
+            return true
         }) else {
             throw WatchlistBackupError.invalidCustomListItem
         }
         guard premiereReminders.allSatisfy({
             guard $0.tmdbID > 0,
-                  let kind = MediaKind(rawValue: $0.mediaKind),
+                  MediaKind.fromStorageValue($0.mediaKind) != nil,
                   !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                   [0, 1, 7].contains($0.leadDays) else {
                 return false
             }
-            return $0.stableID == "\(kind.rawValue)-\($0.tmdbID)" &&
+            return MediaKind.matchesStorageIdentity($0.stableID, mediaKind: $0.mediaKind, tmdbID: $0.tmdbID) &&
                 $0.notificationID == "premiere-\($0.stableID)"
         }) else {
             throw WatchlistBackupError.invalidReminder
@@ -126,13 +126,28 @@ struct WatchlistBackup: Codable {
         guard customListItems.allSatisfy({ listIDs.contains($0.listID) }) else {
             throw WatchlistBackupError.invalidCustomListItem
         }
+        let canonicalLibraryIDs = library.compactMap { record -> String? in
+            guard let kind = MediaKind.fromStorageValue(record.mediaKind) else { return nil }
+            return "\(kind.rawValue)-\(record.tmdbID)"
+        }
+        let canonicalListItemIDs = customListItems.compactMap { record -> String? in
+            guard let kind = MediaKind.fromStorageValue(record.mediaKind) else { return nil }
+            return "\(record.listID)::\(kind.rawValue)-\(record.tmdbID)"
+        }
+        let canonicalReminderIDs = premiereReminders.compactMap { record -> String? in
+            guard let kind = MediaKind.fromStorageValue(record.mediaKind) else { return nil }
+            return "\(kind.rawValue)-\(record.tmdbID)"
+        }
         guard Set(library.map(\.stableID)).count == library.count,
+              Set(canonicalLibraryIDs).count == canonicalLibraryIDs.count,
               Set(episodeProgress.map(\.stableID)).count == episodeProgress.count,
               Set(episodeHistory.map(\.id)).count == episodeHistory.count,
               Set((importedWorkRatings ?? []).map(\.stableID)).count == (importedWorkRatings ?? []).count,
               listIDs.count == customLists.count,
               Set(customListItems.map(\.stableID)).count == customListItems.count,
-              Set(premiereReminders.map(\.stableID)).count == premiereReminders.count else {
+              Set(canonicalListItemIDs).count == canonicalListItemIDs.count,
+              Set(premiereReminders.map(\.stableID)).count == premiereReminders.count,
+              Set(canonicalReminderIDs).count == canonicalReminderIDs.count else {
             throw WatchlistBackupError.duplicateIdentity
         }
     }

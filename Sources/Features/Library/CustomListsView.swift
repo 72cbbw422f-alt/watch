@@ -86,6 +86,7 @@ struct CustomListsView: View {
         }
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .sheet(isPresented: $showingCreate) {
             NavigationStack {
                 ZStack {
@@ -125,7 +126,8 @@ struct CustomListsView: View {
     }
 
     private func listRow(_ list: CustomList, memberships listMemberships: [CustomListItem]) -> some View {
-        let listItems = listMemberships.sorted { $0.dateAdded < $1.dateAdded }
+        // Match the detail screen: preview the three most recently added titles.
+        let listItems = listMemberships.sorted { $0.dateAdded > $1.dateAdded }
         let count = listItems.count
         let previews = listItems.prefix(3)
         return HStack(spacing: 13) {
@@ -143,7 +145,7 @@ struct CustomListsView: View {
                                 }
                             }
                             .processors([ImageProcessors.Resize(size: CGSize(width: 126, height: 180), contentMode: .aspectFill)])
-            .onDisappear(.cancel)
+            .onDisappear(.lowerPriority)
                         } else {
                             previewPlaceholder(entry)
                         }
@@ -233,12 +235,7 @@ struct CustomListsView: View {
                 modelContext.insert(membership)
             }
 
-            do {
-                try modelContext.save()
-                errorMessage = saveError
-            } catch {
-                errorMessage = "Listan kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
-            }
+            errorMessage = saveError
         }
     }
 
@@ -296,7 +293,7 @@ private struct CustomListDetailView: View {
                     } else {
                         LazyVStack(spacing: 10) {
                             ForEach(entries) { entry in
-                                NavigationLink(value: entry.mediaItem) {
+                                NavigationLink(destination: MediaDetailView(item: entry.mediaItem)) {
                                     HStack(spacing: 12) {
                                         listPoster(entry)
                                         VStack(alignment: .leading, spacing: 5) {
@@ -315,6 +312,7 @@ private struct CustomListDetailView: View {
                                     }
                                     .padding(10)
                                     .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 12))
+                                    .contentShape(RoundedRectangle(cornerRadius: 12))
                                 }
                                 .buttonStyle(.plain)
                                 .contextMenu {
@@ -333,8 +331,9 @@ private struct CustomListDetailView: View {
                 .padding(.bottom, 30)
             }
         }
-        .navigationTitle("")
+.navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
@@ -374,9 +373,6 @@ private struct CustomListDetailView: View {
             }
             .presentationDetents([.medium])
         }
-        .navigationDestination(for: MediaItem.self) { item in
-            MediaDetailView(item: item)
-        }
         .alert("Kunde inte spara", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
@@ -400,7 +396,7 @@ private struct CustomListDetailView: View {
                 }
             }
             .processors([ImageProcessors.Resize(size: CGSize(width: 144, height: 204), contentMode: .aspectFill)])
-            .onDisappear(.cancel)
+            .onDisappear(.lowerPriority)
             .frame(width: 48, height: 68)
             .clipShape(RoundedRectangle(cornerRadius: 7))
         } else {
@@ -437,15 +433,10 @@ private struct CustomListDetailView: View {
             try modelContext.save()
             errorMessage = nil
         } catch {
+            let saveError = error.localizedDescription
             modelContext.insert(entry)
             list.updatedAt = previousUpdatedAt
-            do {
-                try modelContext.save()
-            } catch {
-                errorMessage = "Titeln kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
-                return
-            }
-            errorMessage = error.localizedDescription
+            errorMessage = saveError
         }
     }
 
@@ -453,6 +444,7 @@ private struct CustomListDetailView: View {
         let newName = renamedListName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !newName.isEmpty else { return }
         let previousName = list.name
+        let previousUpdatedAt = list.updatedAt
         list.name = newName
         list.updatedAt = .now
         do {
@@ -460,14 +452,10 @@ private struct CustomListDetailView: View {
             errorMessage = nil
             showingRename = false
         } catch {
+            let saveError = error.localizedDescription
             list.name = previousName
-            do {
-                try modelContext.save()
-            } catch {
-                errorMessage = "Listans namn kunde inte återställas: \(error.localizedDescription)"
-                return
-            }
-            errorMessage = error.localizedDescription
+            list.updatedAt = previousUpdatedAt
+            errorMessage = saveError
         }
     }
 

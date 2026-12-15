@@ -99,16 +99,32 @@ actor SeenrImportDatabase {
             }
         }
 
+        func checkCancellation() throws {
+            guard !Task.isCancelled else {
+                // Discard only the uncommitted batch. Earlier checkpoints stay
+                // durable and the idempotent importer can safely resume later.
+                modelContext.rollback()
+                throw CancellationError()
+            }
+        }
+
         func checkpoint() async throws {
-            try modelContext.save()
-            pendingSaves = 0
+            do {
+                try modelContext.save()
+                pendingSaves = 0
+            } catch {
+                // A failed save must not leave inserted models pending in this
+                // context, where an unrelated later save could commit them.
+                modelContext.rollback()
+                throw error
+            }
             await Task.yield()
         }
 
         currentStage = "Importerar filmer och serier"
         await progress(0, totalWork, currentStage)
         for record in titleRecords {
-            try Task.checkCancellation()
+            try checkCancellation()
             await advanceProgress()
             guard let status = Self.mappedStatus(record.status) else { continue }
             let stableID = "\(record.kind)-\(record.tmdbID)"
@@ -130,7 +146,7 @@ actor SeenrImportDatabase {
         currentStage = "Importerar avsnittsprogress"
         await progress(processedWork, totalWork, currentStage)
         for record in episodeCandidates {
-            try Task.checkCancellation()
+            try checkCancellation()
             await advanceProgress()
             let stableID = EpisodeProgress.makeStableID(seriesID: record.seriesID, seasonNumber: record.season, episodeNumber: record.number)
             guard progressIDs.insert(stableID).inserted else { continue }
@@ -147,7 +163,7 @@ actor SeenrImportDatabase {
         currentStage = "Importerar avsnittshistorik"
         await progress(processedWork, totalWork, currentStage)
         for record in episodeEvents {
-            try Task.checkCancellation()
+            try checkCancellation()
             await advanceProgress()
             guard episodeEventIDs.insert(record.id).inserted else { continue }
             modelContext.insert(EpisodeWatchEvent(
@@ -162,7 +178,7 @@ actor SeenrImportDatabase {
         currentStage = "Importerar filmhistorik"
         await progress(processedWork, totalWork, currentStage)
         for record in movieEvents {
-            try Task.checkCancellation()
+            try checkCancellation()
             await advanceProgress()
             guard movieEventIDs.insert(record.id).inserted else { continue }
             modelContext.insert(MovieWatchEvent(
@@ -176,7 +192,7 @@ actor SeenrImportDatabase {
         currentStage = "Importerar betyg"
         await progress(processedWork, totalWork, currentStage)
         for rating in ratings {
-            try Task.checkCancellation()
+            try checkCancellation()
             await advanceProgress()
             guard ratingIDs.insert(rating.stableID).inserted else { continue }
             modelContext.insert(ImportedWorkRating(
@@ -189,6 +205,7 @@ actor SeenrImportDatabase {
             if pendingSaves >= 250 { try await checkpoint() }
         }
 
+        try checkCancellation()
         if pendingSaves > 0 { try await checkpoint() }
         await progress(totalWork, totalWork, "Importen är klar")
         return summary
@@ -307,8 +324,15 @@ actor SeenrImportDatabase {
                 if metadata.voteAverage > 0 { entry.voteAverage = metadata.voteAverage }
                 updated += 1
             }
-            try modelContext.save()
-            pendingUpdates.removeAll(keepingCapacity: true)
+            do {
+                try modelContext.save()
+                pendingUpdates.removeAll(keepingCapacity: true)
+            } catch {
+                // Do not leave failed metadata mutations pending in this actor's
+                // context, where a later unrelated save could commit them.
+                modelContext.rollback()
+                throw error
+            }
         }
 
         var persistenceError: Error?
@@ -400,6 +424,16 @@ actor SeenrImportDatabase {
             throw persistenceError
         }
 
+        // A cancelled repair may have completed earlier save batches. Do not
+        // commit the final in-memory batch or report success for a partial run.
+        do {
+            try Task.checkCancellation()
+        } catch {
+            // Discard only the uncommitted metadata batch. Earlier checkpoints
+            // remain durable and can be safely retried on the next repair.
+            modelContext.rollback()
+            throw error
+        }
         try applyPendingUpdates()
         return (updated, failed, total, deferredStableIDs, firstFailure)
     }
@@ -501,6 +535,7 @@ actor SeenrImportDatabase {
         let season: Int
         let number: Int
         let episodeID: Int
+        let hasValidatedTMDBID: Bool
         let title: String
         let airDate: String?
         let watchedAt: Date?
@@ -516,14 +551,20 @@ actor SeenrImportDatabase {
             if let existing = candidates[key] {
                 candidates[key] = EpisodeProgressCandidate(
                     seriesID: existing.seriesID, season: existing.season, number: existing.number,
-                    episodeID: existing.episodeID, title: existing.title, airDate: existing.airDate,
+                    // Prefer a validated TMDB episode ID if any duplicate export row
+                    // contains one. An earlier malformed optional ID must not leave
+                    // the merged progress record stuck with the episode-number fallback.
+                    episodeID: episode.tmdbID ?? existing.episodeID,
+                    hasValidatedTMDBID: existing.hasValidatedTMDBID || episode.tmdbID != nil,
+                    title: existing.title, airDate: existing.airDate,
                     watchedAt: [existing.watchedAt, latestDate].compactMap { $0 }.max()
                 )
             } else {
                 candidates[key] = EpisodeProgressCandidate(
                     seriesID: episode.seriesID, season: episode.season, number: episode.number,
-                    episodeID: episode.tmdbID ?? episode.number, title: episode.title,
-                    airDate: episode.airDate, watchedAt: latestDate
+                    episodeID: episode.tmdbID ?? episode.number,
+                    hasValidatedTMDBID: episode.tmdbID != nil,
+                    title: episode.title, airDate: episode.airDate, watchedAt: latestDate
                 )
             }
         }
@@ -535,14 +576,18 @@ actor SeenrImportDatabase {
             if let existing = candidates[key] {
                 candidates[key] = EpisodeProgressCandidate(
                     seriesID: existing.seriesID, season: existing.season, number: existing.number,
-                    // A viewing record carries the episode's TMDB ID even when the
-                    // aggregate episode_watches record omits episode_tmdb_id.
-                    episodeID: viewing.tmdbID, title: existing.title, airDate: existing.airDate,
+                    // A validated viewing ID may fill a missing aggregate ID, but
+                    // a fallback episode number must never replace a real TMDB ID.
+                    episodeID: viewing.hasValidTMDBID && !existing.hasValidatedTMDBID
+                        ? viewing.tmdbID : existing.episodeID,
+                    hasValidatedTMDBID: existing.hasValidatedTMDBID || viewing.hasValidTMDBID,
+                    title: existing.title, airDate: existing.airDate,
                     watchedAt: [existing.watchedAt, viewing.watchedAt].compactMap { $0 }.max()
                 )
             } else {
                 candidates[key] = EpisodeProgressCandidate(
                     seriesID: seriesID, season: season, number: number, episodeID: viewing.tmdbID,
+                    hasValidatedTMDBID: viewing.hasValidTMDBID,
                     title: viewing.title, airDate: nil, watchedAt: viewing.watchedAt
                 )
             }
@@ -576,9 +621,13 @@ actor SeenrImportDatabase {
                   let number = viewing.episode, seriesID > 0, season >= 0, number > 0 else { continue }
             let key = "episode|\(seriesID)|\(season)|\(number)|\(viewing.watchedAt.timeIntervalSince1970)"
             let id = eventID(key)
+            let episodeID = events[id].map {
+                viewing.hasValidTMDBID ? viewing.tmdbID : $0.episodeID
+            } ?? viewing.tmdbID
             events[id] = EpisodeEvent(
-                id: id, seriesID: seriesID, episodeID: viewing.tmdbID,
-                season: season, number: number, title: viewing.title, watchedAt: viewing.watchedAt
+                id: id, seriesID: seriesID, episodeID: episodeID,
+                season: season, number: number,
+                title: events[id]?.title ?? viewing.title, watchedAt: viewing.watchedAt
             )
         }
         for episode in payload.episodes {
@@ -589,11 +638,11 @@ actor SeenrImportDatabase {
             for watchedAt in dates {
                 let key = "episode|\(episode.seriesID)|\(episode.season)|\(episode.number)|\(watchedAt.timeIntervalSince1970)"
                 let id = eventID(key)
-                events[id] = events[id] ?? EpisodeEvent(
-                    id: id, seriesID: episode.seriesID,
-                    episodeID: episode.tmdbID ?? episode.number,
+                let episodeID = episode.tmdbID ?? events[id]?.episodeID ?? episode.number
+                events[id] = EpisodeEvent(
+                    id: id, seriesID: episode.seriesID, episodeID: episodeID,
                     season: episode.season, number: episode.number,
-                    title: episode.title, watchedAt: watchedAt
+                    title: events[id]?.title ?? episode.title, watchedAt: watchedAt
                 )
             }
         }

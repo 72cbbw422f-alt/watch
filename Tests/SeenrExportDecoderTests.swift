@@ -69,6 +69,21 @@ final class SeenrExportDecoderTests: XCTestCase {
         }
     }
 
+    func testDetectsSeenrFormatAfterLargeLeadingWhitespace() throws {
+        let json = String(repeating: " ", count: 5_000)
+            + #"{"shows":[],"format":"seenr-export/2","movies":[]}"#
+        let data = Data(json.utf8)
+
+        XCTAssertTrue(SeenrExportDecoder.isSeenrExport(data))
+        XCTAssertEqual(try SeenrExportDecoder.decode(data).totalTitles, 0)
+    }
+
+    func testFormatDetectionRejectsOtherJSONAndUnsupportedSeenrVersion() {
+        XCTAssertFalse(SeenrExportDecoder.isSeenrExport(Data(#"{"schemaVersion":1}"#.utf8)))
+        XCTAssertFalse(SeenrExportDecoder.isSeenrExport(Data(#"{"format":"seenr-export/1"}"#.utf8)))
+        XCTAssertFalse(SeenrExportDecoder.isSeenrExport(Data("not json".utf8)))
+    }
+
     func testInvalidRecordsAreSkippedAndReported() throws {
         let json = """
         {
@@ -790,6 +805,177 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertTrue(payload.warnings.contains { $0.contains("shows") && $0.contains("felaktigt formaterad") })
         XCTAssertTrue(payload.warnings.contains { $0.contains("movies") && $0.contains("felaktigt formaterad") })
         XCTAssertTrue(payload.warnings.contains { $0.contains("episode_watches") && $0.contains("objektformat") })
+    }
+
+
+    @MainActor
+    func testSeenrMergeKeepsProgressAndPrefersValidEpisodeIDAcrossDuplicateRows() async throws {
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [],
+          "movies": [],
+          "episode_watches": [
+            {"show_tmdb_id":125988,"season":1,"episode":1,"episode_tmdb_id":-7},
+            {"show_tmdb_id":125988,"season":1,"episode":2,"episode_tmdb_id":true},
+            {"show_tmdb_id":125988,"season":1,"episode":3,"episode_tmdb_id":-7},
+            {"show_tmdb_id":125988,"season":1,"episode":3,"episode_tmdb_id":2964688}
+          ],
+          "viewings": [],
+          "ratings": []
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self,
+            MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self,
+            CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+
+        _ = try await SeenrImportService.merge(payload, into: context)
+        let progress = try context.fetch(FetchDescriptor<EpisodeProgress>())
+        let idsByEpisode = Dictionary(uniqueKeysWithValues: progress.map { ($0.episodeNumber, $0.episodeID) })
+
+        XCTAssertEqual(progress.count, 3)
+        XCTAssertEqual(idsByEpisode[1], 1, "Invalid optional IDs must fall back to the episode number.")
+        XCTAssertEqual(idsByEpisode[2], 2, "Boolean optional IDs must not erase watched progress.")
+        XCTAssertEqual(idsByEpisode[3], 2964688, "A valid ID in a duplicate row must win over an earlier invalid ID.")
+        XCTAssertTrue(progress.allSatisfy(\.isWatched))
+    }
+
+    func testInvalidOptionalEpisodeTMDBIDFallsBackWithoutDroppingProgress() throws {
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [],
+          "movies": [],
+          "episode_watches": [
+            {"show_tmdb_id":125988,"season":1,"episode":1,"episode_tmdb_id":-7},
+            {"show_tmdb_id":125988,"season":1,"episode":2,"episode_tmdb_id":true},
+            {"show_tmdb_id":125988,"season":1,"episode":3,"episode_tmdb_id":2964686}
+          ],
+          "viewings": [],
+          "ratings": []
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+
+        XCTAssertEqual(payload.episodes.count, 3)
+        XCTAssertNil(payload.episodes[0].tmdbID)
+        XCTAssertNil(payload.episodes[1].tmdbID)
+        XCTAssertEqual(payload.episodes[2].tmdbID, 2964686)
+    }
+
+
+    @MainActor
+    func testEpisodeViewingsWithInvalidOptionalIDsKeepProgressAndHistory() async throws {
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [],
+          "movies": [],
+          "episode_watches": [{
+            "show_tmdb_id": 125988,
+            "show_title": "Silo",
+            "season": 1,
+            "episode": 1,
+            "episode_title": "Episode One",
+            "episode_tmdb_id": 2964686,
+            "dates": ["2024-01-01T10:00:00Z"]
+          }],
+          "viewings": [
+            {
+              "type": "episode",
+              "work": {"tmdb_id": -7, "show_tmdb_id": 125988, "season": 1, "episode": 1, "title": "Episode One"},
+              "watched_at": "2024-01-01T10:00:00Z"
+            },
+            {
+              "type": "episode",
+              "work": {"tmdb_id": 9999999, "show_tmdb_id": 125988, "season": 1, "episode": 1, "title": "Conflicting viewing ID"},
+              "watched_at": "2024-01-01T10:00:00Z"
+            },
+            {
+              "type": "episode",
+              "work": {"tmdb_id": true, "show_tmdb_id": 125988, "season": 1, "episode": 2, "title": "Episode Two"},
+              "watched_at": "2024-01-02T10:00:00Z"
+            }
+          ],
+          "ratings": []
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+
+        XCTAssertEqual(payload.viewings.count, 3)
+        XCTAssertEqual(payload.viewings.map(\.tmdbID), [1, 9999999, 2])
+        XCTAssertEqual(payload.viewings.map(\.hasValidTMDBID), [false, true, false])
+
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self,
+            MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self,
+            CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+
+        _ = try await SeenrImportService.merge(payload, into: context)
+        let progress = try context.fetch(FetchDescriptor<EpisodeProgress>())
+        let events = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
+        let idsByEpisode = Dictionary(uniqueKeysWithValues: progress.map { ($0.episodeNumber, $0.episodeID) })
+
+        XCTAssertEqual(progress.count, 2)
+        XCTAssertEqual(idsByEpisode[1], 2964686, "A viewing fallback must not replace a valid aggregate TMDB ID.")
+        XCTAssertEqual(idsByEpisode[2], 2, "A viewing without a valid ID must still create progress using its episode number.")
+        XCTAssertTrue(progress.allSatisfy(\.isWatched))
+        XCTAssertEqual(events.count, 2)
+        let eventIDsByEpisode = Dictionary(uniqueKeysWithValues: events.map { ($0.episodeNumber, $0.episodeID) })
+        XCTAssertEqual(eventIDsByEpisode[1], 2964686, "A valid aggregate ID must also win in the merged watch history.")
+        XCTAssertEqual(eventIDsByEpisode[2], 2, "History events must retain the safe episode-number fallback.")
+    }
+
+
+    @MainActor
+    func testLargeSeenrImportCommitsInBatchesAndCanBeRepeatedSafely() async throws {
+        let shows = (1...600).map { id in
+            #"{"tmdb_id":\#(id + 200000),"title":"Series \#(id)","status":"watching"}"#
+        }.joined(separator: ",")
+
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [\(shows)],
+          "movies": [],
+          "episode_watches": [],
+          "viewings": [],
+          "ratings": []
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+        XCTAssertEqual(payload.shows.count, 600)
+
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self,
+            MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self,
+            CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+
+        let first = try await SeenrImportService.merge(payload, into: context)
+        XCTAssertEqual(first.newTitles, 600)
+        let saved = try context.fetch(FetchDescriptor<LibraryEntry>())
+        XCTAssertEqual(saved.count, 600)
+        XCTAssertTrue(saved.allSatisfy { $0.status == .watching })
+        XCTAssertNotNil(saved.first { $0.tmdbID == 200001 })
+        XCTAssertNotNil(saved.first { $0.tmdbID == 200600 })
+
+        let second = try await SeenrImportService.merge(payload, into: context)
+        XCTAssertEqual(second.newTitles, 0)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<LibraryEntry>()).count, 600)
     }
 
 }

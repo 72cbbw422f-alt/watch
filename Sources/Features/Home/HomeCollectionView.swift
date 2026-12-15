@@ -31,12 +31,13 @@ struct HomeCollectionView: View {
     @State private var selectedKind = "Alla"
     @State private var isLoading = false
     @State private var errorMessage: String?
+    @State private var loadRequestID = UUID()
 
     private var visibleItems: [MediaItem] {
         switch selectedKind {
-        case "Filmer": items.filter { $0.kind == .movie }
-        case "Serier": items.filter { $0.kind == .television }
-        default: items
+        case "Filmer": items.filter { $0.kind == .movie && $0.isAllowedForDiscovery }
+        case "Serier": items.filter { $0.kind == .television && $0.isAllowedForDiscovery }
+        default: items.filter(\.isAllowedForDiscovery)
         }
     }
     private let columns = [GridItem(.adaptive(minimum: 112), spacing: 14)]
@@ -85,11 +86,12 @@ struct HomeCollectionView: View {
             HStack {
                 Button { dismiss() } label: {
                     Label("Tillbaka", systemImage: "chevron.left")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 16, weight: .medium))
                         .foregroundStyle(WatchlistColor.accent)
                 }
+                .accessibilityLabel("Gå tillbaka en sida")
                 Spacer()
-                Text("\(items.count) TITLAR")
+                Text("\(visibleItems.count) TITLAR")
                     .font(.system(size: 9, weight: .bold)).tracking(1)
                     .foregroundStyle(WatchlistColor.secondaryText)
             }
@@ -123,21 +125,40 @@ struct HomeCollectionView: View {
 
     @MainActor
     private func load() async {
+        let requestID = UUID()
+        loadRequestID = requestID
+
         guard TMDBConfiguration.isConfigured else {
             errorMessage = "TMDB är inte konfigurerat."
+            isLoading = false
             return
         }
+
         isLoading = true
         errorMessage = nil
-        defer { isLoading = false }
+        defer {
+            if loadRequestID == requestID {
+                isLoading = false
+            }
+        }
+
         do {
             let client = TMDBConfiguration.makeClient()
+            let fetchedItems: [MediaItem]
             switch collection {
-            case .trending: items = try await client.trendingThisWeek()
-            case .popular: items = try await client.popularTitles()
-            case .hiddenGems: items = try await client.hiddenGems()
+            case .trending: fetchedItems = try await client.trendingThisWeek()
+            case .popular: fetchedItems = try await client.popularTitles()
+            case .hiddenGems: fetchedItems = try await client.hiddenGems()
             }
-        } catch { errorMessage = error.localizedDescription }
+
+            // Ignore an older response if pull-to-refresh or a retry started
+            // another request while this collection was loading.
+            guard !Task.isCancelled, loadRequestID == requestID else { return }
+            items = fetchedItems.filter(\.isAllowedForDiscovery)
+        } catch {
+            guard !Task.isCancelled, loadRequestID == requestID else { return }
+            errorMessage = error.localizedDescription
+        }
     }
 }
 

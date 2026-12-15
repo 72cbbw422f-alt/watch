@@ -2,6 +2,23 @@ import XCTest
 @testable import WATCHLIST
 
 final class TVEpisodeModelsTests: XCTestCase {
+    func testTelevisionStorageValueAcceptsCurrentAndLegacyValues() {
+        XCTAssertTrue(MediaKind.isTelevisionStorageValue("television"))
+        XCTAssertTrue(MediaKind.isTelevisionStorageValue("tv"))
+        XCTAssertFalse(MediaKind.isTelevisionStorageValue("movie"))
+        XCTAssertFalse(MediaKind.isTelevisionStorageValue(""))
+
+        XCTAssertEqual(MediaKind.fromStorageValue("television"), .television)
+        XCTAssertEqual(MediaKind.fromStorageValue("tv"), .television)
+        XCTAssertEqual(MediaKind.fromStorageValue("movie"), .movie)
+        XCTAssertNil(MediaKind.fromStorageValue(""))
+
+        XCTAssertTrue(MediaKind.matchesStorageIdentity("tv-1396", mediaKind: "tv", tmdbID: 1396))
+        XCTAssertTrue(MediaKind.matchesStorageIdentity("television-1396", mediaKind: "tv", tmdbID: 1396))
+        XCTAssertFalse(MediaKind.matchesStorageIdentity("movie-1396", mediaKind: "tv", tmdbID: 1396))
+        XCTAssertFalse(MediaKind.matchesStorageIdentity("tv-1397", mediaKind: "tv", tmdbID: 1396))
+    }
+
     func testDecodesSeriesSeasonListAndExcludesSpecialsFromRegularSeasons() throws {
         let json = """
         {
@@ -88,7 +105,8 @@ final class TVEpisodeModelsTests: XCTestCase {
         let next = TVEpisodeSelection.nextUnwatchedEpisode(
             in: episodes,
             seriesID: 1396,
-            watchedKeys: watched
+            watchedKeys: watched,
+            todayISODate: "2024-01-08"
         )
 
         XCTAssertEqual(next?.id, 12)
@@ -111,9 +129,31 @@ final class TVEpisodeModelsTests: XCTestCase {
             TVEpisodeSelection.nextUnwatchedEpisode(
                 in: episodes,
                 seriesID: 1396,
-                watchedKeys: watched
+                watchedKeys: watched,
+                todayISODate: "2024-01-08"
             )
         )
+    }
+
+
+    func testNextUnwatchedEpisodeSkipsFutureAndUndatedEpisodes() throws {
+        let json = """
+        [
+          {"id": 21, "name": "Undated", "overview": "", "episode_number": 1, "season_number": 1, "air_date": null, "runtime": null, "still_path": null, "vote_average": 0},
+          {"id": 22, "name": "Future", "overview": "", "episode_number": 2, "season_number": 1, "air_date": "2026-12-20", "runtime": 45, "still_path": null, "vote_average": 0},
+          {"id": 23, "name": "Already aired", "overview": "", "episode_number": 3, "season_number": 1, "air_date": "2026-12-13", "runtime": 45, "still_path": null, "vote_average": 0}
+        ]
+        """.data(using: .utf8)!
+        let episodes = try JSONDecoder().decode([TVEpisode].self, from: json)
+
+        let next = TVEpisodeSelection.nextUnwatchedEpisode(
+            in: episodes,
+            seriesID: 1396,
+            watchedKeys: [],
+            todayISODate: "2026-12-14"
+        )
+
+        XCTAssertEqual(next?.id, 23)
     }
 
 }

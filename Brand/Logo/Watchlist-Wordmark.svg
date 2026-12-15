@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="420" viewBox="0 0 1600 420">
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F4F8FC"/>
+      <stop offset="0.34" stop-color="#AAB9C9"/>
+      <stop offset="0.62" stop-color="#F5F7FA"/>
+      <stop offset="1" stop-color="#66788C"/>
+    </linearGradient>
+    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#B86B2D"/>
+      <stop offset="0.5" stop-color="#F4A24D"/>
+      <stop offset="1" stop-color="#B86B2D"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-30%" width="120%" height="160%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+  </defs>
+  <rect width="1600" height="420" rx="34" fill="#071426"/>
+  <text x="800" y="214" text-anchor="middle" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="166" font-weight="600" letter-spacing="18" fill="#000" opacity=".55" filter="url(#shadow)">WATCHLIST</text>
+  <text x="800" y="204" text-anchor="middle" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="166" font-weight="600" letter-spacing="18" fill="url(#steel)">WATCHLIST</text>
+  <rect x="300" y="260" width="1000" height="3" rx="2" fill="url(#amber)"/>
+  <text x="800" y="330" text-anchor="middle" font-family="Avenir Next, Helvetica Neue, Arial, sans-serif" font-size="43" font-weight="500" letter-spacing="12" fill="#D5DFE9">MOVIES  •  TV SHOWS  •  MY LIST</text>
+</svg>

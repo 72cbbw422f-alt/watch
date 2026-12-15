@@ -3,6 +3,19 @@ import XCTest
 @testable import WATCHLIST
 
 final class TMDBDetailsTests: XCTestCase {
+    func testReleaseDateFormattingUsesSwedishCalendarDate() {
+        XCTAssertEqual(
+            TMDBReleaseDateFormatting.displayDate(from: "1999-10-15"),
+            "15 oktober 1999"
+        )
+    }
+
+    func testReleaseDateFormattingRejectsInvalidAndNonISOValues() {
+        XCTAssertNil(TMDBReleaseDateFormatting.displayDate(from: "2026-02-30"))
+        XCTAssertNil(TMDBReleaseDateFormatting.displayDate(from: "15/10/1999"))
+        XCTAssertNil(TMDBReleaseDateFormatting.displayDate(from: ""))
+    }
+
     func testDetailsUsesEnglishFallbackWhenLocalizedPosterIsMissing() async throws {
         let localized = """
         {
@@ -12,7 +25,8 @@ final class TMDBDetailsTests: XCTestCase {
           "poster_path": "   ",
           "backdrop_path": "   ",
           "release_date": "1999-10-15",
-          "vote_average": 8.4
+          "vote_average": 8.4,
+          "origin_country": ["SE"]
         }
         """.data(using: .utf8)!
 
@@ -24,7 +38,8 @@ final class TMDBDetailsTests: XCTestCase {
           "poster_path": "/poster-en.jpg",
           "backdrop_path": "/backdrop-en.jpg",
           "release_date": "1999-10-15",
-          "vote_average": 8.4
+          "vote_average": 8.4,
+          "origin_country": ["US"]
         }
         """.data(using: .utf8)!
 
@@ -42,9 +57,49 @@ final class TMDBDetailsTests: XCTestCase {
         XCTAssertEqual(result.posterPath, "/poster-en.jpg")
         XCTAssertEqual(result.backdropPath, "/backdrop-en.jpg")
         XCTAssertEqual(result.overview, "English overview")
+        XCTAssertEqual(result.originCountry, ["SE"])
         XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["sv-SE", "en-US"])
     }
     
+    func testTitleDetailsDecodesGenresRuntimeAndEpisodeCounts() async throws {
+        let payload = """
+        {
+          "id": 1396,
+          "genres": [
+            { "id": 18, "name": "Drama" },
+            { "id": 80, "name": "Crime" }
+          ],
+          "episode_run_time": [47, 52],
+          "number_of_seasons": 5,
+          "number_of_episodes": 62,
+          "vote_count": 14500,
+          "imdb_id": "tt0903747",
+          "tagline": "All hail the king.",
+          "status": "Ended"
+        }
+        """.data(using: .utf8)!
+
+        DetailsStubURLProtocol.responses = [payload]
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [DetailsStubURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+
+        let client = TMDBClient(accessToken: "test-token", session: session)
+        let item = MediaItem(id: 1396, kind: .television, title: "Breaking Bad", overview: "")
+        let result = try await client.titleDetails(for: item)
+
+        XCTAssertEqual(result.genres.map { $0.name }, ["Drama", "Crime"])
+        XCTAssertEqual(result.displayRuntime, 47)
+        XCTAssertEqual(result.numberOfSeasons, 5)
+        XCTAssertEqual(result.numberOfEpisodes, 62)
+        XCTAssertEqual(result.voteCount, 14500)
+        XCTAssertEqual(result.imdbID, "tt0903747")
+        XCTAssertEqual(result.tagline, "All hail the king.")
+        XCTAssertEqual(result.status, "Ended")
+        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["sv-SE"])
+    }
+
     func testDetailsDoesNotFetchFallbackOnlyForMissingBackdrop() async throws {
         let localized = """
         {

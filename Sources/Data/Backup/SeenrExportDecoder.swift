@@ -51,6 +51,7 @@ struct SeenrImportPayload: Sendable {
     struct Viewing: Sendable {
         let kind: String
         let tmdbID: Int
+        let hasValidTMDBID: Bool
         let title: String
         let seriesID: Int?
         let seriesTitle: String?
@@ -87,6 +88,16 @@ enum SeenrExportError: LocalizedError {
 }
 
 enum SeenrExportDecoder {
+    /// Identifies the format from the parsed JSON root, independent of whitespace,
+    /// key order, or how far into the file the format field appears.
+    static func isSeenrExport(_ data: Data) -> Bool {
+        guard let object = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]),
+              let root = object as? [String: Any] else {
+            return false
+        }
+        return (root["format"] as? String) == "seenr-export/2"
+    }
+
     static func decode(_ data: Data) throws -> SeenrImportPayload {
         let object: Any
         do {
@@ -209,10 +220,15 @@ enum SeenrExportDecoder {
         return .init(
             seriesID: seriesID, seriesTitle: value["show_title"] as? String ?? "",
             season: season, number: number, title: name,
-            tmdbID: integer(value["episode_tmdb_id"]), airDate: value["air_date"] as? String,
+            tmdbID: episodeID(value["episode_tmdb_id"]), airDate: value["air_date"] as? String,
             watchedAt: date(value["watched_at"]) ?? dates.last,
             watchCount: max(1, integer(value["watch_count"]) ?? 1), dates: dates
         )
+    }
+
+    private static func episodeID(_ value: Any?) -> Int? {
+        guard let id = integer(value), id > 0 else { return nil }
+        return id
     }
 
     private static func rating(_ value: [String: Any]) -> SeenrImportPayload.Rating? {
@@ -237,8 +253,24 @@ enum SeenrExportDecoder {
     private static func viewing(_ value: [String: Any]) -> SeenrImportPayload.Viewing? {
         guard let kind = value["type"] as? String,
               let work = value["work"] as? [String: Any],
-              let id = integer(work["tmdb_id"]), id > 0,
               let watchedAt = date(value["watched_at"]) else { return nil }
+        // Episode viewing IDs are optional in some exports. Preserve the viewing
+        // when its coordinates are valid by using the episode number as a fallback.
+        // Movie IDs remain mandatory because there is no equivalent local fallback.
+        let suppliedID = episodeID(work["tmdb_id"])
+        let id: Int
+        if kind == "episode" {
+            // Keep records with a real episode TMDB ID even when coordinates are
+            // incomplete so the decoder can report the specific missing-coordinate
+            // warning. When the optional ID is invalid, a valid episode number is
+            // required as the fallback identity.
+            let fallbackNumber = integer(work["episode"]).flatMap { $0 > 0 ? $0 : nil }
+            guard let resolvedID = suppliedID ?? fallbackNumber else { return nil }
+            id = resolvedID
+        } else {
+            guard let suppliedID else { return nil }
+            id = suppliedID
+        }
         let suppliedTitle = (work["title"] as? String)
             .flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
         let name: String
@@ -253,7 +285,7 @@ enum SeenrExportDecoder {
             return nil
         }
         return .init(
-            kind: kind, tmdbID: id, title: name,
+            kind: kind, tmdbID: id, hasValidTMDBID: suppliedID != nil, title: name,
             seriesID: integer(work["show_tmdb_id"]),
             seriesTitle: work["show_title"] as? String,
             season: integer(work["season"]), episode: integer(work["episode"]),

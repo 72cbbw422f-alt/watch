@@ -14,6 +14,8 @@ WATCHLIST is a cinematic, native iPhone companion for discovering movies and ser
 ## Documentation
 - [Project brief](Documentation/PROJECT.md)
 - [Design system](Documentation/DESIGN.md)
+- [Brand guidelines](Docs/WATCHLIST_BRAND_GUIDELINES.md)
+- [Editable wordmark](Brand/Logo/Watchlist-Wordmark.svg)
 
 ## Planned v1.0
 Home · Discover · Search · Movie/series details · Personal library · Episode tracking · Premiere calendar · Local reminders · Swedish streaming availability.

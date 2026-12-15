@@ -8,7 +8,7 @@ struct PersonProfileSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var details: TMDBPersonDetails?
     @State private var credits: [TMDBPersonCredit] = []
-    @State private var isLoading = true
+    @State private var isLoading = false
     @State private var loadError: String?
 
     private var sortedCredits: [TMDBPersonCredit] {
@@ -116,7 +116,7 @@ struct PersonProfileSheet: View {
                         }
                     }
                     .processors([ImageProcessors.Resize(size: CGSize(width: 336, height: 426), contentMode: .aspectFill)])
-            .onDisappear(.cancel)
+            .onDisappear(.lowerPriority)
                 } else {
                     portraitPlaceholder
                 }
@@ -165,7 +165,7 @@ struct PersonProfileSheet: View {
                         else { posterPlaceholder }
                     }
                     .processors([ImageProcessors.Resize(size: CGSize(width: 330, height: 435), contentMode: .aspectFill)])
-            .onDisappear(.cancel)
+            .onDisappear(.lowerPriority)
                 } else { posterPlaceholder }
             }
             .frame(height: 145)
@@ -212,7 +212,8 @@ struct PersonProfileSheet: View {
 
     @MainActor
     private func loadProfile() async {
-        guard !isLoading || details == nil else { return }
+        // Prevent the initial task and a retry tap from starting duplicate requests.
+        guard !isLoading else { return }
         isLoading = true
         loadError = nil
         defer { isLoading = false }
@@ -224,6 +225,7 @@ struct PersonProfileSheet: View {
             details = loadedDetails
             credits = loadedCredits.cast
         } catch {
+            guard !Task.isCancelled else { return }
             loadError = "Personens profil kunde inte hämtas. Kontrollera anslutningen och försök igen."
         }
     }
