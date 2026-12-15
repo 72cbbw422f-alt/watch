@@ -7,6 +7,11 @@ final class TVEpisodeModelsTests: XCTestCase {
         XCTAssertTrue(MediaKind.isTelevisionStorageValue("tv"))
         XCTAssertFalse(MediaKind.isTelevisionStorageValue("movie"))
         XCTAssertFalse(MediaKind.isTelevisionStorageValue(""))
+
+        XCTAssertEqual(MediaKind.fromStorageValue("television"), .television)
+        XCTAssertEqual(MediaKind.fromStorageValue("tv"), .television)
+        XCTAssertEqual(MediaKind.fromStorageValue("movie"), .movie)
+        XCTAssertNil(MediaKind.fromStorageValue(""))
     }
 
     func testDecodesSeriesSeasonListAndExcludesSpecialsFromRegularSeasons() throws {
