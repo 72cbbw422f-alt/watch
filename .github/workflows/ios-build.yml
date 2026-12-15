@@ -9,8 +9,8 @@ on:
 
 concurrency:
   group: ios-build-${{ github.ref_name }}
-  # Keep verification orderly; no IPA artifacts are produced before the final release gate.
-  cancel-in-progress: false
+  # Prefer the newest commit on a branch; stale queued verification must not block it.
+  cancel-in-progress: true
 
 jobs:
   build-and-test:
