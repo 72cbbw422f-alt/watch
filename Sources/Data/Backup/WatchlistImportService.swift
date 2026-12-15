@@ -301,7 +301,7 @@ actor WatchlistImportDatabase {
             }
             let item = MediaItem(
                 id: record.tmdbID,
-                kind: MediaKind(rawValue: record.mediaKind) ?? .movie,
+                kind: MediaKind.fromStorageValue(record.mediaKind) ?? .movie,
                 title: record.title,
                 overview: record.overview,
                 posterPath: record.posterPath,
