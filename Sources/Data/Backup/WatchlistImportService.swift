@@ -28,6 +28,16 @@ enum WatchlistImportError: LocalizedError {
 
 @ModelActor
 actor WatchlistImportDatabase {
+    private func mediaIdentity(mediaKind: String, tmdbID: Int) -> String? {
+        guard tmdbID > 0, let kind = MediaKind.fromStorageValue(mediaKind) else { return nil }
+        return "\(kind.rawValue)-\(tmdbID)"
+    }
+
+    private func listItemIdentity(listID: String, mediaKind: String, tmdbID: Int) -> String? {
+        guard let identity = mediaIdentity(mediaKind: mediaKind, tmdbID: tmdbID) else { return nil }
+        return "\(listID)::\(identity)"
+    }
+
     /// Returns only reminder identities absent from the local store before an additive import.
     func preview(_ backup: WatchlistBackup) throws -> WatchlistImportPreview {
         try backup.validate()
@@ -40,26 +50,26 @@ actor WatchlistImportDatabase {
         let listItems = try modelContext.fetch(FetchDescriptor<CustomListItem>())
         let reminders = try modelContext.fetch(FetchDescriptor<PremiereReminder>())
 
-        let existingLibrary = Set(library.map(\.stableID))
-        let incomingLibrary = Set(backup.library.map(\.stableID))
+        let existingLibrary = Set(library.compactMap { mediaIdentity(mediaKind: $0.mediaKind, tmdbID: $0.tmdbID) })
+        let incomingLibrary = Set(backup.library.compactMap { mediaIdentity(mediaKind: $0.mediaKind, tmdbID: $0.tmdbID) })
         let existingState = Set(episodeStates.map(\.stableID))
         let existingHistory = Set(history.map(\.id))
         let existingMovieHistory = Set(movieHistory.map(\.id))
         let existingImportedRatings = Set(importedRatings.map(\.stableID))
         let existingLists = Set(lists.map(\.id))
-        let existingListItems = Set(listItems.map(\.stableID))
+        let existingListItems = Set(listItems.compactMap { listItemIdentity(listID: $0.listID, mediaKind: $0.mediaKind, tmdbID: $0.tmdbID) })
         let existingReminders = Set(reminders.map(\.stableID))
 
         return WatchlistImportPreview(
-            newLibraryItems: backup.library.filter { !existingLibrary.contains($0.stableID) }.count,
-            matchingLibraryItems: backup.library.filter { existingLibrary.contains($0.stableID) }.count,
+            newLibraryItems: backup.library.filter { !existingLibrary.contains(mediaIdentity(mediaKind: $0.mediaKind, tmdbID: $0.tmdbID) ?? "") }.count,
+            matchingLibraryItems: backup.library.filter { existingLibrary.contains(mediaIdentity(mediaKind: $0.mediaKind, tmdbID: $0.tmdbID) ?? "") }.count,
             localOnlyLibraryItems: existingLibrary.subtracting(incomingLibrary).count,
             newEpisodeStates: backup.episodeProgress.filter { !existingState.contains($0.stableID) }.count,
             newHistoryEvents: backup.episodeHistory.filter { !existingHistory.contains($0.id) }.count,
             newMovieHistoryEvents: (backup.movieHistory ?? []).filter { !existingMovieHistory.contains($0.id) }.count,
             newImportedWorkRatings: (backup.importedWorkRatings ?? []).filter { !existingImportedRatings.contains($0.stableID) }.count,
             newCustomLists: backup.customLists.filter { !existingLists.contains($0.id) }.count,
-            newCustomListItems: backup.customListItems.filter { !existingListItems.contains($0.stableID) }.count,
+            newCustomListItems: backup.customListItems.filter { !existingListItems.contains(listItemIdentity(listID: $0.listID, mediaKind: $0.mediaKind, tmdbID: $0.tmdbID) ?? "") }.count,
             newReminders: backup.premiereReminders.filter { !existingReminders.contains($0.stableID) }.count
         )
     }
@@ -78,13 +88,17 @@ actor WatchlistImportDatabase {
         let listItems = try modelContext.fetch(FetchDescriptor<CustomListItem>())
         let reminders = try modelContext.fetch(FetchDescriptor<PremiereReminder>())
 
-        let libraryByID = Dictionary(library.map { ($0.stableID, $0) }, uniquingKeysWith: { first, _ in first })
+        let libraryByID = Dictionary(library.compactMap { entry in
+            mediaIdentity(mediaKind: entry.mediaKind, tmdbID: entry.tmdbID).map { ($0, entry) }
+        }, uniquingKeysWith: { first, _ in first })
         let statesByID = Dictionary(states.map { ($0.stableID, $0) }, uniquingKeysWith: { first, _ in first })
         let historyByID = Dictionary(history.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let movieHistoryByID = Dictionary(movieHistory.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let importedRatingsByID = Dictionary(importedRatings.map { ($0.stableID, $0) }, uniquingKeysWith: { first, _ in first })
         let listsByID = Dictionary(lists.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        let listItemsByID = Dictionary(listItems.map { ($0.stableID, $0) }, uniquingKeysWith: { first, _ in first })
+        let listItemsByID = Dictionary(listItems.compactMap { entry in
+            listItemIdentity(listID: entry.listID, mediaKind: entry.mediaKind, tmdbID: entry.tmdbID).map { ($0, entry) }
+        }, uniquingKeysWith: { first, _ in first })
         let remindersByID = Dictionary(reminders.map { ($0.stableID, $0) }, uniquingKeysWith: { first, _ in first })
         let stateIDs = Set(statesByID.keys)
         let historyIDs = Set(historyByID.keys)
@@ -95,23 +109,24 @@ actor WatchlistImportDatabase {
         let reminderIDs = Set(remindersByID.keys)
 
         let existingLibraryIDs = Set(libraryByID.keys)
-        let incomingLibraryIDs = Set(backup.library.map(\.stableID))
+        let incomingLibraryIDs = Set(backup.library.compactMap { mediaIdentity(mediaKind: $0.mediaKind, tmdbID: $0.tmdbID) })
         summary = WatchlistImportPreview(
-            newLibraryItems: backup.library.filter { !existingLibraryIDs.contains($0.stableID) }.count,
-            matchingLibraryItems: backup.library.filter { existingLibraryIDs.contains($0.stableID) }.count,
+            newLibraryItems: backup.library.filter { !existingLibraryIDs.contains(mediaIdentity(mediaKind: $0.mediaKind, tmdbID: $0.tmdbID) ?? "") }.count,
+            matchingLibraryItems: backup.library.filter { existingLibraryIDs.contains(mediaIdentity(mediaKind: $0.mediaKind, tmdbID: $0.tmdbID) ?? "") }.count,
             localOnlyLibraryItems: existingLibraryIDs.subtracting(incomingLibraryIDs).count,
             newEpisodeStates: backup.episodeProgress.filter { !stateIDs.contains($0.stableID) }.count,
             newHistoryEvents: backup.episodeHistory.filter { !historyIDs.contains($0.id) }.count,
             newMovieHistoryEvents: (backup.movieHistory ?? []).filter { !movieHistoryIDs.contains($0.id) }.count,
             newImportedWorkRatings: (backup.importedWorkRatings ?? []).filter { !importedRatingIDs.contains($0.stableID) }.count,
             newCustomLists: backup.customLists.filter { !listIDs.contains($0.id) }.count,
-            newCustomListItems: backup.customListItems.filter { !listItemIDs.contains($0.stableID) }.count,
+            newCustomListItems: backup.customListItems.filter { !listItemIDs.contains(listItemIdentity(listID: $0.listID, mediaKind: $0.mediaKind, tmdbID: $0.tmdbID) ?? "") }.count,
             newReminders: backup.premiereReminders.filter { !reminderIDs.contains($0.stableID) }.count
         )
 
         if replacingExistingRecords {
             for record in backup.library {
-                guard let entry = libraryByID[record.stableID] else { continue }
+                guard let identity = mediaIdentity(mediaKind: record.mediaKind, tmdbID: record.tmdbID),
+                      let entry = libraryByID[identity] else { continue }
                 entry.tmdbID = record.tmdbID
                 entry.mediaKind = record.mediaKind
                 entry.title = record.title
@@ -187,7 +202,8 @@ actor WatchlistImportDatabase {
             }
 
             for record in backup.customListItems {
-                guard let value = listItemsByID[record.stableID] else { continue }
+                guard let identity = listItemIdentity(listID: record.listID, mediaKind: record.mediaKind, tmdbID: record.tmdbID),
+                      let value = listItemsByID[identity] else { continue }
                 value.listID = record.listID
                 value.mediaStableID = record.mediaStableID
                 value.tmdbID = record.tmdbID
@@ -213,7 +229,7 @@ actor WatchlistImportDatabase {
             }
         }
 
-        for record in backup.library where libraryByID[record.stableID] == nil {
+        for record in backup.library where libraryByID[mediaIdentity(mediaKind: record.mediaKind, tmdbID: record.tmdbID) ?? ""] == nil {
             let item = MediaItem(
                 id: record.tmdbID,
                 kind: MediaKind.fromStorageValue(record.mediaKind) ?? .movie,
@@ -295,7 +311,7 @@ actor WatchlistImportDatabase {
         }
 
         let allListIDs = Set(lists.map(\.id)).union(backup.customLists.map(\.id))
-        for record in backup.customListItems where !listItemIDs.contains(record.stableID) {
+        for record in backup.customListItems where !listItemIDs.contains(listItemIdentity(listID: record.listID, mediaKind: record.mediaKind, tmdbID: record.tmdbID) ?? "") {
             guard allListIDs.contains(record.listID) else {
                 throw WatchlistImportError.missingCustomList(record.listID)
             }
