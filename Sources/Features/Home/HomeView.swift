@@ -100,7 +100,7 @@ struct HomeView: View {
             }
             // Up Next is the user's "want to watch" queue. Active series
             // belong in Continue Watching; monitored series are tracked elsewhere.
-            if (entry.mediaKind == "tv" || entry.mediaKind == MediaKind.television.rawValue) &&
+            if MediaKind.isTelevisionStorageValue(entry.mediaKind) &&
                 entry.status == .wantToWatch {
                 followedSeries.append(entry)
             }
