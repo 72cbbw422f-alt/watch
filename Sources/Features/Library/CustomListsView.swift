@@ -126,7 +126,8 @@ struct CustomListsView: View {
     }
 
     private func listRow(_ list: CustomList, memberships listMemberships: [CustomListItem]) -> some View {
-        let listItems = listMemberships.sorted { $0.dateAdded < $1.dateAdded }
+        // Match the detail screen: preview the three most recently added titles.
+        let listItems = listMemberships.sorted { $0.dateAdded > $1.dateAdded }
         let count = listItems.count
         let previews = listItems.prefix(3)
         return HStack(spacing: 13) {
