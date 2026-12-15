@@ -50,7 +50,7 @@ struct ProgressDashboardView: View {
 
     private func makeSeriesEntriesSnapshot() -> [LibraryEntry] {
         entries.filter {
-            ($0.mediaKind == "tv" || $0.mediaKind == "television") &&
+            MediaKind.isTelevisionStorageValue($0.mediaKind) &&
             ($0.status == .watching || $0.status == .monitoring)
         }
     }
