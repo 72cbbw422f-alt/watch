@@ -595,7 +595,7 @@ struct HomeView: View {
         // libraryEntries is already ordered newest-first by its SwiftData query.
         let seriesFilterStart = ProcessInfo.processInfo.systemUptime
         let series = libraryEntries.filter {
-            $0.mediaKind == MediaKind.television.rawValue &&
+            MediaKind.isTelevisionStorageValue($0.mediaKind) &&
                 $0.status == .wantToWatch
         }
         WatchlistPerformanceLog.measure(
