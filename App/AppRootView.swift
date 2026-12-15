@@ -6,6 +6,7 @@ struct AppRootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var selectedTab = 0
     @State private var isCalendarPresented = false
+    @State private var hasCompletedInitialNotificationSync = false
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -88,28 +89,21 @@ struct AppRootView: View {
         .onChange(of: selectedTab) { _, newValue in
             WatchlistPerformanceLog.mark("navigation.tab_changed=\(newValue)")
         }
-        .task {
-            // Let the first screen become interactive before doing the
-            // library-wide notification refresh and its optional TMDB requests.
+        .task(id: scenePhase) {
+            // A scene-bound task is cancelled when the app leaves the active
+            // state, so delayed refreshes and in-flight work do not continue
+            // unnecessarily in the background.
+            guard scenePhase == .active else { return }
+            let delay: UInt64 = hasCompletedInitialNotificationSync
+                ? 8_000_000_000
+                : 20_000_000_000
             do {
-                try await Task.sleep(nanoseconds: 20_000_000_000)
+                try await Task.sleep(nanoseconds: delay)
                 try Task.checkCancellation()
                 await synchronizeNotifications()
+                hasCompletedInitialNotificationSync = true
             } catch {
-                // A cancelled startup task must not delay or block the UI.
-            }
-        }
-        .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else { return }
-            Task {
-                // Returning to the app should also prioritize interaction.
-                do {
-                    try await Task.sleep(nanoseconds: 8_000_000_000)
-                    try Task.checkCancellation()
-                    await synchronizeNotifications()
-                } catch {
-                    // The next activation can retry the refresh.
-                }
+                // A later active transition can retry the refresh.
             }
         }
     }
