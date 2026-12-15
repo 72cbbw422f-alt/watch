@@ -58,6 +58,12 @@ enum MediaKind: String, Codable, CaseIterable, Sendable {
         case .television: "tv"
         }
     }
+
+    /// Accepts both the current persisted raw value and the legacy value used
+    /// by older imports. New writes continue to use the canonical enum raw value.
+    static func isTelevisionStorageValue(_ value: String) -> Bool {
+        value == television.rawValue || value == "tv"
+    }
 }
 
 struct MediaItem: Identifiable, Codable, Hashable, Sendable {
