@@ -361,7 +361,14 @@ actor WatchlistImportDatabase {
 @MainActor
 enum WatchlistImportService {
     static func reminderIDsToSchedule(from backup: WatchlistBackup, existingReminderIDs: Set<String>) -> Set<String> {
-        Set(backup.premiereReminders.map(\.stableID)).subtracting(existingReminderIDs)
+        func canonicalIdentity(_ stableID: String) -> String {
+            guard stableID.hasPrefix("tv-") else { return stableID }
+            return "television-" + stableID.dropFirst("tv-".count)
+        }
+        let existingCanonicalIDs = Set(existingReminderIDs.map(canonicalIdentity))
+        return Set(backup.premiereReminders.compactMap { reminder in
+            existingCanonicalIDs.contains(canonicalIdentity(reminder.stableID)) ? nil : reminder.stableID
+        })
     }
 
     static func preview(_ backup: WatchlistBackup, in context: ModelContext) async throws -> WatchlistImportPreview {
