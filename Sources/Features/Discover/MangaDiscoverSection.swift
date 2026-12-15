@@ -112,6 +112,7 @@ struct MangaDiscoverSection: View {
 
     @MainActor
     private func load() async {
+        guard !isLoading else { return }
         let requestID = UUID()
         loadRequestID = requestID
         isLoading = true
