@@ -547,4 +547,44 @@ final class WatchlistBackupTests: XCTestCase {
         XCTAssertThrowsError(try WatchlistBackupService.encode(backup))
     }
 
+
+    func testRejectsCanonicalAndLegacyLibraryIdentityDuplicates() throws {
+        let item = MediaItem(
+            id: 1396, kind: .television, title: "Breaking Bad", overview: "",
+            posterPath: nil, backdropPath: nil, releaseDate: nil, voteAverage: 9
+        )
+        let canonical = LibraryEntry(item: item)
+        let legacy = LibraryEntry(item: item)
+        legacy.stableID = "tv-1396"
+        legacy.mediaKind = "tv"
+        let backup = WatchlistBackup(
+            library: [LibraryRecord(canonical), LibraryRecord(legacy)],
+            episodeProgress: [], episodeHistory: [], customLists: [],
+            customListItems: [], premiereReminders: []
+        )
+
+        XCTAssertThrowsError(try WatchlistBackupService.encode(backup))
+    }
+
+    func testRejectsCanonicalAndLegacyCustomListIdentityDuplicates() throws {
+        let list = CustomList(id: "list-series", name: "Serier",
+            createdAt: .now, updatedAt: .now)
+        let item = MediaItem(
+            id: 1396, kind: .television, title: "Breaking Bad", overview: "",
+            posterPath: nil, backdropPath: nil, releaseDate: nil, voteAverage: 9
+        )
+        let canonical = CustomListItem(listID: list.id, item: item)
+        let legacy = CustomListItem(listID: list.id, item: item)
+        legacy.stableID = "\(list.id)::tv-1396"
+        legacy.mediaStableID = "tv-1396"
+        legacy.mediaKind = "tv"
+        let backup = WatchlistBackup(
+            library: [], episodeProgress: [], episodeHistory: [],
+            customLists: [CustomListRecord(list)],
+            customListItems: [CustomListItemRecord(canonical), CustomListItemRecord(legacy)],
+            premiereReminders: []
+        )
+
+        XCTAssertThrowsError(try WatchlistBackupService.encode(backup))
+    }
 }
