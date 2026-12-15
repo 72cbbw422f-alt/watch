@@ -360,15 +360,12 @@ actor WatchlistImportDatabase {
 
 @MainActor
 enum WatchlistImportService {
+    /// Every reminder included in an imported backup must be rescheduled.
+    /// Existing records may have a changed premiere date or lead time, while
+    /// the device-local notification identifier remains stable. Adding a
+    /// request with that identifier replaces the previous pending request.
     static func reminderIDsToSchedule(from backup: WatchlistBackup, existingReminderIDs: Set<String>) -> Set<String> {
-        func canonicalIdentity(_ stableID: String) -> String {
-            guard stableID.hasPrefix("tv-") else { return stableID }
-            return "television-" + stableID.dropFirst("tv-".count)
-        }
-        let existingCanonicalIDs = Set(existingReminderIDs.map(canonicalIdentity))
-        return Set(backup.premiereReminders.compactMap { reminder in
-            existingCanonicalIDs.contains(canonicalIdentity(reminder.stableID)) ? nil : reminder.stableID
-        })
+        Set(backup.premiereReminders.map(\.stableID))
     }
 
     static func preview(_ backup: WatchlistBackup, in context: ModelContext) async throws -> WatchlistImportPreview {
