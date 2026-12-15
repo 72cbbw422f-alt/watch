@@ -914,7 +914,7 @@ struct HomeView: View {
                     }
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 13) {
+                    LazyHStack(alignment: .top, spacing: 13) {
                         ForEach(Array(items.enumerated()), id: \.element.stableID) { index, item in
                             NavigationLink { MediaDetailView(item: item) } label: {
                                 MediaPosterTile(item: item, rank: index + 1, savedEntry: entriesByStableID[item.stableID])
@@ -947,7 +947,7 @@ struct HomeView: View {
                             .padding(.horizontal, 20)
                     } else {
                         ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(alignment: .top, spacing: 13) {
+                            LazyHStack(alignment: .top, spacing: 13) {
                                 ForEach(Array(visibleRecommendations.enumerated()), id: \.element.stableID) { index, item in
                                     NavigationLink { MediaDetailView(item: item) } label: {
                                         MediaPosterTile(item: item, rank: index + 1, savedEntry: entriesByStableID[item.stableID])
@@ -965,7 +965,7 @@ struct HomeView: View {
 
     private var recommendationLoadingPlaceholder: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .top, spacing: 13) {
+            LazyHStack(alignment: .top, spacing: 13) {
                 ForEach(0..<3, id: \.self) { _ in
                     VStack(alignment: .leading, spacing: 8) {
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -1104,7 +1104,7 @@ struct HomeView: View {
             } else {
                 let discoveryItems = visibleTrendingItems.filter { $0.stableID != trendingItems.first?.stableID }
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 13) {
+                    LazyHStack(alignment: .top, spacing: 13) {
                         ForEach(Array(discoveryItems.prefix(12).enumerated()), id: \.element.stableID) { index, item in
                             NavigationLink { MediaDetailView(item: item) } label: {
                                 MediaPosterTile(item: item, rank: index + 2, savedEntry: entriesByStableID[item.stableID])
@@ -1224,7 +1224,7 @@ struct HomeView: View {
                     .padding(.horizontal, 20)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 13) {
+                    LazyHStack(alignment: .top, spacing: 13) {
                         ForEach(Array(visibleRecentlyAvailable.prefix(16).enumerated()), id: \.element.id) { index, release in
                             NavigationLink { MediaDetailView(item: release.item) } label: {
                                 VStack(alignment: .leading, spacing: 7) {
@@ -1688,7 +1688,7 @@ struct HomeView: View {
                     .padding(.horizontal, 20)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 13) {
+                    LazyHStack(alignment: .top, spacing: 13) {
                         ForEach(Array(visibleUpcomingReleases.prefix(12).enumerated()), id: \.element.id) { index, release in
                             NavigationLink { MediaDetailView(item: release.item) } label: {
                                 VStack(alignment: .leading, spacing: 7) {
@@ -1854,7 +1854,7 @@ struct HomeView: View {
                 .padding(.horizontal, 20)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 13) {
+                    LazyHStack(alignment: .top, spacing: 13) {
                         ForEach(Array(entries.prefix(12).enumerated()), id: \.element.stableID) { index, entry in
                             NavigationLink { MediaDetailView(item: entry.mediaItem) } label: {
                                 MediaPosterTile(item: entry.mediaItem, rank: index + 1, savedEntry: entry)
