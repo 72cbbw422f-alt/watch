@@ -666,6 +666,12 @@ struct ProgressDashboardView: View {
         )
         let container = modelContext.container
 
+        // Invalidate any in-flight queue refresh before changing watched state.
+        // Its watched-ID snapshot may predate this action and otherwise reinsert
+        // the just-completed episode when the older refresh publishes its result.
+        episodeLoadRequestID = UUID()
+        isLoading = false
+
         // Optimistically remove the completed episode from the visible queue.
         // Persist on the dedicated model actor so a SwiftData fetch/save cannot
         // block scrolling or touch handling on the main actor.
