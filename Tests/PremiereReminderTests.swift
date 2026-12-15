@@ -25,7 +25,7 @@ final class PremiereReminderTests: XCTestCase {
     }
 
     @MainActor
-    func testImportReschedulesExistingReminderToApplyUpdatedDateAndLeadTime() {
+    func testOrdinaryImportDoesNotRescheduleExistingReminderThatItPreserves() {
         let reminder = PremiereReminder(
             item: makeItem(),
             premiereDate: Date(timeIntervalSince1970: 1_900_000_000),
@@ -45,7 +45,7 @@ final class PremiereReminderTests: XCTestCase {
             existingReminderIDs: [reminder.stableID, "tv-550"]
         )
 
-        XCTAssertEqual(reminderIDs, [reminder.stableID])
+        XCTAssertTrue(reminderIDs.isEmpty)
     }
 
     func testReminderPersistsInMemory() throws {
