@@ -363,7 +363,7 @@ struct HomeView: View {
         return Group {
             if !items.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
+                    LazyHStack(spacing: 12) {
                         ForEach(items, id: \.stableID) { item in
                             featuredCard(for: item)
                                 .containerRelativeFrame(.horizontal) { width, _ in width - 40 }
@@ -568,7 +568,7 @@ struct HomeView: View {
                         trailing: "\(entries.count) SERIER"
                     )
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 12) {
+                        LazyHStack(spacing: 12) {
                             ForEach(entries.prefix(10)) { entry in
                                 NavigationLink { MediaDetailView(item: entry.mediaItem) } label: {
                                     UpNextEpisodeCard(
@@ -854,7 +854,7 @@ struct HomeView: View {
                 .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
+                    LazyHStack(spacing: 12) {
                         ForEach(entries.prefix(8)) { entry in
                             NavigationLink { MediaDetailView(item: entry.mediaItem) } label: {
                                 ContinueWatchingCard(entry: entry)
