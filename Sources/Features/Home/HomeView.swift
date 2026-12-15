@@ -1995,8 +1995,13 @@ private struct LibraryHomePoster: View {
                         placeholder
                     }
                 }
-                .processors([ImageProcessors.Resize(size: CGSize(width: 192, height: 264), contentMode: .aspectFill)])
-            .onDisappear(.lowerPriority)
+                // Match the actual poster size at 3× instead of using one
+                // oversized decode target for both compact and larger library cards.
+                .processors([ImageProcessors.Resize(
+                    size: CGSize(width: width * 3, height: height * 3),
+                    contentMode: .aspectFill
+                )])
+                .onDisappear(.lowerPriority)
             } else {
                 placeholder
             }
