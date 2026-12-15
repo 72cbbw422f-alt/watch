@@ -340,6 +340,12 @@ struct LibraryView: View {
             // while later missing titles get their turn on subsequent visits.
             hasAttemptedArtworkRepair = true
         } catch {
+            // Leaving the library or replacing this task can cancel an in-flight
+            // metadata repair. Cancellation is expected control flow, not an
+            // artwork/network failure, and must never surface an alert.
+            if Task.isCancelled || error is CancellationError {
+                return
+            }
             artworkRepairMessage = error.localizedDescription
         }
     }
