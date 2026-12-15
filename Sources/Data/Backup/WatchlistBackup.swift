@@ -46,7 +46,7 @@ struct WatchlistBackup: Codable {
             throw WatchlistBackupError.invalidLibraryRecord
         }
         guard library.allSatisfy({
-            guard let kind = MediaKind(rawValue: $0.mediaKind),
+            guard MediaKind.fromStorageValue($0.mediaKind) != nil,
                   LibraryStatus(rawValue: $0.statusRawValue) != nil,
                   ($0.personalRating.map { (1...10).contains($0) } ?? true),
                   $0.voteAverage.isFinite,
@@ -54,7 +54,7 @@ struct WatchlistBackup: Codable {
                   ($0.episodeTotalCount.map { $0 >= 0 } ?? true) else {
                 return false
             }
-            return $0.stableID == "\(kind.rawValue)-\($0.tmdbID)"
+            return MediaKind.matchesStorageIdentity($0.stableID, mediaKind: $0.mediaKind, tmdbID: $0.tmdbID)
         }) else {
             throw WatchlistBackupError.invalidLibraryRecord
         }
@@ -99,12 +99,9 @@ struct WatchlistBackup: Codable {
         }
         guard customListItems.allSatisfy({
             guard !$0.listID.isEmpty, $0.tmdbID > 0,
-                  let kind = MediaKind(rawValue: $0.mediaKind) else {
-                return false
-            }
-            let expectedMediaID = "\(kind.rawValue)-\($0.tmdbID)"
-            return $0.mediaStableID == expectedMediaID &&
-                $0.stableID == "\($0.listID)::\(expectedMediaID)" &&
+                  MediaKind.fromStorageValue($0.mediaKind) != nil,
+                  MediaKind.matchesStorageIdentity($0.mediaStableID, mediaKind: $0.mediaKind, tmdbID: $0.tmdbID),
+                  $0.stableID == "\($0.listID)::\($0.mediaStableID)" &&
                 $0.voteAverage.isFinite &&
                 (0...10).contains($0.voteAverage)
         }) else {
@@ -112,12 +109,12 @@ struct WatchlistBackup: Codable {
         }
         guard premiereReminders.allSatisfy({
             guard $0.tmdbID > 0,
-                  let kind = MediaKind(rawValue: $0.mediaKind),
+                  MediaKind.fromStorageValue($0.mediaKind) != nil,
                   !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                   [0, 1, 7].contains($0.leadDays) else {
                 return false
             }
-            return $0.stableID == "\(kind.rawValue)-\($0.tmdbID)" &&
+            return MediaKind.matchesStorageIdentity($0.stableID, mediaKind: $0.mediaKind, tmdbID: $0.tmdbID) &&
                 $0.notificationID == "premiere-\($0.stableID)"
         }) else {
             throw WatchlistBackupError.invalidReminder
