@@ -654,4 +654,49 @@ final class WatchlistImportTests: XCTestCase {
         XCTAssertEqual(saved.first?.notificationID, "premiere-television-1396")
     }
 
+    func testRecoveryImportPreservesLocalPremiereNotificationIdentifier() async throws {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self,
+            MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self,
+            CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+        let localReminder = PremiereReminder(
+            stableID: "television-1396", tmdbID: 1396,
+            mediaKind: MediaKind.television.rawValue, title: "Local title",
+            premiereDate: Date(timeIntervalSince1970: 1_900_000_000),
+            leadDays: 1, notificationID: "premiere-television-1396",
+            dateCreated: Date(timeIntervalSince1970: 1_700_000_000)
+        )
+        context.insert(localReminder)
+        try context.save()
+
+        let legacyReminder = PremiereReminder(
+            stableID: "tv-1396", tmdbID: 1396, mediaKind: "tv",
+            title: "Restored title",
+            premiereDate: Date(timeIntervalSince1970: 1_910_000_000),
+            leadDays: 7, notificationID: "premiere-tv-1396",
+            dateCreated: Date(timeIntervalSince1970: 1_710_000_000)
+        )
+        let backup = WatchlistBackup(
+            library: [], episodeProgress: [], episodeHistory: [],
+            customLists: [], customListItems: [],
+            premiereReminders: [PremiereReminderRecord(legacyReminder)]
+        )
+
+        _ = try await WatchlistImportService.merge(
+            backup, into: context, replacingExistingLibraryRecords: true
+        )
+        let saved = try context.fetch(FetchDescriptor<PremiereReminder>())
+
+        XCTAssertEqual(saved.count, 1)
+        XCTAssertEqual(saved.first?.stableID, "television-1396")
+        XCTAssertEqual(saved.first?.title, "Restored title")
+        XCTAssertEqual(saved.first?.leadDays, 7)
+        XCTAssertEqual(saved.first?.notificationID, "premiere-television-1396")
+    }
+
+
 }
