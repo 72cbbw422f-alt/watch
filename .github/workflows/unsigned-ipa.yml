@@ -1,54 +1,36 @@
-name: Build Watchlist IPA
+name: Build Watchlist Test IPA
 
 on:
   workflow_dispatch:
     inputs:
       ref:
-        description: "Branch or tag to package as an unsigned IPA"
+        description: "Branch or tag to package as an unsigned visual-test IPA"
         required: true
         type: string
-        default: main
-  workflow_run:
-    workflows: ["iOS Build"]
-    types: [completed]
-    branches: [main]
+        default: feature/richer-media-detail
+      confirm_test_ipa:
+        description: "Confirm that an unsigned visual-test IPA is intentionally approved"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
-# Only one IPA pipeline may run at a time. A newer successful CI run
-# cancels an older IPA build instead of allowing stale artifacts to publish.
+# Only one manually approved visual-test IPA build may run at a time.
 concurrency:
-  group: watchlist-ipa-${{ github.event_name == 'workflow_dispatch' && inputs.ref || 'main' }}
+  group: watchlist-test-ipa-${{ inputs.ref }}
   cancel-in-progress: false
 
 jobs:
   build-ipa:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_sha == github.sha)
+    if: inputs.confirm_test_ipa == true
     runs-on: macos-15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || 'main' }}
-
-      - name: Verify commit is still latest main
-        if: github.event_name == 'workflow_run'
-        shell: bash
-        run: |
-          set -euo pipefail
-          CHECKED_OUT_SHA="$(git rev-parse HEAD)"
-          MAIN_SHA="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
-          if [ -z "$MAIN_SHA" ]; then
-            echo "Could not resolve latest main commit."
-            exit 1
-          fi
-          if [ "$CHECKED_OUT_SHA" != "$MAIN_SHA" ]; then
-            echo "Refusing to publish an IPA from stale commit $CHECKED_OUT_SHA."
-            echo "Latest main is $MAIN_SHA."
-            exit 1
-          fi
-          echo "Verified: $CHECKED_OUT_SHA is the latest main commit."
+          ref: ${{ inputs.ref }}
 
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode.app
@@ -122,10 +104,10 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist" | grep -Fx "$IPA_BUILD_NUMBER"
           file "$APP/WATCHLIST" | grep -q 'arm64'
 
-      - name: Upload IPA
+      - name: Upload visual-test IPA
         uses: actions/upload-artifact@v4
         with:
-          name: watchlist-ipa-${{ env.IPA_VERSION }}
+          name: watchlist-visual-test-${{ env.IPA_VERSION }}
           path: Watchlist-${{ env.IPA_VERSION }}.ipa
           if-no-files-found: error
           retention-days: 14
