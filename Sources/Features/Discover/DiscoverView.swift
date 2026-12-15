@@ -273,7 +273,7 @@ struct DiscoverView: View {
                   query.trimmingCharacters(in: .whitespacesAndNewlines) == term else { return }
             liveSuggestions = Array(fetched.filter(\.isAllowedForDiscovery).prefix(10))
         } catch {
-            guard suggestionRequestID == requestID else { return }
+            guard !Task.isCancelled, suggestionRequestID == requestID else { return }
             liveSuggestions = []
         }
     }
@@ -502,10 +502,10 @@ struct DiscoverView: View {
 
             // Ignore stale responses if the user cleared the query, changed media type,
             // or started a newer search while this request was in flight.
-            guard searchRequestID == requestID else { return }
+            guard !Task.isCancelled, searchRequestID == requestID else { return }
             results = fetchedResults.filter(\.isAllowedForDiscovery)
         } catch {
-            guard searchRequestID == requestID else { return }
+            guard !Task.isCancelled, searchRequestID == requestID else { return }
             errorMessage = error.localizedDescription
         }
     }
