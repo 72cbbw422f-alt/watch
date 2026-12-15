@@ -1263,6 +1263,8 @@ struct HomeView: View {
                                                                 .foregroundStyle(WatchlistColor.secondaryText)
                                                         }
                                                     }
+                                                    // Provider marks render at 21×21 points; cap decoding at 3×.
+                                                    .processors([ImageProcessors.Resize(size: CGSize(width: 63, height: 63), contentMode: .aspectFit)])
                                                     .frame(width: 21, height: 21)
                                                     .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                                                     .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
