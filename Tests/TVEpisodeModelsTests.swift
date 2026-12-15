@@ -12,6 +12,11 @@ final class TVEpisodeModelsTests: XCTestCase {
         XCTAssertEqual(MediaKind.fromStorageValue("tv"), .television)
         XCTAssertEqual(MediaKind.fromStorageValue("movie"), .movie)
         XCTAssertNil(MediaKind.fromStorageValue(""))
+
+        XCTAssertTrue(MediaKind.matchesStorageIdentity("tv-1396", mediaKind: "tv", tmdbID: 1396))
+        XCTAssertTrue(MediaKind.matchesStorageIdentity("television-1396", mediaKind: "tv", tmdbID: 1396))
+        XCTAssertFalse(MediaKind.matchesStorageIdentity("movie-1396", mediaKind: "tv", tmdbID: 1396))
+        XCTAssertFalse(MediaKind.matchesStorageIdentity("tv-1397", mediaKind: "tv", tmdbID: 1396))
     }
 
     func testDecodesSeriesSeasonListAndExcludesSpecialsFromRegularSeasons() throws {
