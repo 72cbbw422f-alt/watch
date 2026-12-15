@@ -115,10 +115,9 @@ struct AppRootView: View {
         // remove previously scheduled app-managed requests before returning.
         do {
             _ = try await WatchlistNotificationService.synchronize(in: modelContext, force: force)
-        } catch is CancellationError {
-            throw CancellationError()
         } catch {
             // Notification refresh is non-critical and will retry next time the app becomes active.
+            // The caller checks task cancellation after this method returns.
         }
     }
 }
