@@ -587,4 +587,27 @@ final class WatchlistBackupTests: XCTestCase {
 
         XCTAssertThrowsError(try WatchlistBackupService.encode(backup))
     }
+
+    func testRejectsCanonicalAndLegacyPremiereReminderIdentityDuplicates() throws {
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let canonical = PremiereReminder(
+            stableID: "television-1396", tmdbID: 1396,
+            mediaKind: MediaKind.television.rawValue, title: "Breaking Bad",
+            premiereDate: date, leadDays: 1,
+            notificationID: "premiere-television-1396", dateCreated: date
+        )
+        let legacy = PremiereReminder(
+            stableID: "tv-1396", tmdbID: 1396, mediaKind: "tv",
+            title: "Breaking Bad", premiereDate: date, leadDays: 1,
+            notificationID: "premiere-tv-1396", dateCreated: date
+        )
+        let backup = WatchlistBackup(
+            library: [], episodeProgress: [], episodeHistory: [],
+            customLists: [], customListItems: [],
+            premiereReminders: [PremiereReminderRecord(canonical), PremiereReminderRecord(legacy)]
+        )
+
+        XCTAssertThrowsError(try WatchlistBackupService.encode(backup))
+    }
+
 }
