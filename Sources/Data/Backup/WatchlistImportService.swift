@@ -360,23 +360,18 @@ actor WatchlistImportDatabase {
 
 @MainActor
 enum WatchlistImportService {
-    /// Every reminder included in an imported backup must be rescheduled.
-    /// Existing records may have a changed premiere date or lead time, while
-    /// the device-local notification identifier remains stable. Adding a
-    /// request with that identifier replaces the previous pending request.
-    /// Include the stored legacy identity too, so pre-migration "tv-" records
-    /// are found after their canonical backup record has been merged.
+    /// Ordinary imports preserve matching local reminders. Only reminders
+    /// that will be newly inserted should have notifications scheduled.
+    /// Canonicalize legacy "tv-" identities so an existing television reminder
+    /// is not treated as new when its backup uses the migrated identity.
     static func reminderIDsToSchedule(from backup: WatchlistBackup, existingReminderIDs: Set<String>) -> Set<String> {
         func canonicalIdentity(_ stableID: String) -> String {
             guard stableID.hasPrefix("tv-") else { return stableID }
             return "television-" + stableID.dropFirst("tv-".count)
         }
-        let existingByCanonicalID = Dictionary(
-            existingReminderIDs.map { (canonicalIdentity($0), $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
-        return Set(backup.premiereReminders.flatMap { reminder in
-            [reminder.stableID, existingByCanonicalID[canonicalIdentity(reminder.stableID)]].compactMap { $0 }
+        let existingCanonicalIDs = Set(existingReminderIDs.map(canonicalIdentity))
+        return Set(backup.premiereReminders.compactMap { reminder in
+            existingCanonicalIDs.contains(canonicalIdentity(reminder.stableID)) ? nil : reminder.stableID
         })
     }
 
