@@ -1193,7 +1193,7 @@ struct MediaDetailView: View {
             // Compare by TMDB identity rather than persisted stableID alone.
             // Legacy TV entries may still use the historical "tv-<id>" key.
             let savedMediaIDs = Set(libraryEntries.map { entry in
-                let normalizedKind = entry.mediaKind == "tv" ? MediaKind.television.rawValue : entry.mediaKind
+                let normalizedKind = MediaKind.isTelevisionStorageValue(entry.mediaKind) ? MediaKind.television.rawValue : entry.mediaKind
                 return "\(normalizedKind)-\(entry.tmdbID)"
             })
             similarItems = results.filter {
@@ -1218,7 +1218,7 @@ struct MediaDetailView: View {
             $0.tmdbID == item.id
                 && (item.kind == .movie
                     ? $0.mediaKind == "movie"
-                    : $0.mediaKind == "tv" || $0.mediaKind == "television")
+                    : MediaKind.isTelevisionStorageValue($0.mediaKind))
         }
     }
 
