@@ -722,4 +722,56 @@ final class WatchlistImportTests: XCTestCase {
         XCTAssertTrue(reminderIDs.isEmpty)
     }
 
+
+    func testImportMatchesLegacyTelevisionCustomListMembershipWithoutDuplicate() async throws {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self,
+            MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self,
+            CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+        let list = CustomList(id: "favorites", name: "Favoriter",
+            createdAt: .now, updatedAt: .now)
+        let localItem = MediaItem(
+            id: 1396, kind: .television, title: "Local Breaking Bad",
+            overview: "Local overview", posterPath: nil, backdropPath: nil,
+            releaseDate: nil, voteAverage: 9
+        )
+        let localMembership = CustomListItem(listID: list.id, item: localItem)
+        let localDateAdded = Date(timeIntervalSince1970: 1_700_000_000)
+        localMembership.dateAdded = localDateAdded
+        context.insert(list)
+        context.insert(localMembership)
+        try context.save()
+
+        let legacyItem = MediaItem(
+            id: 1396, kind: .television, title: "Backup Breaking Bad",
+            overview: "Backup overview", posterPath: nil, backdropPath: nil,
+            releaseDate: nil, voteAverage: 8
+        )
+        let legacyMembership = CustomListItem(listID: list.id, item: legacyItem)
+        legacyMembership.stableID = "favorites::tv-1396"
+        legacyMembership.mediaStableID = "tv-1396"
+        legacyMembership.mediaKind = "tv"
+        let backup = WatchlistBackup(
+            library: [], episodeProgress: [], episodeHistory: [],
+            customLists: [CustomListRecord(list)],
+            customListItems: [CustomListItemRecord(legacyMembership)],
+            premiereReminders: []
+        )
+
+        let preview = try await WatchlistImportService.preview(backup, in: context)
+        let summary = try await WatchlistImportService.merge(backup, into: context)
+        let saved = try context.fetch(FetchDescriptor<CustomListItem>())
+
+        XCTAssertEqual(preview.newCustomListItems, 0)
+        XCTAssertEqual(summary.newCustomListItems, 0)
+        XCTAssertEqual(saved.count, 1)
+        XCTAssertEqual(saved.first?.stableID, "favorites::television-1396")
+        XCTAssertEqual(saved.first?.title, "Local Breaking Bad")
+        XCTAssertEqual(saved.first?.dateAdded, localDateAdded)
+    }
+
 }
