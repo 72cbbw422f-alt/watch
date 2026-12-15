@@ -17,7 +17,7 @@ final class WatchlistImportTests: XCTestCase {
         )
     }
 
-    func testReminderSchedulingSelectionIncludesOnlyNewReminderIDs() {
+    func testReminderSchedulingSelectionIncludesImportedReminderIDsForRescheduling() {
         let existingReminder = PremiereReminder(
             stableID: "movie-550", tmdbID: 550, mediaKind: MediaKind.movie.rawValue,
             title: "Fight Club", premiereDate: Date(timeIntervalSince1970: 1_900_000_000),
@@ -39,10 +39,10 @@ final class WatchlistImportTests: XCTestCase {
             existingReminderIDs: [existingReminder.stableID]
         )
 
-        XCTAssertEqual(ids, Set([newReminder.stableID]))
+        XCTAssertEqual(ids, Set([existingReminder.stableID, newReminder.stableID]))
     }
 
-    func testRepeatedImportSchedulesNoExistingReminderIDs() {
+    func testRepeatedImportReschedulesExistingReminderIDs() {
         let reminder = PremiereReminder(
             stableID: "movie-550", tmdbID: 550, mediaKind: MediaKind.movie.rawValue,
             title: "Fight Club", premiereDate: Date(timeIntervalSince1970: 1_900_000_000),
@@ -59,7 +59,7 @@ final class WatchlistImportTests: XCTestCase {
             existingReminderIDs: [reminder.stableID]
         )
 
-        XCTAssertTrue(ids.isEmpty)
+        XCTAssertEqual(ids, Set([reminder.stableID]))
     }
 
     func testPreviewCountsNewAndMatchingLibraryRecords() async throws {
@@ -719,7 +719,7 @@ final class WatchlistImportTests: XCTestCase {
             existingReminderIDs: ["television-1396"]
         )
 
-        XCTAssertTrue(reminderIDs.isEmpty)
+        XCTAssertEqual(reminderIDs, Set(["tv-1396", "television-1396"]))
     }
 
 
