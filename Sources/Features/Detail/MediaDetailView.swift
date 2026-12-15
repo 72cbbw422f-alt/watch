@@ -1928,6 +1928,9 @@ struct MediaDetailView: View {
                             DetailPalette.surface
                         }
                     }
+                    // The progress backdrop is rendered at roughly 390×190 pt.
+                    // Bound decoding to a 3× viewport instead of retaining the full source image.
+                    .processors([ImageProcessors.Resize(size: CGSize(width: 1170, height: 570), contentMode: .aspectFill)])
                     .onDisappear(.lowerPriority)
                     .frame(height: 190)
                     .clipped()
