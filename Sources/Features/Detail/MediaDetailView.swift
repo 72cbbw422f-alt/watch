@@ -2316,7 +2316,7 @@ struct MediaDetailView: View {
                 .padding(.bottom, 10)
             }
 
-            VStack(spacing: 0) {
+            LazyVStack(spacing: 0) {
                 ForEach(episodes) { episode in
                     episodeRow(episode, watchedEpisodeIDs: watchedEpisodeIDs)
                     if episode.id != episodes.last?.id {
