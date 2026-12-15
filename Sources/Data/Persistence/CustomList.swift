@@ -55,7 +55,7 @@ final class CustomListItem {
     var mediaItem: MediaItem {
         MediaItem(
             id: tmdbID,
-            kind: MediaKind(rawValue: mediaKind) ?? .movie,
+            kind: MediaKind.fromStorageValue(mediaKind) ?? .movie,
             title: title,
             overview: overview,
             posterPath: posterPath,
