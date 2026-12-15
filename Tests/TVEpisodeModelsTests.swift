@@ -2,6 +2,13 @@ import XCTest
 @testable import WATCHLIST
 
 final class TVEpisodeModelsTests: XCTestCase {
+    func testTelevisionStorageValueAcceptsCurrentAndLegacyValues() {
+        XCTAssertTrue(MediaKind.isTelevisionStorageValue("television"))
+        XCTAssertTrue(MediaKind.isTelevisionStorageValue("tv"))
+        XCTAssertFalse(MediaKind.isTelevisionStorageValue("movie"))
+        XCTAssertFalse(MediaKind.isTelevisionStorageValue(""))
+    }
+
     func testDecodesSeriesSeasonListAndExcludesSpecialsFromRegularSeasons() throws {
         let json = """
         {
