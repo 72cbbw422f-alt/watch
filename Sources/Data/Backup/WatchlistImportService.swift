@@ -364,8 +364,20 @@ enum WatchlistImportService {
     /// Existing records may have a changed premiere date or lead time, while
     /// the device-local notification identifier remains stable. Adding a
     /// request with that identifier replaces the previous pending request.
+    /// Include the stored legacy identity too, so pre-migration "tv-" records
+    /// are found after their canonical backup record has been merged.
     static func reminderIDsToSchedule(from backup: WatchlistBackup, existingReminderIDs: Set<String>) -> Set<String> {
-        Set(backup.premiereReminders.map(\.stableID))
+        func canonicalIdentity(_ stableID: String) -> String {
+            guard stableID.hasPrefix("tv-") else { return stableID }
+            return "television-" + stableID.dropFirst("tv-".count)
+        }
+        let existingByCanonicalID = Dictionary(
+            existingReminderIDs.map { (canonicalIdentity($0), $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        return Set(backup.premiereReminders.flatMap { reminder in
+            [reminder.stableID, existingByCanonicalID[canonicalIdentity(reminder.stableID)]].compactMap { $0 }
+        })
     }
 
     static func preview(_ backup: WatchlistBackup, in context: ModelContext) async throws -> WatchlistImportPreview {
