@@ -772,7 +772,7 @@ struct MediaDetailView: View {
 
                 if !tmdbReviews.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(alignment: .top, spacing: 12) {
+                        LazyHStack(alignment: .top, spacing: 12) {
                             ForEach(tmdbReviews) { review in
                                 reviewCard(review).frame(width: 300)
                             }
@@ -960,7 +960,7 @@ struct MediaDetailView: View {
                         .padding(.vertical, 16)
                 } else if !castMembers.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(alignment: .top, spacing: 13) {
+                        LazyHStack(alignment: .top, spacing: 13) {
                             ForEach(castMembers) { member in
                                 castMemberCard(member)
                             }
@@ -1007,7 +1007,7 @@ struct MediaDetailView: View {
                             .foregroundStyle(DetailPalette.mutedText)
                     }
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(alignment: .top, spacing: 13) {
+                        LazyHStack(alignment: .top, spacing: 13) {
                             ForEach(productionCrew, id: \.identity) { member in
                                 castMemberCard(member.asCastMember)
                             }
@@ -1138,7 +1138,7 @@ struct MediaDetailView: View {
                         .padding(.vertical, 20)
                 } else if !similarItems.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(alignment: .top, spacing: 12) {
+                        LazyHStack(alignment: .top, spacing: 12) {
                             ForEach(similarItems.prefix(10)) { recommendation in
                                 NavigationLink(value: recommendation) {
                                     SimilarTitleTile(item: recommendation)
