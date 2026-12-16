@@ -654,7 +654,7 @@ struct MediaDetailView: View {
             guard !Task.isCancelled, providerRequestID == requestID, selectedProviderCountry == country else { return }
             watchProviderResult = result
             hasLoadedWatchProviders = true
-            WatchlistPerformanceLog.measure("detail.watch_providers.ready country=\(country) hasResult=\(result != nil)", since: loadStart)
+            WatchlistPerformanceLog.measure("detail.watch_providers.ready country=\(country) hasResult=\(result.map { _ in true } ?? false)", since: loadStart)
         } catch {
             guard !Task.isCancelled, providerRequestID == requestID, selectedProviderCountry == country else { return }
             watchProvidersError = "Streaminginformationen kunde inte hämtas just nu."
