@@ -183,6 +183,34 @@ final class TMDBDetailsTests: XCTestCase {
         XCTAssertEqual(second.id, 1400)
     }
 
+    func testSeriesDetailsCacheRetriesAfterFailedRequest() async throws {
+        let payload = """
+        {
+          "id": 1396,
+          "seasons": []
+        }
+        """.data(using: .utf8)!
+
+        // The first response is deliberately invalid JSON; the second is valid.
+        DetailsStubURLProtocol.responses = [Data(), payload]
+        let cache = TMDBSeriesDetailsCache()
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [DetailsStubURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        let client = TMDBClient(accessToken: "retry-token", session: session)
+
+        do {
+            _ = try await cache.load(seriesID: 1396, accessToken: "retry-token", using: client)
+            XCTFail("Expected the first request to fail decoding")
+        } catch {
+            // Expected: a failed request must not poison the in-flight entry.
+        }
+
+        let recovered = try await cache.load(seriesID: 1396, accessToken: "retry-token", using: client)
+        XCTAssertEqual(recovered.id, 1396)
+    }
+
 }
 
 private final class DetailsStubURLProtocol: URLProtocol {
