@@ -415,11 +415,11 @@ actor TMDBClient: MediaSearching {
         do {
             (data, response) = try await session.data(for: request)
         } catch is CancellationError {
-            WatchlistPerformanceLog.measure("tmdb.request.cancelled path=\\(path)", since: requestStart)
+            WatchlistPerformanceLog.measure("tmdb.request.cancelled path=\(path)", since: requestStart)
             throw CancellationError()
         } catch {
             WatchlistPerformanceLog.measure(
-                "tmdb.request.failed path=\\(path) error=\\(error.localizedDescription)",
+                "tmdb.request.failed path=\(path) error=\(error.localizedDescription)",
                 since: requestStart
             )
             throw error
@@ -427,18 +427,18 @@ actor TMDBClient: MediaSearching {
 
         let networkDuration = ProcessInfo.processInfo.systemUptime - requestStart
         guard let httpResponse = response as? HTTPURLResponse else {
-            WatchlistPerformanceLog.measure("tmdb.request.invalid_response path=\\(path)", since: requestStart)
+            WatchlistPerformanceLog.measure("tmdb.request.invalid_response path=\(path)", since: requestStart)
             throw TMDBError.invalidResponse
         }
         guard (200..<300).contains(httpResponse.statusCode) else {
             WatchlistPerformanceLog.measure(
-                "tmdb.request.http_error path=\\(path) status=\\(httpResponse.statusCode)",
+                "tmdb.request.http_error path=\(path) status=\(httpResponse.statusCode)",
                 since: requestStart
             )
             throw TMDBError.httpStatus(httpResponse.statusCode)
         }
         WatchlistPerformanceLog.measure(
-            "tmdb.network.complete path=\\(path) status=\\(httpResponse.statusCode) bytes=\\(data.count)",
+            "tmdb.network.complete path=\(path) status=\(httpResponse.statusCode) bytes=\(data.count)",
             since: requestStart
         )
 
@@ -446,16 +446,16 @@ actor TMDBClient: MediaSearching {
         do {
             let decoded = try JSONDecoder().decode(responseType, from: data)
             WatchlistPerformanceLog.measure(
-                "tmdb.decode.complete path=\\(path) bytes=\\(data.count)",
+                "tmdb.decode.complete path=\(path) bytes=\(data.count)",
                 since: decodeStart
             )
             WatchlistPerformanceLog.mark(
-                "tmdb.total.complete path=\\(path) network=\\(String(format: "%.3f", networkDuration))s"
+                "tmdb.total.complete path=\(path) network=\(String(format: "%.3f", networkDuration))s"
             )
             return decoded
         } catch {
             WatchlistPerformanceLog.measure(
-                "tmdb.decode.failed path=\\(path) bytes=\\(data.count)",
+                "tmdb.decode.failed path=\(path) bytes=\(data.count)",
                 since: decodeStart
             )
             throw TMDBError.decodingFailed
