@@ -129,6 +129,60 @@ final class TMDBDetailsTests: XCTestCase {
         XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["sv-SE"])
     }
 
+    func testSeriesDetailsCacheReusesResultForSameTokenAcrossClients() async throws {
+        let payload = """
+        {
+          "id": 1396,
+          "seasons": []
+        }
+        """.data(using: .utf8)!
+
+        DetailsStubURLProtocol.responses = [payload]
+        let cache = TMDBSeriesDetailsCache()
+
+        func makeClient() -> TMDBClient {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.protocolClasses = [DetailsStubURLProtocol.self]
+            return TMDBClient(accessToken: "same-token", session: URLSession(configuration: configuration))
+        }
+
+        let first = try await cache.load(seriesID: 1396, accessToken: "same-token", using: makeClient())
+        let second = try await cache.load(seriesID: 1396, accessToken: "same-token", using: makeClient())
+
+        XCTAssertEqual(first.id, 1396)
+        XCTAssertEqual(second.id, 1396)
+    }
+
+    func testSeriesDetailsCacheSeparatesDifferentTokens() async throws {
+        let firstPayload = """
+        {
+          "id": 1396,
+          "seasons": []
+        }
+        """.data(using: .utf8)!
+        let secondPayload = """
+        {
+          "id": 1400,
+          "seasons": []
+        }
+        """.data(using: .utf8)!
+
+        DetailsStubURLProtocol.responses = [firstPayload, secondPayload]
+        let cache = TMDBSeriesDetailsCache()
+
+        func makeClient(token: String) -> TMDBClient {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.protocolClasses = [DetailsStubURLProtocol.self]
+            return TMDBClient(accessToken: token, session: URLSession(configuration: configuration))
+        }
+
+        let first = try await cache.load(seriesID: 1396, accessToken: "token-one", using: makeClient(token: "token-one"))
+        let second = try await cache.load(seriesID: 1396, accessToken: "token-two", using: makeClient(token: "token-two"))
+
+        XCTAssertEqual(first.id, 1396)
+        XCTAssertEqual(second.id, 1400)
+    }
+
 }
 
 private final class DetailsStubURLProtocol: URLProtocol {
