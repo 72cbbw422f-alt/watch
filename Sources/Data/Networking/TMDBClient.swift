@@ -61,6 +61,59 @@ actor TMDBTrendingCache {
     }
 }
 
+/// Coalesces identical TV-series detail requests across independently-created
+/// TMDBClient instances. The access token is part of the private cache key so
+/// changing credentials cannot reuse a response fetched with an older token.
+actor TMDBSeriesDetailsCache {
+    static let shared = TMDBSeriesDetailsCache()
+
+    private struct Key: Hashable {
+        let seriesID: Int
+        let accessToken: String
+    }
+
+    private struct CachedValue {
+        let details: TVSeriesDetails
+        let expiresAt: Date
+    }
+
+    private var values: [Key: CachedValue] = [:]
+    private var inFlight: [Key: Task<TVSeriesDetails, Error>] = [:]
+    private let lifetime: TimeInterval = 5 * 60
+
+    func load(seriesID: Int, accessToken: String, using client: TMDBClient) async throws -> TVSeriesDetails {
+        let key = Key(seriesID: seriesID, accessToken: accessToken)
+        let now = Date.now
+
+        values = values.filter { $0.value.expiresAt > now }
+        if let cached = values[key] {
+            WatchlistPerformanceLog.mark("tmdb.tv_details.cache_hit id=\(seriesID)")
+            return cached.details
+        }
+
+        if let request = inFlight[key] {
+            WatchlistPerformanceLog.mark("tmdb.tv_details.request_joined id=\(seriesID)")
+            return try await request.value
+        }
+
+        let request = Task {
+            try await client.fetchTelevisionDetailsUncached(id: seriesID)
+        }
+        inFlight[key] = request
+
+        do {
+            let details = try await request.value
+            values[key] = CachedValue(details: details, expiresAt: .now.addingTimeInterval(lifetime))
+            inFlight[key] = nil
+            WatchlistPerformanceLog.mark("tmdb.tv_details.cache_store id=\(seriesID)")
+            return details
+        } catch {
+            inFlight[key] = nil
+            throw error
+        }
+    }
+}
+
 protocol MediaSearching: Sendable {
     func searchMovies(query: String) async throws -> [MediaItem]
     func searchTelevision(query: String) async throws -> [MediaItem]
@@ -374,6 +427,15 @@ actor TMDBClient: MediaSearching {
     }
 
     func televisionDetails(id: Int) async throws -> TVSeriesDetails {
+        try await TMDBSeriesDetailsCache.shared.load(
+            seriesID: id,
+            accessToken: accessToken,
+            using: self
+        )
+    }
+
+    /// Performs the underlying request for the shared series-details cache.
+    fileprivate func fetchTelevisionDetailsUncached(id: Int) async throws -> TVSeriesDetails {
         try await fetch(
             path: "/tv/\(id)",
             as: TVSeriesDetails.self
