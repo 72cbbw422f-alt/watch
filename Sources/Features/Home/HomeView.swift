@@ -1156,7 +1156,7 @@ struct HomeView: View {
         // decoding work.
         do {
             let requestStart = ProcessInfo.processInfo.systemUptime
-            let results = try await client.trendingThisWeek()
+            let results = try await TMDBTrendingCache.shared.load(using: client, forceRefresh: force)
             WatchlistPerformanceLog.measure("home.trending.request_complete results=\(results.count)", since: requestStart)
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             trendingItems = results.filter(\.isAllowedForDiscovery)

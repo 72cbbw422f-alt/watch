@@ -438,7 +438,7 @@ struct DiscoverView: View {
         }
 
         do {
-            let results = try await TMDBConfiguration.makeClient().trendingThisWeek()
+            let results = try await TMDBTrendingCache.shared.load(using: TMDBConfiguration.makeClient())
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             trendingItems = results.filter(\.isAllowedForDiscovery)
         } catch {

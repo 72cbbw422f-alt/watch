@@ -20,6 +20,42 @@ enum TMDBError: LocalizedError {
     }
 }
 
+
+/// Shares the weekly trending response between Home and Discover. These screens
+/// can appear close together; coalescing the request avoids duplicate TMDB calls
+/// and keeps a warm result available when the user changes tabs.
+actor TMDBTrendingCache {
+    static let shared = TMDBTrendingCache()
+
+    private var cachedItems: [MediaItem] = []
+    private var expiresAt = Date.distantPast
+    private var inFlight: Task<[MediaItem], Error>?
+
+    func load(using client: TMDBClient, forceRefresh: Bool = false) async throws -> [MediaItem] {
+        if !forceRefresh, Date.now < expiresAt, !cachedItems.isEmpty {
+            return cachedItems
+        }
+
+        if !forceRefresh, let inFlight {
+            return try await inFlight.value
+        }
+
+        let request = Task { try await client.trendingThisWeek() }
+        inFlight = request
+
+        do {
+            let items = try await request.value
+            cachedItems = items
+            expiresAt = Date.now.addingTimeInterval(15 * 60)
+            inFlight = nil
+            return items
+        } catch {
+            inFlight = nil
+            throw error
+        }
+    }
+}
+
 protocol MediaSearching: Sendable {
     func searchMovies(query: String) async throws -> [MediaItem]
     func searchTelevision(query: String) async throws -> [MediaItem]
