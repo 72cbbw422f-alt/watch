@@ -536,18 +536,56 @@ actor TMDBClient: MediaSearching {
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
-        let (data, response) = try await session.data(for: request)
+        let requestStart = ProcessInfo.processInfo.systemUptime
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch is CancellationError {
+            WatchlistPerformanceLog.measure("tmdb.search.cancelled path=/search/\(kind.tmdbPath)", since: requestStart)
+            throw CancellationError()
+        } catch {
+            WatchlistPerformanceLog.measure(
+                "tmdb.search.failed path=/search/\(kind.tmdbPath) error=\(error.localizedDescription)",
+                since: requestStart
+            )
+            throw error
+        }
+
         guard let httpResponse = response as? HTTPURLResponse else {
+            WatchlistPerformanceLog.measure("tmdb.search.invalid_response path=/search/\(kind.tmdbPath)", since: requestStart)
             throw TMDBError.invalidResponse
         }
         guard (200..<300).contains(httpResponse.statusCode) else {
+            WatchlistPerformanceLog.measure(
+                "tmdb.search.http_error path=/search/\(kind.tmdbPath) status=\(httpResponse.statusCode)",
+                since: requestStart
+            )
             throw TMDBError.httpStatus(httpResponse.statusCode)
         }
 
+        let networkDuration = ProcessInfo.processInfo.systemUptime - requestStart
+        WatchlistPerformanceLog.measure(
+            "tmdb.search.network.complete path=/search/\(kind.tmdbPath) status=\(httpResponse.statusCode) bytes=\(data.count)",
+            since: requestStart
+        )
+
+        let decodeStart = ProcessInfo.processInfo.systemUptime
         do {
             let payload = try JSONDecoder().decode(TMDBSearchResponse.self, from: data)
+            WatchlistPerformanceLog.measure(
+                "tmdb.search.decode.complete path=/search/\(kind.tmdbPath) bytes=\(data.count)",
+                since: decodeStart
+            )
+            WatchlistPerformanceLog.mark(
+                "tmdb.search.total.complete path=/search/\(kind.tmdbPath) network=\(String(format: "%.3f", networkDuration))s"
+            )
             return allowed(payload.results.map { $0.asMediaItem(kind: kind) })
         } catch {
+            WatchlistPerformanceLog.measure(
+                "tmdb.search.decode.failed path=/search/\(kind.tmdbPath) error=\(error.localizedDescription)",
+                since: decodeStart
+            )
             throw TMDBError.decodingFailed
         }
     }
