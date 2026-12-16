@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 enum TMDBError: LocalizedError {
     case missingAccessToken
@@ -69,7 +70,7 @@ actor TMDBSeriesDetailsCache {
 
     private struct Key: Hashable {
         let seriesID: Int
-        let accessToken: String
+        let accessTokenFingerprint: String
     }
 
     private struct CachedValue {
@@ -82,7 +83,11 @@ actor TMDBSeriesDetailsCache {
     private let lifetime: TimeInterval = 5 * 60
 
     func load(seriesID: Int, accessToken: String, using client: TMDBClient) async throws -> TVSeriesDetails {
-        let key = Key(seriesID: seriesID, accessToken: accessToken)
+        // Retain only a one-way fingerprint, never the bearer token itself.
+        let tokenFingerprint = SHA256.hash(data: Data(accessToken.utf8))
+            .map { String(format: "%02x", $0) }
+            .joined()
+        let key = Key(seriesID: seriesID, accessTokenFingerprint: tokenFingerprint)
         let now = Date.now
 
         values = values.filter { $0.value.expiresAt > now }
