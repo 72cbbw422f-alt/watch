@@ -27,16 +27,21 @@ enum TMDBError: LocalizedError {
 actor TMDBTrendingCache {
     static let shared = TMDBTrendingCache()
 
-    private var cachedItems: [MediaItem] = []
+    // Optional distinguishes "not loaded" from a valid, empty TMDB response.
+    private var cachedItems: [MediaItem]?
     private var expiresAt = Date.distantPast
     private var inFlight: Task<[MediaItem], Error>?
 
     func load(using client: TMDBClient, forceRefresh: Bool = false) async throws -> [MediaItem] {
-        if !forceRefresh, Date.now < expiresAt, !cachedItems.isEmpty {
+        if !forceRefresh,
+           let cachedItems,
+           Date.now < expiresAt {
             return cachedItems
         }
 
-        if !forceRefresh, let inFlight {
+        // Even a forced refresh joins an existing request. This prevents a
+        // pull-to-refresh on Home from racing a simultaneous Discover load.
+        if let inFlight {
             return try await inFlight.value
         }
 
