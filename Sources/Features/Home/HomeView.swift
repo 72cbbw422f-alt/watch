@@ -213,6 +213,8 @@ struct HomeView: View {
                     await loadPersonalRecommendations()
                     await loadInternationalStreaming(region: selectedStreamingRegion)
                     await loadSecondaryCatalogue(force: true)
+                    // Manual refresh must also bypass the 12-hour Up Next cache.
+                    await loadContinueWatchingEpisodes(force: true)
                 }
                 .scrollClipDisabled(false)
             }
@@ -594,7 +596,7 @@ struct HomeView: View {
     }
 
     @MainActor
-    private func loadContinueWatchingEpisodes() async {
+    private func loadContinueWatchingEpisodes(force: Bool = false) async {
         let continueWatchingStart = ProcessInfo.processInfo.systemUptime
         // This async task only needs the monitored series. Building the full
         // home snapshot here also allocated the saved-ID set, stable-ID lookup
@@ -670,7 +672,7 @@ struct HomeView: View {
                 freshCachedSeriesIDs.insert(seriesID)
             }
         }
-        let refreshSeeds = seeds.filter { !freshCachedSeriesIDs.contains($0.tmdbID) }
+        let refreshSeeds = seeds.filter { force || !freshCachedSeriesIDs.contains($0.tmdbID) }
         WatchlistPerformanceLog.mark(
             "home.continue_watching.cache_status fresh=\(freshCachedSeriesIDs.count) refresh=\(refreshSeeds.count) cachedCandidates=\(cachedResults.count)"
         )
