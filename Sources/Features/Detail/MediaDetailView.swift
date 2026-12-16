@@ -34,6 +34,8 @@ struct MediaDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var libraryEntries: [LibraryEntry]
     @Query private var episodeProgressEntries: [EpisodeProgress]
+    @State private var watchedEpisodeIDs = Set<String>()
+    @State private var watchedCountsBySeason: [Int: Int] = [:]
     @Query private var movieWatchEvents: [MovieWatchEvent]
     @Query private var importedWorkRatings: [ImportedWorkRating]
     @Query(sort: \CustomList.name) private var customLists: [CustomList]
@@ -112,24 +114,30 @@ struct MediaDetailView: View {
             })
             _customListItems = Query(filter: #Predicate<CustomListItem> { $0.mediaStableID == stableID })
         }
-        _episodeProgressEntries = Query(filter: #Predicate<EpisodeProgress> { $0.seriesID == mediaID && $0.isWatched })
+        _episodeProgressEntries = Query(filter: #Predicate<EpisodeProgress> { $0.seriesID == mediaID && $0.isWatched }, sort: \EpisodeProgress.dateUpdated, order: .reverse)
         _movieWatchEvents = Query(filter: #Predicate<MovieWatchEvent> { $0.tmdbID == mediaID })
         _importedWorkRatings = Query(filter: #Predicate<ImportedWorkRating> { $0.seriesID == mediaID })
     }
 
-    var body: some View {
-        // Prepare the watched-state indexes once for the whole detail screen,
-        // not once for every season row.
+    private var watchedEpisodeSnapshotKey: String {
+        let latestUpdate = episodeProgressEntries.first?.dateUpdated.timeIntervalSince1970 ?? 0
+        let seasonKey = televisionSeasons.map(\.seasonNumber).sorted().map(String.init).joined(separator: ",")
+        return "\(episodeProgressEntries.count)#\(latestUpdate)#\(seasonKey)"
+    }
+
+    private func rebuildWatchedEpisodeSnapshot() {
         let regularSeasonNumbers = Set(televisionSeasons.map(\.seasonNumber))
         let watchedEntries = episodeProgressEntries.filter {
             regularSeasonNumbers.contains($0.seasonNumber)
         }
-        let watchedEpisodeIDs = Set(watchedEntries.map { $0.stableID })
-        let watchedCountsBySeason = Dictionary(
+        watchedEpisodeIDs = Set(watchedEntries.map(\.stableID))
+        watchedCountsBySeason = Dictionary(
             grouping: watchedEntries,
-            by: { $0.seasonNumber }
-        ).mapValues { $0.count }
+            by: \.seasonNumber
+        ).mapValues(\.count)
+    }
 
+    var body: some View {
         ZStack {
             DetailPalette.background.ignoresSafeArea()
 
@@ -201,6 +209,11 @@ struct MediaDetailView: View {
         .toolbar(.visible, for: .navigationBar)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .task(id: watchedEpisodeSnapshotKey) {
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            rebuildWatchedEpisodeSnapshot()
+        }
         .task(id: item.stableID) {
             // Keep the first render focused on the title itself. Credits are loaded
             // only when the cast section approaches the viewport.
