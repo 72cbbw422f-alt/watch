@@ -629,9 +629,12 @@ struct HomeView: View {
         let watchedKeyBuildStart = ProcessInfo.processInfo.systemUptime
         let watchedKeys = Set(episodeProgressEntries.lazy.filter(\.isWatched).map(\.stableID))
         let todayISODate = UpcomingDateFormatting.todayISODate()
-        // Render the newest persisted Up Next item immediately while the network refresh runs.
-        // Old cache rows can remain after a series advances; select by fetch time and
-        // never let an older row overwrite the most recently fetched candidate.
+        let cacheLifetime: TimeInterval = 12 * 60 * 60
+        let now = Date.now
+        // Render a valid persisted Up Next item immediately. A fresh candidate
+        // is already good enough for this visit; do not refetch every followed
+        // series whenever Home appears. Missing, watched, invalid or expired
+        // candidates still go through TMDB so the shelf can recover promptly.
         let seriesByTMDBID = Dictionary(series.map { ($0.tmdbID, $0.stableID) }, uniquingKeysWith: { first, _ in first })
         var newestCachedRows: [Int: CachedNextEpisode] = [:]
         for cached in cachedNextEpisodeEntries {
@@ -659,10 +662,18 @@ struct HomeView: View {
             newestCachedRows[cached.seriesID] = cached
         }
         var cachedResults: [String: TVEpisode] = [:]
+        var freshCachedSeriesIDs = Set<Int>()
         for (seriesID, cached) in newestCachedRows {
             guard let stableID = seriesByTMDBID[seriesID] else { continue }
             cachedResults[stableID] = cached.episode
+            if now.timeIntervalSince(cached.fetchedAt) < cacheLifetime {
+                freshCachedSeriesIDs.insert(seriesID)
+            }
         }
+        let refreshSeeds = seeds.filter { !freshCachedSeriesIDs.contains($0.tmdbID) }
+        WatchlistPerformanceLog.mark(
+            "home.continue_watching.cache_status fresh=\(freshCachedSeriesIDs.count) refresh=\(refreshSeeds.count) cachedCandidates=\(cachedResults.count)"
+        )
         continueWatchingNextEpisodes = cachedResults
         WatchlistPerformanceLog.mark(cachedResults.isEmpty
             ? "home.continue_watching.cache_miss"
@@ -675,6 +686,10 @@ struct HomeView: View {
             return
         }
         let client = TMDBConfiguration.makeClient()
+        guard !refreshSeeds.isEmpty else {
+            WatchlistPerformanceLog.mark("home.continue_watching.cache_fresh_all series=\(seeds.count)")
+            return
+        }
         var results: [String: TVEpisode] = [:]
         let maximumConcurrentSeries = 3
         let remoteFetchStart = ProcessInfo.processInfo.systemUptime
@@ -693,8 +708,8 @@ struct HomeView: View {
             var nextSeedIndex = 0
 
             func addNextSeriesTask() {
-                guard nextSeedIndex < seeds.count else { return }
-                let seed = seeds[nextSeedIndex]
+                guard nextSeedIndex < refreshSeeds.count else { return }
+                let seed = refreshSeeds[nextSeedIndex]
                 nextSeedIndex += 1
 
                 group.addTask {
@@ -755,7 +770,7 @@ struct HomeView: View {
                 }
             }
 
-            for _ in 0..<min(maximumConcurrentSeries, seeds.count) {
+            for _ in 0..<min(maximumConcurrentSeries, refreshSeeds.count) {
                 addNextSeriesTask()
             }
 
@@ -776,7 +791,7 @@ struct HomeView: View {
         }
 
         WatchlistPerformanceLog.measure(
-            "home.continue_watching.remote_fetch_complete requestedSeries=\(seeds.count) resolved=\(results.count) failures=\(failureCounts.values.reduce(0, +)) failureKinds=\(failureCounts.sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }.joined(separator: ",")) concurrency=\(maximumConcurrentSeries) detailsTotal=\(String(format: "%.3f", detailsRequestSeconds))s seasonTotal=\(String(format: "%.3f", seasonRequestSeconds))s seasonRequests=\(seasonRequestCount) slowestSeries=\(String(format: "%.3f", slowestSeriesSeconds))s",
+            "home.continue_watching.remote_fetch_complete requestedSeries=\(refreshSeeds.count) resolved=\(results.count) failures=\(failureCounts.values.reduce(0, +)) failureKinds=\(failureCounts.sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }.joined(separator: ",")) concurrency=\(maximumConcurrentSeries) detailsTotal=\(String(format: "%.3f", detailsRequestSeconds))s seasonTotal=\(String(format: "%.3f", seasonRequestSeconds))s seasonRequests=\(seasonRequestCount) slowestSeries=\(String(format: "%.3f", slowestSeriesSeconds))s",
             since: remoteFetchStart
         )
         guard !Task.isCancelled, continueWatchingRequestID == requestID else { return }
