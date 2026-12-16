@@ -91,6 +91,7 @@ struct ProgressDashboardView: View {
             WatchlistPerformanceLog.mark("progress.first_appear entries=\(entries.count) watched=\(watchedProgress.count) cachedEpisodes=\(cachedNextEpisodes.count)")
         }
         .task(id: seriesEntriesSeedKey) {
+            let start = ProcessInfo.processInfo.systemUptime
             let snapshot = makeSeriesEntriesSnapshot()
             guard !Task.isCancelled else { return }
             let movieSnapshot = makeMovieEntriesSnapshot()
@@ -98,6 +99,7 @@ struct ProgressDashboardView: View {
             seriesEntriesSnapshot = snapshot
             movieEntriesSnapshot = movieSnapshot
             await loadNextEpisodes(refreshRemote: false)
+            WatchlistPerformanceLog.measure("progress.initial_local_content_ready series=\(snapshot.count) movies=\(movieSnapshot.count) nextEpisodes=\(nextEpisodes.count)", since: start)
         }
     }
 

@@ -258,7 +258,9 @@ struct LibraryView: View {
             MediaDetailView(item: item)
         }
         .task(id: watchedEpisodeIdentity) {
+            let start = ProcessInfo.processInfo.systemUptime
             rebuildWatchedEpisodeCounts()
+            WatchlistPerformanceLog.measure("library.watched_episode_counts_built", since: start)
         }
         .task {
             // Let the first visible poster requests start before background
