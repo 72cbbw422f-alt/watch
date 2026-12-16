@@ -183,6 +183,36 @@ final class TMDBDetailsTests: XCTestCase {
         XCTAssertEqual(second.id, 1400)
     }
 
+
+    func testSeriesDetailsCacheCoalescesConcurrentRequests() async throws {
+        let payload = """
+        {
+          "id": 1396,
+          "seasons": []
+        }
+        """.data(using: .utf8)!
+
+        DetailsStubURLProtocol.responses = [payload]
+        DetailsStubURLProtocol.responseDelay = 0.2
+        let cache = TMDBSeriesDetailsCache()
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [DetailsStubURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer {
+            session.invalidateAndCancel()
+            DetailsStubURLProtocol.responseDelay = 0
+        }
+        let client = TMDBClient(accessToken: "coalesce-token", session: session)
+
+        async let first = cache.load(seriesID: 1396, accessToken: "coalesce-token", using: client)
+        async let second = cache.load(seriesID: 1396, accessToken: "coalesce-token", using: client)
+        let (firstResult, secondResult) = try await (first, second)
+
+        XCTAssertEqual(firstResult.id, 1396)
+        XCTAssertEqual(secondResult.id, 1396)
+        XCTAssertEqual(DetailsStubURLProtocol.requestCount, 1)
+    }
+
     func testSeriesDetailsCacheRetriesAfterFailedRequest() async throws {
         let payload = """
         {
@@ -217,6 +247,8 @@ private final class DetailsStubURLProtocol: URLProtocol {
     private static let lock = NSLock()
     private static var storedResponses: [Data] = []
     private static var storedLanguages: [String] = []
+    private static var storedRequestCount = 0
+    private static var storedResponseDelay: TimeInterval = 0
 
     static var responses: [Data] {
         get { lock.lock(); defer { lock.unlock() }; return storedResponses }
@@ -225,6 +257,27 @@ private final class DetailsStubURLProtocol: URLProtocol {
             defer { lock.unlock() }
             storedResponses = newValue
             storedLanguages = []
+            storedRequestCount = 0
+        }
+    }
+
+
+    static var requestCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return storedRequestCount
+    }
+
+    static var responseDelay: TimeInterval {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return storedResponseDelay
+        }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+            storedResponseDelay = newValue
         }
     }
 
@@ -239,6 +292,8 @@ private final class DetailsStubURLProtocol: URLProtocol {
 
     override func startLoading() {
         Self.lock.lock()
+        Self.storedRequestCount += 1
+        let delay = Self.storedResponseDelay
         let data = Self.storedResponses.isEmpty ? Data() : Self.storedResponses.removeFirst()
         if let url = request.url,
            let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
@@ -246,6 +301,7 @@ private final class DetailsStubURLProtocol: URLProtocol {
             Self.storedLanguages.append(language)
         }
         Self.lock.unlock()
+        if delay > 0 { Thread.sleep(forTimeInterval: delay) }
 
         let response = HTTPURLResponse(
             url: request.url!,
