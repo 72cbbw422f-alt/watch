@@ -409,17 +409,43 @@ actor TMDBClient: MediaSearching {
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
-        let (data, response) = try await session.data(for: request)
+        let requestStart = ProcessInfo.processInfo.systemUptime
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch {
+            WatchlistPerformanceLog.measure(
+                "tmdb.request.failed path=\(path) error=\(error.localizedDescription)",
+                since: requestStart
+            )
+            throw error
+        }
+
         guard let httpResponse = response as? HTTPURLResponse else {
+            WatchlistPerformanceLog.measure("tmdb.request.invalid_response path=\(path)", since: requestStart)
             throw TMDBError.invalidResponse
         }
         guard (200..<300).contains(httpResponse.statusCode) else {
+            WatchlistPerformanceLog.measure(
+                "tmdb.request.http_error path=\(path) status=\(httpResponse.statusCode)",
+                since: requestStart
+            )
             throw TMDBError.httpStatus(httpResponse.statusCode)
         }
 
         do {
-            return try JSONDecoder().decode(responseType, from: data)
+            let decoded = try JSONDecoder().decode(responseType, from: data)
+            WatchlistPerformanceLog.measure(
+                "tmdb.request.complete path=\(path) status=\(httpResponse.statusCode) bytes=\(data.count)",
+                since: requestStart
+            )
+            return decoded
         } catch {
+            WatchlistPerformanceLog.measure(
+                "tmdb.request.decode_failed path=\(path) bytes=\(data.count)",
+                since: requestStart
+            )
             throw TMDBError.decodingFailed
         }
     }
