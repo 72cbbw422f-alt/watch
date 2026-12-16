@@ -19,6 +19,7 @@ struct DiscoverView: View {
     @State private var isLoadingTrending = false
     @State private var trendingError: String?
     @State private var trendingRequestID = UUID()
+    @State private var hasLoggedFirstAppearance = false
     @FocusState private var searchFocused: Bool
     @Query private var libraryEntries: [LibraryEntry]
 
@@ -119,8 +120,15 @@ struct DiscoverView: View {
             liveSuggestions = []
             errorMessage = nil
         }
+        .onAppear {
+            guard !hasLoggedFirstAppearance else { return }
+            hasLoggedFirstAppearance = true
+            WatchlistPerformanceLog.mark("discover.first_appear libraryEntries=\(libraryEntries.count)")
+        }
         .task {
+            let start = ProcessInfo.processInfo.systemUptime
             await loadTrending()
+            WatchlistPerformanceLog.measure("discover.initial_content_ready trending=\(trendingItems.count)", since: start)
         }
         .task(id: "\(query)|\(selectedKind.rawValue)") {
             let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -438,7 +446,9 @@ struct DiscoverView: View {
         }
 
         do {
+            let requestStart = ProcessInfo.processInfo.systemUptime
             let results = try await TMDBTrendingCache.shared.load(using: TMDBConfiguration.makeClient())
+            WatchlistPerformanceLog.measure("discover.trending.request_complete results=\(results.count)", since: requestStart)
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             trendingItems = results.filter(\.isAllowedForDiscovery)
         } catch {
