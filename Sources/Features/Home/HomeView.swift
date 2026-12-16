@@ -212,6 +212,7 @@ struct HomeView: View {
                     await loadUpcomingReleases(force: true)
                     await loadPersonalRecommendations()
                     await loadInternationalStreaming(region: selectedStreamingRegion)
+                    await loadSecondaryCatalogue(force: true)
                 }
                 .scrollClipDisabled(false)
             }
@@ -264,6 +265,12 @@ struct HomeView: View {
                 try await Task.sleep(nanoseconds: 1_500_000_000)
                 try Task.checkCancellation()
                 await loadUpcomingReleases()
+                // Secondary catalogues are not needed for the first screenful.
+                // Keep their image decoding and network work out of the initial
+                // navigation window.
+                try await Task.sleep(nanoseconds: 5_000_000_000)
+                try Task.checkCancellation()
+                await loadSecondaryCatalogue()
             } catch {
                 // Leaving the home screen cancels its deferred catalogue work.
             }
@@ -1166,32 +1173,40 @@ struct HomeView: View {
             trendingError = error.localizedDescription
         }
 
-        guard !Task.isCancelled, trendingRequestID == requestID else { return }
+    }
+
+    @MainActor
+    private func loadSecondaryCatalogue(force: Bool = false) async {
+        guard TMDBConfiguration.isConfigured else { return }
+        let client = TMDBConfiguration.makeClient()
+
+        // These shelves are far below the initial viewport. Fetch them only
+        // after the primary catalogue and first-screen content have settled.
         async let gems = client.hiddenGems()
         async let popular = client.popularTitles()
 
         do {
-            let requestStart = ProcessInfo.processInfo.systemUptime
+            let started = ProcessInfo.processInfo.systemUptime
             let results = try await gems
-            WatchlistPerformanceLog.measure("home.hidden_gems.request_complete results=\(results.count)", since: requestStart)
-            guard !Task.isCancelled, trendingRequestID == requestID else { return }
+            WatchlistPerformanceLog.measure("home.hidden_gems.request_complete results=\(results.count)", since: started)
+            guard !Task.isCancelled else { return }
             hiddenGemItems = results.filter(\.isAllowedForDiscovery)
             homeShelfRevision &+= 1
         } catch {
-            guard !Task.isCancelled, trendingRequestID == requestID else { return }
-            hiddenGemItems = []
+            guard !Task.isCancelled else { return }
+            if force { hiddenGemItems = [] }
             homeShelfRevision &+= 1
         }
 
         do {
-            let requestStart = ProcessInfo.processInfo.systemUptime
+            let started = ProcessInfo.processInfo.systemUptime
             let results = try await popular
-            WatchlistPerformanceLog.measure("home.popular.request_complete results=\(results.count)", since: requestStart)
-            guard !Task.isCancelled, trendingRequestID == requestID else { return }
+            WatchlistPerformanceLog.measure("home.popular.request_complete results=\(results.count)", since: started)
+            guard !Task.isCancelled else { return }
             popularItems = results.filter(\.isAllowedForDiscovery)
         } catch {
-            guard !Task.isCancelled, trendingRequestID == requestID else { return }
-            popularItems = []
+            guard !Task.isCancelled else { return }
+            if force { popularItems = [] }
         }
     }
 
