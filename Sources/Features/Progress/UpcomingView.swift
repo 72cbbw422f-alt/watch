@@ -292,7 +292,19 @@ struct UpcomingView: View {
         .searchable(text: $searchText, prompt: selectedSegment == 0 ? "Sök bland kommande serier" : "Sök bland filmpremiärer")
         .navigationDestination(for: MediaItem.self) { MediaDetailView(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
-        .task { await refreshReturningSeriesIfNeeded() }
+        .task {
+            // The local Upcoming list is useful immediately. Rechecking followed
+            // series is background maintenance and can issue one TMDB request
+            // per series, so keep it out of the first navigation window.
+            do {
+                try await Task.sleep(for: .seconds(5))
+                try Task.checkCancellation()
+                WatchlistPerformanceLog.mark("upcoming.return_watch_refresh.deferred_start")
+                await refreshReturningSeriesIfNeeded()
+            } catch {
+                // Leaving the tab cancels maintenance that has not started.
+            }
+        }
     }
 
 
