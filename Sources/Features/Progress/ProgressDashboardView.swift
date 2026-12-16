@@ -457,16 +457,26 @@ struct ProgressDashboardView: View {
                 let seasonsToFetch = details.regularSeasons.filter {
                     !cachedSeasonNumbers.contains($0.seasonNumber) || $0.seasonNumber == latestSeasonNumber
                 }.sorted { $0.seasonNumber < $1.seasonNumber }
-                let seasonResponses = try await withThrowingTaskGroup(of: TVSeasonDetails.self) { group in
-                    for season in seasonsToFetch {
-                        group.addTask {
-                            try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
+                // Bound season requests as well as series requests. A long-running
+                // show can have dozens of seasons; enqueueing all of them at once
+                // creates a burst of TMDB traffic and unnecessary memory pressure.
+                var seasonResponses: [TVSeasonDetails] = []
+                for startIndex in stride(from: 0, to: seasonsToFetch.count, by: 4) {
+                    guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
+                    let batch = Array(seasonsToFetch[startIndex..<min(startIndex + 4, seasonsToFetch.count)])
+                    let batchResponses = try await withThrowingTaskGroup(of: TVSeasonDetails.self) { group in
+                        for season in batch {
+                            group.addTask {
+                                try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
+                            }
                         }
+                        var responses: [TVSeasonDetails] = []
+                        for try await response in group { responses.append(response) }
+                        return responses
                     }
-                    var responses: [TVSeasonDetails] = []
-                    for try await response in group { responses.append(response) }
-                    return responses.sorted { $0.seasonNumber < $1.seasonNumber }
+                    seasonResponses.append(contentsOf: batchResponses)
                 }
+                seasonResponses.sort { $0.seasonNumber < $1.seasonNumber }
                 guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
 
                 let refreshedEpisodes = seasonResponses.flatMap(\.episodes).filter { $0.seasonNumber > 0 && $0.episodeNumber > 0 }
