@@ -820,12 +820,16 @@ final class SeenrExportDecoderTests: XCTestCase {
         let context = ModelContext(container)
 
         var cancellationObserved = false
-        do {
-            _ = try await SeenrImportService.merge(payload, into: context) { processed, _, _ in
+        var importTask: Task<SeenrImportPreview, Error>?
+        importTask = Task {
+            try await SeenrImportService.merge(payload, into: context) { processed, _, _ in
                 if processed >= 250 {
-                    withUnsafeCurrentTask { $0?.cancel() }
+                    importTask?.cancel()
                 }
             }
+        }
+        do {
+            _ = try await importTask?.value
         } catch is CancellationError {
             cancellationObserved = true
         }
