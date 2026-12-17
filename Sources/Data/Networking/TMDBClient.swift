@@ -28,35 +28,40 @@ enum TMDBError: LocalizedError {
 actor TMDBTrendingCache {
     static let shared = TMDBTrendingCache()
 
-    // Optional distinguishes "not loaded" from a valid, empty TMDB response.
-    private var cachedItems: [MediaItem]?
-    private var expiresAt = Date.distantPast
-    private var inFlight: Task<[MediaItem], Error>?
+    private struct CachedValue {
+        let items: [MediaItem]
+        let expiresAt: Date
+    }
+
+    // Keep cache entries and in-flight work isolated by credential fingerprint.
+    // The bearer token itself is never retained by this cache.
+    private var values: [String: CachedValue] = [:]
+    private var inFlight: [String: Task<[MediaItem], Error>] = [:]
 
     func load(using client: TMDBClient, forceRefresh: Bool = false) async throws -> [MediaItem] {
-        if !forceRefresh,
-           let cachedItems,
-           Date.now < expiresAt {
-            return cachedItems
+        let key = await client.accessTokenFingerprint()
+        let now = Date.now
+        values = values.filter { $0.value.expiresAt > now }
+
+        if !forceRefresh, let cached = values[key] {
+            return cached.items
         }
 
-        // Even a forced refresh joins an existing request. This prevents a
-        // pull-to-refresh on Home from racing a simultaneous Discover load.
-        if let inFlight {
-            return try await inFlight.value
+        // Coalesce only requests made with the same credential fingerprint.
+        if let request = inFlight[key] {
+            return try await request.value
         }
 
         let request = Task { try await client.trendingThisWeek() }
-        inFlight = request
+        inFlight[key] = request
 
         do {
             let items = try await request.value
-            cachedItems = items
-            expiresAt = Date.now.addingTimeInterval(15 * 60)
-            inFlight = nil
+            values[key] = CachedValue(items: items, expiresAt: .now.addingTimeInterval(15 * 60))
+            inFlight[key] = nil
             return items
         } catch {
-            inFlight = nil
+            inFlight[key] = nil
             throw error
         }
     }
@@ -132,6 +137,13 @@ actor TMDBClient: MediaSearching {
     init(accessToken: String, session: URLSession = .shared) {
         self.accessToken = accessToken.trimmingCharacters(in: .whitespacesAndNewlines)
         self.session = session
+    }
+
+    /// One-way cache identity; exposes no bearer-token material.
+    fileprivate func accessTokenFingerprint() -> String {
+        SHA256.hash(data: Data(accessToken.utf8))
+            .map { String(format: "%02x", $0) }
+            .joined()
     }
 
     func validateAccessToken() async throws {
