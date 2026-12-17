@@ -328,28 +328,29 @@ struct PremiereCalendarView: View {
             // A newer manual refresh may start while a notification request is
             // suspended. Stop the older reconciliation before it edits more dates.
             guard loadRequestID == requestID, !Task.isCancelled else { return }
-            guard let matchingEvent = events.first(where: { $0.item.stableID == reminder.stableID }),
-                  Calendar.current.isDate(matchingEvent.date, inSameDayAs: reminder.premiereDate) == false else {
-                continue
+
+            if let matchingEvent = events.first(where: { $0.item.stableID == reminder.stableID }),
+               !Calendar.current.isDate(matchingEvent.date, inSameDayAs: reminder.premiereDate) {
+                let previousDate = reminder.premiereDate
+                reminder.premiereDate = matchingEvent.date
+                do {
+                    // Persist the new date before replacing the pending notification.
+                    try modelContext.save()
+                } catch {
+                    reminder.premiereDate = previousDate
+                    reminderError = "Datumet för \(reminder.title) kunde inte sparas: \(error.localizedDescription)"
+                    continue
+                }
             }
 
-            let previousDate = reminder.premiereDate
-            reminder.premiereDate = matchingEvent.date
+            // Always rebuild the local request, even when the premiere date is
+            // unchanged. A previous scheduling attempt may have failed (for
+            // example before permission was granted), leaving a saved reminder
+            // in SwiftData but no pending notification in iOS.
             do {
-                // Persist the new date before replacing the pending notification.
-                try modelContext.save()
-            } catch {
-                reminder.premiereDate = previousDate
-                reminderError = "Datumet för \(reminder.title) kunde inte sparas: \(error.localizedDescription)"
-                continue
-            }
-
-            do {
-                // Reconciliation must not prompt for permission during a background refresh.
-                // Keep the saved premiere date even when notifications are unavailable.
                 _ = try await PremiereNotificationService.scheduleIfAuthorized(reminder)
             } catch {
-                reminderError = "Datumet för \(reminder.title) sparades, men påminnelsen kunde inte uppdateras: \(error.localizedDescription)"
+                reminderError = "Påminnelsen för \(reminder.title) kunde inte schemaläggas: \(error.localizedDescription)"
             }
         }
     }
