@@ -56,7 +56,6 @@ final class TMDBTrendingCacheTests: XCTestCase {
 private final class TrendingStubURLProtocol: URLProtocol {
     private static let lock = NSLock()
     private static var requests = 0
-    private static var remainingResponses = 0
     private static var responseDelay: TimeInterval = 0
 
     static var requestCount: Int {
@@ -69,7 +68,6 @@ private final class TrendingStubURLProtocol: URLProtocol {
         lock.lock()
         defer { lock.unlock() }
         requests = 0
-        remainingResponses = responseCount
         responseDelay = delay
     }
 
@@ -79,7 +77,6 @@ private final class TrendingStubURLProtocol: URLProtocol {
     override func startLoading() {
         Self.lock.lock()
         Self.requests += 1
-        Self.remainingResponses -= 1
         let delay = Self.responseDelay
         Self.lock.unlock()
 
