@@ -792,4 +792,54 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertTrue(payload.warnings.contains { $0.contains("episode_watches") && $0.contains("objektformat") })
     }
 
+
+    @MainActor
+    func testCancelledLargeSeenrImportCanResumeWithoutDuplicates() async throws {
+        let movies = (1...300).map { id in
+            #"{"tmdb_id":\#(id),"title":"Film \#(id)","status":"completed"}"#
+        }.joined(separator: ",")
+
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [],
+          "movies": [\(movies)],
+          "episode_watches": [],
+          "viewings": [],
+          "ratings": []
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self,
+            MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self,
+            CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+
+        var cancellationObserved = false
+        do {
+            _ = try await SeenrImportService.merge(payload, into: context) { processed, _, _ in
+                if processed >= 250 {
+                    withUnsafeCurrentTask { $0?.cancel() }
+                }
+            }
+        } catch is CancellationError {
+            cancellationObserved = true
+        }
+
+        XCTAssertTrue(cancellationObserved)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<LibraryEntry>()).count, 250)
+
+        let resumed = try await SeenrImportService.merge(payload, into: context)
+        XCTAssertEqual(resumed.newTitles, 50)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<LibraryEntry>()).count, 300)
+        XCTAssertEqual(
+            Set(try context.fetch(FetchDescriptor<LibraryEntry>()).map(\\.stableID)).count,
+            300
+        )
+    }
+
 }
