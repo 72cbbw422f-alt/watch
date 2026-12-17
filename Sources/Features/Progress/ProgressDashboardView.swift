@@ -626,7 +626,9 @@ struct ProgressDashboardView: View {
                 todayISODate: Self.todayISODate,
                 including: justWatchedID
             )
-            guard isCaughtUp else { return }
+            // The model-actor query can suspend long enough for the screen task
+            // to be cancelled. Never apply the completion status after that point.
+            guard !Task.isCancelled, isCaughtUp else { return }
             let previousReturnWatchIDs = returnWatchIDsRaw
             let previousStatus = entry.statusRawValue
             let previousUpdatedAt = entry.dateUpdated
