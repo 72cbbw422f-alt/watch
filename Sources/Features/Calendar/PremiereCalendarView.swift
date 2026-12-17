@@ -8,6 +8,8 @@ struct PremiereCalendarView: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var reminderError: String?
+    @State private var selectedReminderEvent: PremiereEvent?
+    @State private var showReminderOptions = false
     @State private var loadRequestID = UUID()
     @State private var calendarMode = CalendarMode.agenda
     @State private var displayedMonth = Calendar.current.dateInterval(of: .month, for: .now)?.start ?? .now
@@ -102,6 +104,26 @@ struct PremiereCalendarView: View {
             Button("OK", role: .cancel) { reminderError = nil }
         } message: {
             Text(reminderError ?? "Ett oväntat fel uppstod.")
+        }
+        .confirmationDialog(
+            "Påminn mig",
+            isPresented: $showReminderOptions,
+            titleVisibility: .visible
+        ) {
+            if let event = selectedReminderEvent {
+                Button("En vecka före") { Task { await addReminder(for: event, leadDays: 7) } }
+                    .disabled(!canScheduleReminder(for: event, leadDays: 7))
+                Button("Dagen före") { Task { await addReminder(for: event, leadDays: 1) } }
+                    .disabled(!canScheduleReminder(for: event, leadDays: 1))
+                Button("Samma dag") { Task { await addReminder(for: event, leadDays: 0) } }
+                    .disabled(!canScheduleReminder(for: event, leadDays: 0))
+                if let saved = savedReminders.first(where: { $0.stableID == event.item.stableID }) {
+                    Button("Ta bort påminnelse", role: .destructive) { removeReminder(saved) }
+                }
+            }
+            Button("Avbryt", role: .cancel) { selectedReminderEvent = nil }
+        } message: {
+            Text(selectedReminderEvent?.item.title ?? "Välj när du vill bli påmind om premiären.")
         }
     }
 
@@ -227,20 +249,9 @@ struct PremiereCalendarView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Öppnar titelns detaljsida")
-            Menu {
-                Section(savedReminders.contains(where: { $0.stableID == event.item.stableID }) ? "Ändra påminnelse" : "Påminn mig") {
-                    Button("En vecka före") { Task { await addReminder(for: event, leadDays: 7) } }
-                        .disabled(!canScheduleReminder(for: event, leadDays: 7))
-                    Button("Dagen före") { Task { await addReminder(for: event, leadDays: 1) } }
-                        .disabled(!canScheduleReminder(for: event, leadDays: 1))
-                    Button("Samma dag") { Task { await addReminder(for: event, leadDays: 0) } }
-                        .disabled(!canScheduleReminder(for: event, leadDays: 0))
-                }
-                if let saved = savedReminders.first(where: { $0.stableID == event.item.stableID }) {
-                    Button(role: .destructive) { removeReminder(saved) } label: {
-                        Label("Ta bort påminnelse", systemImage: "bell.slash")
-                    }
-                }
+            Button {
+                selectedReminderEvent = event
+                showReminderOptions = true
             } label: {
                 Image(systemName: savedReminders.contains(where: { $0.stableID == event.item.stableID }) ? "bell.badge.fill" : "bell")
                     .font(.system(size: 16, weight: .medium))
@@ -248,6 +259,7 @@ struct PremiereCalendarView: View {
                     .frame(width: 36, height: 44)
                     .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .accessibilityLabel("Påminnelse för \(event.item.title)")
         }
         .padding(.horizontal, 8)
