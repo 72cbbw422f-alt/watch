@@ -140,7 +140,7 @@ actor TMDBClient: MediaSearching {
     }
 
     /// One-way cache identity; exposes no bearer-token material.
-    fileprivate func accessTokenFingerprint() -> String {
+    func accessTokenFingerprint() -> String {
         SHA256.hash(data: Data(accessToken.utf8))
             .map { String(format: "%02x", $0) }
             .joined()
