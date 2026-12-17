@@ -837,7 +837,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertEqual(resumed.newTitles, 50)
         XCTAssertEqual(try context.fetch(FetchDescriptor<LibraryEntry>()).count, 300)
         XCTAssertEqual(
-            Set(try context.fetch(FetchDescriptor<LibraryEntry>()).map(\\.stableID)).count,
+            Set(try context.fetch(FetchDescriptor<LibraryEntry>()).map(\.stableID)).count,
             300
         )
     }
