@@ -4,11 +4,11 @@ import XCTest
 
 final class TMDBTrendingCacheTests: XCTestCase {
     func testCacheReusesResponseForSameTokenAcrossClients() async throws {
-        TrendingStubURLProtocol.reset(responseCount: 1)
+        TrendingStubURLProtocol.reset()
         let cache = TMDBTrendingCache()
         let first = makeClient(token: "same-token")
         let second = makeClient(token: "same-token")
-        defer { TrendingStubURLProtocol.reset(responseCount: 0) }
+        defer { TrendingStubURLProtocol.reset() }
 
         let firstResult = try await cache.load(using: first)
         let secondResult = try await cache.load(using: second)
@@ -16,26 +16,31 @@ final class TMDBTrendingCacheTests: XCTestCase {
         XCTAssertTrue(firstResult.isEmpty)
         XCTAssertTrue(secondResult.isEmpty)
         XCTAssertEqual(TrendingStubURLProtocol.requestCount, 1)
+        XCTAssertEqual(TrendingStubURLProtocol.authorizationHeaders, ["Bearer same-token"])
     }
 
     func testCacheDoesNotReuseResponseAcrossDifferentTokens() async throws {
-        TrendingStubURLProtocol.reset(responseCount: 2)
+        TrendingStubURLProtocol.reset()
         let cache = TMDBTrendingCache()
         let first = makeClient(token: "token-one")
         let second = makeClient(token: "token-two")
-        defer { TrendingStubURLProtocol.reset(responseCount: 0) }
+        defer { TrendingStubURLProtocol.reset() }
 
         _ = try await cache.load(using: first)
         _ = try await cache.load(using: second)
 
         XCTAssertEqual(TrendingStubURLProtocol.requestCount, 2)
+        XCTAssertEqual(
+            Set(TrendingStubURLProtocol.authorizationHeaders),
+            Set(["Bearer token-one", "Bearer token-two"])
+        )
     }
 
     func testConcurrentLoadsWithSameTokenShareOneRequest() async throws {
-        TrendingStubURLProtocol.reset(responseCount: 1, delay: 0.15)
+        TrendingStubURLProtocol.reset(delay: 0.15)
         let cache = TMDBTrendingCache()
         let client = makeClient(token: "coalesce-token")
-        defer { TrendingStubURLProtocol.reset(responseCount: 0) }
+        defer { TrendingStubURLProtocol.reset() }
 
         async let first = cache.load(using: client)
         async let second = cache.load(using: client)
@@ -44,6 +49,7 @@ final class TMDBTrendingCacheTests: XCTestCase {
         XCTAssertTrue(firstResult.isEmpty)
         XCTAssertTrue(secondResult.isEmpty)
         XCTAssertEqual(TrendingStubURLProtocol.requestCount, 1)
+        XCTAssertEqual(TrendingStubURLProtocol.authorizationHeaders, ["Bearer coalesce-token"])
     }
 
     private func makeClient(token: String) -> TMDBClient {
@@ -56,6 +62,7 @@ final class TMDBTrendingCacheTests: XCTestCase {
 private final class TrendingStubURLProtocol: URLProtocol {
     private static let lock = NSLock()
     private static var requests = 0
+    private static var headers: [String] = []
     private static var responseDelay: TimeInterval = 0
 
     static var requestCount: Int {
@@ -64,10 +71,17 @@ private final class TrendingStubURLProtocol: URLProtocol {
         return requests
     }
 
-    static func reset(responseCount: Int, delay: TimeInterval = 0) {
+    static var authorizationHeaders: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return headers
+    }
+
+    static func reset(delay: TimeInterval = 0) {
         lock.lock()
         defer { lock.unlock() }
         requests = 0
+        headers = []
         responseDelay = delay
     }
 
@@ -77,6 +91,9 @@ private final class TrendingStubURLProtocol: URLProtocol {
     override func startLoading() {
         Self.lock.lock()
         Self.requests += 1
+        if let authorization = request.value(forHTTPHeaderField: "Authorization") {
+            Self.headers.append(authorization)
+        }
         let delay = Self.responseDelay
         Self.lock.unlock()
 
