@@ -94,7 +94,7 @@ private final class TrendingStubURLProtocol: URLProtocol {
         }
 
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-        client?.urlProtocol(self, didLoad: Data("{\\"results\\":[]}".utf8))
+        client?.urlProtocol(self, didLoad: Data(#"{ "results": [] }"#.utf8))
         client?.urlProtocolDidFinishLoading(self)
     }
 
