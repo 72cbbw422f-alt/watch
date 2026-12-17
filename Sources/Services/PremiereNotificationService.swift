@@ -86,7 +86,13 @@ enum PremiereNotificationService {
             authorized = false
         }
 
-        guard authorized else { throw PremiereNotificationError.permissionDenied }
+        guard authorized else {
+            // The reminder may already have had a pending request under this
+            // stable identifier. If permission was revoked, remove that stale
+            // request so an edited reminder cannot later deliver its old date.
+            center.removePendingNotificationRequests(withIdentifiers: [reminder.notificationID])
+            throw PremiereNotificationError.permissionDenied
+        }
         try await addNotification(for: reminder, using: center)
     }
 
