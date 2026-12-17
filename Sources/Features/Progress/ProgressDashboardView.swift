@@ -570,10 +570,22 @@ struct ProgressDashboardView: View {
             // update the upcoming metadata and stop before scanning every
             // uncached season. This keeps the last-episode action lightweight.
             if let upcoming = details.nextEpisodeToAir {
+                let previousTitle = entry.nextEpisodeTitle
+                let previousCode = entry.nextEpisodeCode
+                let previousAirDate = entry.nextEpisodeAirDate
                 entry.nextEpisodeTitle = upcoming.name
                 entry.nextEpisodeCode = upcoming.displayCode
                 entry.nextEpisodeAirDate = upcoming.airDate
-                try modelContext.save()
+                do {
+                    try modelContext.save()
+                } catch {
+                    // Do not leave unsaved metadata mutations in the shared
+                    // context: a later save could otherwise persist this failed refresh.
+                    entry.nextEpisodeTitle = previousTitle
+                    entry.nextEpisodeCode = previousCode
+                    entry.nextEpisodeAirDate = previousAirDate
+                    throw error
+                }
                 return
             }
 
