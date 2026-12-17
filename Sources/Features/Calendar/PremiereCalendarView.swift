@@ -15,6 +15,7 @@ struct PremiereCalendarView: View {
     @State private var displayedMonth = Calendar.current.dateInterval(of: .month, for: .now)?.start ?? .now
     @State private var selectedDate = Calendar.current.startOfDay(for: .now)
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @Query private var savedReminders: [PremiereReminder]
 
     private var groupedEvents: [(date: Date, events: [PremiereEvent])] {
@@ -97,6 +98,10 @@ struct PremiereCalendarView: View {
             }
         }
         .task { await loadEvents() }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await loadEvents() }
+        }
         .alert("Kunde inte hantera påminnelse", isPresented: Binding(
             get: { reminderError != nil },
             set: { if !$0 { reminderError = nil } }
