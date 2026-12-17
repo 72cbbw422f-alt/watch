@@ -25,6 +25,18 @@ enum ProgressQueueOrdering {
     }
 }
 
+
+enum SeasonRefreshBatching {
+    /// Splits ordered season requests into bounded groups without dropping or
+    /// reordering any season. A non-positive limit safely produces no batches.
+    static func batches<Element>(of elements: [Element], maximumCount: Int) -> [[Element]] {
+        guard maximumCount > 0, !elements.isEmpty else { return [] }
+        return stride(from: 0, to: elements.count, by: maximumCount).map { startIndex in
+            Array(elements[startIndex..<min(startIndex + maximumCount, elements.count)])
+        }
+    }
+}
+
 struct ProgressDashboardView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
@@ -461,9 +473,8 @@ struct ProgressDashboardView: View {
                 // show can have dozens of seasons; enqueueing all of them at once
                 // creates a burst of TMDB traffic and unnecessary memory pressure.
                 var seasonResponses: [TVSeasonDetails] = []
-                for startIndex in stride(from: 0, to: seasonsToFetch.count, by: 4) {
+                for batch in SeasonRefreshBatching.batches(of: seasonsToFetch, maximumCount: 4) {
                     guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
-                    let batch = Array(seasonsToFetch[startIndex..<min(startIndex + 4, seasonsToFetch.count)])
                     let batchResponses = try await withThrowingTaskGroup(of: TVSeasonDetails.self) { group in
                         for season in batch {
                             group.addTask {
@@ -601,9 +612,8 @@ struct ProgressDashboardView: View {
                 .sorted { $0.seasonNumber < $1.seasonNumber }
 
             var airedEpisodes = cachedRows
-            for startIndex in stride(from: 0, to: missingSeasons.count, by: 4) {
+            for batch in SeasonRefreshBatching.batches(of: missingSeasons, maximumCount: 4) {
                 guard !Task.isCancelled else { return }
-                let batch = Array(missingSeasons[startIndex..<min(startIndex + 4, missingSeasons.count)])
                 let batchResponses = try await withThrowingTaskGroup(of: TVSeasonDetails.self) { group in
                     for season in batch {
                         group.addTask {
