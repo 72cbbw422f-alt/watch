@@ -50,7 +50,26 @@ enum PremiereNotificationSchedule {
     }
 }
 
+/// Delivers local notifications while Watchlist is in the foreground.
+/// Without this delegate iOS may schedule a reminder correctly but suppress its
+/// presentation while the app is open.
+private final class PremiereNotificationPresentationDelegate: NSObject, UNUserNotificationCenterDelegate {
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .list, .sound])
+    }
+}
+
 enum PremiereNotificationService {
+    private static let presentationDelegate = PremiereNotificationPresentationDelegate()
+
+    static func installForegroundPresentation() {
+        UNUserNotificationCenter.current().delegate = presentationDelegate
+    }
+
     static func schedule(_ reminder: PremiereReminder) async throws {
         let center = UNUserNotificationCenter.current()
         let settings = await center.notificationSettings()
