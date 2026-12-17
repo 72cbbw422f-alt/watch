@@ -2,9 +2,9 @@ name: iOS Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/richer-media-detail]
   pull_request:
-    branches: [main]
+    branches: [main, feature/richer-media-detail]
   workflow_dispatch:
 
 concurrency:

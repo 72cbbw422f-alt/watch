@@ -91,6 +91,7 @@ struct ProgressDashboardView: View {
             WatchlistPerformanceLog.mark("progress.first_appear entries=\(entries.count) watched=\(watchedProgress.count) cachedEpisodes=\(cachedNextEpisodes.count)")
         }
         .task(id: seriesEntriesSeedKey) {
+            let start = ProcessInfo.processInfo.systemUptime
             let snapshot = makeSeriesEntriesSnapshot()
             guard !Task.isCancelled else { return }
             let movieSnapshot = makeMovieEntriesSnapshot()
@@ -98,6 +99,7 @@ struct ProgressDashboardView: View {
             seriesEntriesSnapshot = snapshot
             movieEntriesSnapshot = movieSnapshot
             await loadNextEpisodes(refreshRemote: false)
+            WatchlistPerformanceLog.measure("progress.initial_local_content_ready series=\(snapshot.count) movies=\(movieSnapshot.count) nextEpisodes=\(nextEpisodes.count)", since: start)
         }
     }
 
@@ -455,16 +457,26 @@ struct ProgressDashboardView: View {
                 let seasonsToFetch = details.regularSeasons.filter {
                     !cachedSeasonNumbers.contains($0.seasonNumber) || $0.seasonNumber == latestSeasonNumber
                 }.sorted { $0.seasonNumber < $1.seasonNumber }
-                let seasonResponses = try await withThrowingTaskGroup(of: TVSeasonDetails.self) { group in
-                    for season in seasonsToFetch {
-                        group.addTask {
-                            try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
+                // Bound season requests as well as series requests. A long-running
+                // show can have dozens of seasons; enqueueing all of them at once
+                // creates a burst of TMDB traffic and unnecessary memory pressure.
+                var seasonResponses: [TVSeasonDetails] = []
+                for startIndex in stride(from: 0, to: seasonsToFetch.count, by: 4) {
+                    guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
+                    let batch = Array(seasonsToFetch[startIndex..<min(startIndex + 4, seasonsToFetch.count)])
+                    let batchResponses = try await withThrowingTaskGroup(of: TVSeasonDetails.self) { group in
+                        for season in batch {
+                            group.addTask {
+                                try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
+                            }
                         }
+                        var responses: [TVSeasonDetails] = []
+                        for try await response in group { responses.append(response) }
+                        return responses
                     }
-                    var responses: [TVSeasonDetails] = []
-                    for try await response in group { responses.append(response) }
-                    return responses.sorted { $0.seasonNumber < $1.seasonNumber }
+                    seasonResponses.append(contentsOf: batchResponses)
                 }
+                seasonResponses.sort { $0.seasonNumber < $1.seasonNumber }
                 guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
 
                 let refreshedEpisodes = seasonResponses.flatMap(\.episodes).filter { $0.seasonNumber > 0 && $0.episodeNumber > 0 }
@@ -558,10 +570,22 @@ struct ProgressDashboardView: View {
             // update the upcoming metadata and stop before scanning every
             // uncached season. This keeps the last-episode action lightweight.
             if let upcoming = details.nextEpisodeToAir {
+                let previousTitle = entry.nextEpisodeTitle
+                let previousCode = entry.nextEpisodeCode
+                let previousAirDate = entry.nextEpisodeAirDate
                 entry.nextEpisodeTitle = upcoming.name
                 entry.nextEpisodeCode = upcoming.displayCode
                 entry.nextEpisodeAirDate = upcoming.airDate
-                try modelContext.save()
+                do {
+                    try modelContext.save()
+                } catch {
+                    // Do not leave unsaved metadata mutations in the shared
+                    // context: a later save could otherwise persist this failed refresh.
+                    entry.nextEpisodeTitle = previousTitle
+                    entry.nextEpisodeCode = previousCode
+                    entry.nextEpisodeAirDate = previousAirDate
+                    throw error
+                }
                 return
             }
 
@@ -602,7 +626,9 @@ struct ProgressDashboardView: View {
                 todayISODate: Self.todayISODate,
                 including: justWatchedID
             )
-            guard isCaughtUp else { return }
+            // The model-actor query can suspend long enough for the screen task
+            // to be cancelled. Never apply the completion status after that point.
+            guard !Task.isCancelled, isCaughtUp else { return }
             let previousReturnWatchIDs = returnWatchIDsRaw
             let previousStatus = entry.statusRawValue
             let previousUpdatedAt = entry.dateUpdated

@@ -82,6 +82,7 @@ struct WatchlistApp: App {
     private let persistenceError: String?
 
     init() {
+        PremiereNotificationService.installForegroundPresentation()
         let startupStart = ProcessInfo.processInfo.systemUptime
         WatchlistPerformanceLog.mark("startup.app_init.begin")
         let imageConfiguration = ImagePipeline.Configuration.withDataCache(
