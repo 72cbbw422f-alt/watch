@@ -215,9 +215,8 @@ struct MediaDetailView: View {
             rebuildWatchedEpisodeSnapshot()
         }
         .task(id: item.stableID) {
-            // Keep the first render focused on the title itself. Credits are loaded
-            // only when the cast section approaches the viewport.
-            await refreshSavedMetadata()
+            // Test B: skip automatic saved-metadata repair on detail entry.
+            // This isolates the entry-time TMDB request and SwiftData save.
         }
         .alert("Kunde inte spara ändringen", isPresented: Binding(
             get: { persistenceError != nil },
