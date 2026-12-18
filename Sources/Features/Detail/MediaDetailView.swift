@@ -2493,83 +2493,51 @@ struct MediaDetailView: View {
         let bulkStart = ProcessInfo.processInfo.systemUptime
         WatchlistPerformanceLog.mark("season_bulk.begin series=\(item.id) season=\(episodes.first?.seasonNumber ?? -1) episodes=\(episodes.count) watched=\(watched)")
 
-        let snapshotsStart = ProcessInfo.processInfo.systemUptime
+        // Capture previous row state and publish the target state immediately.
+        // The database transaction runs on EpisodeProgressWriter, not this actor.
         let progressByID = Dictionary(
             episodeProgressEntries.map { ($0.stableID, $0) },
             uniquingKeysWith: { first, _ in first }
         )
-        let snapshots = episodes.map { episode -> (TVEpisode, EpisodeProgress?, Bool, Date?, Date?) in
+        var previousStates: [String: Bool] = [:]
+        var stableIDs: [String] = []
+        stableIDs.reserveCapacity(episodes.count)
+
+        for episode in episodes {
             let id = EpisodeProgress.makeStableID(
                 seriesID: item.id,
                 seasonNumber: episode.seasonNumber,
                 episodeNumber: episode.episodeNumber
             )
-            let existing = progressByID[id]
-            return (episode, existing, existing?.isWatched ?? false, existing?.watchedAt, existing?.dateUpdated)
-        }
-        WatchlistPerformanceLog.measure("season_bulk.snapshot episodes=\(episodes.count) existingProgress=\(progressByID.count)", since: snapshotsStart)
-        let mutationStart = ProcessInfo.processInfo.systemUptime
-        var inserted: [EpisodeProgress] = []
-        var insertedEvents: [EpisodeWatchEvent] = []
-
-        for (episode, existing, wasWatched, _, _) in snapshots {
-            if let existing {
-                existing.setWatched(watched)
-            } else if watched {
-                let progress = EpisodeProgress(seriesID: item.id, episode: episode, isWatched: true)
-                modelContext.insert(progress)
-                inserted.append(progress)
-            }
-
-            // Bulk marking is still a viewing action: preserve one history event
-            // for each episode that changes from unseen to watched.
-            if watched && !wasWatched {
-                let event = EpisodeWatchEvent(seriesID: item.id, episode: episode)
-                modelContext.insert(event)
-                insertedEvents.append(event)
-            }
+            stableIDs.append(id)
+            previousStates[id] = optimisticWatchedStates[id]
+                ?? progressByID[id]?.isWatched
+                ?? false
+            optimisticWatchedStates[id] = watched
+            pendingEpisodeWrites.insert(id)
         }
 
-        WatchlistPerformanceLog.measure("season_bulk.mutation episodes=\(episodes.count) insertedProgress=\(inserted.count) insertedEvents=\(insertedEvents.count)", since: mutationStart)
-        let saveStart = ProcessInfo.processInfo.systemUptime
-        do {
-            try modelContext.save()
-            WatchlistPerformanceLog.measure("season_bulk.save_success", since: saveStart)
-            WatchlistPerformanceLog.measure("season_bulk.complete", since: bulkStart)
-            // Keep the row-level optimistic UI in sync with the committed bulk
-            // operation. A previous single-episode toggle may have left an
-            // optimistic value that would otherwise mask the new database state.
-            for episode in episodes {
-                let id = EpisodeProgress.makeStableID(
-                    seriesID: item.id,
-                    seasonNumber: episode.seasonNumber,
-                    episodeNumber: episode.episodeNumber
-                )
-                optimisticWatchedStates[id] = watched
+        WatchlistPerformanceLog.measure("season_bulk.optimistic episodes=\(episodes.count)", since: bulkStart)
+        Task { @MainActor in
+            defer { stableIDs.forEach { pendingEpisodeWrites.remove($0) } }
+            do {
+                let writer = EpisodeProgressWriter(modelContainer: modelContext.container)
+                let writeStart = ProcessInfo.processInfo.systemUptime
+                try await writer.setSeasonWatched(watched, seriesID: item.id, episodes: episodes)
+                WatchlistPerformanceLog.measure("season_bulk.background_save_success", since: writeStart)
+                WatchlistPerformanceLog.measure("season_bulk.complete", since: bulkStart)
+                persistenceError = nil
+
+                if watched, item.kind == .television, let entry = libraryEntry {
+                    Task { @MainActor in await updateReturnWatchIfCaughtUpAfterBulkMark(entry: entry) }
+                }
+            } catch {
+                WatchlistPerformanceLog.measure("season_bulk.background_save_failed", since: bulkStart)
+                for id in stableIDs {
+                    optimisticWatchedStates[id] = previousStates[id] ?? false
+                }
+                persistenceError = error.localizedDescription
             }
-            persistenceError = nil
-            if watched, item.kind == .television, let entry = libraryEntry {
-                Task { @MainActor in await updateReturnWatchIfCaughtUpAfterBulkMark(entry: entry) }
-            }
-        } catch {
-            WatchlistPerformanceLog.measure("season_bulk.save_failed", since: saveStart)
-            WatchlistPerformanceLog.measure("season_bulk.failed", since: bulkStart)
-            let saveError = error.localizedDescription
-            inserted.forEach { modelContext.delete($0) }
-            insertedEvents.forEach { modelContext.delete($0) }
-            for (episode, existing, wasWatched, watchedAt, dateUpdated) in snapshots {
-                let id = EpisodeProgress.makeStableID(
-                    seriesID: item.id,
-                    seasonNumber: episode.seasonNumber,
-                    episodeNumber: episode.episodeNumber
-                )
-                optimisticWatchedStates[id] = wasWatched
-                guard let existing else { continue }
-                existing.isWatched = wasWatched
-                existing.watchedAt = watchedAt
-                existing.dateUpdated = dateUpdated ?? existing.dateUpdated
-            }
-            persistenceError = saveError
         }
     }
 
