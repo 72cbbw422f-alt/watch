@@ -292,7 +292,19 @@ struct UpcomingView: View {
         .searchable(text: $searchText, prompt: selectedSegment == 0 ? "Sök bland kommande serier" : "Sök bland filmpremiärer")
         .navigationDestination(for: MediaItem.self) { MediaDetailView(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
-        .task { await refreshReturningSeriesIfNeeded() }
+        .task {
+            // The local Upcoming list is useful immediately. Rechecking followed
+            // series is background maintenance and can issue one TMDB request
+            // per series, so keep it out of the first navigation window.
+            do {
+                try await Task.sleep(for: .seconds(5))
+                try Task.checkCancellation()
+                WatchlistPerformanceLog.mark("upcoming.return_watch_refresh.deferred_start")
+                await refreshReturningSeriesIfNeeded()
+            } catch {
+                // Leaving the tab cancels maintenance that has not started.
+            }
+        }
     }
 
 
@@ -327,13 +339,22 @@ struct UpcomingView: View {
         }
         guard !dueIDs.isEmpty else { return }
 
+        let refreshStart = ProcessInfo.processInfo.systemUptime
+        let dueIDSet = Set(dueIDs)
         let client = TMDBConfiguration.makeClient()
         var reactivatedIDs = Set<Int>()
         let watchedBySeries = Dictionary(grouping: watchedProgress, by: \.seriesID)
         let historyBySeries = Dictionary(grouping: episodeWatchHistory, by: \.seriesID)
         let affectedEntries = entries.filter {
-            dueIDs.contains($0.tmdbID) && MediaKind.isTelevisionStorageValue($0.mediaKind)
+            dueIDSet.contains($0.tmdbID) && MediaKind.isTelevisionStorageValue($0.mediaKind)
         }
+        let entriesBySeriesID = Dictionary(
+            affectedEntries.map { ($0.tmdbID, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        WatchlistPerformanceLog.mark(
+            "upcoming.return_watch_refresh.begin tracked=\(ids.count) due=\(dueIDs.count) affectedEntries=\(affectedEntries.count)"
+        )
         let entrySnapshots = affectedEntries.map {
             (entry: $0, status: $0.statusRawValue, updatedAt: $0.dateUpdated,
              title: $0.nextEpisodeTitle, code: $0.nextEpisodeCode,
@@ -361,7 +382,7 @@ struct UpcomingView: View {
                 restorePendingChanges()
                 return
             }
-            guard let entry = entries.first(where: { $0.tmdbID == id && MediaKind.isTelevisionStorageValue($0.mediaKind) }),
+            guard let entry = entriesBySeriesID[id],
                   UpcomingSeriesSelection.shouldReactivateReturnWatch(status: entry.status) else {
                 continue
             }
@@ -435,6 +456,10 @@ struct UpcomingView: View {
             return
         }
 
+        WatchlistPerformanceLog.measure(
+            "upcoming.return_watch_refresh.requests_complete due=\(dueIDs.count) reactivated=\(reactivatedIDs.count)",
+            since: refreshStart
+        )
         if !reactivatedIDs.isEmpty {
             let remainingIDs = ids.subtracting(reactivatedIDs)
             returnWatchIDsRaw = remainingIDs.sorted().map(String.init).joined(separator: ",")
