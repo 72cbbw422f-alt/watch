@@ -140,7 +140,8 @@ struct LibraryView: View {
         ZStack {
             WatchlistColor.background.ignoresSafeArea()
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 25) {
+                // Keep off-screen library sections deferred as the user scrolls.
+                LazyVStack(alignment: .leading, spacing: 25) {
                     header
                     searchAndSort
                     NavigationLink {
@@ -257,7 +258,9 @@ struct LibraryView: View {
             MediaDetailView(item: item)
         }
         .task(id: watchedEpisodeIdentity) {
+            let start = ProcessInfo.processInfo.systemUptime
             rebuildWatchedEpisodeCounts()
+            WatchlistPerformanceLog.measure("library.watched_episode_counts_built", since: start)
         }
         .task {
             // Let the first visible poster requests start before background
@@ -340,6 +343,12 @@ struct LibraryView: View {
             // while later missing titles get their turn on subsequent visits.
             hasAttemptedArtworkRepair = true
         } catch {
+            // Leaving the library or replacing this task can cancel an in-flight
+            // metadata repair. Cancellation is expected control flow, not an
+            // artwork/network failure, and must never surface an alert.
+            if Task.isCancelled || error is CancellationError {
+                return
+            }
             artworkRepairMessage = error.localizedDescription
         }
     }

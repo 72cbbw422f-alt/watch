@@ -212,6 +212,9 @@ struct HomeView: View {
                     await loadUpcomingReleases(force: true)
                     await loadPersonalRecommendations()
                     await loadInternationalStreaming(region: selectedStreamingRegion)
+                    await loadSecondaryCatalogue(force: true)
+                    // Manual refresh must also bypass the 12-hour Up Next cache.
+                    await loadContinueWatchingEpisodes(force: true)
                 }
                 .scrollClipDisabled(false)
             }
@@ -264,6 +267,12 @@ struct HomeView: View {
                 try await Task.sleep(nanoseconds: 1_500_000_000)
                 try Task.checkCancellation()
                 await loadUpcomingReleases()
+                // Secondary catalogues are not needed for the first screenful.
+                // Keep their image decoding and network work out of the initial
+                // navigation window.
+                try await Task.sleep(nanoseconds: 5_000_000_000)
+                try Task.checkCancellation()
+                await loadSecondaryCatalogue()
             } catch {
                 // Leaving the home screen cancels its deferred catalogue work.
             }
@@ -363,7 +372,7 @@ struct HomeView: View {
         return Group {
             if !items.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
+                    LazyHStack(spacing: 12) {
                         ForEach(items, id: \.stableID) { item in
                             featuredCard(for: item)
                                 .containerRelativeFrame(.horizontal) { width, _ in width - 40 }
@@ -568,7 +577,7 @@ struct HomeView: View {
                         trailing: "\(entries.count) SERIER"
                     )
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 12) {
+                        LazyHStack(spacing: 12) {
                             ForEach(entries.prefix(10)) { entry in
                                 NavigationLink { MediaDetailView(item: entry.mediaItem) } label: {
                                     UpNextEpisodeCard(
@@ -587,7 +596,7 @@ struct HomeView: View {
     }
 
     @MainActor
-    private func loadContinueWatchingEpisodes() async {
+    private func loadContinueWatchingEpisodes(force: Bool = false) async {
         let continueWatchingStart = ProcessInfo.processInfo.systemUptime
         // This async task only needs the monitored series. Building the full
         // home snapshot here also allocated the saved-ID set, stable-ID lookup
@@ -622,9 +631,12 @@ struct HomeView: View {
         let watchedKeyBuildStart = ProcessInfo.processInfo.systemUptime
         let watchedKeys = Set(episodeProgressEntries.lazy.filter(\.isWatched).map(\.stableID))
         let todayISODate = UpcomingDateFormatting.todayISODate()
-        // Render the newest persisted Up Next item immediately while the network refresh runs.
-        // Old cache rows can remain after a series advances; select by fetch time and
-        // never let an older row overwrite the most recently fetched candidate.
+        let cacheLifetime: TimeInterval = 12 * 60 * 60
+        let now = Date.now
+        // Render a valid persisted Up Next item immediately. A fresh candidate
+        // is already good enough for this visit; do not refetch every followed
+        // series whenever Home appears. Missing, watched, invalid or expired
+        // candidates still go through TMDB so the shelf can recover promptly.
         let seriesByTMDBID = Dictionary(series.map { ($0.tmdbID, $0.stableID) }, uniquingKeysWith: { first, _ in first })
         var newestCachedRows: [Int: CachedNextEpisode] = [:]
         for cached in cachedNextEpisodeEntries {
@@ -652,10 +664,18 @@ struct HomeView: View {
             newestCachedRows[cached.seriesID] = cached
         }
         var cachedResults: [String: TVEpisode] = [:]
+        var freshCachedSeriesIDs = Set<Int>()
         for (seriesID, cached) in newestCachedRows {
             guard let stableID = seriesByTMDBID[seriesID] else { continue }
             cachedResults[stableID] = cached.episode
+            if now.timeIntervalSince(cached.fetchedAt) < cacheLifetime {
+                freshCachedSeriesIDs.insert(seriesID)
+            }
         }
+        let refreshSeeds = seeds.filter { force || !freshCachedSeriesIDs.contains($0.tmdbID) }
+        WatchlistPerformanceLog.mark(
+            "home.continue_watching.cache_status fresh=\(freshCachedSeriesIDs.count) refresh=\(refreshSeeds.count) cachedCandidates=\(cachedResults.count)"
+        )
         continueWatchingNextEpisodes = cachedResults
         WatchlistPerformanceLog.mark(cachedResults.isEmpty
             ? "home.continue_watching.cache_miss"
@@ -668,6 +688,10 @@ struct HomeView: View {
             return
         }
         let client = TMDBConfiguration.makeClient()
+        guard !refreshSeeds.isEmpty else {
+            WatchlistPerformanceLog.mark("home.continue_watching.cache_fresh_all series=\(seeds.count)")
+            return
+        }
         var results: [String: TVEpisode] = [:]
         let maximumConcurrentSeries = 3
         let remoteFetchStart = ProcessInfo.processInfo.systemUptime
@@ -686,8 +710,8 @@ struct HomeView: View {
             var nextSeedIndex = 0
 
             func addNextSeriesTask() {
-                guard nextSeedIndex < seeds.count else { return }
-                let seed = seeds[nextSeedIndex]
+                guard nextSeedIndex < refreshSeeds.count else { return }
+                let seed = refreshSeeds[nextSeedIndex]
                 nextSeedIndex += 1
 
                 group.addTask {
@@ -748,7 +772,7 @@ struct HomeView: View {
                 }
             }
 
-            for _ in 0..<min(maximumConcurrentSeries, seeds.count) {
+            for _ in 0..<min(maximumConcurrentSeries, refreshSeeds.count) {
                 addNextSeriesTask()
             }
 
@@ -769,7 +793,7 @@ struct HomeView: View {
         }
 
         WatchlistPerformanceLog.measure(
-            "home.continue_watching.remote_fetch_complete requestedSeries=\(seeds.count) resolved=\(results.count) failures=\(failureCounts.values.reduce(0, +)) failureKinds=\(failureCounts.sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }.joined(separator: ",")) concurrency=\(maximumConcurrentSeries) detailsTotal=\(String(format: "%.3f", detailsRequestSeconds))s seasonTotal=\(String(format: "%.3f", seasonRequestSeconds))s seasonRequests=\(seasonRequestCount) slowestSeries=\(String(format: "%.3f", slowestSeriesSeconds))s",
+            "home.continue_watching.remote_fetch_complete requestedSeries=\(refreshSeeds.count) resolved=\(results.count) failures=\(failureCounts.values.reduce(0, +)) failureKinds=\(failureCounts.sorted { $0.key < $1.key }.map { "\($0.key):\($0.value)" }.joined(separator: ",")) concurrency=\(maximumConcurrentSeries) detailsTotal=\(String(format: "%.3f", detailsRequestSeconds))s seasonTotal=\(String(format: "%.3f", seasonRequestSeconds))s seasonRequests=\(seasonRequestCount) slowestSeries=\(String(format: "%.3f", slowestSeriesSeconds))s",
             since: remoteFetchStart
         )
         guard !Task.isCancelled, continueWatchingRequestID == requestID else { return }
@@ -854,7 +878,7 @@ struct HomeView: View {
                 .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
+                    LazyHStack(spacing: 12) {
                         ForEach(entries.prefix(8)) { entry in
                             NavigationLink { MediaDetailView(item: entry.mediaItem) } label: {
                                 ContinueWatchingCard(entry: entry)
@@ -914,7 +938,7 @@ struct HomeView: View {
                     }
                 }
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 13) {
+                    LazyHStack(alignment: .top, spacing: 13) {
                         ForEach(Array(items.enumerated()), id: \.element.stableID) { index, item in
                             NavigationLink { MediaDetailView(item: item) } label: {
                                 MediaPosterTile(item: item, rank: index + 1, savedEntry: entriesByStableID[item.stableID])
@@ -947,7 +971,7 @@ struct HomeView: View {
                             .padding(.horizontal, 20)
                     } else {
                         ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(alignment: .top, spacing: 13) {
+                            LazyHStack(alignment: .top, spacing: 13) {
                                 ForEach(Array(visibleRecommendations.enumerated()), id: \.element.stableID) { index, item in
                                     NavigationLink { MediaDetailView(item: item) } label: {
                                         MediaPosterTile(item: item, rank: index + 1, savedEntry: entriesByStableID[item.stableID])
@@ -965,7 +989,7 @@ struct HomeView: View {
 
     private var recommendationLoadingPlaceholder: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .top, spacing: 13) {
+            LazyHStack(alignment: .top, spacing: 13) {
                 ForEach(0..<3, id: \.self) { _ in
                     VStack(alignment: .leading, spacing: 8) {
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -1104,7 +1128,7 @@ struct HomeView: View {
             } else {
                 let discoveryItems = visibleTrendingItems.filter { $0.stableID != trendingItems.first?.stableID }
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 13) {
+                    LazyHStack(alignment: .top, spacing: 13) {
                         ForEach(Array(discoveryItems.prefix(12).enumerated()), id: \.element.stableID) { index, item in
                             NavigationLink { MediaDetailView(item: item) } label: {
                                 MediaPosterTile(item: item, rank: index + 2, savedEntry: entriesByStableID[item.stableID])
@@ -1156,7 +1180,7 @@ struct HomeView: View {
         // decoding work.
         do {
             let requestStart = ProcessInfo.processInfo.systemUptime
-            let results = try await client.trendingThisWeek()
+            let results = try await TMDBTrendingCache.shared.load(using: client, forceRefresh: force)
             WatchlistPerformanceLog.measure("home.trending.request_complete results=\(results.count)", since: requestStart)
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             trendingItems = results.filter(\.isAllowedForDiscovery)
@@ -1166,32 +1190,40 @@ struct HomeView: View {
             trendingError = error.localizedDescription
         }
 
-        guard !Task.isCancelled, trendingRequestID == requestID else { return }
+    }
+
+    @MainActor
+    private func loadSecondaryCatalogue(force: Bool = false) async {
+        guard TMDBConfiguration.isConfigured else { return }
+        let client = TMDBConfiguration.makeClient()
+
+        // These shelves are far below the initial viewport. Fetch them only
+        // after the primary catalogue and first-screen content have settled.
         async let gems = client.hiddenGems()
         async let popular = client.popularTitles()
 
         do {
-            let requestStart = ProcessInfo.processInfo.systemUptime
+            let started = ProcessInfo.processInfo.systemUptime
             let results = try await gems
-            WatchlistPerformanceLog.measure("home.hidden_gems.request_complete results=\(results.count)", since: requestStart)
-            guard !Task.isCancelled, trendingRequestID == requestID else { return }
+            WatchlistPerformanceLog.measure("home.hidden_gems.request_complete results=\(results.count)", since: started)
+            guard !Task.isCancelled else { return }
             hiddenGemItems = results.filter(\.isAllowedForDiscovery)
             homeShelfRevision &+= 1
         } catch {
-            guard !Task.isCancelled, trendingRequestID == requestID else { return }
-            hiddenGemItems = []
+            guard !Task.isCancelled else { return }
+            if force { hiddenGemItems = [] }
             homeShelfRevision &+= 1
         }
 
         do {
-            let requestStart = ProcessInfo.processInfo.systemUptime
+            let started = ProcessInfo.processInfo.systemUptime
             let results = try await popular
-            WatchlistPerformanceLog.measure("home.popular.request_complete results=\(results.count)", since: requestStart)
-            guard !Task.isCancelled, trendingRequestID == requestID else { return }
+            WatchlistPerformanceLog.measure("home.popular.request_complete results=\(results.count)", since: started)
+            guard !Task.isCancelled else { return }
             popularItems = results.filter(\.isAllowedForDiscovery)
         } catch {
-            guard !Task.isCancelled, trendingRequestID == requestID else { return }
-            popularItems = []
+            guard !Task.isCancelled else { return }
+            if force { popularItems = [] }
         }
     }
 
@@ -1224,7 +1256,7 @@ struct HomeView: View {
                     .padding(.horizontal, 20)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 13) {
+                    LazyHStack(alignment: .top, spacing: 13) {
                         ForEach(Array(visibleRecentlyAvailable.prefix(16).enumerated()), id: \.element.id) { index, release in
                             NavigationLink { MediaDetailView(item: release.item) } label: {
                                 VStack(alignment: .leading, spacing: 7) {
@@ -1263,6 +1295,8 @@ struct HomeView: View {
                                                                 .foregroundStyle(WatchlistColor.secondaryText)
                                                         }
                                                     }
+                                                    // Provider marks render at 21×21 points; cap decoding at 3×.
+                                                    .processors([ImageProcessors.Resize(size: CGSize(width: 63, height: 63), contentMode: .aspectFit)])
                                                     .frame(width: 21, height: 21)
                                                     .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                                                     .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
@@ -1473,7 +1507,7 @@ struct HomeView: View {
 
     private func streamingReleaseCarousel(_ releases: [HomeUpcomingRelease]) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .top, spacing: 12) {
+            LazyHStack(alignment: .top, spacing: 12) {
                 ForEach(releases) { release in
                     NavigationLink { MediaDetailView(item: release.item) } label: {
                         VStack(alignment: .leading, spacing: 6) {
@@ -1688,7 +1722,7 @@ struct HomeView: View {
                     .padding(.horizontal, 20)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 13) {
+                    LazyHStack(alignment: .top, spacing: 13) {
                         ForEach(Array(visibleUpcomingReleases.prefix(12).enumerated()), id: \.element.id) { index, release in
                             NavigationLink { MediaDetailView(item: release.item) } label: {
                                 VStack(alignment: .leading, spacing: 7) {
@@ -1854,7 +1888,7 @@ struct HomeView: View {
                 .padding(.horizontal, 20)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 13) {
+                    LazyHStack(alignment: .top, spacing: 13) {
                         ForEach(Array(entries.prefix(12).enumerated()), id: \.element.stableID) { index, entry in
                             NavigationLink { MediaDetailView(item: entry.mediaItem) } label: {
                                 MediaPosterTile(item: entry.mediaItem, rank: index + 1, savedEntry: entry)
@@ -1995,7 +2029,12 @@ private struct LibraryHomePoster: View {
                         placeholder
                     }
                 }
-                .processors([ImageProcessors.Resize(size: CGSize(width: 192, height: 264), contentMode: .aspectFill)])
+                // Match the actual poster size at 3× instead of using one
+                // oversized decode target for both compact and larger library cards.
+                .processors([ImageProcessors.Resize(
+                    size: CGSize(width: width * 3, height: height * 3),
+                    contentMode: .aspectFill
+                )])
             .onDisappear(.lowerPriority)
             } else {
                 placeholder
