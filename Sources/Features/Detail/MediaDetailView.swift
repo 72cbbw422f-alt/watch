@@ -2512,7 +2512,7 @@ struct MediaDetailView: View {
         // A second bulk action must not race an in-flight write for the same
         // episodes; otherwise an older transaction could overwrite newer UI intent.
         guard requestedIDs.isDisjoint(with: pendingEpisodeWrites) else {
-            WatchlistPerformanceLog.mark("season_bulk.skipped_pending series=\\(item.id) episodes=\\(episodes.count)")
+            WatchlistPerformanceLog.mark("season_bulk.skipped_pending series=\(item.id) episodes=\(episodes.count)")
             return
         }
         let bulkStart = ProcessInfo.processInfo.systemUptime
