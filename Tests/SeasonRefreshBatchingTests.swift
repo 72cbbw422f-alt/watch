@@ -103,3 +103,42 @@ final class ProgressQueueRefreshSelectionTests: XCTestCase {
         ))
     }
 }
+
+
+final class ProgressEpisodeReleaseSelectionTests: XCTestCase {
+    func testMissingAirDateIsNotTreatedAsReleased() {
+        XCTAssertFalse(ProgressQueueRefreshSelection.isEpisodeReleased(
+            airDate: nil,
+            today: "2026-12-18"
+        ))
+    }
+
+    func testMalformedAirDateIsNotTreatedAsReleased() {
+        XCTAssertFalse(ProgressQueueRefreshSelection.isEpisodeReleased(
+            airDate: "2026-02-31",
+            today: "2026-12-18"
+        ))
+        XCTAssertFalse(ProgressQueueRefreshSelection.isEpisodeReleased(
+            airDate: "unknown",
+            today: "2026-12-18"
+        ))
+    }
+
+    func testFutureEpisodeIsNotTreatedAsReleased() {
+        XCTAssertFalse(ProgressQueueRefreshSelection.isEpisodeReleased(
+            airDate: "2026-12-19",
+            today: "2026-12-18"
+        ))
+    }
+
+    func testTodayAndPastEpisodesAreTreatedAsReleased() {
+        XCTAssertTrue(ProgressQueueRefreshSelection.isEpisodeReleased(
+            airDate: "2026-12-18",
+            today: "2026-12-18"
+        ))
+        XCTAssertTrue(ProgressQueueRefreshSelection.isEpisodeReleased(
+            airDate: "2026-12-17",
+            today: "2026-12-18"
+        ))
+    }
+}
