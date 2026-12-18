@@ -2490,16 +2490,25 @@ struct MediaDetailView: View {
     @MainActor
     private func setSeasonWatched(_ episodes: [TVEpisode], watched: Bool) {
         guard !episodes.isEmpty else { return }
+        let bulkStart = ProcessInfo.processInfo.systemUptime
+        WatchlistPerformanceLog.mark("season_bulk.begin series=\(item.id) season=\(episodes.first?.seasonNumber ?? -1) episodes=\(episodes.count) watched=\(watched)")
 
+        let snapshotsStart = ProcessInfo.processInfo.systemUptime
+        let progressByID = Dictionary(
+            episodeProgressEntries.map { ($0.stableID, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
         let snapshots = episodes.map { episode -> (TVEpisode, EpisodeProgress?, Bool, Date?, Date?) in
             let id = EpisodeProgress.makeStableID(
                 seriesID: item.id,
                 seasonNumber: episode.seasonNumber,
                 episodeNumber: episode.episodeNumber
             )
-            let existing = episodeProgressEntries.first { $0.stableID == id }
+            let existing = progressByID[id]
             return (episode, existing, existing?.isWatched ?? false, existing?.watchedAt, existing?.dateUpdated)
         }
+        WatchlistPerformanceLog.measure("season_bulk.snapshot episodes=\(episodes.count) existingProgress=\(progressByID.count)", since: snapshotsStart)
+        let mutationStart = ProcessInfo.processInfo.systemUptime
         var inserted: [EpisodeProgress] = []
         var insertedEvents: [EpisodeWatchEvent] = []
 
@@ -2521,8 +2530,12 @@ struct MediaDetailView: View {
             }
         }
 
+        WatchlistPerformanceLog.measure("season_bulk.mutation episodes=\(episodes.count) insertedProgress=\(inserted.count) insertedEvents=\(insertedEvents.count)", since: mutationStart)
+        let saveStart = ProcessInfo.processInfo.systemUptime
         do {
             try modelContext.save()
+            WatchlistPerformanceLog.measure("season_bulk.save_success", since: saveStart)
+            WatchlistPerformanceLog.measure("season_bulk.complete", since: bulkStart)
             // Keep the row-level optimistic UI in sync with the committed bulk
             // operation. A previous single-episode toggle may have left an
             // optimistic value that would otherwise mask the new database state.
@@ -2539,6 +2552,8 @@ struct MediaDetailView: View {
                 Task { @MainActor in await updateReturnWatchIfCaughtUpAfterBulkMark(entry: entry) }
             }
         } catch {
+            WatchlistPerformanceLog.measure("season_bulk.save_failed", since: saveStart)
+            WatchlistPerformanceLog.measure("season_bulk.failed", since: bulkStart)
             let saveError = error.localizedDescription
             inserted.forEach { modelContext.delete($0) }
             insertedEvents.forEach { modelContext.delete($0) }
