@@ -2303,11 +2303,9 @@ struct MediaDetailView: View {
                     return pendingEpisodeWrites.contains(id)
                 })
                 // Keep the rest of the season header unchanged.
-                .accessibilityHint("Säsongsåtgärder är tillfälligt avstängda medan avsnitt sparas.")
-                        .foregroundStyle(DetailPalette.accent)
+                    .foregroundStyle(DetailPalette.accent)
                 }
-                // A single-episode write uses a separate SwiftData actor. Do not
-                // start a bulk write in the view context until those writes finish.
+                // Disable bulk action while any episode in this season is being written.
                 .disabled(episodes.contains { episode in
                     let stableID = EpisodeProgress.makeStableID(
                         seriesID: item.id,
@@ -2320,7 +2318,7 @@ struct MediaDetailView: View {
             .padding(.horizontal, 4)
             .padding(.vertical, 10)
 
-            if let seasonRating = importedWorkRatings.first(where: {
+                        if let seasonRating = importedWorkRatings.first(where: {
                 $0.seriesID == item.id && $0.kind == "season" && $0.seasonNumber == season.seasonNumber
             }) {
                 HStack(spacing: 12) {
