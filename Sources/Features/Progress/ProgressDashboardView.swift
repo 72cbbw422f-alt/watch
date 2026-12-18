@@ -109,7 +109,10 @@ struct ProgressDashboardView: View {
             guard !Task.isCancelled else { return }
             seriesEntriesSnapshot = snapshot
             movieEntriesSnapshot = movieSnapshot
-            await loadNextEpisodes(refreshRemote: false)
+            // Build the queue from local cache first, then hydrate only new or stale series.
+            // Without the remote pass, a newly added series has no cached episodes and
+            // remains invisible here even when its library status is Watching.
+            await loadNextEpisodes()
             WatchlistPerformanceLog.measure("progress.initial_local_content_ready series=\(snapshot.count) movies=\(movieSnapshot.count) nextEpisodes=\(nextEpisodes.count)", since: start)
         }
     }
