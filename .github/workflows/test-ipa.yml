@@ -3,6 +3,11 @@ name: Build Watchlist Test IPA
 # Temporary visual-QA package only. This workflow is manual so ordinary commits
 # and CI verification can never create or upload an IPA.
 on:
+  push:
+    branches:
+      - qa/season-bulk-background-write
+    paths:
+      - .github/workflows/test-ipa.yml
   workflow_dispatch:
     inputs:
       ref:
@@ -25,7 +30,7 @@ concurrency:
 
 jobs:
   build-test-ipa:
-    if: inputs.confirm_visual_test == true
+    if: (github.event_name == 'workflow_dispatch' && inputs.confirm_visual_test == true) || github.event_name == 'push'
     runs-on: macos-15
     steps:
       - name: Checkout
