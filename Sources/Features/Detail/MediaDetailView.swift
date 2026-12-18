@@ -2293,6 +2293,17 @@ struct MediaDetailView: View {
                 } label: {
                     Label("Säsongsåtgärder", systemImage: "ellipsis.circle")
                         .font(.system(size: 10, weight: .semibold))
+                }
+                .disabled(episodes.contains { episode in
+                    let id = EpisodeProgress.makeStableID(
+                        seriesID: item.id,
+                        seasonNumber: episode.seasonNumber,
+                        episodeNumber: episode.episodeNumber
+                    )
+                    return pendingEpisodeWrites.contains(id)
+                })
+                // Keep the rest of the season header unchanged.
+                .accessibilityHint("Säsongsåtgärder är tillfälligt avstängda medan avsnitt sparas.")
                         .foregroundStyle(DetailPalette.accent)
                 }
                 // A single-episode write uses a separate SwiftData actor. Do not
@@ -2473,6 +2484,7 @@ struct MediaDetailView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .disabled(pendingEpisodeWrites.contains(episodeStableID))
             .accessibilityLabel(isWatched ? "Markera som ej sedd" : "Markera som sedd")
             .contextMenu {
                 if isWatched {
@@ -2490,6 +2502,19 @@ struct MediaDetailView: View {
     @MainActor
     private func setSeasonWatched(_ episodes: [TVEpisode], watched: Bool) {
         guard !episodes.isEmpty else { return }
+        let requestedIDs = Set(episodes.map {
+            EpisodeProgress.makeStableID(
+                seriesID: item.id,
+                seasonNumber: $0.seasonNumber,
+                episodeNumber: $0.episodeNumber
+            )
+        })
+        // A second bulk action must not race an in-flight write for the same
+        // episodes; otherwise an older transaction could overwrite newer UI intent.
+        guard requestedIDs.isDisjoint(with: pendingEpisodeWrites) else {
+            WatchlistPerformanceLog.mark("season_bulk.skipped_pending series=\\(item.id) episodes=\\(episodes.count)")
+            return
+        }
         let bulkStart = ProcessInfo.processInfo.systemUptime
         WatchlistPerformanceLog.mark("season_bulk.begin series=\(item.id) season=\(episodes.first?.seasonNumber ?? -1) episodes=\(episodes.count) watched=\(watched)")
 
