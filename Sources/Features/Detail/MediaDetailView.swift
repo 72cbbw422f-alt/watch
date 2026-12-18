@@ -2293,19 +2293,8 @@ struct MediaDetailView: View {
                 } label: {
                     Label("Säsongsåtgärder", systemImage: "ellipsis.circle")
                         .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(DetailPalette.accent)
                 }
-                .disabled(episodes.contains { episode in
-                    let id = EpisodeProgress.makeStableID(
-                        seriesID: item.id,
-                        seasonNumber: episode.seasonNumber,
-                        episodeNumber: episode.episodeNumber
-                    )
-                    return pendingEpisodeWrites.contains(id)
-                })
-                // Keep the rest of the season header unchanged.
-                    .foregroundStyle(DetailPalette.accent)
-                }
-                // Disable bulk action while any episode in this season is being written.
                 .disabled(episodes.contains { episode in
                     let stableID = EpisodeProgress.makeStableID(
                         seriesID: item.id,
@@ -2318,7 +2307,7 @@ struct MediaDetailView: View {
             .padding(.horizontal, 4)
             .padding(.vertical, 10)
 
-                        if let seasonRating = importedWorkRatings.first(where: {
+            if let seasonRating = importedWorkRatings.first(where: {
                 $0.seriesID == item.id && $0.kind == "season" && $0.seasonNumber == season.seasonNumber
             }) {
                 HStack(spacing: 12) {
@@ -2374,7 +2363,7 @@ struct MediaDetailView: View {
                 .padding(.vertical, 16)
         } else if let error = seasonEpisodeErrors[season.seasonNumber] {
             VStack(alignment: .leading, spacing: 9) {
-                Text("Kunde inte hämta avsnitten.\\n\(error)")
+                Text("Kunde inte hämta avsnitten.\n\(error)")
                     .font(.system(size: 10))
                     .foregroundStyle(DetailPalette.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
