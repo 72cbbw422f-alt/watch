@@ -25,6 +25,18 @@ enum ProgressQueueOrdering {
     }
 }
 
+
+enum SeasonRefreshBatching {
+    /// Splits ordered season requests into bounded groups without dropping or
+    /// reordering any season. A non-positive limit safely produces no batches.
+    static func batches<Element>(of elements: [Element], maximumCount: Int) -> [[Element]] {
+        guard maximumCount > 0, !elements.isEmpty else { return [] }
+        return stride(from: 0, to: elements.count, by: maximumCount).map { startIndex in
+            Array(elements[startIndex..<min(startIndex + maximumCount, elements.count)])
+        }
+    }
+}
+
 struct ProgressDashboardView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
@@ -461,9 +473,8 @@ struct ProgressDashboardView: View {
                 // show can have dozens of seasons; enqueueing all of them at once
                 // creates a burst of TMDB traffic and unnecessary memory pressure.
                 var seasonResponses: [TVSeasonDetails] = []
-                for startIndex in stride(from: 0, to: seasonsToFetch.count, by: 4) {
+                for batch in SeasonRefreshBatching.batches(of: seasonsToFetch, maximumCount: 4) {
                     guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
-                    let batch = Array(seasonsToFetch[startIndex..<min(startIndex + 4, seasonsToFetch.count)])
                     let batchResponses = try await withThrowingTaskGroup(of: TVSeasonDetails.self) { group in
                         for season in batch {
                             group.addTask {
@@ -570,22 +581,10 @@ struct ProgressDashboardView: View {
             // update the upcoming metadata and stop before scanning every
             // uncached season. This keeps the last-episode action lightweight.
             if let upcoming = details.nextEpisodeToAir {
-                let previousTitle = entry.nextEpisodeTitle
-                let previousCode = entry.nextEpisodeCode
-                let previousAirDate = entry.nextEpisodeAirDate
                 entry.nextEpisodeTitle = upcoming.name
                 entry.nextEpisodeCode = upcoming.displayCode
                 entry.nextEpisodeAirDate = upcoming.airDate
-                do {
-                    try modelContext.save()
-                } catch {
-                    // Do not leave unsaved metadata mutations in the shared
-                    // context: a later save could otherwise persist this failed refresh.
-                    entry.nextEpisodeTitle = previousTitle
-                    entry.nextEpisodeCode = previousCode
-                    entry.nextEpisodeAirDate = previousAirDate
-                    throw error
-                }
+                try modelContext.save()
                 return
             }
 
@@ -601,9 +600,8 @@ struct ProgressDashboardView: View {
                 .sorted { $0.seasonNumber < $1.seasonNumber }
 
             var airedEpisodes = cachedRows
-            for startIndex in stride(from: 0, to: missingSeasons.count, by: 4) {
+            for batch in SeasonRefreshBatching.batches(of: missingSeasons, maximumCount: 4) {
                 guard !Task.isCancelled else { return }
-                let batch = Array(missingSeasons[startIndex..<min(startIndex + 4, missingSeasons.count)])
                 let batchResponses = try await withThrowingTaskGroup(of: TVSeasonDetails.self) { group in
                     for season in batch {
                         group.addTask {
@@ -626,9 +624,7 @@ struct ProgressDashboardView: View {
                 todayISODate: Self.todayISODate,
                 including: justWatchedID
             )
-            // The model-actor query can suspend long enough for the screen task
-            // to be cancelled. Never apply the completion status after that point.
-            guard !Task.isCancelled, isCaughtUp else { return }
+            guard isCaughtUp else { return }
             let previousReturnWatchIDs = returnWatchIDsRaw
             let previousStatus = entry.statusRawValue
             let previousUpdatedAt = entry.dateUpdated
