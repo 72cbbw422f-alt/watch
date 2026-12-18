@@ -236,8 +236,8 @@ enum WatchlistNotificationService {
         var streamingLookupDuration: TimeInterval = 0
         for entry in entries {
             if WatchlistNotificationPreferences.streaming, let tmdbClient {
+                let streamingStart = ProcessInfo.processInfo.systemUptime
                 do {
-                    let streamingStart = ProcessInfo.processInfo.systemUptime
                     if let availability = try await tmdbClient.watchProviders(for: entry.mediaItem, country: "SE") {
                         let streamingElapsed = ProcessInfo.processInfo.systemUptime - streamingStart
                         streamingLookupCount += 1
