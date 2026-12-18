@@ -181,7 +181,7 @@ enum WatchlistNotificationService {
                 ((entry.mediaKind == MediaKind.television.rawValue || entry.mediaKind == "tv") &&
                     returnWatchIDs.contains(entry.tmdbID))
         }
-        let televisionEntryCount = entries.filter { $0.mediaKind != LibraryStatus.watched.rawValue && $0.mediaKind != MediaKind.movie.rawValue }.count
+        let televisionEntryCount = entries.filter { $0.mediaKind != MediaKind.movie.rawValue }.count
         WatchlistPerformanceLog.mark("notification_sync.library_fetched entries=\(entries.count) television=\(televisionEntryCount)")
         // Fetch only watched history for TV titles in this sync. Keep the
         // batched-query benefit without loading unrelated or orphaned history
