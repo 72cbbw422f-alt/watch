@@ -100,7 +100,10 @@ struct AppRootView: View {
             do {
                 try await Task.sleep(nanoseconds: delay)
                 try Task.checkCancellation()
+                WatchlistPerformanceLog.mark("notification_sync.app_triggered initial=\(!hasCompletedInitialNotificationSync) delaySeconds=\(Int(delay / 1_000_000_000))")
+                let syncStart = ProcessInfo.processInfo.systemUptime
                 await synchronizeNotifications()
+                WatchlistPerformanceLog.measure("notification_sync.app_completed", since: syncStart)
                 try Task.checkCancellation()
                 hasCompletedInitialNotificationSync = true
             } catch {
