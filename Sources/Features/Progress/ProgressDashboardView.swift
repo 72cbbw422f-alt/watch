@@ -26,6 +26,12 @@ enum ProgressQueueOrdering {
 }
 
 enum ProgressQueueRefreshSelection {
+    static func isEpisodeReleased(airDate: String?, today: String) -> Bool {
+        guard let airDate else { return false }
+        return UpcomingDateFormatting.isOnOrBefore(airDate, today: today)
+    }
+
+
     /// New series with no local episodes must be hydrated; cached series are
     /// refreshed only after the cache lifetime has elapsed.
     static func needsRefresh(
@@ -435,9 +441,10 @@ struct ProgressDashboardView: View {
                         seasonNumber: row.seasonNumber,
                         episodeNumber: row.episodeNumber
                     )
-                    let released = row.airDate.map {
-                        UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate)
-                    } == true
+                    let released = ProgressQueueRefreshSelection.isEpisodeReleased(
+                        airDate: row.airDate,
+                        today: Self.todayISODate
+                    )
                     if !watched.contains(key), released, row.episodeNumber > 0 {
                         nextEpisode = row
                     }
@@ -563,7 +570,10 @@ struct ProgressDashboardView: View {
                 }
                 result[entry.tmdbID] = refreshed.first(where: { episode in
                     let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
-                    return !watched.contains(key) && episode.airDate.map { UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate) } == true
+                    return !watched.contains(key) && ProgressQueueRefreshSelection.isEpisodeReleased(
+                        airDate: episode.airDate,
+                        today: Self.todayISODate
+                    )
                 })
             } catch {
                 // Undo only this series' cache refresh. Never roll back the shared
