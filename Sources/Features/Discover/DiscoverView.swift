@@ -19,6 +19,7 @@ struct DiscoverView: View {
     @State private var isLoadingTrending = false
     @State private var trendingError: String?
     @State private var trendingRequestID = UUID()
+    @State private var hasLoggedFirstAppearance = false
     @FocusState private var searchFocused: Bool
     @Query private var libraryEntries: [LibraryEntry]
 
@@ -119,8 +120,15 @@ struct DiscoverView: View {
             liveSuggestions = []
             errorMessage = nil
         }
+        .onAppear {
+            guard !hasLoggedFirstAppearance else { return }
+            hasLoggedFirstAppearance = true
+            WatchlistPerformanceLog.mark("discover.first_appear libraryEntries=\(libraryEntries.count)")
+        }
         .task {
+            let start = ProcessInfo.processInfo.systemUptime
             await loadTrending()
+            WatchlistPerformanceLog.measure("discover.initial_content_ready trending=\(trendingItems.count)", since: start)
         }
         .task(id: "\(query)|\(selectedKind.rawValue)") {
             let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -244,6 +252,9 @@ struct DiscoverView: View {
                 if let image = state.image { image.resizable().scaledToFill() }
                 else { suggestionPosterPlaceholder(item) }
             }
+            // Suggestion rows display this artwork at only 30×44 points.
+            // Decode to a bounded 3× thumbnail rather than retaining the full source image.
+            .processors([ImageProcessors.Resize(size: CGSize(width: 90, height: 132), contentMode: .aspectFill)])
             .onDisappear(.lowerPriority)
             .frame(width: 30, height: 44)
             .clipShape(RoundedRectangle(cornerRadius: 5))
@@ -380,7 +391,7 @@ struct DiscoverView: View {
                     .foregroundStyle(WatchlistColor.secondaryText)
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 14) {
+                    LazyHStack(alignment: .top, spacing: 14) {
                         ForEach(visibleTrendingItems.prefix(20)) { item in
                             NavigationLink { MediaDetailView(item: item) } label: {
                                 DiscoverPosterTile(
@@ -435,7 +446,9 @@ struct DiscoverView: View {
         }
 
         do {
-            let results = try await TMDBConfiguration.makeClient().trendingThisWeek()
+            let requestStart = ProcessInfo.processInfo.systemUptime
+            let results = try await TMDBTrendingCache.shared.load(using: TMDBConfiguration.makeClient())
+            WatchlistPerformanceLog.measure("discover.trending.request_complete results=\(results.count)", since: requestStart)
             guard !Task.isCancelled, trendingRequestID == requestID else { return }
             trendingItems = results.filter(\.isAllowedForDiscovery)
         } catch {

@@ -129,12 +129,126 @@ final class TMDBDetailsTests: XCTestCase {
         XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["sv-SE"])
     }
 
+    func testSeriesDetailsCacheReusesResultForSameTokenAcrossClients() async throws {
+        let payload = """
+        {
+          "id": 1396,
+          "seasons": []
+        }
+        """.data(using: .utf8)!
+
+        DetailsStubURLProtocol.responses = [payload]
+        let cache = TMDBSeriesDetailsCache()
+
+        func makeClient() -> TMDBClient {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.protocolClasses = [DetailsStubURLProtocol.self]
+            return TMDBClient(accessToken: "same-token", session: URLSession(configuration: configuration))
+        }
+
+        let first = try await cache.load(seriesID: 1396, accessToken: "same-token", using: makeClient())
+        let second = try await cache.load(seriesID: 1396, accessToken: "same-token", using: makeClient())
+
+        XCTAssertEqual(first.id, 1396)
+        XCTAssertEqual(second.id, 1396)
+    }
+
+    func testSeriesDetailsCacheSeparatesDifferentTokens() async throws {
+        let firstPayload = """
+        {
+          "id": 1396,
+          "seasons": []
+        }
+        """.data(using: .utf8)!
+        let secondPayload = """
+        {
+          "id": 1400,
+          "seasons": []
+        }
+        """.data(using: .utf8)!
+
+        DetailsStubURLProtocol.responses = [firstPayload, secondPayload]
+        let cache = TMDBSeriesDetailsCache()
+
+        func makeClient(token: String) -> TMDBClient {
+            let configuration = URLSessionConfiguration.ephemeral
+            configuration.protocolClasses = [DetailsStubURLProtocol.self]
+            return TMDBClient(accessToken: token, session: URLSession(configuration: configuration))
+        }
+
+        let first = try await cache.load(seriesID: 1396, accessToken: "token-one", using: makeClient(token: "token-one"))
+        let second = try await cache.load(seriesID: 1396, accessToken: "token-two", using: makeClient(token: "token-two"))
+
+        XCTAssertEqual(first.id, 1396)
+        XCTAssertEqual(second.id, 1400)
+    }
+
+
+    func testSeriesDetailsCacheCoalescesConcurrentRequests() async throws {
+        let payload = """
+        {
+          "id": 1396,
+          "seasons": []
+        }
+        """.data(using: .utf8)!
+
+        DetailsStubURLProtocol.responses = [payload]
+        DetailsStubURLProtocol.responseDelay = 0.2
+        let cache = TMDBSeriesDetailsCache()
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [DetailsStubURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer {
+            session.invalidateAndCancel()
+            DetailsStubURLProtocol.responseDelay = 0
+        }
+        let client = TMDBClient(accessToken: "coalesce-token", session: session)
+
+        async let first = cache.load(seriesID: 1396, accessToken: "coalesce-token", using: client)
+        async let second = cache.load(seriesID: 1396, accessToken: "coalesce-token", using: client)
+        let (firstResult, secondResult) = try await (first, second)
+
+        XCTAssertEqual(firstResult.id, 1396)
+        XCTAssertEqual(secondResult.id, 1396)
+        XCTAssertEqual(DetailsStubURLProtocol.requestCount, 1)
+    }
+
+    func testSeriesDetailsCacheRetriesAfterFailedRequest() async throws {
+        let payload = """
+        {
+          "id": 1396,
+          "seasons": []
+        }
+        """.data(using: .utf8)!
+
+        // The first response is deliberately invalid JSON; the second is valid.
+        DetailsStubURLProtocol.responses = [Data(), payload]
+        let cache = TMDBSeriesDetailsCache()
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [DetailsStubURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        let client = TMDBClient(accessToken: "retry-token", session: session)
+
+        do {
+            _ = try await cache.load(seriesID: 1396, accessToken: "retry-token", using: client)
+            XCTFail("Expected the first request to fail decoding")
+        } catch {
+            // Expected: a failed request must not poison the in-flight entry.
+        }
+
+        let recovered = try await cache.load(seriesID: 1396, accessToken: "retry-token", using: client)
+        XCTAssertEqual(recovered.id, 1396)
+    }
+
 }
 
 private final class DetailsStubURLProtocol: URLProtocol {
     private static let lock = NSLock()
     private static var storedResponses: [Data] = []
     private static var storedLanguages: [String] = []
+    private static var storedRequestCount = 0
+    private static var storedResponseDelay: TimeInterval = 0
 
     static var responses: [Data] {
         get { lock.lock(); defer { lock.unlock() }; return storedResponses }
@@ -143,6 +257,27 @@ private final class DetailsStubURLProtocol: URLProtocol {
             defer { lock.unlock() }
             storedResponses = newValue
             storedLanguages = []
+            storedRequestCount = 0
+        }
+    }
+
+
+    static var requestCount: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return storedRequestCount
+    }
+
+    static var responseDelay: TimeInterval {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return storedResponseDelay
+        }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+            storedResponseDelay = newValue
         }
     }
 
@@ -157,6 +292,8 @@ private final class DetailsStubURLProtocol: URLProtocol {
 
     override func startLoading() {
         Self.lock.lock()
+        Self.storedRequestCount += 1
+        let delay = Self.storedResponseDelay
         let data = Self.storedResponses.isEmpty ? Data() : Self.storedResponses.removeFirst()
         if let url = request.url,
            let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
@@ -164,6 +301,7 @@ private final class DetailsStubURLProtocol: URLProtocol {
             Self.storedLanguages.append(language)
         }
         Self.lock.unlock()
+        if delay > 0 { Thread.sleep(forTimeInterval: delay) }
 
         let response = HTTPURLResponse(
             url: request.url!,
