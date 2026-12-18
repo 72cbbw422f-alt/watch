@@ -2,7 +2,7 @@ name: iOS Build
 
 on:
   push:
-    branches: [main, feature/richer-media-detail, qa/integration-pr14-pr16, qa/detail-entry-test-b-clean, qa/startup-sync-diagnostics, qa/season-bulk-mark-diagnostics]
+    branches: [main, feature/richer-media-detail, qa/integration-pr14-pr16, qa/detail-entry-test-b-clean, qa/startup-sync-diagnostics, qa/season-bulk-mark-diagnostics, qa/season-bulk-background-write]
   pull_request:
     branches: [main, feature/richer-media-detail, perf/combined-scroll-and-artwork-optimizations]
   workflow_dispatch:
