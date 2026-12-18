@@ -104,8 +104,8 @@ final class EpisodeProgressWriterTests: XCTestCase {
         let events = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
 
         XCTAssertEqual(progress.count, 2)
-        XCTAssertTrue(progress.allSatisfy(\\.isWatched))
+        XCTAssertTrue(progress.allSatisfy(\.isWatched))
         XCTAssertEqual(events.count, 2)
-        XCTAssertEqual(Set(events.map(\\.episodeStableID)), Set(progress.map(\\.stableID)))
+        XCTAssertEqual(Set(events.map(\.episodeStableID)), Set(progress.map(\.stableID)))
     }
 }
