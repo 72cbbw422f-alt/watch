@@ -42,3 +42,64 @@ final class SeasonRefreshBatchingTests: XCTestCase {
         )
     }
 }
+
+
+final class ProgressQueueRefreshSelectionTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
+    private let cacheLifetime: TimeInterval = 12 * 60 * 60
+
+    func testNewWatchingSeriesWithoutCachedEpisodesNeedsHydration() {
+        XCTAssertTrue(ProgressQueueRefreshSelection.needsRefresh(
+            refreshRemote: true,
+            alreadyRefreshed: false,
+            cachedEpisodeCount: 0,
+            newestFetch: nil,
+            now: now,
+            cacheLifetime: cacheLifetime
+        ))
+    }
+
+    func testFreshCachedSeriesDoesNotNeedHydration() {
+        XCTAssertFalse(ProgressQueueRefreshSelection.needsRefresh(
+            refreshRemote: true,
+            alreadyRefreshed: false,
+            cachedEpisodeCount: 8,
+            newestFetch: now.addingTimeInterval(-60),
+            now: now,
+            cacheLifetime: cacheLifetime
+        ))
+    }
+
+    func testStaleCachedSeriesNeedsHydration() {
+        XCTAssertTrue(ProgressQueueRefreshSelection.needsRefresh(
+            refreshRemote: true,
+            alreadyRefreshed: false,
+            cachedEpisodeCount: 8,
+            newestFetch: now.addingTimeInterval(-cacheLifetime),
+            now: now,
+            cacheLifetime: cacheLifetime
+        ))
+    }
+
+    func testAlreadyRefreshedSeriesIsNotRequestedAgain() {
+        XCTAssertFalse(ProgressQueueRefreshSelection.needsRefresh(
+            refreshRemote: true,
+            alreadyRefreshed: true,
+            cachedEpisodeCount: 0,
+            newestFetch: nil,
+            now: now,
+            cacheLifetime: cacheLifetime
+        ))
+    }
+
+    func testLocalOnlyPassNeverRequestsRemoteHydration() {
+        XCTAssertFalse(ProgressQueueRefreshSelection.needsRefresh(
+            refreshRemote: false,
+            alreadyRefreshed: false,
+            cachedEpisodeCount: 0,
+            newestFetch: nil,
+            now: now,
+            cacheLifetime: cacheLifetime
+        ))
+    }
+}
