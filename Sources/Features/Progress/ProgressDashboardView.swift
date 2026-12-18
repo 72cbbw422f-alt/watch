@@ -25,6 +25,41 @@ enum ProgressQueueOrdering {
     }
 }
 
+enum ProgressQueueRefreshSelection {
+    static func isEpisodeReleased(airDate: String?, today: String) -> Bool {
+        guard let airDate else { return false }
+        return UpcomingDateFormatting.isOnOrBefore(airDate, today: today)
+    }
+
+
+    /// New series with no local episodes must be hydrated; cached series are
+    /// refreshed only after the cache lifetime has elapsed.
+    static func needsRefresh(
+        refreshRemote: Bool,
+        alreadyRefreshed: Bool,
+        cachedEpisodeCount: Int,
+        newestFetch: Date?,
+        now: Date,
+        cacheLifetime: TimeInterval
+    ) -> Bool {
+        guard refreshRemote, !alreadyRefreshed else { return false }
+        guard cachedEpisodeCount > 0 else { return true }
+        guard let newestFetch else { return true }
+        return now.timeIntervalSince(newestFetch) >= cacheLifetime
+    }
+}
+
+enum SeasonRefreshBatching {
+    /// Splits ordered season requests into bounded groups without dropping or
+    /// reordering any season. A non-positive limit safely produces no batches.
+    static func batches<Element>(of elements: [Element], maximumCount: Int) -> [[Element]] {
+        guard maximumCount > 0, !elements.isEmpty else { return [] }
+        return stride(from: 0, to: elements.count, by: maximumCount).map { startIndex in
+            Array(elements[startIndex..<min(startIndex + maximumCount, elements.count)])
+        }
+    }
+}
+
 struct ProgressDashboardView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \LibraryEntry.dateUpdated, order: .reverse) private var entries: [LibraryEntry]
@@ -91,13 +126,18 @@ struct ProgressDashboardView: View {
             WatchlistPerformanceLog.mark("progress.first_appear entries=\(entries.count) watched=\(watchedProgress.count) cachedEpisodes=\(cachedNextEpisodes.count)")
         }
         .task(id: seriesEntriesSeedKey) {
+            let start = ProcessInfo.processInfo.systemUptime
             let snapshot = makeSeriesEntriesSnapshot()
             guard !Task.isCancelled else { return }
             let movieSnapshot = makeMovieEntriesSnapshot()
             guard !Task.isCancelled else { return }
             seriesEntriesSnapshot = snapshot
             movieEntriesSnapshot = movieSnapshot
-            await loadNextEpisodes(refreshRemote: false)
+            // Build the queue from local cache first, then hydrate only new or stale series.
+            // Without the remote pass, a newly added series has no cached episodes and
+            // remains invisible here even when its library status is Watching.
+            await loadNextEpisodes()
+            WatchlistPerformanceLog.measure("progress.initial_local_content_ready series=\(snapshot.count) movies=\(movieSnapshot.count) nextEpisodes=\(nextEpisodes.count)", since: start)
         }
     }
 
@@ -401,9 +441,10 @@ struct ProgressDashboardView: View {
                         seasonNumber: row.seasonNumber,
                         episodeNumber: row.episodeNumber
                     )
-                    let released = row.airDate.map {
-                        UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate)
-                    } == true
+                    let released = ProgressQueueRefreshSelection.isEpisodeReleased(
+                        airDate: row.airDate,
+                        today: Self.todayISODate
+                    )
                     if !watched.contains(key), released, row.episodeNumber > 0 {
                         nextEpisode = row
                     }
@@ -412,9 +453,14 @@ struct ProgressDashboardView: View {
             if let nextEpisode {
                 result[entry.tmdbID] = nextEpisode.episode
             }
-            if refreshRemote,
-               !refreshedSeriesIDs.contains(entry.tmdbID),
-               (cached.isEmpty || newestFetch.map({ now.timeIntervalSince($0) >= cacheLifetime }) ?? true) {
+            if ProgressQueueRefreshSelection.needsRefresh(
+                refreshRemote: refreshRemote,
+                alreadyRefreshed: refreshedSeriesIDs.contains(entry.tmdbID),
+                cachedEpisodeCount: cached.count,
+                newestFetch: newestFetch,
+                now: now,
+                cacheLifetime: cacheLifetime
+            ) {
                 needsRefresh.append(entry)
             }
         }
@@ -455,16 +501,25 @@ struct ProgressDashboardView: View {
                 let seasonsToFetch = details.regularSeasons.filter {
                     !cachedSeasonNumbers.contains($0.seasonNumber) || $0.seasonNumber == latestSeasonNumber
                 }.sorted { $0.seasonNumber < $1.seasonNumber }
-                let seasonResponses = try await withThrowingTaskGroup(of: TVSeasonDetails.self) { group in
-                    for season in seasonsToFetch {
-                        group.addTask {
-                            try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
+                // Bound season requests as well as series requests. A long-running
+                // show can have dozens of seasons; enqueueing all of them at once
+                // creates a burst of TMDB traffic and unnecessary memory pressure.
+                var seasonResponses: [TVSeasonDetails] = []
+                for batch in SeasonRefreshBatching.batches(of: seasonsToFetch, maximumCount: 4) {
+                    guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
+                    let batchResponses = try await withThrowingTaskGroup(of: TVSeasonDetails.self) { group in
+                        for season in batch {
+                            group.addTask {
+                                try await client.televisionSeason(id: entry.tmdbID, seasonNumber: season.seasonNumber)
+                            }
                         }
+                        var responses: [TVSeasonDetails] = []
+                        for try await response in group { responses.append(response) }
+                        return responses
                     }
-                    var responses: [TVSeasonDetails] = []
-                    for try await response in group { responses.append(response) }
-                    return responses.sorted { $0.seasonNumber < $1.seasonNumber }
+                    seasonResponses.append(contentsOf: batchResponses)
                 }
+                seasonResponses.sort { $0.seasonNumber < $1.seasonNumber }
                 guard !Task.isCancelled, episodeLoadRequestID == requestID else { return }
 
                 let refreshedEpisodes = seasonResponses.flatMap(\.episodes).filter { $0.seasonNumber > 0 && $0.episodeNumber > 0 }
@@ -515,7 +570,10 @@ struct ProgressDashboardView: View {
                 }
                 result[entry.tmdbID] = refreshed.first(where: { episode in
                     let key = EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
-                    return !watched.contains(key) && episode.airDate.map { UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate) } == true
+                    return !watched.contains(key) && ProgressQueueRefreshSelection.isEpisodeReleased(
+                        airDate: episode.airDate,
+                        today: Self.todayISODate
+                    )
                 })
             } catch {
                 // Undo only this series' cache refresh. Never roll back the shared
@@ -558,10 +616,22 @@ struct ProgressDashboardView: View {
             // update the upcoming metadata and stop before scanning every
             // uncached season. This keeps the last-episode action lightweight.
             if let upcoming = details.nextEpisodeToAir {
+                let previousTitle = entry.nextEpisodeTitle
+                let previousCode = entry.nextEpisodeCode
+                let previousAirDate = entry.nextEpisodeAirDate
                 entry.nextEpisodeTitle = upcoming.name
                 entry.nextEpisodeCode = upcoming.displayCode
                 entry.nextEpisodeAirDate = upcoming.airDate
-                try modelContext.save()
+                do {
+                    try modelContext.save()
+                } catch {
+                    // Do not leave unsaved metadata mutations in the shared
+                    // context: a later save could otherwise persist this failed refresh.
+                    entry.nextEpisodeTitle = previousTitle
+                    entry.nextEpisodeCode = previousCode
+                    entry.nextEpisodeAirDate = previousAirDate
+                    throw error
+                }
                 return
             }
 
@@ -577,9 +647,8 @@ struct ProgressDashboardView: View {
                 .sorted { $0.seasonNumber < $1.seasonNumber }
 
             var airedEpisodes = cachedRows
-            for startIndex in stride(from: 0, to: missingSeasons.count, by: 4) {
+            for batch in SeasonRefreshBatching.batches(of: missingSeasons, maximumCount: 4) {
                 guard !Task.isCancelled else { return }
-                let batch = Array(missingSeasons[startIndex..<min(startIndex + 4, missingSeasons.count)])
                 let batchResponses = try await withThrowingTaskGroup(of: TVSeasonDetails.self) { group in
                     for season in batch {
                         group.addTask {
@@ -602,7 +671,9 @@ struct ProgressDashboardView: View {
                 todayISODate: Self.todayISODate,
                 including: justWatchedID
             )
-            guard isCaughtUp else { return }
+            // The model-actor query can suspend long enough for the screen task
+            // to be cancelled. Never apply the completion status after that point.
+            guard !Task.isCancelled, isCaughtUp else { return }
             let previousReturnWatchIDs = returnWatchIDsRaw
             let previousStatus = entry.statusRawValue
             let previousUpdatedAt = entry.dateUpdated

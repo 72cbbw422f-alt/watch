@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 enum TMDBError: LocalizedError {
     case missingAccessToken
@@ -20,6 +21,109 @@ enum TMDBError: LocalizedError {
     }
 }
 
+
+/// Shares the weekly trending response between Home and Discover. These screens
+/// can appear close together; coalescing the request avoids duplicate TMDB calls
+/// and keeps a warm result available when the user changes tabs.
+actor TMDBTrendingCache {
+    static let shared = TMDBTrendingCache()
+
+    private struct CachedValue {
+        let items: [MediaItem]
+        let expiresAt: Date
+    }
+
+    // Keep cache entries and in-flight work isolated by credential fingerprint.
+    // The bearer token itself is never retained by this cache.
+    private var values: [String: CachedValue] = [:]
+    private var inFlight: [String: Task<[MediaItem], Error>] = [:]
+
+    func load(using client: TMDBClient, forceRefresh: Bool = false) async throws -> [MediaItem] {
+        let key = await client.accessTokenFingerprint()
+        let now = Date.now
+        values = values.filter { $0.value.expiresAt > now }
+
+        if !forceRefresh, let cached = values[key] {
+            return cached.items
+        }
+
+        // Coalesce only requests made with the same credential fingerprint.
+        if let request = inFlight[key] {
+            return try await request.value
+        }
+
+        let request = Task { try await client.trendingThisWeek() }
+        inFlight[key] = request
+
+        do {
+            let items = try await request.value
+            values[key] = CachedValue(items: items, expiresAt: .now.addingTimeInterval(15 * 60))
+            inFlight[key] = nil
+            return items
+        } catch {
+            inFlight[key] = nil
+            throw error
+        }
+    }
+}
+
+/// Coalesces identical TV-series detail requests across independently-created
+/// TMDBClient instances. The access token is part of the private cache key so
+/// changing credentials cannot reuse a response fetched with an older token.
+actor TMDBSeriesDetailsCache {
+    static let shared = TMDBSeriesDetailsCache()
+
+    private struct Key: Hashable {
+        let seriesID: Int
+        let accessTokenFingerprint: String
+    }
+
+    private struct CachedValue {
+        let details: TVSeriesDetails
+        let expiresAt: Date
+    }
+
+    private var values: [Key: CachedValue] = [:]
+    private var inFlight: [Key: Task<TVSeriesDetails, Error>] = [:]
+    private let lifetime: TimeInterval = 5 * 60
+
+    func load(seriesID: Int, accessToken: String, using client: TMDBClient) async throws -> TVSeriesDetails {
+        // Retain only a one-way fingerprint, never the bearer token itself.
+        let tokenFingerprint = SHA256.hash(data: Data(accessToken.utf8))
+            .map { String(format: "%02x", $0) }
+            .joined()
+        let key = Key(seriesID: seriesID, accessTokenFingerprint: tokenFingerprint)
+        let now = Date.now
+
+        values = values.filter { $0.value.expiresAt > now }
+        if let cached = values[key] {
+            WatchlistPerformanceLog.mark("tmdb.tv_details.cache_hit id=\(seriesID)")
+            return cached.details
+        }
+
+        if let request = inFlight[key] {
+            WatchlistPerformanceLog.mark("tmdb.tv_details.request_joined id=\(seriesID)")
+            return try await request.value
+        }
+
+        let request = Task {
+            try await client.fetchTelevisionDetailsUncached(id: seriesID)
+        }
+        inFlight[key] = request
+
+        do {
+            let details = try await request.value
+            values[key] = CachedValue(details: details, expiresAt: .now.addingTimeInterval(lifetime))
+            inFlight[key] = nil
+            WatchlistPerformanceLog.mark("tmdb.tv_details.cache_store id=\(seriesID)")
+            return details
+        } catch {
+            inFlight[key] = nil
+            throw error
+        }
+    }
+}
+
 protocol MediaSearching: Sendable {
     func searchMovies(query: String) async throws -> [MediaItem]
     func searchTelevision(query: String) async throws -> [MediaItem]
@@ -33,6 +137,13 @@ actor TMDBClient: MediaSearching {
     init(accessToken: String, session: URLSession = .shared) {
         self.accessToken = accessToken.trimmingCharacters(in: .whitespacesAndNewlines)
         self.session = session
+    }
+
+    /// One-way cache identity; exposes no bearer-token material.
+    func accessTokenFingerprint() -> String {
+        SHA256.hash(data: Data(accessToken.utf8))
+            .map { String(format: "%02x", $0) }
+            .joined()
     }
 
     func validateAccessToken() async throws {
@@ -333,6 +444,15 @@ actor TMDBClient: MediaSearching {
     }
 
     func televisionDetails(id: Int) async throws -> TVSeriesDetails {
+        try await TMDBSeriesDetailsCache.shared.load(
+            seriesID: id,
+            accessToken: accessToken,
+            using: self
+        )
+    }
+
+    /// Performs the underlying request for the shared series-details cache.
+    fileprivate func fetchTelevisionDetailsUncached(id: Int) async throws -> TVSeriesDetails {
         try await fetch(
             path: "/tv/\(id)",
             as: TVSeriesDetails.self
@@ -368,17 +488,55 @@ actor TMDBClient: MediaSearching {
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
-        let (data, response) = try await session.data(for: request)
+        let requestStart = ProcessInfo.processInfo.systemUptime
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch is CancellationError {
+            WatchlistPerformanceLog.measure("tmdb.request.cancelled path=\(path)", since: requestStart)
+            throw CancellationError()
+        } catch {
+            WatchlistPerformanceLog.measure(
+                "tmdb.request.failed path=\(path) error=\(error.localizedDescription)",
+                since: requestStart
+            )
+            throw error
+        }
+
+        let networkDuration = ProcessInfo.processInfo.systemUptime - requestStart
         guard let httpResponse = response as? HTTPURLResponse else {
+            WatchlistPerformanceLog.measure("tmdb.request.invalid_response path=\(path)", since: requestStart)
             throw TMDBError.invalidResponse
         }
         guard (200..<300).contains(httpResponse.statusCode) else {
+            WatchlistPerformanceLog.measure(
+                "tmdb.request.http_error path=\(path) status=\(httpResponse.statusCode)",
+                since: requestStart
+            )
             throw TMDBError.httpStatus(httpResponse.statusCode)
         }
+        WatchlistPerformanceLog.measure(
+            "tmdb.network.complete path=\(path) status=\(httpResponse.statusCode) bytes=\(data.count)",
+            since: requestStart
+        )
 
+        let decodeStart = ProcessInfo.processInfo.systemUptime
         do {
-            return try JSONDecoder().decode(responseType, from: data)
+            let decoded = try JSONDecoder().decode(responseType, from: data)
+            WatchlistPerformanceLog.measure(
+                "tmdb.decode.complete path=\(path) bytes=\(data.count)",
+                since: decodeStart
+            )
+            WatchlistPerformanceLog.mark(
+                "tmdb.total.complete path=\(path) network=\(String(format: "%.3f", networkDuration))s"
+            )
+            return decoded
         } catch {
+            WatchlistPerformanceLog.measure(
+                "tmdb.decode.failed path=\(path) bytes=\(data.count)",
+                since: decodeStart
+            )
             throw TMDBError.decodingFailed
         }
     }
@@ -457,18 +615,56 @@ actor TMDBClient: MediaSearching {
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
-        let (data, response) = try await session.data(for: request)
+        let requestStart = ProcessInfo.processInfo.systemUptime
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch is CancellationError {
+            WatchlistPerformanceLog.measure("tmdb.search.cancelled path=/search/\(kind.tmdbPath)", since: requestStart)
+            throw CancellationError()
+        } catch {
+            WatchlistPerformanceLog.measure(
+                "tmdb.search.failed path=/search/\(kind.tmdbPath) error=\(error.localizedDescription)",
+                since: requestStart
+            )
+            throw error
+        }
+
         guard let httpResponse = response as? HTTPURLResponse else {
+            WatchlistPerformanceLog.measure("tmdb.search.invalid_response path=/search/\(kind.tmdbPath)", since: requestStart)
             throw TMDBError.invalidResponse
         }
         guard (200..<300).contains(httpResponse.statusCode) else {
+            WatchlistPerformanceLog.measure(
+                "tmdb.search.http_error path=/search/\(kind.tmdbPath) status=\(httpResponse.statusCode)",
+                since: requestStart
+            )
             throw TMDBError.httpStatus(httpResponse.statusCode)
         }
 
+        let networkDuration = ProcessInfo.processInfo.systemUptime - requestStart
+        WatchlistPerformanceLog.measure(
+            "tmdb.search.network.complete path=/search/\(kind.tmdbPath) status=\(httpResponse.statusCode) bytes=\(data.count)",
+            since: requestStart
+        )
+
+        let decodeStart = ProcessInfo.processInfo.systemUptime
         do {
             let payload = try JSONDecoder().decode(TMDBSearchResponse.self, from: data)
+            WatchlistPerformanceLog.measure(
+                "tmdb.search.decode.complete path=/search/\(kind.tmdbPath) bytes=\(data.count)",
+                since: decodeStart
+            )
+            WatchlistPerformanceLog.mark(
+                "tmdb.search.total.complete path=/search/\(kind.tmdbPath) network=\(String(format: "%.3f", networkDuration))s"
+            )
             return allowed(payload.results.map { $0.asMediaItem(kind: kind) })
         } catch {
+            WatchlistPerformanceLog.measure(
+                "tmdb.search.decode.failed path=/search/\(kind.tmdbPath) error=\(error.localizedDescription)",
+                since: decodeStart
+            )
             throw TMDBError.decodingFailed
         }
     }
