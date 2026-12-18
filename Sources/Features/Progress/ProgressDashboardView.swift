@@ -25,7 +25,6 @@ enum ProgressQueueOrdering {
     }
 }
 
-
 enum SeasonRefreshBatching {
     /// Splits ordered season requests into bounded groups without dropping or
     /// reordering any season. A non-positive limit safely produces no batches.
@@ -581,10 +580,22 @@ struct ProgressDashboardView: View {
             // update the upcoming metadata and stop before scanning every
             // uncached season. This keeps the last-episode action lightweight.
             if let upcoming = details.nextEpisodeToAir {
+                let previousTitle = entry.nextEpisodeTitle
+                let previousCode = entry.nextEpisodeCode
+                let previousAirDate = entry.nextEpisodeAirDate
                 entry.nextEpisodeTitle = upcoming.name
                 entry.nextEpisodeCode = upcoming.displayCode
                 entry.nextEpisodeAirDate = upcoming.airDate
-                try modelContext.save()
+                do {
+                    try modelContext.save()
+                } catch {
+                    // Do not leave unsaved metadata mutations in the shared
+                    // context: a later save could otherwise persist this failed refresh.
+                    entry.nextEpisodeTitle = previousTitle
+                    entry.nextEpisodeCode = previousCode
+                    entry.nextEpisodeAirDate = previousAirDate
+                    throw error
+                }
                 return
             }
 
@@ -624,7 +635,9 @@ struct ProgressDashboardView: View {
                 todayISODate: Self.todayISODate,
                 including: justWatchedID
             )
-            guard isCaughtUp else { return }
+            // The model-actor query can suspend long enough for the screen task
+            // to be cancelled. Never apply the completion status after that point.
+            guard !Task.isCancelled, isCaughtUp else { return }
             let previousReturnWatchIDs = returnWatchIDsRaw
             let previousStatus = entry.statusRawValue
             let previousUpdatedAt = entry.dateUpdated
