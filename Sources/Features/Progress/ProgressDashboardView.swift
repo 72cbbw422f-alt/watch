@@ -25,6 +25,24 @@ enum ProgressQueueOrdering {
     }
 }
 
+enum ProgressQueueRefreshSelection {
+    /// New series with no local episodes must be hydrated; cached series are
+    /// refreshed only after the cache lifetime has elapsed.
+    static func needsRefresh(
+        refreshRemote: Bool,
+        alreadyRefreshed: Bool,
+        cachedEpisodeCount: Int,
+        newestFetch: Date?,
+        now: Date,
+        cacheLifetime: TimeInterval
+    ) -> Bool {
+        guard refreshRemote, !alreadyRefreshed else { return false }
+        guard cachedEpisodeCount > 0 else { return true }
+        guard let newestFetch else { return true }
+        return now.timeIntervalSince(newestFetch) >= cacheLifetime
+    }
+}
+
 enum SeasonRefreshBatching {
     /// Splits ordered season requests into bounded groups without dropping or
     /// reordering any season. A non-positive limit safely produces no batches.
@@ -428,9 +446,14 @@ struct ProgressDashboardView: View {
             if let nextEpisode {
                 result[entry.tmdbID] = nextEpisode.episode
             }
-            if refreshRemote,
-               !refreshedSeriesIDs.contains(entry.tmdbID),
-               (cached.isEmpty || newestFetch.map({ now.timeIntervalSince($0) >= cacheLifetime }) ?? true) {
+            if ProgressQueueRefreshSelection.needsRefresh(
+                refreshRemote: refreshRemote,
+                alreadyRefreshed: refreshedSeriesIDs.contains(entry.tmdbID),
+                cachedEpisodeCount: cached.count,
+                newestFetch: newestFetch,
+                now: now,
+                cacheLifetime: cacheLifetime
+            ) {
                 needsRefresh.append(entry)
             }
         }
