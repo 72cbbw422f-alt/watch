@@ -127,6 +127,8 @@ enum WatchlistNotificationService {
         in context: ModelContext,
         force: Bool = false
     ) async throws -> WatchlistNotificationSyncResult {
+        let syncStart = ProcessInfo.processInfo.systemUptime
+        WatchlistPerformanceLog.mark("notification_sync.begin force=\(force)")
         // Main-actor isolation does not prevent re-entry across async suspension.
         // Serialize callers instead of silently dropping a refresh: a settings
         // change that arrives during an app-start sync must still be applied.
@@ -179,6 +181,8 @@ enum WatchlistNotificationService {
                 ((entry.mediaKind == MediaKind.television.rawValue || entry.mediaKind == "tv") &&
                     returnWatchIDs.contains(entry.tmdbID))
         }
+        let televisionEntryCount = entries.filter { $0.mediaKind != LibraryStatus.watched.rawValue && $0.mediaKind != MediaKind.movie.rawValue }.count
+        WatchlistPerformanceLog.mark("notification_sync.library_fetched entries=\(entries.count) television=\(televisionEntryCount)")
         // Fetch only watched history for TV titles in this sync. Keep the
         // batched-query benefit without loading unrelated or orphaned history
         // from the entire database into memory.
@@ -226,6 +230,8 @@ enum WatchlistNotificationService {
             }
         }
 
+        var televisionDetailsCount = 0
+        var televisionDetailsDuration: TimeInterval = 0
         for entry in entries {
             if WatchlistNotificationPreferences.streaming, let tmdbClient {
                 do {
@@ -294,7 +300,12 @@ enum WatchlistNotificationService {
                 var upcomingSeason: TVSeason?
                 if let tmdbClient {
                     do {
+                        let detailsStart = ProcessInfo.processInfo.systemUptime
                         let details = try await tmdbClient.televisionDetails(id: entry.tmdbID)
+                        let detailsElapsed = ProcessInfo.processInfo.systemUptime - detailsStart
+                        televisionDetailsCount += 1
+                        televisionDetailsDuration += detailsElapsed
+                        WatchlistPerformanceLog.measure("notification_sync.tv_details id=\(entry.tmdbID)", since: detailsStart)
                         let knownSeasonKey = "watchlist.notifications.knownSeasonCount.\(entry.tmdbID)"
                         let currentSeasonCount = details.regularSeasons.count
                         if let knownCount = UserDefaults.standard.object(forKey: knownSeasonKey) as? Int,
@@ -414,6 +425,7 @@ enum WatchlistNotificationService {
         // pending requests from earlier successful syncs remain untouched.
         // Snapshot values are captured from the pre-sync state below via the
         // original values retained for each entry.
+        WatchlistPerformanceLog.mark("notification_sync.remote_work_complete tvDetails=\(televisionDetailsCount) tvDurationSeconds=\(String(format: "%.3f", televisionDetailsDuration)) requests=\(limitedRequests.count)")
         try context.save()
         didCommitMetadata = true
 
@@ -483,6 +495,7 @@ enum WatchlistNotificationService {
             WatchlistNotificationSyncPolicy.completionTimestamp(hadTransientFailure: hadTransientFailure),
             forKey: lastSyncKey
         )
+        WatchlistPerformanceLog.measure("notification_sync.complete scheduled=\(limitedRequests.count) failedTransient=\(hadTransientFailure)", since: syncStart)
         return WatchlistNotificationSyncResult(
             scheduled: limitedRequests.count,
             skipped: max(0, requests.count - limitedRequests.count)
