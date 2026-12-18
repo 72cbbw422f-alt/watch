@@ -34,6 +34,8 @@ struct MediaDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var libraryEntries: [LibraryEntry]
     @Query private var episodeProgressEntries: [EpisodeProgress]
+    @State private var watchedEpisodeIDs = Set<String>()
+    @State private var watchedCountsBySeason: [Int: Int] = [:]
     @Query private var movieWatchEvents: [MovieWatchEvent]
     @Query private var importedWorkRatings: [ImportedWorkRating]
     @Query(sort: \CustomList.name) private var customLists: [CustomList]
@@ -112,24 +114,30 @@ struct MediaDetailView: View {
             })
             _customListItems = Query(filter: #Predicate<CustomListItem> { $0.mediaStableID == stableID })
         }
-        _episodeProgressEntries = Query(filter: #Predicate<EpisodeProgress> { $0.seriesID == mediaID && $0.isWatched })
+        _episodeProgressEntries = Query(filter: #Predicate<EpisodeProgress> { $0.seriesID == mediaID && $0.isWatched }, sort: \EpisodeProgress.dateUpdated, order: .reverse)
         _movieWatchEvents = Query(filter: #Predicate<MovieWatchEvent> { $0.tmdbID == mediaID })
         _importedWorkRatings = Query(filter: #Predicate<ImportedWorkRating> { $0.seriesID == mediaID })
     }
 
-    var body: some View {
-        // Prepare the watched-state indexes once for the whole detail screen,
-        // not once for every season row.
+    private var watchedEpisodeSnapshotKey: String {
+        let latestUpdate = episodeProgressEntries.first?.dateUpdated.timeIntervalSince1970 ?? 0
+        let seasonKey = televisionSeasons.map(\.seasonNumber).sorted().map(String.init).joined(separator: ",")
+        return "\(episodeProgressEntries.count)#\(latestUpdate)#\(seasonKey)"
+    }
+
+    private func rebuildWatchedEpisodeSnapshot() {
         let regularSeasonNumbers = Set(televisionSeasons.map(\.seasonNumber))
         let watchedEntries = episodeProgressEntries.filter {
             regularSeasonNumbers.contains($0.seasonNumber)
         }
-        let watchedEpisodeIDs = Set(watchedEntries.map { $0.stableID })
-        let watchedCountsBySeason = Dictionary(
+        watchedEpisodeIDs = Set(watchedEntries.map(\.stableID))
+        watchedCountsBySeason = Dictionary(
             grouping: watchedEntries,
-            by: { $0.seasonNumber }
-        ).mapValues { $0.count }
+            by: \.seasonNumber
+        ).mapValues(\.count)
+    }
 
+    var body: some View {
         ZStack {
             DetailPalette.background.ignoresSafeArea()
 
@@ -201,10 +209,15 @@ struct MediaDetailView: View {
         .toolbar(.visible, for: .navigationBar)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
+        .task(id: watchedEpisodeSnapshotKey) {
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            rebuildWatchedEpisodeSnapshot()
+        }
         .task(id: item.stableID) {
-            // Keep the first render focused on the title itself. Credits are loaded
-            // only when the cast section approaches the viewport.
-            await refreshSavedMetadata()
+            // Test B: skip automatic saved-metadata repair on detail entry.
+            // This isolates the entry-time TMDB request and SwiftData save from
+            // the remaining detail-page loading work.
         }
         .alert("Kunde inte spara ändringen", isPresented: Binding(
             get: { persistenceError != nil },
@@ -626,6 +639,7 @@ struct MediaDetailView: View {
             watchProvidersError = "Lägg till din TMDB-token för att visa streamingtjänster."
             return
         }
+        let loadStart = ProcessInfo.processInfo.systemUptime
         let requestID = UUID()
         providerRequestID = requestID
         isLoadingWatchProviders = true
@@ -640,9 +654,11 @@ struct MediaDetailView: View {
             guard !Task.isCancelled, providerRequestID == requestID, selectedProviderCountry == country else { return }
             watchProviderResult = result
             hasLoadedWatchProviders = true
+            WatchlistPerformanceLog.measure("detail.watch_providers.ready country=\(country) hasResult=\(result.map { _ in true } ?? false)", since: loadStart)
         } catch {
             guard !Task.isCancelled, providerRequestID == requestID, selectedProviderCountry == country else { return }
             watchProvidersError = "Streaminginformationen kunde inte hämtas just nu."
+            WatchlistPerformanceLog.measure("detail.watch_providers.failed country=\(country)", since: loadStart)
         }
     }
 
@@ -725,6 +741,7 @@ struct MediaDetailView: View {
             hasLoadedVideos = true
             return
         }
+        let loadStart = ProcessInfo.processInfo.systemUptime
         isLoadingVideos = true
         videosError = nil
         defer { isLoadingVideos = false }
@@ -733,10 +750,12 @@ struct MediaDetailView: View {
             guard !Task.isCancelled else { return }
             tmdbVideos = videos
             hasLoadedVideos = true
+            WatchlistPerformanceLog.measure("detail.videos.ready count=\(videos.count)", since: loadStart)
         } catch {
             guard !Task.isCancelled else { return }
             videosError = "Videoklippen kunde inte hämtas just nu."
             hasLoadedVideos = true
+            WatchlistPerformanceLog.measure("detail.videos.failed", since: loadStart)
         }
     }
 
@@ -772,7 +791,7 @@ struct MediaDetailView: View {
 
                 if !tmdbReviews.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(alignment: .top, spacing: 12) {
+                        LazyHStack(alignment: .top, spacing: 12) {
                             ForEach(tmdbReviews) { review in
                                 reviewCard(review).frame(width: 300)
                             }
@@ -893,6 +912,7 @@ struct MediaDetailView: View {
             hasLoadedReviews = true
             return
         }
+        let loadStart = ProcessInfo.processInfo.systemUptime
         isLoadingReviews = true
         reviewsError = nil
         defer { isLoadingReviews = false }
@@ -903,10 +923,12 @@ struct MediaDetailView: View {
             hasLoadedReviews = true
             reviewPage = page.page
             totalReviewPages = page.totalPages
+            WatchlistPerformanceLog.measure("detail.reviews.ready count=\(tmdbReviews.count) pages=\(page.totalPages)", since: loadStart)
         } catch {
             guard !Task.isCancelled else { return }
             reviewsError = "Recensionerna kunde inte hämtas just nu."
             hasLoadedReviews = true
+            WatchlistPerformanceLog.measure("detail.reviews.failed", since: loadStart)
         }
     }
 
@@ -960,7 +982,7 @@ struct MediaDetailView: View {
                         .padding(.vertical, 16)
                 } else if !castMembers.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(alignment: .top, spacing: 13) {
+                        LazyHStack(alignment: .top, spacing: 13) {
                             ForEach(castMembers) { member in
                                 castMemberCard(member)
                             }
@@ -1007,7 +1029,7 @@ struct MediaDetailView: View {
                             .foregroundStyle(DetailPalette.mutedText)
                     }
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(alignment: .top, spacing: 13) {
+                        LazyHStack(alignment: .top, spacing: 13) {
                             ForEach(productionCrew, id: \.identity) { member in
                                 castMemberCard(member.asCastMember)
                             }
@@ -1095,6 +1117,7 @@ struct MediaDetailView: View {
     @MainActor
     private func loadCredits() async {
         guard !isLoadingCredits, (!hasLoadedCredits || creditsError != nil) else { return }
+        let loadStart = ProcessInfo.processInfo.systemUptime
         isLoadingCredits = true
         creditsError = nil
         defer { isLoadingCredits = false }
@@ -1119,10 +1142,12 @@ struct MediaDetailView: View {
                 }
                 .prefix(16).map { $0 }
             hasLoadedCredits = true
+            WatchlistPerformanceLog.measure("detail.credits.ready cast=\(castMembers.count) crew=\(productionCrew.count)", since: loadStart)
         } catch {
             guard !Task.isCancelled else { return }
             creditsError = "Rollistan kunde inte hämtas just nu."
             hasLoadedCredits = true
+            WatchlistPerformanceLog.measure("detail.credits.failed", since: loadStart)
         }
     }
 
@@ -1138,7 +1163,7 @@ struct MediaDetailView: View {
                         .padding(.vertical, 20)
                 } else if !similarItems.isEmpty {
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(alignment: .top, spacing: 12) {
+                        LazyHStack(alignment: .top, spacing: 12) {
                             ForEach(similarItems.prefix(10)) { recommendation in
                                 NavigationLink(value: recommendation) {
                                     SimilarTitleTile(item: recommendation)
@@ -1184,6 +1209,7 @@ struct MediaDetailView: View {
             hasLoadedSimilar = true
             return
         }
+        let loadStart = ProcessInfo.processInfo.systemUptime
         isLoadingSimilar = true
         similarError = nil
         defer { isLoadingSimilar = false }
@@ -1203,10 +1229,12 @@ struct MediaDetailView: View {
                     && !savedMediaIDs.contains($0.stableID)
             }
             hasLoadedSimilar = true
+            WatchlistPerformanceLog.measure("detail.similar.ready count=\(similarItems.count)", since: loadStart)
         } catch {
             guard !Task.isCancelled else { return }
             similarError = "Liknande titlar kunde inte hämtas just nu."
             hasLoadedSimilar = true
+            WatchlistPerformanceLog.measure("detail.similar.failed", since: loadStart)
         }
     }
 
@@ -1928,6 +1956,9 @@ struct MediaDetailView: View {
                             DetailPalette.surface
                         }
                     }
+                    // The progress backdrop is rendered at roughly 390×190 pt.
+                    // Bound decoding to a 3× viewport instead of retaining the full source image.
+                    .processors([ImageProcessors.Resize(size: CGSize(width: 1170, height: 570), contentMode: .aspectFill)])
                     .onDisappear(.lowerPriority)
                     .frame(height: 190)
                     .clipped()
@@ -2316,7 +2347,7 @@ struct MediaDetailView: View {
                 .padding(.bottom, 10)
             }
 
-            VStack(spacing: 0) {
+            LazyVStack(spacing: 0) {
                 ForEach(episodes) { episode in
                     episodeRow(episode, watchedEpisodeIDs: watchedEpisodeIDs)
                     if episode.id != episodes.last?.id {
@@ -2724,6 +2755,7 @@ struct MediaDetailView: View {
             titleDetailsError = "Lägg till din TMDB-token för att visa titelns fakta."
             return
         }
+        let loadStart = ProcessInfo.processInfo.systemUptime
         isLoadingTitleDetails = true
         titleDetailsError = nil
         defer { isLoadingTitleDetails = false }
@@ -2732,9 +2764,11 @@ struct MediaDetailView: View {
             guard !Task.isCancelled else { return }
             titleDetails = details
             hasLoadedTitleDetails = true
+            WatchlistPerformanceLog.measure("detail.title_details.ready", since: loadStart)
         } catch {
             guard !Task.isCancelled else { return }
             titleDetailsError = "Titelns fakta kunde inte hämtas just nu."
+            WatchlistPerformanceLog.measure("detail.title_details.failed", since: loadStart)
         }
     }
 
@@ -3117,6 +3151,7 @@ struct MediaDetailView: View {
             return
         }
 
+        let loadStart = ProcessInfo.processInfo.systemUptime
         isLoadingSeasons = true
         seasonError = nil
         defer { isLoadingSeasons = false }
@@ -3127,6 +3162,7 @@ struct MediaDetailView: View {
             televisionSeasons = details.regularSeasons
             nextEpisodeToAir = details.nextEpisodeToAir
             lastEpisodeToAir = details.lastEpisodeToAir
+            WatchlistPerformanceLog.measure("detail.seasons.ready seasons=\(details.regularSeasons.count) episodes=\(details.regularSeasons.reduce(0) { $0 + $1.episodeCount })", since: loadStart)
             if let entry = libraryEntry {
                 let previousEpisodeTotalCount = entry.episodeTotalCount
                 let previousNextEpisodeTitle = entry.nextEpisodeTitle

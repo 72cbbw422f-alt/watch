@@ -8,11 +8,14 @@ struct PremiereCalendarView: View {
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var reminderError: String?
+    @State private var selectedReminderEvent: PremiereEvent?
+    @State private var showReminderOptions = false
     @State private var loadRequestID = UUID()
     @State private var calendarMode = CalendarMode.agenda
     @State private var displayedMonth = Calendar.current.dateInterval(of: .month, for: .now)?.start ?? .now
     @State private var selectedDate = Calendar.current.startOfDay(for: .now)
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
     @Query private var savedReminders: [PremiereReminder]
 
     private var groupedEvents: [(date: Date, events: [PremiereEvent])] {
@@ -95,6 +98,10 @@ struct PremiereCalendarView: View {
             }
         }
         .task { await loadEvents() }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await loadEvents() }
+        }
         .alert("Kunde inte hantera påminnelse", isPresented: Binding(
             get: { reminderError != nil },
             set: { if !$0 { reminderError = nil } }
@@ -102,6 +109,26 @@ struct PremiereCalendarView: View {
             Button("OK", role: .cancel) { reminderError = nil }
         } message: {
             Text(reminderError ?? "Ett oväntat fel uppstod.")
+        }
+        .confirmationDialog(
+            "Påminn mig",
+            isPresented: $showReminderOptions,
+            titleVisibility: .visible
+        ) {
+            if let event = selectedReminderEvent {
+                Button("En vecka före") { Task { await addReminder(for: event, leadDays: 7) } }
+                    .disabled(!canScheduleReminder(for: event, leadDays: 7))
+                Button("Dagen före") { Task { await addReminder(for: event, leadDays: 1) } }
+                    .disabled(!canScheduleReminder(for: event, leadDays: 1))
+                Button("Samma dag") { Task { await addReminder(for: event, leadDays: 0) } }
+                    .disabled(!canScheduleReminder(for: event, leadDays: 0))
+                if let saved = savedReminders.first(where: { $0.stableID == event.item.stableID }) {
+                    Button("Ta bort påminnelse", role: .destructive) { removeReminder(saved) }
+                }
+            }
+            Button("Avbryt", role: .cancel) { selectedReminderEvent = nil }
+        } message: {
+            Text(selectedReminderEvent?.item.title ?? "Välj när du vill bli påmind om premiären.")
         }
     }
 
@@ -227,20 +254,9 @@ struct PremiereCalendarView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Öppnar titelns detaljsida")
-            Menu {
-                Section(savedReminders.contains(where: { $0.stableID == event.item.stableID }) ? "Ändra påminnelse" : "Påminn mig") {
-                    Button("En vecka före") { Task { await addReminder(for: event, leadDays: 7) } }
-                        .disabled(!canScheduleReminder(for: event, leadDays: 7))
-                    Button("Dagen före") { Task { await addReminder(for: event, leadDays: 1) } }
-                        .disabled(!canScheduleReminder(for: event, leadDays: 1))
-                    Button("Samma dag") { Task { await addReminder(for: event, leadDays: 0) } }
-                        .disabled(!canScheduleReminder(for: event, leadDays: 0))
-                }
-                if let saved = savedReminders.first(where: { $0.stableID == event.item.stableID }) {
-                    Button(role: .destructive) { removeReminder(saved) } label: {
-                        Label("Ta bort påminnelse", systemImage: "bell.slash")
-                    }
-                }
+            Button {
+                selectedReminderEvent = event
+                showReminderOptions = true
             } label: {
                 Image(systemName: savedReminders.contains(where: { $0.stableID == event.item.stableID }) ? "bell.badge.fill" : "bell")
                     .font(.system(size: 16, weight: .medium))
@@ -248,6 +264,7 @@ struct PremiereCalendarView: View {
                     .frame(width: 36, height: 44)
                     .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
             .accessibilityLabel("Påminnelse för \(event.item.title)")
         }
         .padding(.horizontal, 8)
@@ -316,28 +333,29 @@ struct PremiereCalendarView: View {
             // A newer manual refresh may start while a notification request is
             // suspended. Stop the older reconciliation before it edits more dates.
             guard loadRequestID == requestID, !Task.isCancelled else { return }
-            guard let matchingEvent = events.first(where: { $0.item.stableID == reminder.stableID }),
-                  Calendar.current.isDate(matchingEvent.date, inSameDayAs: reminder.premiereDate) == false else {
-                continue
+
+            if let matchingEvent = events.first(where: { $0.item.stableID == reminder.stableID }),
+               !Calendar.current.isDate(matchingEvent.date, inSameDayAs: reminder.premiereDate) {
+                let previousDate = reminder.premiereDate
+                reminder.premiereDate = matchingEvent.date
+                do {
+                    // Persist the new date before replacing the pending notification.
+                    try modelContext.save()
+                } catch {
+                    reminder.premiereDate = previousDate
+                    reminderError = "Datumet för \(reminder.title) kunde inte sparas: \(error.localizedDescription)"
+                    continue
+                }
             }
 
-            let previousDate = reminder.premiereDate
-            reminder.premiereDate = matchingEvent.date
+            // Always rebuild the local request, even when the premiere date is
+            // unchanged. A previous scheduling attempt may have failed (for
+            // example before permission was granted), leaving a saved reminder
+            // in SwiftData but no pending notification in iOS.
             do {
-                // Persist the new date before replacing the pending notification.
-                try modelContext.save()
-            } catch {
-                reminder.premiereDate = previousDate
-                reminderError = "Datumet för \(reminder.title) kunde inte sparas: \(error.localizedDescription)"
-                continue
-            }
-
-            do {
-                // Reconciliation must not prompt for permission during a background refresh.
-                // Keep the saved premiere date even when notifications are unavailable.
                 _ = try await PremiereNotificationService.scheduleIfAuthorized(reminder)
             } catch {
-                reminderError = "Datumet för \(reminder.title) sparades, men påminnelsen kunde inte uppdateras: \(error.localizedDescription)"
+                reminderError = "Påminnelsen för \(reminder.title) kunde inte schemaläggas: \(error.localizedDescription)"
             }
         }
     }
