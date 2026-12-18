@@ -232,10 +232,17 @@ enum WatchlistNotificationService {
 
         var televisionDetailsCount = 0
         var televisionDetailsDuration: TimeInterval = 0
+        var streamingLookupCount = 0
+        var streamingLookupDuration: TimeInterval = 0
         for entry in entries {
             if WatchlistNotificationPreferences.streaming, let tmdbClient {
                 do {
+                    let streamingStart = ProcessInfo.processInfo.systemUptime
                     if let availability = try await tmdbClient.watchProviders(for: entry.mediaItem, country: "SE") {
+                        let streamingElapsed = ProcessInfo.processInfo.systemUptime - streamingStart
+                        streamingLookupCount += 1
+                        streamingLookupDuration += streamingElapsed
+                        WatchlistPerformanceLog.measure("notification_sync.streaming_lookup id=\(entry.tmdbID)", since: streamingStart)
                         let currentProviderIDs = Set((availability.flatrate ?? []).map(\.providerID))
                         let snapshotKey = "watchlist.notifications.streamingProviders.\(entry.stableID)"
                         let hasPreviousSnapshot = UserDefaults.standard.object(forKey: snapshotKey) != nil
@@ -269,6 +276,8 @@ enum WatchlistNotificationService {
                             streamingBaselineSnapshotsToCommit[snapshotKey] = currentProviderIDs.sorted()
                         }
                     } else {
+                        streamingLookupCount += 1
+                        streamingLookupDuration += ProcessInfo.processInfo.systemUptime - streamingStart
                         // No country result is unknown, not proof that the title
                         // has no subscription providers. Preserve the last known
                         // snapshot so a temporary catalogue gap cannot create a
@@ -278,6 +287,9 @@ enum WatchlistNotificationService {
                 } catch is CancellationError {
                     throw CancellationError()
                 } catch {
+                    streamingLookupCount += 1
+                    streamingLookupDuration += ProcessInfo.processInfo.systemUptime - streamingStart
+                    WatchlistPerformanceLog.measure("notification_sync.streaming_lookup_failed id=\(entry.tmdbID)", since: streamingStart)
                     hadTransientFailure = true
                     // Provider availability is optional; retry after a shorter backoff.
                 }
@@ -425,7 +437,7 @@ enum WatchlistNotificationService {
         // pending requests from earlier successful syncs remain untouched.
         // Snapshot values are captured from the pre-sync state below via the
         // original values retained for each entry.
-        WatchlistPerformanceLog.mark("notification_sync.remote_work_complete tvDetails=\(televisionDetailsCount) tvDurationSeconds=\(String(format: "%.3f", televisionDetailsDuration)) requests=\(limitedRequests.count)")
+        WatchlistPerformanceLog.mark("notification_sync.remote_work_complete tvDetails=\(televisionDetailsCount) tvDurationSeconds=\(String(format: "%.3f", televisionDetailsDuration)) streamingLookups=\(streamingLookupCount) streamingDurationSeconds=\(String(format: "%.3f", streamingLookupDuration)) requests=\(limitedRequests.count)")
         try context.save()
         didCommitMetadata = true
 
