@@ -89,6 +89,14 @@ struct WatchlistApp: App {
             name: "watchlist-artwork",
             sizeLimit: 250 * 1024 * 1024
         )
+        // Keep decoded artwork memory bounded independently of the 250 MB disk cache.
+        // This limits retained image memory while preserving a short reuse window for scrolling.
+        imageConfiguration.imageCache = ImageCache(
+            costLimit: 64 * 1024 * 1024,
+            countLimit: 180,
+            ttl: 5 * 60
+        )
+        WatchlistPerformanceLog.mark("startup.image_memory_cache.configured costLimitMB=64 countLimit=180 ttlSeconds=300")
         imageConfiguration.dataLoadingQueue.maxConcurrentOperationCount = 2
         imageConfiguration.imageDecodingQueue.maxConcurrentOperationCount = 2
         imageConfiguration.imageProcessingQueue.maxConcurrentOperationCount = 2
