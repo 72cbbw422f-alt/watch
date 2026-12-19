@@ -1384,7 +1384,7 @@ struct HomeView: View {
 
         var seen = Set<String>()
         cachedAllStreamingReleases = shelves
-            .flatMap(\\.releases)
+            .flatMap(\.releases)
             .sorted { $0.sortDate > $1.sortDate }
             .filter { seen.insert($0.id).inserted }
             .prefix(18)
