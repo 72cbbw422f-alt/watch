@@ -254,24 +254,6 @@ struct UpcomingView: View {
         return "\(prefix) · \(displayDate)"
     }
 
-    private var datedEpisodes: [LibraryEntry] {
-        let ids = returnWatchIDs
-        let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        return series.filter { entry in
-            guard UpcomingSeriesSelection.shouldShowDatedEpisode(
-                status: entry.status,
-                tmdbID: entry.tmdbID,
-                returnWatchIDs: ids
-            ), let date = entry.nextEpisodeAirDate,
-               UpcomingDateFormatting.isOnOrAfter(date, today: Self.todayISODate) else { return false }
-            return term.isEmpty || entry.title.localizedCaseInsensitiveContains(term)
-        }.sorted {
-            let lhsDate = $0.nextEpisodeAirDate ?? "9999-12-31"
-            let rhsDate = $1.nextEpisodeAirDate ?? "9999-12-31"
-            if lhsDate != rhsDate { return lhsDate < rhsDate }
-            return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
-        }
-    }
 
     var body: some View {
         ZStack {
