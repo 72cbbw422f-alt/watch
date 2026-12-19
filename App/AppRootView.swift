@@ -5,21 +5,30 @@ struct AppRootView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @State private var selectedTab = 0
+    // Mount each tab only when first opened. TabView otherwise constructs all
+    // six feature trees at launch, starting their SwiftData queries and tasks together.
+    @State private var loadedTabs: Set<Int> = [0]
     @State private var isCalendarPresented = false
     @State private var hasCompletedInitialNotificationSync = false
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            NavigationStack {
-                HomeView(
-                    onExplore: { selectedTab = 1 },
-                    onCalendar: { isCalendarPresented = true }
-                )
-                .navigationDestination(isPresented: $isCalendarPresented) {
-                    PremiereCalendarView()
+            Group {
+                if loadedTabs.contains(0) {
+                NavigationStack {
+                    HomeView(
+                        onExplore: { selectedTab = 1 },
+                        onCalendar: { isCalendarPresented = true }
+                    )
+                    .navigationDestination(isPresented: $isCalendarPresented) {
+                        PremiereCalendarView()
+                    }
+                    .navigationDestination(for: MediaItem.self) { item in
+                        MediaDetailView(item: item)
+                    }
                 }
-                .navigationDestination(for: MediaItem.self) { item in
-                    MediaDetailView(item: item)
+                } else {
+                    Color.clear
                 }
             }
             .toolbarBackground(WatchlistColor.background, for: .navigationBar)
@@ -29,8 +38,14 @@ struct AppRootView: View {
                 Label("Hem", systemImage: "house.fill")
             }
 
-            NavigationStack {
-                DiscoverView()
+            Group {
+                if loadedTabs.contains(1) {
+                NavigationStack {
+                    DiscoverView()
+                }
+                } else {
+                    Color.clear
+                }
             }
             .toolbarBackground(WatchlistColor.background, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
@@ -39,8 +54,14 @@ struct AppRootView: View {
                 Label("Upptäck", systemImage: "sparkle.magnifyingglass")
             }
 
-            NavigationStack {
-                ProgressDashboardView()
+            Group {
+                if loadedTabs.contains(2) {
+                NavigationStack {
+                    ProgressDashboardView()
+                }
+                } else {
+                    Color.clear
+                }
             }
             .toolbarBackground(WatchlistColor.background, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
@@ -49,11 +70,17 @@ struct AppRootView: View {
                 Label("Progress", systemImage: "chart.bar.xaxis")
             }
 
-            NavigationStack {
-                UpcomingView()
-                    .navigationDestination(for: MediaItem.self) { item in
-                        MediaDetailView(item: item)
-                    }
+            Group {
+                if loadedTabs.contains(3) {
+                NavigationStack {
+                    UpcomingView()
+                        .navigationDestination(for: MediaItem.self) { item in
+                            MediaDetailView(item: item)
+                        }
+                }
+                } else {
+                    Color.clear
+                }
             }
             .toolbarBackground(WatchlistColor.background, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
@@ -62,8 +89,14 @@ struct AppRootView: View {
                 Label("Kommande", systemImage: "calendar.badge.clock")
             }
 
-            NavigationStack {
-                LibraryView()
+            Group {
+                if loadedTabs.contains(4) {
+                NavigationStack {
+                    LibraryView()
+                }
+                } else {
+                    Color.clear
+                }
             }
             .toolbarBackground(WatchlistColor.background, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
@@ -72,8 +105,14 @@ struct AppRootView: View {
                 Label("Bibliotek", systemImage: "books.vertical.fill")
             }
 
-            NavigationStack {
-                MoreView()
+            Group {
+                if loadedTabs.contains(5) {
+                NavigationStack {
+                    MoreView()
+                }
+                } else {
+                    Color.clear
+                }
             }
             .toolbarBackground(WatchlistColor.background, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
@@ -87,7 +126,8 @@ struct AppRootView: View {
         .toolbarBackground(.visible, for: .tabBar)
         .toolbarColorScheme(.dark, for: .tabBar)
         .onChange(of: selectedTab) { _, newValue in
-            WatchlistPerformanceLog.mark("navigation.tab_changed=\(newValue)")
+            loadedTabs.insert(newValue)
+            WatchlistPerformanceLog.mark("navigation.tab_changed=\(newValue) firstLoad=\(loadedTabs.count == 1)")
         }
         .task(id: scenePhase) {
             // A scene-bound task is cancelled when the app leaves the active

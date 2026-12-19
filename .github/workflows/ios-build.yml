@@ -2,7 +2,7 @@ name: iOS Build
 
 on:
   push:
-    branches: [main, feature/richer-media-detail, qa/integration-pr14-pr16, qa/detail-entry-test-b-clean, qa/startup-sync-diagnostics, qa/season-bulk-mark-diagnostics]
+    branches: [main, feature/richer-media-detail, qa/integration-pr14-pr16, qa/detail-entry-test-b-clean, qa/startup-sync-diagnostics, qa/season-bulk-mark-diagnostics, qa/season-bulk-background-write]
   pull_request:
     branches: [main, feature/richer-media-detail, perf/combined-scroll-and-artwork-optimizations]
   workflow_dispatch:
@@ -50,3 +50,74 @@ jobs:
           fi
           echo "Running tests on simulator $DEVICE_ID"
           xcodebuild -project WATCHLIST.xcodeproj -scheme WATCHLIST -destination "platform=iOS Simulator,id=$DEVICE_ID" -destination-timeout 60 -parallel-testing-enabled NO MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" CODE_SIGNING_ALLOWED=NO test
+
+
+  # Build an unsigned device IPA for the explicitly scoped performance test branch.
+  # FlareStore can handle signing for sideload installation; this is not a release.
+  build-visual-test-ipa:
+    if: github.event_name == 'push' && github.ref_name == 'qa/season-bulk-background-write'
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Render approved text-free app icon
+        run: swift scripts/render-app-icon.swift
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Set test version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="1.0.$GITHUB_RUN_NUMBER"
+          echo "IPA_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "IPA_BUILD_NUMBER=$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
+
+      - name: Build unsigned app for physical iOS devices
+        run: |
+          xcodebuild \
+            -project WATCHLIST.xcodeproj \
+            -scheme WATCHLIST \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            MARKETING_VERSION="$IPA_VERSION" \
+            CURRENT_PROJECT_VERSION="$IPA_BUILD_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package and verify test IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/WATCHLIST.app"
+          test -d "$APP_PATH"
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+          cd build/ipa
+          /usr/bin/zip -qry "$GITHUB_WORKSPACE/Watchlist-Test-$IPA_VERSION.ipa" Payload
+          test -s "$GITHUB_WORKSPACE/Watchlist-Test-$IPA_VERSION.ipa"
+          mkdir -p "$RUNNER_TEMP/ipa-check"
+          cd "$RUNNER_TEMP/ipa-check"
+          unzip -q "$GITHUB_WORKSPACE/Watchlist-Test-$IPA_VERSION.ipa"
+          APP="Payload/WATCHLIST.app"
+          test -d "$APP"
+          test -s "$APP/Assets.car"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" | grep -Fx 'se.niklas.watchlist'
+          file "$APP/WATCHLIST" | grep -q 'arm64'
+
+      - name: Upload visual-test IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: watchlist-visual-test-${{ env.IPA_VERSION }}
+          path: Watchlist-Test-${{ env.IPA_VERSION }}.ipa
+          if-no-files-found: error
+          retention-days: 14

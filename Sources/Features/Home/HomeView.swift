@@ -1331,11 +1331,29 @@ struct HomeView: View {
         ("CH", "Schweiz"), ("IE", "Irland")
     ]
 
+    // Cache the provider grouping instead of rebuilding and sorting it every
+    // time SwiftUI reevaluates the home screen while streaming data is arriving.
+    @State private var cachedStreamingProviderShelves: [HomeStreamingProviderShelf] = []
+    @State private var cachedAllStreamingReleases: [HomeUpcomingRelease] = []
+
     private var streamingProviderShelves: [HomeStreamingProviderShelf] {
+        cachedStreamingProviderShelves
+    }
+
+    private var visibleStreamingShelves: [HomeStreamingProviderShelf] {
+        guard let selectedStreamingService else { return cachedStreamingProviderShelves }
+        return cachedStreamingProviderShelves.filter { $0.service.rawValue == selectedStreamingService }
+    }
+
+    private var allStreamingReleases: [HomeUpcomingRelease] {
+        cachedAllStreamingReleases
+    }
+
+    private func rebuildStreamingPresentation(releases: [HomeUpcomingRelease], providers: [String: [TMDBWatchProvider]]) {
         var grouped: [HomeStreamingService: HomeStreamingProviderShelf] = [:]
         var seenReleaseIDsByService: [HomeStreamingService: Set<String>] = [:]
-        for release in internationalStreaming {
-            for provider in internationalStreamingProviders[release.id] ?? [] {
+        for release in releases {
+            for provider in providers[release.id] ?? [] {
                 guard let service = HomeStreamingService.match(provider.providerName) else { continue }
                 if grouped[service] == nil {
                     grouped[service] = HomeStreamingProviderShelf(
@@ -1352,7 +1370,7 @@ struct HomeView: View {
                 grouped[service]?.releases.append(release)
             }
         }
-        return grouped.values
+        let shelves = grouped.values
             .map { shelf in
                 HomeStreamingProviderShelf(
                     provider: shelf.provider,
@@ -1362,17 +1380,10 @@ struct HomeView: View {
             }
             .filter { !$0.releases.isEmpty }
             .sorted { $0.service.rawValue < $1.service.rawValue }
-            .map { $0 }
-    }
+        cachedStreamingProviderShelves = shelves
 
-    private var visibleStreamingShelves: [HomeStreamingProviderShelf] {
-        guard let selectedStreamingService else { return streamingProviderShelves }
-        return streamingProviderShelves.filter { $0.service.rawValue == selectedStreamingService }
-    }
-
-    private var allStreamingReleases: [HomeUpcomingRelease] {
         var seen = Set<String>()
-        return streamingProviderShelves
+        cachedAllStreamingReleases = shelves
             .flatMap(\.releases)
             .sorted { $0.sortDate > $1.sortDate }
             .filter { seen.insert($0.id).inserted }
@@ -1543,6 +1554,8 @@ struct HomeView: View {
         internationalStreamingRequestID = requestID
         internationalStreaming = []
         internationalStreamingProviders = [:]
+        cachedStreamingProviderShelves = []
+        cachedAllStreamingReleases = []
         internationalProviderCatalog = []
         internationalStreamingProviderLookupFailed = false
         isLoadingInternationalStreaming = true
@@ -1630,6 +1643,7 @@ struct HomeView: View {
                     hadLookupFailure = hadLookupFailure || failed
                 }
                 internationalStreamingProviders = updatedProviders
+                rebuildStreamingPresentation(releases: sorted, providers: updatedProviders)
                 if hadLookupFailure {
                     internationalStreamingProviderLookupFailed = true
                 }
