@@ -165,18 +165,54 @@ struct UpcomingView: View {
         entries.filter { MediaKind.isTelevisionStorageValue($0.mediaKind) }
     }
 
-    private var returningSeries: [LibraryEntry] {
-        let ids = returnWatchIDs
-        let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        return series.filter { ids.contains($0.tmdbID) && (term.isEmpty || $0.title.localizedCaseInsensitiveContains(term)) }
-            .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
+    @State private var returningSeriesSnapshot: [LibraryEntry] = []
+    @State private var upcomingMoviesSnapshot: [LibraryEntry] = []
+    @State private var datedEpisodesSnapshot: [LibraryEntry] = []
+
+    private var returningSeries: [LibraryEntry] { returningSeriesSnapshot }
+    private var upcomingMovies: [LibraryEntry] { upcomingMoviesSnapshot }
+    private var datedEpisodes: [LibraryEntry] { datedEpisodesSnapshot }
+
+    private var snapshotSeedKey: String {
+        let latestUpdate = entries.first?.dateUpdated.timeIntervalSince1970 ?? 0
+        return "\(entries.count)|\(latestUpdate)|\(searchText)|\(returnWatchIDsRaw)|\(Self.todayISODate)"
     }
 
-    private var upcomingMovies: [LibraryEntry] {
+    private func rebuildUpcomingSnapshot() {
+        let startedAt = ProcessInfo.processInfo.systemUptime
+        let ids = returnWatchIDs
         let term = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        return entries.filter { entry in
+        let today = Self.todayISODate
+        let televisionEntries = entries.filter {
+            MediaKind.isTelevisionStorageValue($0.mediaKind)
+        }
+
+        datedEpisodesSnapshot = televisionEntries.filter { entry in
+            guard UpcomingSeriesSelection.shouldShowDatedEpisode(
+                status: entry.status,
+                tmdbID: entry.tmdbID,
+                returnWatchIDs: ids
+            ), let date = entry.nextEpisodeAirDate,
+               UpcomingDateFormatting.isOnOrAfter(date, today: today) else { return false }
+            return term.isEmpty || entry.title.localizedCaseInsensitiveContains(term)
+        }.sorted {
+            let lhsDate = $0.nextEpisodeAirDate ?? "9999-12-31"
+            let rhsDate = $1.nextEpisodeAirDate ?? "9999-12-31"
+            if lhsDate != rhsDate { return lhsDate < rhsDate }
+            return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
+        }
+
+        returningSeriesSnapshot = televisionEntries.filter {
+            ids.contains($0.tmdbID)
+                && (term.isEmpty || $0.title.localizedCaseInsensitiveContains(term))
+        }.sorted {
+            $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
+        }
+
+        upcomingMoviesSnapshot = entries.filter { entry in
             guard entry.mediaKind == "movie", entry.status == .wantToWatch,
-                  let date = entry.releaseDate, UpcomingDateFormatting.isOnOrAfter(date, today: Self.todayISODate) else { return false }
+                  let date = entry.releaseDate,
+                  UpcomingDateFormatting.isOnOrAfter(date, today: today) else { return false }
             return term.isEmpty || entry.title.localizedCaseInsensitiveContains(term)
         }.sorted {
             let lhsDate = $0.releaseDate ?? "9999-12-31"
@@ -184,6 +220,11 @@ struct UpcomingView: View {
             if lhsDate != rhsDate { return lhsDate < rhsDate }
             return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
         }
+
+        WatchlistPerformanceLog.measure(
+            "upcoming.snapshot.rebuilt entries=\(entries.count) episodes=\(datedEpisodesSnapshot.count) returning=\(returningSeriesSnapshot.count) movies=\(upcomingMoviesSnapshot.count)",
+            since: startedAt
+        )
     }
 
     private static var todayISODate: String {
@@ -292,6 +333,9 @@ struct UpcomingView: View {
         .searchable(text: $searchText, prompt: selectedSegment == 0 ? "Sök bland kommande serier" : "Sök bland filmpremiärer")
         .navigationDestination(for: MediaItem.self) { MediaDetailView(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
+        .task(id: snapshotSeedKey) {
+            rebuildUpcomingSnapshot()
+        }
         .task {
             // The local Upcoming list is useful immediately. Rechecking followed
             // series is background maintenance and can issue one TMDB request
