@@ -84,15 +84,15 @@ jobs:
 
       - name: Build unsigned app for physical iOS devices
         run: |
-          xcodebuild \\
-            -project WATCHLIST.xcodeproj \\
-            -scheme WATCHLIST \\
-            -configuration Release \\
-            -destination 'generic/platform=iOS' \\
-            -derivedDataPath build/DerivedData \\
-            MARKETING_VERSION="$IPA_VERSION" \\
-            CURRENT_PROJECT_VERSION="$IPA_BUILD_NUMBER" \\
-            CODE_SIGNING_ALLOWED=NO \\
+          xcodebuild \
+            -project WATCHLIST.xcodeproj \
+            -scheme WATCHLIST \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            MARKETING_VERSION="$IPA_VERSION" \
+            CURRENT_PROJECT_VERSION="$IPA_BUILD_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO \
             build
 
       - name: Package and verify test IPA
