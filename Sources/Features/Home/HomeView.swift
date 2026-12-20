@@ -261,16 +261,16 @@ struct HomeView: View {
             WatchlistPerformanceLog.measure("home.trending_initial_load.complete", since: catalogueStart)
             guard !Task.isCancelled else { return }
             do {
-                try await Task.sleep(nanoseconds: 1_500_000_000)
+                try await Task.sleep(nanoseconds: 8_000_000_000)
                 try Task.checkCancellation()
                 await loadRecentlyAvailable()
-                try await Task.sleep(nanoseconds: 1_500_000_000)
+                try await Task.sleep(nanoseconds: 5_000_000_000)
                 try Task.checkCancellation()
                 await loadUpcomingReleases()
                 // Secondary catalogues are not needed for the first screenful.
                 // Keep their image decoding and network work out of the initial
                 // navigation window.
-                try await Task.sleep(nanoseconds: 5_000_000_000)
+                try await Task.sleep(nanoseconds: 12_000_000_000)
                 try Task.checkCancellation()
                 await loadSecondaryCatalogue()
             } catch {
@@ -279,7 +279,7 @@ struct HomeView: View {
         }
         .task(id: recommendationSeedKey) {
             do {
-                try await Task.sleep(nanoseconds: 3_000_000_000)
+                try await Task.sleep(nanoseconds: 18_000_000_000)
                 try Task.checkCancellation()
                 await loadPersonalRecommendations()
             } catch {
@@ -291,7 +291,7 @@ struct HomeView: View {
             // content. Let the first screen settle before starting its series-
             // by-series TMDB requests and watched-history processing.
             do {
-                try await Task.sleep(nanoseconds: 2_500_000_000)
+                try await Task.sleep(nanoseconds: 12_000_000_000)
                 try Task.checkCancellation()
                 WatchlistPerformanceLog.mark("home.continue_watching.deferred_start")
                 await loadContinueWatchingEpisodes()
@@ -301,7 +301,7 @@ struct HomeView: View {
         }
         .task(id: selectedStreamingRegion) {
             do {
-                try await Task.sleep(nanoseconds: 6_000_000_000)
+                try await Task.sleep(nanoseconds: 25_000_000_000)
                 try Task.checkCancellation()
                 await loadInternationalStreaming(region: selectedStreamingRegion)
             } catch {
