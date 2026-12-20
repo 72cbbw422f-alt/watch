@@ -28,22 +28,40 @@ enum TMDBError: LocalizedError {
 actor TMDBTrendingCache {
     static let shared = TMDBTrendingCache()
 
-    private struct CachedValue {
+    private struct CachedValue: Codable {
         let items: [MediaItem]
         let expiresAt: Date
+        let storedAt: Date
     }
 
     // Keep cache entries and in-flight work isolated by credential fingerprint.
-    // The bearer token itself is never retained by this cache.
+    // Only the one-way fingerprint is used in the key; the bearer token is never stored.
+    private let defaults: UserDefaults
     private var values: [String: CachedValue] = [:]
     private var inFlight: [String: Task<[MediaItem], Error>] = [:]
+    private let freshLifetime: TimeInterval = 15 * 60
+    private let staleLifetime: TimeInterval = 24 * 60 * 60
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
 
     func load(using client: TMDBClient, forceRefresh: Bool = false) async throws -> [MediaItem] {
         let key = await client.accessTokenFingerprint()
         let now = Date.now
-        values = values.filter { $0.value.expiresAt > now }
+        values = values.filter { $0.value.storedAt.addingTimeInterval(staleLifetime) > now }
 
-        if !forceRefresh, let cached = values[key] {
+        if !forceRefresh, let cached = values[key], cached.expiresAt > now {
+            return cached.items
+        }
+
+        if !forceRefresh, let cached = diskValue(for: key), cached.storedAt.addingTimeInterval(staleLifetime) > now {
+            values[key] = cached
+            // A stale-but-recent shelf is better than a blank hero while TMDB
+            // responds. Refresh it in the background and replace it on success.
+            if cached.expiresAt <= now {
+                refreshInBackground(using: client, key: key)
+            }
             return cached.items
         }
 
@@ -57,12 +75,45 @@ actor TMDBTrendingCache {
 
         do {
             let items = try await request.value
-            values[key] = CachedValue(items: items, expiresAt: .now.addingTimeInterval(15 * 60))
+            store(items, for: key)
             inFlight[key] = nil
             return items
         } catch {
             inFlight[key] = nil
             throw error
+        }
+    }
+
+    private func diskValue(for key: String) -> CachedValue? {
+        guard let data = defaults.data(forKey: storageKey(for: key)) else { return nil }
+        return try? JSONDecoder().decode(CachedValue.self, from: data)
+    }
+
+    private func store(_ items: [MediaItem], for key: String) {
+        let now = Date.now
+        let cached = CachedValue(items: items, expiresAt: now.addingTimeInterval(freshLifetime), storedAt: now)
+        values[key] = cached
+        if let data = try? JSONEncoder().encode(cached) {
+            defaults.set(data, forKey: storageKey(for: key))
+        }
+    }
+
+    private func storageKey(for key: String) -> String {
+        "watchlist.tmdb.trending.v1.\(key)"
+    }
+
+    private func refreshInBackground(using client: TMDBClient, key: String) {
+        guard inFlight[key] == nil else { return }
+        let request = Task { try await client.trendingThisWeek() }
+        inFlight[key] = request
+        Task {
+            do {
+                let items = try await request.value
+                store(items, for: key)
+                inFlight[key] = nil
+            } catch {
+                inFlight[key] = nil
+            }
         }
     }
 }
