@@ -107,13 +107,7 @@ struct AppRootView: View {
             }
 
             NavigationStack {
-                Group {
-                    if loadedTabs.contains(5) {
-                        MoreView()
-                    } else {
-                        Color.clear
-                    }
-                }
+                MoreView()
             }
             .toolbarBackground(WatchlistColor.background, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
