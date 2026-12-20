@@ -129,9 +129,13 @@ struct AppRootView: View {
             // state, so delayed refreshes and in-flight work do not continue
             // unnecessarily in the background.
             guard scenePhase == .active else { return }
+            // Keep the first interactive minute free from the full-library
+            // notification metadata pass. It can issue many sequential TMDB
+            // requests for a large library, so defer it until the user has had
+            // time to navigate and settle into the app.
             let delay: UInt64 = hasCompletedInitialNotificationSync
-                ? 8_000_000_000
-                : 20_000_000_000
+                ? 30_000_000_000
+                : 60_000_000_000
             do {
                 try await Task.sleep(nanoseconds: delay)
                 try Task.checkCancellation()
