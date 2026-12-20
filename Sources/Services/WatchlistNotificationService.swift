@@ -234,7 +234,16 @@ enum WatchlistNotificationService {
         var televisionDetailsDuration: TimeInterval = 0
         var streamingLookupCount = 0
         var streamingLookupDuration: TimeInterval = 0
-        for entry in entries {
+        // Process remote notification metadata in small batches. Each pause
+        // gives interactive screens priority instead of starting another
+        // uninterrupted run of provider and TV-detail requests.
+        for (entryIndex, entry) in entries.enumerated() {
+            if entryIndex > 0 && entryIndex.isMultiple(of: 4) {
+                try Task.checkCancellation()
+                WatchlistPerformanceLog.mark("notification_sync.batch_yield completed=\(entryIndex) total=\(entries.count)")
+                try await Task.sleep(nanoseconds: 300_000_000)
+            }
+
             if WatchlistNotificationPreferences.streaming, let tmdbClient {
                 let streamingStart = ProcessInfo.processInfo.systemUptime
                 do {
