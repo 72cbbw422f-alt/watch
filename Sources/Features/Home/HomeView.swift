@@ -619,9 +619,14 @@ struct HomeView: View {
         }
 
         let seedBuildStart = ProcessInfo.processInfo.systemUptime
-        let seeds = series.map { (stableID: $0.stableID, tmdbID: $0.tmdbID) }
+        // Up Next renders at most ten cards. Do not hydrate every followed
+        // series in a large library when only the first ten can be displayed.
+        // Existing valid cache entries for the full library remain available;
+        // remote refresh is limited to the visible shelf's candidates.
+        let visibleSeries = Array(series.prefix(10))
+        let seeds = visibleSeries.map { (stableID: $0.stableID, tmdbID: $0.tmdbID) }
         WatchlistPerformanceLog.measure(
-            "home.continue_watching.seeds_built count=\(seeds.count)",
+            "home.continue_watching.seeds_built visible=\(seeds.count) librarySeries=\(series.count)",
             since: seedBuildStart
         )
         // Use the exact stable ID format consumed by TVEpisodeSelection.
