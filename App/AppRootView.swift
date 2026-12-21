@@ -135,16 +135,19 @@ struct AppRootView: View {
             // time to navigate and settle into the app.
             let delay: UInt64 = hasCompletedInitialNotificationSync
                 ? 30_000_000_000
-                : 60_000_000_000
+                : 5_000_000_000
             do {
                 try await Task.sleep(nanoseconds: delay)
                 try Task.checkCancellation()
                 WatchlistPerformanceLog.mark("notification_sync.app_triggered initial=\(!hasCompletedInitialNotificationSync) delaySeconds=\(Int(delay / 1_000_000_000))")
                 let syncStart = ProcessInfo.processInfo.systemUptime
-                await synchronizeNotifications()
-                WatchlistPerformanceLog.measure("notification_sync.app_completed", since: syncStart)
+                let didSynchronize = await synchronizeNotifications()
+                WatchlistPerformanceLog.measure(
+                    "notification_sync.app_completed success=\\(didSynchronize)",
+                    since: syncStart
+                )
                 try Task.checkCancellation()
-                hasCompletedInitialNotificationSync = true
+                hasCompletedInitialNotificationSync = didSynchronize
             } catch {
                 // A later active transition can retry the refresh.
             }
@@ -152,14 +155,26 @@ struct AppRootView: View {
     }
 
     @MainActor
-    private func synchronizeNotifications(force: Bool = false) async {
+    private func synchronizeNotifications(force: Bool = false) async -> Bool {
         // Always call the service: when notifications are disabled it must
         // remove previously scheduled app-managed requests before returning.
         do {
-            _ = try await WatchlistNotificationService.synchronize(in: modelContext, force: force)
+            let result = try await WatchlistNotificationService.synchronize(
+                in: modelContext,
+                force: force
+            )
+            WatchlistPerformanceLog.mark(
+                "notification_sync.app_result scheduled=\\(result.scheduled) skipped=\\(result.skipped)"
+            )
+            return true
+        } catch is CancellationError {
+            WatchlistPerformanceLog.mark("notification_sync.app_cancelled")
+            return false
         } catch {
-            // Notification refresh is non-critical and will retry next time the app becomes active.
-            // The caller checks task cancellation after this method returns.
+            WatchlistPerformanceLog.mark(
+                "notification_sync.app_failed error=\\(error.localizedDescription)"
+            )
+            return false
         }
     }
 }
