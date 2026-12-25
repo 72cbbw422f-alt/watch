@@ -1520,7 +1520,11 @@ struct HomeView: View {
                 }
 
                 if selectedStreamingService == nil {
-                    streamingReleaseCarousel(Array(allStreamingReleases.prefix(isFullPage ? 18 : 5)))
+                    if isFullPage {
+                        streamingReleaseGrid(allStreamingReleases)
+                    } else {
+                        streamingReleaseCarousel(Array(allStreamingReleases.prefix(5)))
+                    }
                 } else if visibleStreamingShelves.isEmpty {
                     Text("Inga nya titlar hittades för den här tjänsten i vald region just nu.")
                         .font(.system(size: 11))
@@ -1528,11 +1532,48 @@ struct HomeView: View {
                         .padding(.horizontal, 20)
                 } else {
                     ForEach(visibleStreamingShelves) { shelf in
-                        streamingReleaseCarousel(Array(shelf.releases.prefix(isFullPage ? 10 : 5)))
+                        if isFullPage {
+                            streamingReleaseGrid(shelf.releases)
+                        } else {
+                            streamingReleaseCarousel(Array(shelf.releases.prefix(5)))
+                        }
                     }
                 }
             }
         }
+    }
+
+    private func streamingReleaseGrid(_ releases: [HomeUpcomingRelease]) -> some View {
+        LazyVGrid(
+            columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
+            alignment: .center,
+            spacing: 18
+        ) {
+            ForEach(releases) { release in
+                NavigationLink { MediaDetailView(item: release.item) } label: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ZStack(alignment: .topLeading) {
+                            MediaPosterTile(item: release.item, rank: nil, savedEntry: nil)
+                            Text(release.kindLabel)
+                                .font(.system(size: 7, weight: .heavy))
+                                .tracking(0.45)
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 6).padding(.vertical, 4)
+                                .background(WatchlistColor.accent.opacity(0.95), in: Capsule())
+                                .padding(6)
+                        }
+                        .frame(width: 132)
+                        Text(release.dateLabel)
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(WatchlistColor.accent)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 20)
     }
 
     private func streamingReleaseCarousel(_ releases: [HomeUpcomingRelease]) -> some View {
