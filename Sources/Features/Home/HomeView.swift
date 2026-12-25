@@ -190,7 +190,7 @@ struct HomeView: View {
                         continueWatching(entries: librarySnapshot.inProgress)
                         homeUpNext(entries: librarySnapshot.followedSeries)
                         newToWatchSection
-                        internationalStreamingSection
+                        internationalStreamingSection(isFullPage: false)
                         upcomingReleaseSection
                         recommendations(entriesByStableID: entriesByStableID)
                         tonightPicks(items: shelves.tonight, entriesByStableID: entriesByStableID)
@@ -1396,7 +1396,7 @@ struct HomeView: View {
             .map { $0 }
     }
 
-    private var internationalStreamingSection: some View {
+    private func internationalStreamingSection(isFullPage: Bool) -> some View {
         VStack(alignment: .leading, spacing: 13) {
             VStack(alignment: .leading, spacing: 5) {
                 Text("STREAMING")
@@ -1408,11 +1408,25 @@ struct HomeView: View {
                         .font(.system(size: 21, weight: .semibold, design: .serif))
                         .foregroundStyle(WatchlistColor.primaryText)
                     Spacer()
-                    Text(selectedStreamingRegion)
-                        .font(.system(size: 9, weight: .heavy))
-                        .foregroundStyle(WatchlistColor.accent)
-                        .padding(.horizontal, 9).padding(.vertical, 6)
-                        .background(WatchlistColor.accent.opacity(0.12), in: Capsule())
+                    if isFullPage {
+                        Text(selectedStreamingRegion)
+                            .font(.system(size: 9, weight: .heavy))
+                            .foregroundStyle(WatchlistColor.accent)
+                            .padding(.horizontal, 9).padding(.vertical, 6)
+                            .background(WatchlistColor.accent.opacity(0.12), in: Capsule())
+                    } else {
+                        NavigationLink {
+                            StreamingCatalogPage(content: AnyView(internationalStreamingSection(isFullPage: true)))
+                        } label: {
+                            HStack(spacing: 5) {
+                                Text("Visa allt")
+                                Image(systemName: "arrow.right")
+                            }
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(WatchlistColor.accent)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
                 Text("Välj tjänst för att se de senaste filmerna och serierna.")
                     .font(.system(size: 10))
@@ -1506,7 +1520,7 @@ struct HomeView: View {
                 }
 
                 if selectedStreamingService == nil {
-                    streamingReleaseCarousel(allStreamingReleases)
+                    streamingReleaseCarousel(Array(allStreamingReleases.prefix(isFullPage ? 18 : 5)))
                 } else if visibleStreamingShelves.isEmpty {
                     Text("Inga nya titlar hittades för den här tjänsten i vald region just nu.")
                         .font(.system(size: 11))
@@ -1514,7 +1528,7 @@ struct HomeView: View {
                         .padding(.horizontal, 20)
                 } else {
                     ForEach(visibleStreamingShelves) { shelf in
-                        streamingReleaseCarousel(shelf.releases)
+                        streamingReleaseCarousel(Array(shelf.releases.prefix(isFullPage ? 10 : 5)))
                     }
                 }
             }
@@ -2485,4 +2499,26 @@ private struct HomeStreamingProviderShelf: Identifiable {
     let service: HomeStreamingService
     var releases: [HomeUpcomingRelease]
     var id: Int { service.rawValue }
+}
+
+
+private struct StreamingCatalogPage: View {
+    let content: AnyView
+
+    var body: some View {
+        ZStack {
+            WatchlistColor.background.ignoresSafeArea()
+            ScrollView(.vertical, showsIndicators: false) {
+                content
+                    .padding(.top, 18)
+                    .padding(.bottom, 36)
+            }
+        }
+        .navigationTitle("Streaming")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .toolbarBackground(WatchlistColor.background, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+    }
 }
