@@ -211,7 +211,6 @@ struct HomeView: View {
                     await loadRecentlyAvailable(force: true)
                     await loadUpcomingReleases(force: true)
                     await loadPersonalRecommendations()
-                    await loadInternationalStreaming(region: selectedStreamingRegion)
                     await loadSecondaryCatalogue(force: true)
                     // Manual refresh must also bypass the 12-hour Up Next cache.
                     await loadContinueWatchingEpisodes(force: true)
@@ -297,15 +296,6 @@ struct HomeView: View {
                 await loadContinueWatchingEpisodes()
             } catch {
                 // A tab change or updated seed cancels work that has not started.
-            }
-        }
-        .task(id: selectedStreamingRegion) {
-            do {
-                try await Task.sleep(nanoseconds: 6_000_000_000)
-                try Task.checkCancellation()
-                await loadInternationalStreaming(region: selectedStreamingRegion)
-            } catch {
-                // Streaming catalogue work is deferred until the first screen settles.
             }
         }
     }
@@ -1397,7 +1387,12 @@ struct HomeView: View {
 
     private var streamingCatalogButton: some View {
         NavigationLink {
-            StreamingCatalogPage(content: AnyView(internationalStreamingSection(isFullPage: true)))
+            StreamingCatalogPage(
+                content: AnyView(internationalStreamingSection(isFullPage: true)),
+                region: selectedStreamingRegion,
+                load: { region in await loadInternationalStreaming(region: region) },
+                refresh: { await loadInternationalStreaming(region: selectedStreamingRegion) }
+            )
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: "play.rectangle.on.rectangle")
@@ -2577,6 +2572,9 @@ private struct HomeStreamingProviderShelf: Identifiable {
 
 private struct StreamingCatalogPage: View {
     let content: AnyView
+    let region: String
+    let load: (String) async -> Void
+    let refresh: () async -> Void
 
     var body: some View {
         ZStack {
@@ -2586,6 +2584,9 @@ private struct StreamingCatalogPage: View {
                     .padding(.top, 18)
                     .padding(.bottom, 36)
             }
+            .refreshable {
+                await refresh()
+            }
         }
         .navigationTitle("Streaming")
         .navigationBarTitleDisplayMode(.inline)
@@ -2593,5 +2594,8 @@ private struct StreamingCatalogPage: View {
         .toolbarBackground(WatchlistColor.background, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
+        .task(id: region) {
+            await load(region)
+        }
     }
 }
