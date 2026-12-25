@@ -1389,7 +1389,7 @@ struct HomeView: View {
         NavigationLink {
             StreamingCatalogPage(
                 content: AnyView(internationalStreamingSection(isFullPage: true)),
-                region: selectedStreamingRegion,
+                region: $selectedStreamingRegion,
                 load: { region in await loadInternationalStreaming(region: region) },
                 refresh: { await loadInternationalStreaming(region: selectedStreamingRegion) }
             )
@@ -2572,7 +2572,7 @@ private struct HomeStreamingProviderShelf: Identifiable {
 
 private struct StreamingCatalogPage: View {
     let content: AnyView
-    let region: String
+    @Binding var region: String
     let load: (String) async -> Void
     let refresh: () async -> Void
 
