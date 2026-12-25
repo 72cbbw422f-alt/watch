@@ -190,7 +190,7 @@ struct HomeView: View {
                         continueWatching(entries: librarySnapshot.inProgress)
                         homeUpNext(entries: librarySnapshot.followedSeries)
                         newToWatchSection
-                        internationalStreamingSection(isFullPage: false)
+                        streamingCatalogButton
                         upcomingReleaseSection
                         recommendations(entriesByStableID: entriesByStableID)
                         tonightPicks(items: shelves.tonight, entriesByStableID: entriesByStableID)
@@ -1393,6 +1393,39 @@ struct HomeView: View {
             .sorted { $0.sortDate > $1.sortDate }
             .filter { seen.insert($0.id).inserted }
             .map { $0 }
+    }
+
+    private var streamingCatalogButton: some View {
+        NavigationLink {
+            StreamingCatalogPage(content: AnyView(internationalStreamingSection(isFullPage: true)))
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "play.rectangle.on.rectangle")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(WatchlistColor.accent)
+                    .frame(width: 42, height: 42)
+                    .background(WatchlistColor.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Streaming")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(WatchlistColor.primaryText)
+                    Text("Senaste filmerna och serierna")
+                        .font(.system(size: 10))
+                        .foregroundStyle(WatchlistColor.secondaryText)
+                }
+                Spacer()
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(WatchlistColor.accent)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
+            .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
+            .padding(.horizontal, 20)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Öppna Streaming")
     }
 
     private func internationalStreamingSection(isFullPage: Bool) -> some View {
