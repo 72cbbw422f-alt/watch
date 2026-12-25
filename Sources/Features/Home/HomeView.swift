@@ -1510,7 +1510,7 @@ struct HomeView: View {
                         }
                         .buttonStyle(.plain)
 
-                        ForEach(HomeStreamingService.allCases, id: \.rawValue) { service in
+                        ForEach(streamingProviderShelves.map(\.service), id: \.rawValue) { service in
                             Button {
                                 selectedStreamingService = service.rawValue
                             } label: {
