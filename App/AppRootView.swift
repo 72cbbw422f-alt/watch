@@ -135,7 +135,7 @@ struct AppRootView: View {
             // time to navigate and settle into the app.
             let delay: UInt64 = hasCompletedInitialNotificationSync
                 ? 30_000_000_000
-                : 5_000_000_000
+                : 60_000_000_000
             do {
                 try await Task.sleep(nanoseconds: delay)
                 try Task.checkCancellation()
