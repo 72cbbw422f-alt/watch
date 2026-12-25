@@ -1443,7 +1443,12 @@ struct HomeView: View {
                             .background(WatchlistColor.accent.opacity(0.12), in: Capsule())
                     } else {
                         NavigationLink {
-                            StreamingCatalogPage(content: AnyView(internationalStreamingSection(isFullPage: true)))
+                            StreamingCatalogPage(
+                                content: AnyView(internationalStreamingSection(isFullPage: true)),
+                                region: $selectedStreamingRegion,
+                                load: { region in await loadInternationalStreaming(region: region) },
+                                refresh: { await loadInternationalStreaming(region: selectedStreamingRegion) }
+                            )
                         } label: {
                             HStack(spacing: 5) {
                                 Text("Visa allt")
