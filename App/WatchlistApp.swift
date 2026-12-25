@@ -92,8 +92,9 @@ struct WatchlistApp: App {
         imageConfiguration.dataLoadingQueue.maxConcurrentOperationCount = 2
         imageConfiguration.imageDecodingQueue.maxConcurrentOperationCount = 2
         imageConfiguration.imageProcessingQueue.maxConcurrentOperationCount = 2
+        let imagePipelineStart = ProcessInfo.processInfo.systemUptime
         ImagePipeline.shared = ImagePipeline(configuration: imageConfiguration)
-        WatchlistPerformanceLog.mark("startup.image_pipeline.ready")
+        WatchlistPerformanceLog.measure("startup.image_pipeline.ready", since: imagePipelineStart)
 
         do {
             let databaseStart = ProcessInfo.processInfo.systemUptime
