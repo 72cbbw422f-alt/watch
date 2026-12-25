@@ -1380,7 +1380,7 @@ struct HomeView: View {
                 HomeStreamingProviderShelf(
                     provider: shelf.provider,
                     service: shelf.service,
-                    releases: Array(shelf.releases.sorted { $0.sortDate > $1.sortDate }.prefix(10))
+                    releases: shelf.releases.sorted { $0.sortDate > $1.sortDate }
                 )
             }
             .filter { !$0.releases.isEmpty }
@@ -1392,7 +1392,6 @@ struct HomeView: View {
             .flatMap(\.releases)
             .sorted { $0.sortDate > $1.sortDate }
             .filter { seen.insert($0.id).inserted }
-            .prefix(18)
             .map { $0 }
     }
 
