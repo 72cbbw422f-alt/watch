@@ -55,6 +55,7 @@ jobs:
   # Build an unsigned device IPA for the explicitly scoped performance test branch.
   # FlareStore can handle signing for sideload installation; this is not a release.
   build-visual-test-ipa:
+    needs: build-and-test
     if: github.event_name == 'push' && github.ref_name == 'qa/season-bulk-background-write'
     runs-on: macos-15
     timeout-minutes: 35
