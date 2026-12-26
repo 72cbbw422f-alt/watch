@@ -280,9 +280,9 @@ struct HomeView: View {
         }
         .task(id: recommendationSeedKey) {
             do {
-                // Recommendations are useful, but are not required for
-                // the first interaction window after a cold launch.
-                try await Task.sleep(nanoseconds: 25_000_000_000)
+                // Start recommendations after the initial interaction window,
+                // but avoid leaving the section in a skeleton state for too long.
+                try await Task.sleep(nanoseconds: 12_000_000_000)
                 try Task.checkCancellation()
                 await loadPersonalRecommendations()
             } catch {
@@ -2311,7 +2311,7 @@ private struct MediaPosterTile: View {
 
     @ViewBuilder
     private var posterArtwork: some View {
-        if let url = item.posterURL {
+        if let url = item.posterURL ?? item.backdropURL {
             LazyImage(url: url) { state in
                 if let image = state.image {
                     image.resizable().scaledToFill()
