@@ -66,7 +66,7 @@ struct PersonProfileSheet: View {
                             HStack {
                                 sectionLabel("FILMOGRAPHY")
                                 Spacer()
-                                Text("\(creditsForDisplay.count) titlar")
+                                Text("\(creditsForDisplay.count) titles")
                                     .font(.system(size: 10))
                                     .foregroundStyle(WatchlistColor.mutedText)
                             }

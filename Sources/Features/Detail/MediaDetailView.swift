@@ -2133,7 +2133,7 @@ struct MediaDetailView: View {
                 Text("\(watchedEpisodes)")
                     .font(.system(size: 27, weight: .bold, design: .rounded))
                     .foregroundStyle(DetailPalette.primaryText)
-                Text("/ \(totalEpisodes) sedda")
+                Text("/ \(totalEpisodes) watched")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(DetailPalette.secondaryText)
                 Spacer()
@@ -2275,7 +2275,7 @@ struct MediaDetailView: View {
     ) -> some View {
         if let episodes = episodesBySeason[season.seasonNumber] {
             HStack(spacing: 10) {
-                Text("\(watchedCount) av \(episodes.count) sedda")
+                Text("\(watchedCount) of \(episodes.count) watched")
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(DetailPalette.secondaryText)
                 Spacer()
@@ -2655,8 +2655,8 @@ struct MediaDetailView: View {
 
     private func seasonProgressLabel(for season: TVSeason, watchedCount: Int) -> String {
         watchedCount == 0
-            ? "\(season.episodeCount) avsnitt"
-            : "\(season.episodeCount) avsnitt · \(watchedCount) sedda"
+            ? "\(season.episodeCount) episodes"
+            : "\(season.episodeCount) episodes · \(watchedCount) watched"
     }
 
     private func isEpisodeWatched(_ episode: TVEpisode) -> Bool {
