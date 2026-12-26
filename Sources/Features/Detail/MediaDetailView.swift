@@ -624,12 +624,12 @@ struct MediaDetailView: View {
     }
 
     private let providerCountries: [(code: String, name: String)] = [
-        ("SE", "Sverige"), ("US", "USA"), ("GB", "Storbritannien"),
-        ("DE", "Tyskland"), ("FR", "Frankrike"), ("ES", "Spanien"),
+        ("SE", "Sweden"), ("US", "USA"), ("GB", "United Kingdom"),
+        ("DE", "Germany"), ("FR", "France"), ("ES", "Spain"),
         ("IT", "Italy"), ("NL", "Netherlands"), ("NO", "Norway"),
-        ("DK", "Danmark"), ("FI", "Finland"), ("BE", "Belgien"),
+        ("DK", "Denmark"), ("FI", "Finland"), ("BE", "Belgium"),
         ("AT", "Austria"), ("PL", "Poland"), ("PT", "Portugal"),
-        ("CH", "Schweiz"), ("IE", "Irland")
+        ("CH", "Switzerland"), ("IE", "Ireland")
     ]
 
     @MainActor
