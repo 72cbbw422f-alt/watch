@@ -119,7 +119,7 @@ struct MDBListSettingsView: View {
                         Text("Create a free MDBList account. Open Preferences and select API to create or copy your key.")
                             .font(.system(size: 11))
                             .foregroundStyle(WatchlistColor.secondaryText)
-                        Link("Öppna MDBList API-inställningar", destination: URL(string: "https://mdblist.com/preferences/#api")!)
+                        Link("Open MDBList API Settings", destination: URL(string: "https://mdblist.com/preferences/#api")!)
                             .font(.system(size: 12, weight: .semibold))
                             .tint(WatchlistColor.accent)
                     }
@@ -146,7 +146,7 @@ struct MDBListSettingsView: View {
         }
         apiKey = ""
         isConfigured = true
-        feedback = "API-nyckeln är sparad. Öppna en film eller serie för att hämta betyg."
+        feedback = "API key saved. Open a movie or TV show to load ratings."
     }
 
     private func testConnection() {
@@ -158,7 +158,7 @@ struct MDBListSettingsView: View {
             defer { isTestingConnection = false }
             do {
                 try await MDBListConfiguration.makeClient().validateAPIKey()
-                connectionResult = "API-nyckeln godkänd. MDBList-kontot kan nås. Betygsuppslag testas separat på titelsidan."
+                connectionResult = "API key accepted. MDBList account is reachable. Rating lookups are tested separately on title pages."
             } catch {
                 connectionResult = "API-kontrollen misslyckades: \(error.localizedDescription)"
             }
@@ -172,6 +172,6 @@ struct MDBListSettingsView: View {
         }
         isConfigured = false
         apiKey = ""
-        feedback = "MDBList är frånkopplat."
+        feedback = "MDBList disconnected."
     }
 }

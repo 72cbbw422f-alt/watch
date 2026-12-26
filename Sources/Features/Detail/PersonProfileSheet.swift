@@ -55,10 +55,10 @@ struct PersonProfileSheet: View {
                         if let details {
                             HStack(spacing: 12) {
                                 if let birthday = details.birthday, !birthday.isEmpty {
-                                    infoPill("Född", value: birthday)
+                                    infoPill("Born", value: birthday)
                                 }
                                 if let place = details.placeOfBirth, !place.isEmpty {
-                                    infoPill("Födelseort", value: place)
+                                    infoPill("Place of Birth", value: place)
                                 }
                             }
                         }
@@ -226,7 +226,7 @@ struct PersonProfileSheet: View {
             credits = loadedCredits.cast
         } catch {
             guard !Task.isCancelled else { return }
-            loadError = "Personens profil kunde inte hämtas. Kontrollera anslutningen och försök igen."
+            loadError = "Couldn’t load this person’s profile. Check your connection and try again."
         }
     }
 }

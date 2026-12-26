@@ -108,7 +108,7 @@ struct PersonalReviewSection: View {
                 .contentShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Öppnar betygsväljaren")
+            .accessibilityHint("Opens the rating selector")
 
             VStack(alignment: .leading, spacing: 9) {
                 Text("My Notes")

@@ -119,7 +119,7 @@ struct TMDBSettingsView: View {
                             .font(.system(size: 11))
                             .foregroundStyle(WatchlistColor.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)
-                        Link("Öppna TMDB", destination: URL(string: "https://www.themoviedb.org/settings/api")!)
+                        Link("Open TMDB", destination: URL(string: "https://www.themoviedb.org/settings/api")!)
                             .font(.system(size: 12, weight: .semibold))
                             .tint(WatchlistColor.accent)
                     }
@@ -147,7 +147,7 @@ struct TMDBSettingsView: View {
                 // credential in the Keychain.
                 try await TMDBClient(accessToken: candidate).validateAccessToken()
                 guard TMDBTokenStore.save(candidate) else {
-                    feedback = "TMDB godkände token, men den kunde inte sparas i nyckelringen."
+                    feedback = "TMDB accepted the token, but it could not be saved to Keychain."
                     feedbackIsError = true
                     isCheckingToken = false
                     return
@@ -155,7 +155,7 @@ struct TMDBSettingsView: View {
                 token = ""
                 isConfigured = true
                 isVerified = true
-                feedback = "Anslutningen är verifierad och token är sparad."
+                feedback = "Connection verified and token saved."
                 feedbackIsError = false
             } catch {
                 feedback = "Anslutningen kunde inte verifieras: \(error.localizedDescription)"
@@ -173,7 +173,7 @@ struct TMDBSettingsView: View {
             do {
                 try await TMDBConfiguration.makeClient().validateAccessToken()
                 isVerified = true
-                feedback = "TMDB svarar och den sparade token är giltig."
+                feedback = "TMDB is responding and the saved token is valid."
                 feedbackIsError = false
             } catch {
                 isVerified = false
@@ -193,7 +193,7 @@ struct TMDBSettingsView: View {
         isConfigured = false
         isVerified = false
         token = ""
-        feedback = "TMDB är frånkopplat."
+        feedback = "TMDB disconnected."
         feedbackIsError = false
     }
 }
