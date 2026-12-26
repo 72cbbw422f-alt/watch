@@ -139,7 +139,7 @@ struct PremiereCalendarView: View {
                     shiftDisplayedMonth(by: -1)
                 } label: { Image(systemName: "chevron.left") }
                 Spacer()
-                Text(displayedMonth.formatted(.dateTime.locale(Locale(identifier: "en_US")).month(.wide).year()).capitalized)
+                Text(displayedMonth.formatted(.dateTime.locale(Locale(identifier: "en_001")).month(.wide).year()).capitalized)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(WatchlistColor.primaryText)
                 Spacer()
@@ -204,7 +204,7 @@ struct PremiereCalendarView: View {
 
     private var selectedDayContent: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(selectedDate.formatted(.dateTime.locale(Locale(identifier: "en_US")).weekday(.wide).day().month(.wide)).capitalized)
+            Text(selectedDate.formatted(.dateTime.locale(Locale(identifier: "en_001")).weekday(.wide).day().month(.wide)).capitalized)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(WatchlistColor.primaryText)
                 .padding(.horizontal, 16)
@@ -232,7 +232,7 @@ struct PremiereCalendarView: View {
                 Section {
                     ForEach(group.events) { event in eventRow(event) }
                 } header: {
-                    Text(group.date.formatted(.dateTime.locale(Locale(identifier: "en_US")).weekday(.wide).day().month(.wide)).uppercased())
+                    Text(group.date.formatted(.dateTime.locale(Locale(identifier: "en_001")).weekday(.wide).day().month(.wide)).uppercased())
                         .font(.system(size: 9, weight: .bold))
                         .tracking(1.2)
                         .foregroundStyle(WatchlistColor.accent)
@@ -512,7 +512,7 @@ private struct PremiereCalendarRow: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(spacing: 2) {
-                Text(event.date.formatted(.dateTime.locale(Locale(identifier: "en_US")).month(.abbreviated)).uppercased())
+                Text(event.date.formatted(.dateTime.locale(Locale(identifier: "en_001")).month(.abbreviated)).uppercased())
                     .font(.system(size: 8, weight: .bold))
                     .tracking(1)
                     .foregroundStyle(WatchlistColor.accent)
@@ -627,10 +627,10 @@ private struct SavedPremiereRemindersView: View {
                             }
                             Spacer()
                             VStack(alignment: .trailing, spacing: 4) {
-                                Text(reminder.premiereDate.formatted(.dateTime.locale(Locale(identifier: "en_US")).day()))
+                                Text(reminder.premiereDate.formatted(.dateTime.locale(Locale(identifier: "en_001")).day()))
                                     .font(.system(size: 22, weight: .semibold, design: .rounded))
                                     .foregroundStyle(WatchlistColor.primaryText)
-                                Text(reminder.premiereDate.formatted(.dateTime.locale(Locale(identifier: "en_US")).month(.abbreviated)).uppercased())
+                                Text(reminder.premiereDate.formatted(.dateTime.locale(Locale(identifier: "en_001")).month(.abbreviated)).uppercased())
                                     .font(.system(size: 9, weight: .bold))
                                     .foregroundStyle(WatchlistColor.accent)
                             }

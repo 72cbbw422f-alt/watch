@@ -116,7 +116,7 @@ struct AppRootView: View {
                 Label("More", systemImage: "ellipsis")
             }
         }
-        .environment(\.locale, Locale(identifier: "en"))
+        .environment(\.locale, Locale(identifier: "en_001"))
         .tint(WatchlistColor.accent)
         .toolbarBackground(WatchlistColor.background, for: .tabBar)
         .toolbarBackground(.visible, for: .tabBar)

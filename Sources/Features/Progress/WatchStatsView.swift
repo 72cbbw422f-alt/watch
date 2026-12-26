@@ -29,12 +29,12 @@ struct WatchStatsView: View {
 
     private let calendar: Calendar = {
         var value = Calendar.current
-        value.locale = Locale(identifier: "en_US")
+        value.locale = Locale(identifier: "en_001")
         return value
     }()
     private let monthSymbols: [String] = {
         var value = Calendar.current
-        value.locale = Locale(identifier: "en_US")
+        value.locale = Locale(identifier: "en_001")
         return value.monthSymbols
     }()
 
