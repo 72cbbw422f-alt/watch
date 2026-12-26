@@ -253,7 +253,7 @@ struct PersistenceDiagnosticsView: View {
     private func prepareDatabaseSnapshot() {
         guard !isPreparingSnapshot,
               let storeURL = modelContext.container.configurations.first?.url.standardizedFileURL else {
-            snapshotStatus = "Hittade ingen aktiv databas att kopiera."
+            snapshotStatus = "No active database found to copy."
             return
         }
         isPreparingSnapshot = true
@@ -283,7 +283,7 @@ struct PersistenceDiagnosticsView: View {
             rows.append(check("Episode Progress · EpisodeProgress") { try context.fetchCount(FetchDescriptor<EpisodeProgress>()) })
             rows.append(check("Episode History · EpisodeWatchEvent") { try context.fetchCount(FetchDescriptor<EpisodeWatchEvent>()) })
             rows.append(check("Movie History · MovieWatchEvent") { try context.fetchCount(FetchDescriptor<MovieWatchEvent>()) })
-            rows.append(check("Importerade betyg · ImportedWorkRating") { try context.fetchCount(FetchDescriptor<ImportedWorkRating>()) })
+            rows.append(check("Imported Ratings · ImportedWorkRating") { try context.fetchCount(FetchDescriptor<ImportedWorkRating>()) })
             rows.append(check("Egna listor · CustomList") { try context.fetchCount(FetchDescriptor<CustomList>()) })
             rows.append(check("List Items · CustomListItem") { try context.fetchCount(FetchDescriptor<CustomListItem>()) })
             rows.append(check("Release Reminders · PremiereReminder") { try context.fetchCount(FetchDescriptor<PremiereReminder>()) })

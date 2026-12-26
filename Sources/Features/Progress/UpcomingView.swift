@@ -237,8 +237,8 @@ struct UpcomingView: View {
     }
 
     private func formattedDateOrFallback(_ isoDate: String?) -> String {
-        guard let isoDate, !isoDate.isEmpty else { return "Datum saknas" }
-        return UpcomingDateFormatting.displayDate(from: isoDate) ?? "Ogiltigt datum"
+        guard let isoDate, !isoDate.isEmpty else { return "Date unavailable" }
+        return UpcomingDateFormatting.displayDate(from: isoDate) ?? "Invalid date"
     }
 
     private func returnWatchDateLabel(for entry: LibraryEntry) -> String {

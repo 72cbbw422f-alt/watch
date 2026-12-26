@@ -106,7 +106,7 @@ struct EpisodeHistoryView: View {
                 rows.append(ViewingHistoryRow(
                     id: "episode-\(event.id.uuidString)",
                     date: event.watchedAt,
-                    title: names[event.seriesID] ?? "Serie",
+                    title: names[event.seriesID] ?? "TV Show",
                     detail: "S\(String(format: "%02d", event.seasonNumber))E\(String(format: "%02d", event.episodeNumber)) · \(event.episodeTitle)",
                     symbol: "tv",
                     source: event.sourceRawValue,
@@ -141,7 +141,7 @@ struct EpisodeHistoryView: View {
 
     private func sectionTitle(for date: Date) -> String {
         let calendar = Calendar.current
-        if calendar.isDateInToday(date) { return "IDAG" }
+        if calendar.isDateInToday(date) { return "TODAY" }
         if calendar.isDateInYesterday(date) { return "YESTERDAY" }
         return date.formatted(.dateTime.weekday(.wide).day().month(.wide).year()).uppercased()
     }
@@ -205,7 +205,7 @@ struct EpisodeHistoryView: View {
                                         Button(role: .destructive) {
                                             pendingRewatchCleanup = row
                                         } label: {
-                                            Label("Rensa omtittningar (\(additionalCount))", systemImage: "arrow.uturn.backward")
+                                            Label("Clear Rewatches (\(additionalCount))", systemImage: "arrow.uturn.backward")
                                         }
                                     }
                                 }

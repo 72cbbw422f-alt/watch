@@ -47,7 +47,7 @@ struct MDBListSettingsView: View {
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.2)
                             .foregroundStyle(WatchlistColor.mutedText)
-                        SecureField("Klistra in din API-nyckel", text: $apiKey)
+                        SecureField("Paste your API key", text: $apiKey)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .font(.system(size: 13))

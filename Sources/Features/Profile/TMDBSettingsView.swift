@@ -65,7 +65,7 @@ struct TMDBSettingsView: View {
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.2)
                             .foregroundStyle(WatchlistColor.mutedText)
-                        SecureField("Klistra in din TMDB-token", text: $token)
+                        SecureField("Paste your TMDB token", text: $token)
                             .textContentType(.password)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
@@ -158,7 +158,7 @@ struct TMDBSettingsView: View {
                 feedback = "Connection verified and token saved."
                 feedbackIsError = false
             } catch {
-                feedback = "Anslutningen kunde inte verifieras: \(error.localizedDescription)"
+                feedback = "Connection could not be verified: \(error.localizedDescription)"
                 feedbackIsError = true
             }
             isCheckingToken = false
@@ -177,7 +177,7 @@ struct TMDBSettingsView: View {
                 feedbackIsError = false
             } catch {
                 isVerified = false
-                feedback = "TMDB-anslutningen misslyckades: " + error.localizedDescription
+                feedback = "TMDB connection failed: " + error.localizedDescription
                 feedbackIsError = true
             }
             isCheckingToken = false
