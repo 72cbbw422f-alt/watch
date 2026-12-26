@@ -141,7 +141,7 @@ struct MDBListSettingsView: View {
 
     private func saveKey() {
         guard MDBListKeyStore.save(apiKey) else {
-            feedback = "Nyckeln kunde inte sparas i iOS-nyckelringen."
+            feedback = "The key could not be saved to the iOS Keychain."
             return
         }
         apiKey = ""
@@ -160,14 +160,14 @@ struct MDBListSettingsView: View {
                 try await MDBListConfiguration.makeClient().validateAPIKey()
                 connectionResult = "API key accepted. MDBList account is reachable. Rating lookups are tested separately on title pages."
             } catch {
-                connectionResult = "API-kontrollen misslyckades: \(error.localizedDescription)"
+                connectionResult = "API check failed: \(error.localizedDescription)"
             }
         }
     }
 
     private func removeKey() {
         guard MDBListKeyStore.delete() else {
-            feedback = "Nyckeln kunde inte tas bort."
+            feedback = "The key could not be removed."
             return
         }
         isConfigured = false
