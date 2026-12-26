@@ -27,7 +27,7 @@ struct PremiereCalendarView: View {
 
     private enum CalendarMode: String, CaseIterable {
         case agenda = "Agenda"
-        case month = "Månad"
+        case month = "Month"
     }
 
     private let weekdaySymbols = ["M", "T", "O", "T", "F", "L", "S"]
@@ -465,9 +465,9 @@ private enum PremiereCategory: String {
 
     var title: String {
         switch self {
-        case .cinema: "Bio"
-        case .digital: "Digitalt"
-        case .series: "Serie"
+        case .cinema: "Theatrical"
+        case .digital: "Digital"
+        case .series: "TV"
         }
     }
 }

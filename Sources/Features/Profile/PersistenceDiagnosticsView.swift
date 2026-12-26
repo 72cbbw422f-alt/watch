@@ -40,10 +40,10 @@ struct PersistenceDiagnosticsView: View {
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.6)
                             .foregroundStyle(WatchlistColor.accent)
-                        Text("Lagringskontroll")
+                        Text("Storage Diagnostics")
                             .font(.system(size: 24, weight: .bold, design: .rounded))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text("Kontrollen läser endast antal poster i den aktiva SwiftData-lagringen. Inga poster ändras eller tas bort.")
+                        Text("This check only reads record counts from the active SwiftData store. No records are changed or deleted.")
                             .font(.system(size: 12))
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }
@@ -51,7 +51,7 @@ struct PersistenceDiagnosticsView: View {
                     Button(action: runCheck) {
                         HStack {
                             if isChecking { ProgressView().tint(WatchlistColor.background) }
-                            Label(isChecking ? "Kontrollerar…" : "Kontrollera lagringen",
+                            Label(isChecking ? "Checking…" : "Check Storage",
                                   systemImage: "waveform.path.ecg")
                         }
                         .font(.system(size: 13, weight: .bold))
@@ -64,7 +64,7 @@ struct PersistenceDiagnosticsView: View {
                     .disabled(isChecking)
 
                     if let checkedAt {
-                        Text("Senast kontrollerad: " + checkedAt.formatted(date: .abbreviated, time: .standard))
+                        Text("Last checked: " + checkedAt.formatted(date: .abbreviated, time: .standard))
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }
@@ -84,7 +84,7 @@ struct PersistenceDiagnosticsView: View {
                                     }
                                 }
                                 Spacer(minLength: 8)
-                                Text(row.count.map(String.init) ?? "FEL")
+                                Text(row.count.map(String.init) ?? "ERROR")
                                     .font(.system(size: 13, weight: .bold, design: .rounded).monospacedDigit())
                                     .foregroundStyle(row.error == nil ? WatchlistColor.accent : .red)
                             }
@@ -98,12 +98,12 @@ struct PersistenceDiagnosticsView: View {
                     .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("AKTIV LAGRING")
+                        Text("ACTIVE STORAGE")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.4)
                             .foregroundStyle(WatchlistColor.accent)
                         if storeLocations.isEmpty {
-                            Text("Tryck på Kontrollera lagringen för att läsa lagringsinformationen.")
+                            Text("Tap Check Storage to inspect storage information.")
                                 .font(.system(size: 10))
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         } else {
@@ -114,7 +114,7 @@ struct PersistenceDiagnosticsView: View {
                                     .textSelection(.enabled)
                             }
                         }
-                        Text("Appversion: \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "okänd") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "okänd"))")
+                        Text("Appversion: \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "unknown"))")
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.secondaryText)
                         ForEach(Array(configurationDetails.enumerated()), id: \.offset) { _, detail in
@@ -124,7 +124,7 @@ struct PersistenceDiagnosticsView: View {
                                 .textSelection(.enabled)
                         }
                         Divider().overlay(WatchlistColor.hairline)
-                        Text("FILER I LAGRINGSOMRÅDENA")
+                        Text("FILES IN STORAGE LOCATIONS")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.4)
                             .foregroundStyle(WatchlistColor.accent)
@@ -135,7 +135,7 @@ struct PersistenceDiagnosticsView: View {
                                 .textSelection(.enabled)
                         }
                         Divider().overlay(WatchlistColor.hairline)
-                        Text("RÅDATA I SQLITE (ENDAST LÄSNING)")
+                        Text("RAW SQLITE DATA (READ-ONLY)")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.4)
                             .foregroundStyle(WatchlistColor.accent)
@@ -147,15 +147,15 @@ struct PersistenceDiagnosticsView: View {
                         }
 
                         Divider().overlay(WatchlistColor.hairline)
-                        Text("PRESTANDA")
+                        Text("PERFORMANCE")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.4)
                             .foregroundStyle(WatchlistColor.accent)
-                        Text("Samla uppstart, bibliotek, startsida och nätverksmätningar från den här enheten. Loggen innehåller tekniska tider och antal, inte filmdatabasens innehåll.")
+                        Text("Collect startup, library, home screen and network measurements from this device. The log contains technical timings and counts, not catalogue content.")
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.secondaryText)
                         Button(action: preparePerformanceLogExport) {
-                            Label(isExportingPerformanceLog ? "Förbereder logg…" : "Exportera prestandalogg",
+                            Label(isExportingPerformanceLog ? "Preparing log…" : "Export Performance Log",
                                   systemImage: "waveform.path.ecg")
                                 .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(WatchlistColor.background)
@@ -175,7 +175,7 @@ struct PersistenceDiagnosticsView: View {
                         Button(action: prepareDatabaseSnapshot) {
                             HStack {
                                 if isPreparingSnapshot { ProgressView().tint(WatchlistColor.background) }
-                                Label(isPreparingSnapshot ? "Skapar skrivskyddad kopia…" : "Exportera databaskopia för felsökning",
+                                Label(isPreparingSnapshot ? "Creating read-only copy…" : "Export Database Snapshot for Diagnostics",
                                       systemImage: "externaldrive.badge.arrow.up")
                             }
                             .font(.system(size: 12, weight: .semibold))
@@ -192,7 +192,7 @@ struct PersistenceDiagnosticsView: View {
                                 .foregroundStyle(WatchlistColor.secondaryText)
                                 .textSelection(.enabled)
                         }
-                        Text("Exporten skapar en separat, skrivskyddad SQLite-kopia av den aktiva databasen. Originaldatabasen ändras inte.")
+                        Text("The export creates a separate, read-only SQLite copy of the active database. The original database is not modified.")
                             .font(.system(size: 9))
                             .foregroundStyle(WatchlistColor.mutedText)
                         #endif
@@ -204,7 +204,7 @@ struct PersistenceDiagnosticsView: View {
                 .padding(20)
             }
         }
-        .navigationTitle("Lagringsdiagnostik")
+        .navigationTitle("Storage Diagnostics")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .onAppear(perform: runCheck)

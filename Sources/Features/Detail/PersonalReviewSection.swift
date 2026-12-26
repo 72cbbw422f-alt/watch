@@ -23,10 +23,10 @@ struct PersonalReviewSection: View {
     private var ratingDescription: String {
         guard let rating else { return "Sätt ditt personliga betyg" }
         switch rating {
-        case 1...2: return "Inte alls för mig"
-        case 3...4: return "Under förväntan"
-        case 5...6: return "Helt okej"
-        case 7...8: return "Riktigt bra"
+        case 1...2: return "Not for me"
+        case 3...4: return "Below expectations"
+        case 5...6: return "Decent"
+        case 7...8: return "Really good"
         default: return "En favorit! ✨"
         }
     }
@@ -34,12 +34,12 @@ struct PersonalReviewSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text("MITT BETYG")
+                Text("MY RATING")
                     .font(.system(size: 9, weight: .heavy))
                     .tracking(1.8)
                     .foregroundStyle(DetailPalette.secondaryText)
                 Spacer()
-                Text(rating == nil ? "DITT OMDÖME" : "SPARAT BETYG")
+                Text(rating == nil ? "YOUR REVIEW" : "SAVED RATING")
                     .font(.system(size: 8, weight: .heavy))
                     .tracking(1.2)
                     .foregroundStyle(Color(hex: 0xF29A55))
@@ -71,13 +71,13 @@ struct PersonalReviewSection: View {
                         .frame(width: 68, height: 68)
 
                         VStack(alignment: .leading, spacing: 5) {
-                            Text(rating == nil ? "Sätt ditt betyg" : ratingDescription)
+                            Text(rating == nil ? "Rate this title" : ratingDescription)
                                 .font(.system(size: 15, weight: .bold))
                                 .foregroundStyle(DetailPalette.primaryText)
-                            Text(rating == nil ? "Hur bra var filmen eller serien?" : "Ditt personliga omdöme")
+                            Text(rating == nil ? "How much did you enjoy this movie or TV show?" : "Your personal review")
                                 .font(.system(size: 10, weight: .medium))
                                 .foregroundStyle(DetailPalette.secondaryText)
-                            Label("ÄNDRA BETYG", systemImage: "slider.horizontal.3")
+                            Label("EDIT RATING", systemImage: "slider.horizontal.3")
                                 .font(.system(size: 8, weight: .heavy))
                                 .tracking(0.9)
                                 .foregroundStyle(Color(hex: 0xF29A55))
@@ -111,7 +111,7 @@ struct PersonalReviewSection: View {
             .accessibilityHint("Öppnar betygsväljaren")
 
             VStack(alignment: .leading, spacing: 9) {
-                Text("Mina anteckningar")
+                Text("My Notes")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(DetailPalette.primaryText)
 
@@ -125,7 +125,7 @@ struct PersonalReviewSection: View {
 
                 HStack {
                     Spacer()
-                    Button("Spara anteckning") {
+                    Button("Save Note") {
                         onNotesSave(draftNotes.trimmingCharacters(in: .whitespacesAndNewlines))
                     }
                     .font(.system(size: 11, weight: .semibold))
@@ -139,10 +139,10 @@ struct PersonalReviewSection: View {
         .onChange(of: notes) { _, newValue in draftNotes = newValue }
         .sheet(isPresented: $isRatingPickerPresented) {
             VStack(alignment: .leading, spacing: 17) {
-                Text("Ditt betyg")
+                Text("Your Rating")
                     .font(.system(size: 21, weight: .bold, design: .serif))
                     .foregroundStyle(DetailPalette.primaryText)
-                Text("Välj ett betyg från 1 till 10")
+                Text("Choose a rating from 1 to 10")
                     .font(.system(size: 12))
                     .foregroundStyle(DetailPalette.secondaryText)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 9), count: 5), spacing: 10) {
@@ -168,7 +168,7 @@ struct PersonalReviewSection: View {
                     }
                 }
                 if rating != nil {
-                    Button("Ta bort mitt betyg", role: .destructive) {
+                    Button("Remove My Rating", role: .destructive) {
                         onRatingChange(nil)
                         isRatingPickerPresented = false
                     }

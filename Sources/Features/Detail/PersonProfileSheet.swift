@@ -39,12 +39,12 @@ struct PersonProfileSheet: View {
                         Text(loadError)
                             .font(.system(size: 12))
                             .foregroundStyle(WatchlistColor.secondaryText)
-                        Button("Försök igen") { Task { await loadProfile() } }
+                        Button("Try Again") { Task { await loadProfile() } }
                             .foregroundStyle(WatchlistColor.accent)
                     } else {
                         if let biography = details?.biography, !biography.isEmpty {
                             VStack(alignment: .leading, spacing: 9) {
-                                sectionLabel("BIOGRAFI")
+                                sectionLabel("BIOGRAPHY")
                                 Text(biography)
                                     .font(.system(size: 13))
                                     .foregroundStyle(WatchlistColor.secondaryText)
@@ -64,14 +64,14 @@ struct PersonProfileSheet: View {
                         }
                         VStack(alignment: .leading, spacing: 12) {
                             HStack {
-                                sectionLabel("FILMOGRAFI")
+                                sectionLabel("FILMOGRAPHY")
                                 Spacer()
                                 Text("\(creditsForDisplay.count) titlar")
                                     .font(.system(size: 10))
                                     .foregroundStyle(WatchlistColor.mutedText)
                             }
                             if creditsForDisplay.isEmpty {
-                                Text("Ingen filmografi finns tillgänglig.")
+                                Text("No filmography is available.")
                                     .font(.system(size: 12))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             } else {
@@ -91,7 +91,7 @@ struct PersonProfileSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Stäng") { dismiss() }
+                    Button("Close") { dismiss() }
                         .foregroundStyle(WatchlistColor.accent)
                 }
             }
@@ -127,7 +127,7 @@ struct PersonProfileSheet: View {
                 Text(details?.name ?? member.name)
                     .font(.system(size: 21, weight: .bold))
                     .foregroundStyle(WatchlistColor.primaryText)
-                Text(member.character.isEmpty ? "Medverkande" : member.character)
+                Text(member.character.isEmpty ? "Cast Member" : member.character)
                     .font(.system(size: 12))
                     .foregroundStyle(WatchlistColor.accent)
                             }
@@ -176,7 +176,7 @@ struct PersonProfileSheet: View {
                 .foregroundStyle(WatchlistColor.primaryText)
                 .lineLimit(2)
             HStack(spacing: 4) {
-                Text(credit.mediaType == "tv" ? "Serie" : "Film")
+                Text(credit.mediaType == "tv" ? "TV Show" : "Movie")
                 if let year = credit.displayYear { Text("· \(year)") }
             }
             .font(.system(size: 9))

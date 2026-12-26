@@ -10,16 +10,16 @@ enum HomeCollection: String, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .trending: "Trendande"
-        case .popular: "Populärt"
-        case .hiddenGems: "Dolda pärlor"
+        case .trending: "Trending"
+        case .popular: "Popular"
+        case .hiddenGems: "Hidden Gems"
         }
     }
     var subtitle: String {
         switch self {
-        case .trending: "Det som engagerar just nu"
-        case .popular: "Publikfavoriter bland film och serier"
-        case .hiddenGems: "Höga betyg och färre röster – värda att upptäcka"
+        case .trending: "What’s trending right now"
+        case .popular: "Audience favourites across movies and TV"
+        case .hiddenGems: "Highly rated discoveries with fewer votes"
         }
     }
 }
@@ -35,8 +35,8 @@ struct HomeCollectionView: View {
 
     private var visibleItems: [MediaItem] {
         switch selectedKind {
-        case "Filmer": items.filter { $0.kind == .movie && $0.isAllowedForDiscovery }
-        case "Serier": items.filter { $0.kind == .television && $0.isAllowedForDiscovery }
+        case "Movies": items.filter { $0.kind == .movie && $0.isAllowedForDiscovery }
+        case "TV Shows": items.filter { $0.kind == .television && $0.isAllowedForDiscovery }
         default: items.filter(\.isAllowedForDiscovery)
         }
     }
@@ -55,12 +55,12 @@ struct HomeCollectionView: View {
                     } else if let errorMessage, items.isEmpty {
                         ContentUnavailableView("Kunde inte hämta titlar",
                             systemImage: "wifi.exclamationmark", description: Text(errorMessage))
-                        Button("Försök igen") { Task { await load() } }
+                        Button("Try Again") { Task { await load() } }
                             .tint(WatchlistColor.accent).frame(maxWidth: .infinity)
                     } else if visibleItems.isEmpty {
                         ContentUnavailableView("Inga titlar här ännu",
                             systemImage: "film.stack",
-                            description: Text("Prova att byta filter eller försök igen senare."))
+                            description: Text("Try changing the filters or try again later."))
                     } else {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: 20) {
                             ForEach(Array(visibleItems.enumerated()), id: \.element.stableID) { index, item in
@@ -85,11 +85,11 @@ struct HomeCollectionView: View {
         VStack(alignment: .leading, spacing: 7) {
             HStack {
                 Button { dismiss() } label: {
-                    Label("Tillbaka", systemImage: "chevron.left")
+                    Label("Back", systemImage: "chevron.left")
                         .font(.system(size: 16, weight: .medium))
                         .foregroundStyle(WatchlistColor.accent)
                 }
-                .accessibilityLabel("Gå tillbaka en sida")
+                .accessibilityLabel("Go back one page")
                 Spacer()
                 Text("\(visibleItems.count) TITLAR")
                     .font(.system(size: 9, weight: .bold)).tracking(1)

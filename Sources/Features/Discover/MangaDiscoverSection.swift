@@ -17,7 +17,7 @@ struct MangaDiscoverSection: View {
                         .font(.system(size: 9, weight: .bold))
                         .tracking(1.5)
                         .foregroundStyle(WatchlistColor.accent)
-                    Text("Populärt inom manga")
+                    Text("Popular Manga")
                         .font(.system(size: 20, weight: .semibold, design: .serif))
                         .foregroundStyle(WatchlistColor.primaryText)
                 }
@@ -32,25 +32,25 @@ struct MangaDiscoverSection: View {
                 ProgressView().tint(WatchlistColor.accent).frame(maxWidth: .infinity).padding(.vertical, 22)
             } else if let errorMessage, titles.isEmpty {
                 VStack(alignment: .leading, spacing: 7) {
-                    Text("Manga kunde inte hämtas")
+                    Text("Couldn’t Load Manga")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(WatchlistColor.primaryText)
                     Text(errorMessage)
                         .font(.system(size: 10))
                         .foregroundStyle(WatchlistColor.secondaryText)
-                    Button("Försök igen") { Task { await load() } }
+                    Button("Try Again") { Task { await load() } }
                         .font(.system(size: 11, weight: .semibold))
                         .tint(WatchlistColor.accent)
                 }
             } else if titles.isEmpty {
                 VStack(alignment: .leading, spacing: 7) {
-                    Text("Inga mangatitlar kunde hämtas")
+                    Text("No Manga Titles Available")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(WatchlistColor.primaryText)
-                    Text("AniList returnerade inga titlar just nu.")
+                    Text("AniList returned no titles right now.")
                         .font(.system(size: 10))
                         .foregroundStyle(WatchlistColor.secondaryText)
-                    Button("Försök igen") { Task { await load() } }
+                    Button("Try Again") { Task { await load() } }
                         .font(.system(size: 11, weight: .semibold))
                         .tint(WatchlistColor.accent)
                 }
@@ -193,7 +193,7 @@ private struct MangaDetailSheet: View {
                             .lineSpacing(3)
                     }
                     Link(destination: URL(string: "https://anilist.co/manga/\(title.id)")!) {
-                        Label("Visa på AniList", systemImage: "arrow.up.right.square")
+                        Label("View on AniList", systemImage: "arrow.up.right.square")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(WatchlistColor.accent)
                     }

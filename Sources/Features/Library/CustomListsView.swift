@@ -20,11 +20,11 @@ struct CustomListsView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     HStack(alignment: .lastTextBaseline) {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("DIN KURERING")
+                            Text("YOUR COLLECTIONS")
                                 .font(.system(size: 9, weight: .bold))
                                 .tracking(1.8)
                                 .foregroundStyle(WatchlistColor.accent)
-                            Text("Mina listor")
+                            Text("My Lists")
                                 .font(.system(size: 28, weight: .bold, design: .rounded))
                                 .foregroundStyle(WatchlistColor.primaryText)
                         }
@@ -39,7 +39,7 @@ struct CustomListsView: View {
                                 .background(WatchlistColor.accent, in: Circle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Skapa ny lista")
+                        .accessibilityLabel("Create New List")
                     }
                     .padding(.horizontal, 20)
 
@@ -48,10 +48,10 @@ struct CustomListsView: View {
                             Image(systemName: "rectangle.stack")
                                 .font(.system(size: 34, weight: .light))
                                 .foregroundStyle(WatchlistColor.accent)
-                            Text("Skapa din första lista")
+                            Text("Create Your First List")
                                 .font(.system(size: 16, weight: .semibold))
                                 .foregroundStyle(WatchlistColor.primaryText)
-                            Text("Samla filmer och serier efter tema, humör eller vem du vill se dem med.")
+                            Text("Group movies and TV shows by theme, mood or who you want to watch with.")
                                 .font(.system(size: 12))
                                 .foregroundStyle(WatchlistColor.secondaryText)
                                 .multilineTextAlignment(.center)
@@ -72,7 +72,7 @@ struct CustomListsView: View {
                                     Button(role: .destructive) {
                                         delete(list)
                                     } label: {
-                                        Label("Ta bort lista", systemImage: "trash")
+                                        Label("Delete List", systemImage: "trash")
                                     }
                                 }
                             }
@@ -92,36 +92,36 @@ struct CustomListsView: View {
                 ZStack {
                     WatchlistColor.background.ignoresSafeArea()
                     VStack(alignment: .leading, spacing: 14) {
-                        Text("Vad ska listan heta?")
+                        Text("What would you like to name this list?")
                             .font(.system(size: 20, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        TextField("Exempelvis Kvällens thrillers", text: $newListName)
+                        TextField("e.g. Friday Night Thrillers", text: $newListName)
                             .textFieldStyle(.roundedBorder)
                         Spacer()
                     }
                     .padding(22)
                 }
-                .navigationTitle("Ny lista")
+                .navigationTitle("New List")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Avbryt") { showingCreate = false }
+                        Button("Cancel") { showingCreate = false }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Skapa") { createList() }
+                        Button("Create") { createList() }
                             .disabled(newListName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
             }
             .presentationDetents([.medium])
         }
-        .alert("Kunde inte spara", isPresented: Binding(
+        .alert("Couldn’t Save", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
         )) {
             Button("OK", role: .cancel) { errorMessage = nil }
         } message: {
-            Text(errorMessage ?? "Ett oväntat fel uppstod.")
+            Text(errorMessage ?? "An unexpected error occurred.")
         }
     }
 
@@ -286,7 +286,7 @@ private struct CustomListDetailView: View {
                     .padding(.horizontal, 20)
 
                     if entries.isEmpty {
-                        Text("Listan är tom. Lägg till titlar från deras detaljsidor.")
+                        Text("This list is empty. Add titles from their detail pages.")
                             .font(.system(size: 12))
                             .foregroundStyle(WatchlistColor.secondaryText)
                             .padding(22)
@@ -300,7 +300,7 @@ private struct CustomListDetailView: View {
                                             Text(entry.title)
                                                 .font(.system(size: 13, weight: .semibold))
                                                 .foregroundStyle(WatchlistColor.primaryText)
-                                            Text(entry.mediaKind == "movie" ? "FILM" : "SERIE")
+                                            Text(entry.mediaKind == "movie" ? "MOVIE" : "TV SHOW")
                                                 .font(.system(size: 8, weight: .bold))
                                                 .tracking(1)
                                                 .foregroundStyle(WatchlistColor.mutedText)
@@ -319,7 +319,7 @@ private struct CustomListDetailView: View {
                                     Button(role: .destructive) {
                                         removeEntry(entry)
                                     } label: {
-                                        Label("Ta bort från listan", systemImage: "minus.circle")
+                                        Label("Remove from List", systemImage: "minus.circle")
                                     }
                                 }
                             }
@@ -342,7 +342,7 @@ private struct CustomListDetailView: View {
                 } label: {
                     Image(systemName: "pencil").foregroundStyle(WatchlistColor.accent)
                 }
-                .accessibilityLabel("Byt listans namn")
+                .accessibilityLabel("Rename List")
             }
         }
         .sheet(isPresented: $showingRename) {
@@ -350,36 +350,36 @@ private struct CustomListDetailView: View {
                 ZStack {
                     WatchlistColor.background.ignoresSafeArea()
                     VStack(alignment: .leading, spacing: 14) {
-                        Text("Ge listan ett nytt namn")
+                        Text("Give this list a new name")
                             .font(.system(size: 20, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        TextField("Listans namn", text: $renamedListName)
+                        TextField("List name", text: $renamedListName)
                             .textFieldStyle(.roundedBorder)
                         Spacer()
                     }
                     .padding(22)
                 }
-                .navigationTitle("Byt namn")
+                .navigationTitle("Rename List")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Avbryt") { showingRename = false }
+                        Button("Cancel") { showingRename = false }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Spara") { renameList() }
+                        Button("Save") { renameList() }
                             .disabled(renamedListName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
             }
             .presentationDetents([.medium])
         }
-        .alert("Kunde inte spara", isPresented: Binding(
+        .alert("Couldn’t Save", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
         )) {
             Button("OK", role: .cancel) { errorMessage = nil }
         } message: {
-            Text(errorMessage ?? "Ett oväntat fel uppstod.")
+            Text(errorMessage ?? "An unexpected error occurred.")
         }
     }
 
