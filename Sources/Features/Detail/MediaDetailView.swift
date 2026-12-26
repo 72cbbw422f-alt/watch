@@ -2996,7 +2996,7 @@ struct MediaDetailView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(rating.displaySource), rating \(rating.displayValue). Open rating source.")
         } else {
-            tile.accessibilityLabel("\(rating.displaySource), betyg \(rating.displayValue)")
+            tile.accessibilityLabel("\(rating.displaySource), rating \(rating.displayValue)")
         }
     }
 

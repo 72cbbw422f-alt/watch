@@ -163,7 +163,7 @@ struct PersonalReviewSection: View {
                             .background(value == rating ? Color(hex: 0xF29A55) : DetailPalette.surfaceElevated, in: RoundedRectangle(cornerRadius: 13))
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Betyg \(value) av 10")
+                        .accessibilityLabel("Rating \(value) out of 10")
                         .accessibilityAddTraits(value == rating ? .isSelected : [])
                     }
                 }
