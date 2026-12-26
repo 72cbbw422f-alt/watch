@@ -141,8 +141,7 @@ actor EpisodeProgressWriter {
     func hasWatchedAllAiredEpisodes(
         seriesID: Int,
         episodes: [TVEpisode],
-        todayISODate: String,
-        including justWatchedID: String
+        todayISODate: String
     ) throws -> Bool {
         let airedEpisodeIDs = Set(episodes.compactMap { episode -> String? in
             guard episode.seasonNumber > 0,
@@ -159,8 +158,7 @@ actor EpisodeProgressWriter {
         let watchedDescriptor = FetchDescriptor<EpisodeProgress>(
             predicate: #Predicate<EpisodeProgress> { $0.seriesID == seriesID && $0.isWatched }
         )
-        var watchedIDs = Set(try modelContext.fetch(watchedDescriptor).map(\.stableID))
-        watchedIDs.insert(justWatchedID)
+        let watchedIDs = Set(try modelContext.fetch(watchedDescriptor).map(\.stableID))
         return airedEpisodeIDs.isSubset(of: watchedIDs)
     }
 }
