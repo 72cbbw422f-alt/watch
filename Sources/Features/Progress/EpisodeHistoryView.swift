@@ -177,7 +177,7 @@ struct EpisodeHistoryView: View {
                                             .foregroundStyle(WatchlistColor.mutedText)
                                     }
                                     Spacer()
-                                    Text(row.source == "manual" ? "MANUELL" : row.source.uppercased())
+                                    Text(row.source == "manual" ? "MANUAL" : row.source.uppercased())
                                         .font(.system(size: 8, weight: .bold))
                                         .foregroundStyle(WatchlistColor.accent)
                                 }
@@ -187,14 +187,14 @@ struct EpisodeHistoryView: View {
                                     Button(role: .destructive) {
                                         pendingDeletion = row
                                     } label: {
-                                        Label("Ta bort", systemImage: "trash")
+                                        Label("Delete", systemImage: "trash")
                                     }
                                 }
                                 .contextMenu {
                                     Button(role: .destructive) {
                                         pendingDeletion = row
                                     } label: {
-                                        Label("Ta bort visning", systemImage: "trash")
+                                        Label("Delete Viewing", systemImage: "trash")
                                     }
                                     let additionalCount = additionalViewingCount(
                                         for: row,
@@ -234,7 +234,7 @@ struct EpisodeHistoryView: View {
         .task(id: historySnapshotIdentity) {
             refreshHistorySnapshot()
         }
-        .navigationTitle("Visningshistorik")
+        .navigationTitle("Viewing History")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .confirmationDialog(
@@ -245,14 +245,14 @@ struct EpisodeHistoryView: View {
             ),
             titleVisibility: .visible
         ) {
-            Button("Ta bort visning", role: .destructive) {
+            Button("Delete Viewing", role: .destructive) {
                 deletePendingViewing()
             }
-            Button("Avbryt", role: .cancel) {
+            Button("Cancel", role: .cancel) {
                 pendingDeletion = nil
             }
         } message: {
-            Text("Endast det valda visningstillfället tas bort. Övrig historik och titelns sedda-status påverkas inte.")
+            Text("Only the selected viewing session will be deleted. Other history and the title’s watched status will remain unchanged.")
         }
         .confirmationDialog(
             "Rensa omtittningar?",
@@ -262,22 +262,22 @@ struct EpisodeHistoryView: View {
             ),
             titleVisibility: .visible
         ) {
-            Button("Rensa omtittningar", role: .destructive) {
+            Button("Clear Rewatches", role: .destructive) {
                 clearAdditionalViewings()
             }
-            Button("Avbryt", role: .cancel) {
+            Button("Cancel", role: .cancel) {
                 pendingRewatchCleanup = nil
             }
         } message: {
-            Text("Alla extra visningstillfällen för den här filmen eller det här avsnittet tas bort. Den första registrerade visningen och titelns sedda-status behålls.")
+            Text("All additional viewing sessions for this movie or episode will be deleted. The first recorded viewing and the title’s watched status will be kept.")
         }
-        .alert("Kunde inte uppdatera historiken", isPresented: Binding(
+        .alert("Couldn’t Update History", isPresented: Binding(
             get: { historyError != nil },
             set: { if !$0 { historyError = nil } }
         )) {
             Button("OK", role: .cancel) { historyError = nil }
         } message: {
-            Text(historyError ?? "Ett oväntat fel uppstod.")
+            Text(historyError ?? "An unexpected error occurred.")
         }
     }
 
@@ -364,10 +364,10 @@ struct EpisodeHistoryView: View {
             Image(systemName: "clock.arrow.circlepath")
                 .font(.system(size: 32, weight: .light))
                 .foregroundStyle(WatchlistColor.accent)
-            Text("Ingen visningshistorik ännu")
+            Text("No Viewing History Yet")
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(WatchlistColor.primaryText)
-            Text("När du registrerar en film eller markerar ett avsnitt som sett sparas tillfället här. Omtittningar registreras separat.")
+            Text("When you log a movie or mark an episode as watched, the session is saved here. Rewatches are recorded separately.")
                 .font(.system(size: 12))
                 .foregroundStyle(WatchlistColor.secondaryText)
                 .multilineTextAlignment(.center)

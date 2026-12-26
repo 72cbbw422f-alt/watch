@@ -31,14 +31,14 @@ struct BackupSettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("DATA OCH SÄKERHETSKOPIA")
+                        Text("DATA & BACKUP")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.8)
                             .foregroundStyle(WatchlistColor.accent)
-                        Text("Dina uppgifter. Din kontroll.")
+                        Text("Your data. Your control.")
                             .font(.system(size: 25, weight: .bold, design: .rounded))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text("Säkerhetskopiera och flytta ditt bibliotek utan att förlora din personliga tittarhistorik.")
+                        Text("Back up and move your library without losing your personal viewing history.")
                             .font(.system(size: 13))
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }
@@ -51,10 +51,10 @@ struct BackupSettingsView: View {
                                 .font(.system(size: 18))
                                 .foregroundStyle(WatchlistColor.accent)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Lagringsdiagnostik")
+                                Text("Storage Diagnostics")
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
-                                Text("Kontrollera poster och aktiv databas – endast läsning")
+                                Text("Inspect records and the active database – read-only")
                                     .font(.system(size: 10))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             }
@@ -76,10 +76,10 @@ struct BackupSettingsView: View {
                                 .font(.system(size: 18))
                                 .foregroundStyle(WatchlistColor.accent)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Film- och seriedatabas")
+                                Text("Movie & TV Database")
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
-                                Text(TMDBConfiguration.isConfigured ? "TMDB-token finns sparad" : "Anslut TMDB för att aktivera sökningen")
+                                Text(TMDBConfiguration.isConfigured ? "TMDB token saved" : "Connect TMDB to enable search")
                                     .font(.system(size: 10))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             }
@@ -102,10 +102,10 @@ struct BackupSettingsView: View {
                                 .font(.system(size: 18))
                                 .foregroundStyle(WatchlistColor.accent)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Flera betygskällor")
+                                Text("Multiple Rating Sources")
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
-                                Text(MDBListConfiguration.isConfigured ? "MDBList-nyckel finns sparad" : "Anslut IMDb, Trakt, Letterboxd m.fl.")
+                                Text(MDBListConfiguration.isConfigured ? "MDBList key saved" : "Connect IMDb, Trakt, Letterboxd and more")
                                     .font(.system(size: 10))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             }
@@ -131,7 +131,7 @@ struct BackupSettingsView: View {
                     .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 16))
 
                     Button(action: prepareExport) {
-                        Label("Exportera säkerhetskopia", systemImage: "square.and.arrow.up")
+                        Label("Export Backup", systemImage: "square.and.arrow.up")
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(WatchlistColor.background)
                             .frame(maxWidth: .infinity)
@@ -144,10 +144,10 @@ struct BackupSettingsView: View {
                         HStack(spacing: 10) {
                             ProgressView().tint(WatchlistColor.accent)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("Analyserar exporten")
+                                Text("Analysing export")
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
-                                Text("Stora Seenr-filer kan ta en liten stund.")
+                                Text("Large Seenr files may take a moment to process.")
                                     .font(.system(size: 10))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             }
@@ -173,7 +173,7 @@ struct BackupSettingsView: View {
                                 total: Double(max(importProgressTotal, 1))
                             )
                             .tint(WatchlistColor.accent)
-                            Text("\(importProgress) av \(importProgressTotal) poster och händelser behandlade")
+                            Text("\(importProgress) av \(importProgressTotal)" records and events processed")
                                 .font(.system(size: 10, design: .rounded).monospacedDigit())
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         }
@@ -183,7 +183,7 @@ struct BackupSettingsView: View {
                     }
 
                     Button { isImporting = true } label: {
-                        Label("Importera säkerhetskopia", systemImage: "square.and.arrow.down")
+                        Label("Import Backup", systemImage: "square.and.arrow.down")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
                             .frame(maxWidth: .infinity)
@@ -204,7 +204,7 @@ struct BackupSettingsView: View {
                     if isHydratingMetadata || metadataHydrationStatus != nil {
                         VStack(alignment: .leading, spacing: 7) {
                             HStack {
-                                Text("Omslag och metadata")
+                                Text("Artwork & Metadata")
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
                                 Spacer()
@@ -224,7 +224,7 @@ struct BackupSettingsView: View {
                     Button {
                         startMetadataHydration()
                     } label: {
-                        Label(isHydratingMetadata ? "Kompletterar biblioteket…" : "Komplettera omslag och metadata",
+                        Label(isHydratingMetadata ? "Updating your library…" : "Update artwork & metadata",
                               systemImage: "photo.on.rectangle.angled")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
@@ -235,14 +235,14 @@ struct BackupSettingsView: View {
                     .buttonStyle(.plain)
                     .disabled(isHydratingMetadata || !TMDBConfiguration.isConfigured)
 
-                    Text("Watchlist-säkerhetskopia: JSON · schema v1. Seenr-export: seenr-export/2. Importen visar en sammanfattning innan den genomförs. Befintliga lokala poster skrivs inte över eller tas bort.")
+                    Text("Watchlist backup: JSON · schema v1. Seenr export: seenr-export/2. Imports show a summary before being applied. Existing local records are never overwritten or deleted.")
                         .font(.system(size: 10))
                         .foregroundStyle(WatchlistColor.mutedText)
                 }
                 .padding(20)
             }
         }
-        .navigationTitle("Säkerhetskopia")
+        .navigationTitle("Backup")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .fileExporter(
@@ -252,7 +252,7 @@ struct BackupSettingsView: View {
             defaultFilename: "watchlist-backup"
         ) { result in
             switch result {
-            case .success: exportedSummary = "Säkerhetskopian har exporterats."
+            case .success: exportedSummary = "Backup exported successfully."
             case .failure(let error): errorMessage = error.localizedDescription
             }
         }
@@ -270,16 +270,16 @@ struct BackupSettingsView: View {
             isPresented: $isConfirmingImport,
             titleVisibility: .visible
         ) {
-            Button(pendingSeenr == nil ? "Slå samman med mitt bibliotek" : "Importera Seenr-data") {
+            Button(pendingSeenr == nil ? "Merge with My Library" : "Import Seenr Data") {
                 if pendingSeenr != nil { performSeenrImport() } else { performImport() }
             }
-            Button("Avbryt", role: .cancel) {
+            Button("Cancel", role: .cancel) {
                 pendingImport = nil; importPreview = nil
                 pendingSeenr = nil; seenrPreview = nil
             }
         } message: {
             if let seenrPreview {
-                Text("Seenr-export · \(pendingSeenr?.totalTitles ?? 0) titlar. Nya titlar: \(seenrPreview.newTitles). Befintliga titlar lämnas orörda: \(seenrPreview.matchingTitles). Nya avsnittsstatusar: \(seenrPreview.newEpisodeStates). Avsnittshändelser: \(seenrPreview.newEpisodeHistory). Säsongs- och avsnittsbetyg: \(seenrPreview.newImportedRatings). Filmvisningar: \(seenrPreview.newMovieHistory). Överhoppade titlar: \(seenrPreview.skippedTitles). \(seenrPreview.warnings.isEmpty ? "" : "Varningar: " + seenrPreview.warnings.prefix(3).joined(separator: " "))")
+                Text("Seenr-export · \(pendingSeenr?.totalTitles ?? 0) titlar. Nya titlar: \(seenrPreview.newTitles). Befintliga titlar lämnas orörda: \(seenrPreview.matchingTitles). Nya avsnittsstatusar: \(seenrPreview.newEpisodeStates). Avsnittshändelser: \(seenrPreview.newEpisodeHistory). Säsongs- och avsnittsbetyg: \(seenrPreview.newImportedRatings). Filmvisningar: \(seenrPreview.newMovieHistory). Överhoppade titlar: \(seenrPreview.skippedTitles). \(seenrPreview.warnings.isEmpty ? "" :"Warnings: " + seenrPreview.warnings.prefix(3).joined(separator: " "))")
             } else if let importPreview {
                 Text("Nya titlar: \(importPreview.newLibraryItems). Matchande titlar lämnas orörda: \(importPreview.matchingLibraryItems). Lokala titlar som bara finns på den här enheten bevaras: \(importPreview.localOnlyLibraryItems). Nya avsnittstillstånd: \(importPreview.newEpisodeStates). Seriehändelser: \(importPreview.newHistoryEvents). Filmhändelser: \(importPreview.newMovieHistoryEvents). Importerade säsongs-/avsnittsbetyg: \(importPreview.newImportedWorkRatings). Egna listor: \(importPreview.newCustomLists). Listposter: \(importPreview.newCustomListItems). Påminnelser: \(importPreview.newReminders).")
             }
@@ -290,7 +290,7 @@ struct BackupSettingsView: View {
         )) {
             Button("OK", role: .cancel) { errorMessage = nil }
         } message: {
-            Text(errorMessage ?? "Ett oväntat fel uppstod.")
+            Text(errorMessage ?? "An unexpected error occurred.")
         }
     }
 
