@@ -27,8 +27,16 @@ struct WatchStatsView: View {
     @Query private var entries: [LibraryEntry]
     @State private var selectedYear = Calendar.current.component(.year, from: .now)
 
-    private let calendar = Calendar.current
-    private let monthSymbols = Calendar.current.monthSymbols
+    private let calendar: Calendar = {
+        var value = Calendar.current
+        value.locale = Locale(identifier: "en_US")
+        return value
+    }()
+    private let monthSymbols: [String] = {
+        var value = Calendar.current
+        value.locale = Locale(identifier: "en_US")
+        return value.monthSymbols
+    }()
 
     @State private var snapshot = WatchStatsSnapshot()
 

@@ -137,7 +137,11 @@ enum PremiereNotificationService {
 
         let content = UNMutableNotificationContent()
         content.title = "Upcoming Release"
-        content.body = "\(reminder.title) har premiär \(reminder.premiereDate.formatted(date: .abbreviated, time: .omitted))."
+        let dateFormatter = DateFormatter()
+        dateFormatter.locale = Locale(identifier: "en_US")
+        dateFormatter.dateStyle = .medium
+        dateFormatter.timeStyle = .none
+        content.body = "\(reminder.title) premieres on \(dateFormatter.string(from: reminder.premiereDate))."
         content.sound = WatchlistNotificationPreferences.sound ? .default : nil
 
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)

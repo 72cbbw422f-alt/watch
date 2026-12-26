@@ -143,7 +143,7 @@ struct EpisodeHistoryView: View {
         let calendar = Calendar.current
         if calendar.isDateInToday(date) { return "TODAY" }
         if calendar.isDateInYesterday(date) { return "YESTERDAY" }
-        return date.formatted(.dateTime.weekday(.wide).day().month(.wide).year()).uppercased()
+        return date.formatted(.dateTime.locale(Locale(identifier: "en_US")).weekday(.wide).day().month(.wide).year()).uppercased()
     }
 
     var body: some View {
