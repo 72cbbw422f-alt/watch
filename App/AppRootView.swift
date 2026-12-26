@@ -36,7 +36,7 @@ struct AppRootView: View {
             .toolbarColorScheme(.dark, for: .navigationBar)
             .tag(0)
             .tabItem {
-                Label("Hem", systemImage: "house.fill")
+                Label("Home", systemImage: "house.fill")
             }
 
             NavigationStack {
@@ -52,7 +52,7 @@ struct AppRootView: View {
             .toolbarColorScheme(.dark, for: .navigationBar)
             .tag(1)
             .tabItem {
-                Label("Upptäck", systemImage: "sparkle.magnifyingglass")
+                Label("Discover", systemImage: "sparkle.magnifyingglass")
             }
 
             NavigationStack {
@@ -87,7 +87,7 @@ struct AppRootView: View {
             .toolbarColorScheme(.dark, for: .navigationBar)
             .tag(3)
             .tabItem {
-                Label("Kommande", systemImage: "calendar.badge.clock")
+                Label("Upcoming", systemImage: "calendar.badge.clock")
             }
 
             NavigationStack {
@@ -103,7 +103,7 @@ struct AppRootView: View {
             .toolbarColorScheme(.dark, for: .navigationBar)
             .tag(4)
             .tabItem {
-                Label("Bibliotek", systemImage: "books.vertical.fill")
+                Label("Library", systemImage: "books.vertical.fill")
             }
 
             NavigationStack {
@@ -143,7 +143,7 @@ struct AppRootView: View {
                 let syncStart = ProcessInfo.processInfo.systemUptime
                 let didSynchronize = await synchronizeNotifications()
                 WatchlistPerformanceLog.measure(
-                    "notification_sync.app_completed success=\\(didSynchronize)",
+                    "notification_sync.app_completed success=\(didSynchronize)",
                     since: syncStart
                 )
                 try Task.checkCancellation()
@@ -164,7 +164,7 @@ struct AppRootView: View {
                 force: force
             )
             WatchlistPerformanceLog.mark(
-                "notification_sync.app_result scheduled=\\(result.scheduled) skipped=\\(result.skipped)"
+                "notification_sync.app_result scheduled=\(result.scheduled) skipped=\(result.skipped)"
             )
             return true
         } catch is CancellationError {
@@ -172,7 +172,7 @@ struct AppRootView: View {
             return false
         } catch {
             WatchlistPerformanceLog.mark(
-                "notification_sync.app_failed error=\\(error.localizedDescription)"
+                "notification_sync.app_failed error=\(error.localizedDescription)"
             )
             return false
         }
