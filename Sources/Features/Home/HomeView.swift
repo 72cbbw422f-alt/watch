@@ -568,7 +568,7 @@ struct HomeView: View {
                     sectionHeading(
                         "Up Next",
                         eyebrow: "NEXT EPISODES IN YOUR SHOWS",
-                        trailing: "\(entries.count) SERIER"
+                        trailing: "\(entries.count) TV SHOWS"
                     )
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(spacing: 12) {
@@ -1250,7 +1250,7 @@ struct HomeView: View {
                         .foregroundStyle(WatchlistColor.primaryText)
                 }
                 Spacer()
-                Text("SENASTE 45 DAGARNA")
+                Text("LAST 45 DAYS")
                     .font(.system(size: 8, weight: .bold))
                     .tracking(0.8)
                     .foregroundStyle(WatchlistColor.mutedText)
