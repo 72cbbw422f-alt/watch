@@ -245,7 +245,7 @@ struct WatchStatsView: View {
 
     private var metrics: some View {
         HStack(spacing: 0) {
-            metric(value: snapshot.totalEvents, label: "TILLFÄLLEN")
+            metric(value: snapshot.totalEvents, label: "SESSIONS")
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 36)
             metric(value: uniqueEpisodes, label: "UNIKA AVSNITT")
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 36)
@@ -277,7 +277,7 @@ struct WatchStatsView: View {
             insight(
                 title: "MOST ACTIVE MONTH",
                 value: mostActiveMonth ?? "—",
-                detail: mostActiveMonth == nil ? "Ingen data ännu" : "\(monthlyCounts.max() ?? 0) visningar"
+                detail: mostActiveMonth == nil ? "No data yet" : "\(monthlyCounts.max() ?? 0) visningar"
             )
             insight(
                 title: "AVERAGE / ACTIVE MONTH",

@@ -129,7 +129,7 @@ struct MangaDiscoverSection: View {
             titles = fetchedTitles
         } catch {
             guard !Task.isCancelled, loadRequestID == requestID else { return }
-            errorMessage = "Kontrollera internetanslutningen och försök igen."
+            errorMessage = "Check your internet connection and try again."
         }
     }
 

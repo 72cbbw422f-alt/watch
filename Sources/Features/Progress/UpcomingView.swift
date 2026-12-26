@@ -243,10 +243,10 @@ struct UpcomingView: View {
 
     private func returnWatchDateLabel(for entry: LibraryEntry) -> String {
         guard let date = entry.nextEpisodeAirDate, !date.isEmpty else {
-            return "Premiärdatum saknas"
+            return "Release date unavailable"
         }
         let isFutureDate = UpcomingDateFormatting.isOnOrAfter(date, today: Self.todayISODate)
-        let prefix = isFutureDate ? "Nästa avsnitt" : "Senast kända avsnitt"
+        let prefix = isFutureDate ? "Next episode" : "Last known episode"
         let displayDate = formattedDateOrFallback(date)
         if let code = entry.nextEpisodeCode, !code.isEmpty {
             return "\(prefix) · \(code) · \(displayDate)"
@@ -268,7 +268,7 @@ struct UpcomingView: View {
                     .padding(.horizontal, 20)
 
                     if selectedSegment == 0 {
-                        sectionHeader("AVSNITT OCH PREMIÄRER", count: datedEpisodes.count)
+                        sectionHeader("EPISODES & RELEASES", count: datedEpisodes.count)
                         if datedEpisodes.isEmpty {
                             emptySection("No upcoming episodes with a known release date", symbol: "calendar")
                         } else {
@@ -280,7 +280,7 @@ struct UpcomingView: View {
                                 }
                             }
                         }
-                        sectionHeader("SERIER VI VÄNTAR PÅ", count: returningSeries.count)
+                        sectionHeader("SHOWS WE’RE WAITING FOR", count: returningSeries.count)
                         Text("Keep following your favourite shows even after finishing the latest season. They stay here while the next season is waiting for a release date.")
                             .font(.system(size: 11)).foregroundStyle(WatchlistColor.secondaryText)
                         if returningSeries.isEmpty {
@@ -295,14 +295,14 @@ struct UpcomingView: View {
                             }
                         }
                     } else {
-                        sectionHeader("FILMPREMIÄRER", count: upcomingMovies.count)
+                        sectionHeader("MOVIE RELEASES", count: upcomingMovies.count)
                         if upcomingMovies.isEmpty {
                             emptySection("No upcoming movie releases in your list", symbol: "film")
                         } else {
                             LazyVStack(spacing: 14) {
                                 ForEach(upcomingMovies) { entry in
                                     NavigationLink { MediaDetailView(item: entry.mediaItem) } label: {
-                                        upcomingRow(entry, subtitle: "Film · premiär", detail: formattedDateOrFallback(entry.releaseDate))
+                                        upcomingRow(entry, subtitle: "Movie · release", detail: formattedDateOrFallback(entry.releaseDate))
                                     }.buttonStyle(.plain)
                                 }
                             }
@@ -312,7 +312,7 @@ struct UpcomingView: View {
                 .padding(.horizontal, 20).padding(.top, 24).padding(.bottom, 48)
             }
         }
-        .searchable(text: $searchText, prompt: selectedSegment == 0 ? "Sök bland kommande serier" : "Sök bland filmpremiärer")
+        .searchable(text: $searchText, prompt: selectedSegment == 0 ? "Search upcoming shows" : "Search movie releases")
         .navigationDestination(for: MediaItem.self) { MediaDetailView(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
         .task(id: snapshotSeedKey) {

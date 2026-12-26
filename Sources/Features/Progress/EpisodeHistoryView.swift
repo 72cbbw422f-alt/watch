@@ -220,7 +220,7 @@ struct EpisodeHistoryView: View {
                     if hasMoreHistory {
                         HStack {
                             Spacer()
-                            ProgressView("Hämtar fler visningar …")
+                            ProgressView("Loading more viewings…")
                                 .font(.system(size: 11))
                             Spacer()
                         }
@@ -238,7 +238,7 @@ struct EpisodeHistoryView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .confirmationDialog(
-            "Ta bort visningstillfället?",
+            "Delete Viewing Session?",
             isPresented: Binding(
                 get: { pendingDeletion != nil },
                 set: { if !$0 { pendingDeletion = nil } }

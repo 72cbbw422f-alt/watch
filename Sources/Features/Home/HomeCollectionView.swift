@@ -53,12 +53,12 @@ struct HomeCollectionView: View {
                         ProgressView().tint(WatchlistColor.accent)
                             .frame(maxWidth: .infinity).padding(.top, 70)
                     } else if let errorMessage, items.isEmpty {
-                        ContentUnavailableView("Kunde inte hämta titlar",
+                        ContentUnavailableView("Couldn’t Load Titles",
                             systemImage: "wifi.exclamationmark", description: Text(errorMessage))
                         Button("Try Again") { Task { await load() } }
                             .tint(WatchlistColor.accent).frame(maxWidth: .infinity)
                     } else if visibleItems.isEmpty {
-                        ContentUnavailableView("Inga titlar här ännu",
+                        ContentUnavailableView("No Titles Here Yet",
                             systemImage: "film.stack",
                             description: Text("Try changing the filters or try again later."))
                     } else {
@@ -129,7 +129,7 @@ struct HomeCollectionView: View {
         loadRequestID = requestID
 
         guard TMDBConfiguration.isConfigured else {
-            errorMessage = "TMDB är inte konfigurerat."
+            errorMessage = "TMDB is not configured."
             isLoading = false
             return
         }
