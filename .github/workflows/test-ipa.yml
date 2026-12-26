@@ -1,13 +1,6 @@
 name: Build Watchlist Test IPA
 
-# Temporary visual-QA package for the approved season bulk-write device test.
-# Only this workflow-file change triggers the one-time package on this QA branch.
 on:
-  push:
-    branches:
-      - qa/season-bulk-background-write
-    paths:
-      - .github/workflows/test-ipa.yml
   workflow_dispatch:
     inputs:
       ref:
@@ -30,7 +23,7 @@ concurrency:
 
 jobs:
   build-test-ipa:
-    if: (github.event_name == 'workflow_dispatch' && inputs.confirm_visual_test == true) || github.event_name == 'push'
+    if: inputs.confirm_visual_test == true
     runs-on: macos-15
     steps:
       - name: Checkout
