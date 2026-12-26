@@ -246,7 +246,7 @@ struct PersistenceDiagnosticsView: View {
             return
         }
         performanceLogDocument = PersistenceSnapshotDocument(data: data)
-        performanceLogStatus = "Log ready (\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))). Välj var den ska sparas."
+        performanceLogStatus = "Log ready (\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))). Choose where to save it."
         isExportingPerformanceLog = true
     }
 
@@ -265,7 +265,7 @@ struct PersistenceDiagnosticsView: View {
                 }.value
                 snapshotDocument = PersistenceSnapshotDocument(data: data)
                 isExportingSnapshot = true
-                snapshotStatus = "Snapshot ready (\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))). Välj var den ska sparas."
+                snapshotStatus = "Snapshot ready (\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))). Choose where to save it."
             } catch {
                 snapshotStatus = "Kunde inte skapa databaskopian: \(error.localizedDescription)"
             }
@@ -331,9 +331,9 @@ struct PersistenceDiagnosticsView: View {
         if let groupURL = manager.containerURL(forSecurityApplicationGroupIdentifier: legacyGroupID) {
             let groupSupport = groupURL.appendingPathComponent("Library/Application Support", isDirectory: true)
             directories.insert(groupSupport)
-            output.append("Känd äldre App Group \(legacyGroupID): åtkomst finns")
+            output.append("Known legacy App Group \(legacyGroupID): access available")
         } else {
-            output.append("Känd äldre App Group \(legacyGroupID): ingen åtkomst från denna appinstallation (det bevisar inte att containern saknas)")
+            output.append("Known legacy App Group \(legacyGroupID): inaccessible from this app installation (this does not prove the container is missing)")
         }
         for directory in directories.sorted(by: { $0.path < $1.path }) {
             output.append("Mapp: " + directory.path)
@@ -350,7 +350,7 @@ struct PersistenceDiagnosticsView: View {
                 let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
                 let size = values?.fileSize.map { String($0) + " bytes" } ?? "unknown size"
                 let modified = values?.contentModificationDate?.formatted(date: .numeric, time: .standard) ?? "unknown date"
-                output.append("  \(url.lastPathComponent) · \(size) · ändrad \(modified)")
+                output.append("  \(url.lastPathComponent) · \(size) · modified \(modified)")
             }
         }
         return output
@@ -423,14 +423,14 @@ struct PersistenceDiagnosticsView: View {
         guard openResult == SQLITE_OK, let database else {
             let message = database.map { String(cString: sqlite3_errmsg($0)) } ?? "Could not open file"
             if let database { sqlite3_close(database) }
-            return ["SQLite kunde inte öppnas: \(message) (kod \(openResult))"]
+            return ["Could not open SQLite: \(message) (code \(openResult))"]
         }
         defer { sqlite3_close(database) }
 
         var statement: OpaquePointer?
         let schemaSQL = "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
         guard sqlite3_prepare_v2(database, schemaSQL, -1, &statement, nil) == SQLITE_OK, let statement else {
-            return ["Kunde inte läsa SQLite-tabellerna: \(String(cString: sqlite3_errmsg(database)))"]
+            return ["Could not read SQLite tables: \(String(cString: sqlite3_errmsg(database)))"]
         }
         defer { sqlite3_finalize(statement) }
 
@@ -447,11 +447,11 @@ struct PersistenceDiagnosticsView: View {
                 if stepResult == SQLITE_ROW {
                     output.append("\(tableName): \(sqlite3_column_int64(countStatement, 0))")
                 } else {
-                    output.append("\(tableName): kunde inte räkna rader (kod \(stepResult))")
+                    output.append("\(tableName): kunde inte räkna rader (code \(stepResult))")
                 }
                 sqlite3_finalize(countStatement)
             } else {
-                output.append("\(tableName): kunde inte läsa (kod \(prepareResult))")
+                output.append("\(tableName): kunde inte läsa (code \(prepareResult))")
             }
         }
         if output.count == 1 { output.append("Inga tabeller hittades") }
@@ -462,7 +462,7 @@ struct PersistenceDiagnosticsView: View {
             if let value = readSingleValue(database, sql: "PRAGMA \(pragma)") {
                 output.append("\(pragma): \(value)")
             } else {
-                output.append("\(pragma): kunde inte läsas")
+                output.append("\(pragma): could not be read")
             }
         }
         if let integrity = readSingleValue(database, sql: "PRAGMA integrity_check") {
