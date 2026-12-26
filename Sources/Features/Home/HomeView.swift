@@ -1062,7 +1062,7 @@ struct HomeView: View {
         func mergedRecommendations() -> [MediaItem] {
             var recommendations: [MediaItem] = []
             var recommendedIDs = Set<String>()
-            let longestResult = seedResults.map(\\.count).max() ?? 0
+            let longestResult = seedResults.map(\.count).max() ?? 0
             for index in 0..<longestResult {
                 for results in seedResults where index < results.count {
                     let item = results[index]
@@ -1098,7 +1098,7 @@ struct HomeView: View {
                     personalRecommendations = partialRecommendations
                     homeShelfRevision &+= 1
                     WatchlistPerformanceLog.mark(
-                        "home.recommendations.partial_ready seeds=\\(seedResults.filter { !$0.isEmpty }.count)/\\(seedItems.count) items=\\(partialRecommendations.count)"
+                        "home.recommendations.partial_ready seeds=\(seedResults.filter { !$0.isEmpty }.count)/\(seedItems.count) items=\(partialRecommendations.count)"
                     )
                 }
             }
