@@ -353,7 +353,7 @@ struct ProgressDashboardView: View {
         let label = episodeDateLabelFormatter.string(from: date)
         let today = Calendar(identifier: .gregorian).startOfDay(for: .now)
         let episodeDay = Calendar(identifier: .gregorian).startOfDay(for: date)
-        return episodeDay > today ? "Kommer \(label)" : "Släppt \(label)"
+        return episodeDay > today ? "Coming \(label)" : "Released \(label)"
     }
 
     private func poster(_ entry: LibraryEntry) -> some View {

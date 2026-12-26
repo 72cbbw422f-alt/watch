@@ -1832,7 +1832,7 @@ struct MediaDetailView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(alignment: .firstTextBaseline) {
                                 Text(rating.kind == "season"
-                                     ? "Säsong \(rating.seasonNumber ?? 0)"
+                                     ? "Season \(rating.seasonNumber ?? 0)"
                                      : "S\(String(format: "%02d", rating.seasonNumber ?? 0))E\(String(format: "%02d", rating.episodeNumber ?? 0)) · \(rating.title)")
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(DetailPalette.primaryText)

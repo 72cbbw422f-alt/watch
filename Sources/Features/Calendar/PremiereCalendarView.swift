@@ -343,7 +343,7 @@ struct PremiereCalendarView: View {
                     try modelContext.save()
                 } catch {
                     reminder.premiereDate = previousDate
-                    reminderError = "Datumet för \(reminder.title) kunde inte sparas: \(error.localizedDescription)"
+                    reminderError = "Couldn’t save the date for \(reminder.title) : \(error.localizedDescription)"
                     continue
                 }
             }
@@ -355,7 +355,7 @@ struct PremiereCalendarView: View {
             do {
                 _ = try await PremiereNotificationService.scheduleIfAuthorized(reminder)
             } catch {
-                reminderError = "Påminnelsen för \(reminder.title) kunde inte schemaläggas: \(error.localizedDescription)"
+                reminderError = "Couldn’t schedule the reminder for \(reminder.title) : \(error.localizedDescription)"
             }
         }
     }
@@ -397,14 +397,14 @@ struct PremiereCalendarView: View {
                 existing.title = previousTitle
                 existing.tmdbID = previousTMDBID
                 existing.mediaKind = previousMediaKind
-                reminderError = "Påminnelsen kunde inte sparas: \(error.localizedDescription)"
+                reminderError = "Påminnelsen : \(error.localizedDescription)"
                 return
             }
 
             do {
                 try await PremiereNotificationService.schedule(existing)
             } catch {
-                reminderError = "Påminnelsen sparades, men notisen kunde inte schemaläggas: \(error.localizedDescription)"
+                reminderError = "Påminnelsen sparades, men notisen : \(error.localizedDescription)"
             }
         } else {
             modelContext.insert(reminder)
@@ -412,14 +412,14 @@ struct PremiereCalendarView: View {
                 try modelContext.save()
             } catch {
                 modelContext.delete(reminder)
-                reminderError = "Påminnelsen kunde inte sparas: \(error.localizedDescription)"
+                reminderError = "Påminnelsen : \(error.localizedDescription)"
                 return
             }
 
             do {
                 try await PremiereNotificationService.schedule(reminder)
             } catch {
-                reminderError = "Påminnelsen sparades, men notisen kunde inte schemaläggas: \(error.localizedDescription)"
+                reminderError = "Påminnelsen sparades, men notisen : \(error.localizedDescription)"
             }
         }
     }

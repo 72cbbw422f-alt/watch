@@ -173,7 +173,7 @@ struct BackupSettingsView: View {
                                 total: Double(max(importProgressTotal, 1))
                             )
                             .tint(WatchlistColor.accent)
-                            Text("\(importProgress) av \(importProgressTotal)" records and events processed")
+                            Text("\(importProgress) of \(importProgressTotal)" records and events processed")
                                 .font(.system(size: 10, design: .rounded).monospacedDigit())
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         }
@@ -279,9 +279,9 @@ struct BackupSettingsView: View {
             }
         } message: {
             if let seenrPreview {
-                Text("Seenr-export · \(pendingSeenr?.totalTitles ?? 0) titlar. Nya titlar: \(seenrPreview.newTitles). Existing titles left unchanged: \(seenrPreview.matchingTitles). New episode states: \(seenrPreview.newEpisodeStates). Episode events: \(seenrPreview.newEpisodeHistory). Season and episode ratings: \(seenrPreview.newImportedRatings). Movie viewings: \(seenrPreview.newMovieHistory). Skipped titles: \(seenrPreview.skippedTitles). \(seenrPreview.warnings.isEmpty ? "" :"Warnings: " + seenrPreview.warnings.prefix(3).joined(separator: " "))")
+                Text("Seenr export · \(pendingSeenr?.totalTitles ?? 0) titles. New titles: \(seenrPreview.newTitles). Existing titles left unchanged: \(seenrPreview.matchingTitles). New episode states: \(seenrPreview.newEpisodeStates). Episode events: \(seenrPreview.newEpisodeHistory). Season and episode ratings: \(seenrPreview.newImportedRatings). Movie viewings: \(seenrPreview.newMovieHistory). Skipped titles: \(seenrPreview.skippedTitles). \(seenrPreview.warnings.isEmpty ? "" :"Warnings: " + seenrPreview.warnings.prefix(3).joined(separator: " "))")
             } else if let importPreview {
-                Text("Nya titlar: \(importPreview.newLibraryItems). Matchande titlar lämnas orörda: \(importPreview.matchingLibraryItems). Lokala titlar som bara finns på den här enheten bevaras: \(importPreview.localOnlyLibraryItems). Nya avsnittstillstånd: \(importPreview.newEpisodeStates). Seriehändelser: \(importPreview.newHistoryEvents). Filmhändelser: \(importPreview.newMovieHistoryEvents). Importerade säsongs-/avsnittsbetyg: \(importPreview.newImportedWorkRatings). Egna listor: \(importPreview.newCustomLists). Listposter: \(importPreview.newCustomListItems). Påminnelser: \(importPreview.newReminders).")
+                Text("New titles: \(importPreview.newLibraryItems). Matching titles left unchanged: \(importPreview.matchingLibraryItems). Local-only titles on this device preserved: \(importPreview.localOnlyLibraryItems). New episode states: \(importPreview.newEpisodeStates). TV events: \(importPreview.newHistoryEvents). Filmhändelser: \(importPreview.newMovieHistoryEvents). Imported season/episode ratings: \(importPreview.newImportedWorkRatings). Custom lists: \(importPreview.newCustomLists). List items: \(importPreview.newCustomListItems). Reminders: \(importPreview.newReminders).")
             }
         }
        .alert("Backup", isPresented: Binding(
@@ -371,7 +371,7 @@ struct BackupSettingsView: View {
             let summary = try await WatchlistImportService.merge(pendingImport, into: modelContext)
             self.pendingImport = nil
             importPreview = nil
-            importedSummary = "Import klar. \(summary.newLibraryItems) nya titlar och \(summary.newHistoryEvents + summary.newMovieHistoryEvents) historikhändelser har lagts till. Befintliga poster behölls."
+            importedSummary = "Import complete. \(summary.newLibraryItems) new titles and \(summary.newHistoryEvents + summary.newMovieHistoryEvents) history events added. Existing records were preserved."
                 restoreImportedNotifications(withIDs: reminderIDs)
             } catch { errorMessage = error.localizedDescription }
         }
@@ -394,16 +394,16 @@ struct BackupSettingsView: View {
                 }
                 pendingSeenr = nil
                 seenrPreview = nil
-                importedSummary = "Seenr-import klar. \(summary.newTitles) nya titlar, \(summary.newEpisodeStates) avsnittsstatusar och \(summary.newEpisodeHistory + summary.newMovieHistory) visningshändelser och \(summary.newImportedRatings) säsongs-/avsnittsbetyg har lagts till. Befintliga poster behölls."
+                importedSummary = "Seenr import complete. \(summary.newTitles) new titles, \(summary.newEpisodeStates) episode states and \(summary.newEpisodeHistory + summary.newMovieHistory) viewing events and \(summary.newImportedRatings) season/episode ratings added. Existing records were preserved."
                 if !summary.warnings.isEmpty {
-                    importedSummary? += " Varningar: " + summary.warnings.joined(separator: " ")
+                    importedSummary? += " Warnings: " + summary.warnings.joined(separator: " ")
                 }
                 metadataHydrationStatus = "Import complete. Updating artwork and metadata in the background…"
                 startMetadataHydration()
             } catch is CancellationError {
                 errorMessage = "Import was cancelled. Data already saved will remain; you can run the same export again without creating duplicates."
             } catch {
-                errorMessage = "Importen avbröts efter ett sparfel: \(error.localizedDescription). Redan sparade delar finns kvar; samma export kan köras igen."
+                errorMessage = "Import was cancelled after a save error: \(error.localizedDescription). Data already saved will remain; you can run the same export again."
             }
         }
     }
@@ -423,18 +423,18 @@ struct BackupSettingsView: View {
                     in: modelContext,
                     maximumEntries: 40
                 ) { completed, total, failed in
-                    metadataHydrationStatus = "Hämtar omslag: \(completed) av \(total). Misslyckade uppslag: \(failed)."
+                    metadataHydrationStatus = "Loading artwork: \(completed) of \(total). Failed lookups: \(failed)."
                 }
                 if !result.deferredStableIDs.isEmpty {
                     let existingIDs = Set(deferredArtworkRepairIDs.split(separator: "\n").map(String.init))
                     deferredArtworkRepairIDs = existingIDs.union(result.deferredStableIDs).sorted().joined(separator: "\n")
                 }
-                let failureDetail = result.firstFailure.map { " Första felet från TMDB: \($0)" } ?? ""
+                let failureDetail = result.firstFailure.map { " First TMDB error: \($0)" } ?? ""
                 metadataHydrationStatus = result.total == 0
                     ? "All titles already have valid artwork."
-                    : "Första omgången klar: \(result.updated) av \(result.total) titlar uppdaterade. Resterande titlar hämtas stegvis när biblioteket reparerar saknade omslag. Misslyckade uppslag: \(result.failed).\(failureDetail)"
+                    : "First pass complete: \(result.updated) of \(result.total) titlar uppdaterade. Resterande titlar hämtas stegvis när biblioteket reparerar saknade omslag. Failed lookups: \(result.failed).\(failureDetail)"
             } catch {
-                metadataHydrationStatus = "Kunde inte komplettera metadata: \(error.localizedDescription)"
+                metadataHydrationStatus = "Couldn’t update metadata: \(error.localizedDescription)"
             }
         }
     }
@@ -462,10 +462,10 @@ struct BackupSettingsView: View {
 
                 var notificationSummary: [String] = []
                 if scheduledCount > 0 {
-                    notificationSummary.append("\(scheduledCount) notiser schemalagda")
+                    notificationSummary.append("\(scheduledCount) notifications scheduled")
                 }
                 if unavailableCount > 0 {
-                    notificationSummary.append("\(unavailableCount) påminnelser sparade utan aktiv notis. Kontrollera notisbehörighet och premiärdatum.")
+                    notificationSummary.append("\(unavailableCount) reminders saved without an active notification. Check notification permissions and release dates.")
                 }
                 if !notificationSummary.isEmpty {
                     importedSummary = (importedSummary ?? "Import complete.") + " " + notificationSummary.joined(separator: ". ") + "."

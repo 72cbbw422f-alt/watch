@@ -296,7 +296,7 @@ enum WatchlistNotificationService {
                                 let request = makeImmediateRequest(
                                     id: notificationID,
                                     title: "Now Streaming",
-                                    body: "\(entry.title) finns nu på \(serviceText)."
+                                    body: "\(entry.title) is now available on \(serviceText)."
                                 )
                                 requests.append(request)
                                 streamingSnapshotsToCommit[request.identifier] = (
@@ -339,7 +339,7 @@ enum WatchlistNotificationService {
                       let request = makeRequest(
                         id: "movie-\(entry.tmdbID)",
                         title: "Premieres Today",
-                        body: "\(entry.title) har premiär idag.",
+                        body: "\(entry.title) premieres today.",
                         date: releaseDate
                       ) else { continue }
                 requests.append(request)
@@ -363,7 +363,7 @@ enum WatchlistNotificationService {
                             let request = makeImmediateRequest(
                                 id: "season-announced-\(entry.tmdbID)-\(currentSeasonCount)",
                                 title: "New Season Confirmed",
-                                body: "\(entry.title) har fått en ny säsong."
+                                body: "\(entry.title) has a new season."
                             )
                             requests.append(request)
                             seasonCountNotificationSnapshots[request.identifier] = (
@@ -420,7 +420,7 @@ enum WatchlistNotificationService {
                     if let request = makeRequest(
                         id: "season-\(entry.tmdbID)-\(season.seasonNumber)",
                         title: "New Season",
-                        body: "\(season.displayName) av \(entry.title) har premiär idag.",
+                        body: "\(season.displayName) of \(entry.title) premieres today.",
                         date: seasonDate
                     ) { requests.append(request) }
                 } else if let rawDate = entry.nextEpisodeAirDate,
@@ -434,7 +434,7 @@ enum WatchlistNotificationService {
                         if let request = makeRequest(
                             id: "season-\(entry.tmdbID)-\(seasonNumberValue)",
                             title: "New Season",
-                            body: "Säsong \(seasonNumberValue) av \(entry.title) har premiär idag.",
+                            body: "Season \(seasonNumberValue) of \(entry.title) premieres today.",
                             date: airDate
                         ) { requests.append(request) }
                     } else if entry.statusRawValue == LibraryStatus.watching.rawValue,
@@ -442,8 +442,8 @@ enum WatchlistNotificationService {
                               let request = makeRequest(
                                 id: "episode-\(entry.tmdbID)-\(code)",
                                 title: "Nytt avsnitt",
-                                body: entry.nextEpisodeTitle.map { "\(entry.title): \($0) har premiär idag." }
-                                    ?? "\(entry.title) får ett nytt avsnitt idag.",
+                                body: entry.nextEpisodeTitle.map { "\(entry.title): \($0) premieres today." }
+                                    ?? "\(entry.title) has a new episode today.",
                                 date: airDate
                               ) {
                         requests.append(request)
