@@ -58,7 +58,7 @@ final class TMDBDetailsTests: XCTestCase {
         XCTAssertEqual(result.backdropPath, "/backdrop-en.jpg")
         XCTAssertEqual(result.overview, "English overview")
         XCTAssertEqual(result.originCountry, ["SE"])
-        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["sv-SE", "en-US"])
+        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["en-US", "en"])
     }
     
     func testTitleDetailsDecodesGenresRuntimeAndEpisodeCounts() async throws {
@@ -97,7 +97,7 @@ final class TMDBDetailsTests: XCTestCase {
         XCTAssertEqual(result.imdbID, "tt0903747")
         XCTAssertEqual(result.tagline, "All hail the king.")
         XCTAssertEqual(result.status, "Ended")
-        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["sv-SE"])
+        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["en-US"])
     }
 
     func testDetailsDoesNotFetchFallbackOnlyForMissingBackdrop() async throws {
@@ -105,7 +105,7 @@ final class TMDBDetailsTests: XCTestCase {
         {
           "id": 550,
           "title": "Fight Club",
-          "overview": "Svensk beskrivning",
+          "overview": "English description",
           "poster_path": "/poster-sv.jpg",
           "backdrop_path": null,
           "release_date": "1999-10-15",
@@ -125,8 +125,8 @@ final class TMDBDetailsTests: XCTestCase {
 
         XCTAssertEqual(result.posterPath, "/poster-sv.jpg")
         XCTAssertNil(result.backdropPath)
-        XCTAssertEqual(result.overview, "Svensk beskrivning")
-        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["sv-SE"])
+        XCTAssertEqual(result.overview, "English description")
+        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["en-US"])
     }
 
     func testSeriesDetailsCacheReusesResultForSameTokenAcrossClients() async throws {

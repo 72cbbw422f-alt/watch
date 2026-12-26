@@ -50,7 +50,7 @@ final class TMDBSimilarTitlesTests: XCTestCase {
         XCTAssertEqual(
             URLComponents(url: try XCTUnwrap(StubURLProtocol.lastRequest?.url), resolvingAgainstBaseURL: false)?
                 .queryItems?.first(where: { $0.name == "language" })?.value,
-            "sv-SE"
+            "en-US"
         )
         XCTAssertEqual(StubURLProtocol.lastRequest?.value(forHTTPHeaderField: "Authorization"), "Bearer test-token")
     }
@@ -103,7 +103,7 @@ final class TMDBSimilarTitlesTests: XCTestCase {
         XCTAssertEqual(
             URLComponents(url: try XCTUnwrap(StubURLProtocol.lastRequest?.url), resolvingAgainstBaseURL: false)?
                 .queryItems?.first(where: { $0.name == "language" })?.value,
-            "sv-SE"
+            "en-US"
         )
     }
 

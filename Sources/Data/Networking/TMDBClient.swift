@@ -359,10 +359,9 @@ actor TMDBClient: MediaSearching {
         return allowed(moviePage.results + seriesPage.results).sorted { $0.voteAverage > $1.voteAverage }
     }
 
-    /// Fetches localized metadata first, then falls back to TMDB's English
-    /// record when the localized response has no poster. Some catalogue entries
-    /// have no artwork attached to the Swedish localization even though TMDB
-    /// has a poster in another language.
+    /// Fetches US English metadata first, then falls back to TMDB's generic
+    /// English record when the preferred response has no poster. This keeps
+    /// catalogue copy in English while allowing artwork lookup to be more resilient.
     func details(for item: MediaItem) async throws -> MediaItem {
         let path = "/\(item.kind.tmdbPath)/\(item.id)"
         let localized = try await fetch(
@@ -387,7 +386,7 @@ actor TMDBClient: MediaSearching {
         let fallback = try await fetch(
             path: path,
             as: MediaItem.self,
-            queryItems: [URLQueryItem(name: "language", value: "en-US")]
+            queryItems: [URLQueryItem(name: "language", value: "en")]
         )
 
         return MediaItem(
