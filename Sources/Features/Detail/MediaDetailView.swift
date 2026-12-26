@@ -130,11 +130,64 @@ struct MediaDetailView: View {
         let watchedEntries = episodeProgressEntries.filter {
             regularSeasonNumbers.contains($0.seasonNumber)
         }
-        watchedEpisodeIDs = Set(watchedEntries.map(\.stableID))
+        let persistedIDs = Set(watchedEntries.map(\.stableID))
+
+        // Retain optimistic values until the SwiftData query reflects the save.
+        // Once the persisted state matches, the temporary override is no longer needed.
+        for (id, watched) in Array(optimisticWatchedStates) {
+            if persistedIDs.contains(id) == watched {
+                optimisticWatchedStates[id] = nil
+            }
+        }
+
+        watchedEpisodeIDs = persistedIDs
         watchedCountsBySeason = Dictionary(
             grouping: watchedEntries,
             by: \.seasonNumber
         ).mapValues(\.count)
+
+        for (id, watched) in optimisticWatchedStates {
+            guard persistedIDs.contains(id) != watched,
+                  let seasonNumber = Self.seasonNumber(fromEpisodeStableID: id),
+                  regularSeasonNumbers.contains(seasonNumber) else { continue }
+            if watched {
+                watchedEpisodeIDs.insert(id)
+                watchedCountsBySeason[seasonNumber, default: 0] += 1
+            } else {
+                watchedEpisodeIDs.remove(id)
+                watchedCountsBySeason[seasonNumber] = max(0, watchedCountsBySeason[seasonNumber, default: 0] - 1)
+            }
+        }
+    }
+
+    private static func seasonNumber(fromEpisodeStableID id: String) -> Int? {
+        let components = id.split(separator: "-")
+        guard components.count == 4,
+              components[0] == "tv",
+              let season = Int(components[2].dropFirst()) else { return nil }
+        return season
+    }
+
+    private func setOptimisticWatchedState(_ watched: Bool, for episode: TVEpisode) {
+        let id = EpisodeProgress.makeStableID(
+            seriesID: item.id,
+            seasonNumber: episode.seasonNumber,
+            episodeNumber: episode.episodeNumber
+        )
+        let wasWatched = watchedEpisodeIDs.contains(id)
+        optimisticWatchedStates[id] = watched
+        guard wasWatched != watched else { return }
+
+        if watched {
+            watchedEpisodeIDs.insert(id)
+            watchedCountsBySeason[episode.seasonNumber, default: 0] += 1
+        } else {
+            watchedEpisodeIDs.remove(id)
+            watchedCountsBySeason[episode.seasonNumber] = max(
+                0,
+                watchedCountsBySeason[episode.seasonNumber, default: 0] - 1
+            )
+        }
     }
 
     var body: some View {
@@ -2523,9 +2576,10 @@ struct MediaDetailView: View {
             )
             stableIDs.append(id)
             previousStates[id] = optimisticWatchedStates[id]
+                ?? watchedEpisodeIDs.contains(id)
                 ?? progressByID[id]?.isWatched
                 ?? false
-            optimisticWatchedStates[id] = watched
+            setOptimisticWatchedState(watched, for: episode)
             pendingEpisodeWrites.insert(id)
         }
 
@@ -2545,8 +2599,13 @@ struct MediaDetailView: View {
                 }
             } catch {
                 WatchlistPerformanceLog.measure("season_bulk.background_save_failed", since: bulkStart)
-                for id in stableIDs {
-                    optimisticWatchedStates[id] = previousStates[id] ?? false
+                for episode in episodes {
+                    let id = EpisodeProgress.makeStableID(
+                        seriesID: item.id,
+                        seasonNumber: episode.seasonNumber,
+                        episodeNumber: episode.episodeNumber
+                    )
+                    setOptimisticWatchedState(previousStates[id] ?? false, for: episode)
                 }
                 persistenceError = error.localizedDescription
             }
@@ -2674,13 +2733,12 @@ struct MediaDetailView: View {
         guard pendingEpisodeWrites.insert(stableID).inserted else { return }
 
         let currentlyWatched = optimisticWatchedStates[stableID]
-            ?? episodeProgressEntries.first(where: { $0.stableID == stableID })?.isWatched
-            ?? false
+            ?? watchedEpisodeIDs.contains(stableID)
         let targetWatched = !currentlyWatched
 
-        // Update the row immediately. Persistence runs on a dedicated SwiftData
-        // model actor so a disk save cannot block the scrolling/detail UI.
-        optimisticWatchedStates[stableID] = targetWatched
+        // Update the row and its season/series counters immediately. Persistence
+        // runs on a dedicated SwiftData model actor.
+        setOptimisticWatchedState(targetWatched, for: episode)
 
         Task { @MainActor in
             defer { pendingEpisodeWrites.remove(stableID) }
@@ -2689,7 +2747,7 @@ struct MediaDetailView: View {
                 try await writer.setWatched(targetWatched, seriesID: item.id, episode: episode)
                 persistenceError = nil
             } catch {
-                optimisticWatchedStates[stableID] = currentlyWatched
+                setOptimisticWatchedState(currentlyWatched, for: episode)
                 persistenceError = error.localizedDescription
             }
         }
