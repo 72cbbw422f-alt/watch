@@ -284,7 +284,7 @@ struct PersistenceDiagnosticsView: View {
             rows.append(check("Episode History · EpisodeWatchEvent") { try context.fetchCount(FetchDescriptor<EpisodeWatchEvent>()) })
             rows.append(check("Movie History · MovieWatchEvent") { try context.fetchCount(FetchDescriptor<MovieWatchEvent>()) })
             rows.append(check("Imported Ratings · ImportedWorkRating") { try context.fetchCount(FetchDescriptor<ImportedWorkRating>()) })
-            rows.append(check("Egna listor · CustomList") { try context.fetchCount(FetchDescriptor<CustomList>()) })
+            rows.append(check("Custom lists · CustomList") { try context.fetchCount(FetchDescriptor<CustomList>()) })
             rows.append(check("List Items · CustomListItem") { try context.fetchCount(FetchDescriptor<CustomListItem>()) })
             rows.append(check("Release Reminders · PremiereReminder") { try context.fetchCount(FetchDescriptor<PremiereReminder>()) })
             results = rows
@@ -409,7 +409,7 @@ struct PersistenceDiagnosticsView: View {
         let finishResult = sqlite3_backup_finish(backup)
         guard stepResult == SQLITE_DONE, finishResult == SQLITE_OK else {
             throw NSError(domain: "WatchlistDiagnostics", code: Int(stepResult),
-                          userInfo: [NSLocalizedDescriptionKey: "SQLite-kopieringen misslyckades (steg \(stepResult), avslut \(finishResult))."])
+                          userInfo: [NSLocalizedDescriptionKey: "SQLite copy failed (step \(stepResult), finish \(finishResult))."])
         }
         return try Data(contentsOf: destinationURL, options: [.mappedIfSafe])
     }
@@ -447,14 +447,14 @@ struct PersistenceDiagnosticsView: View {
                 if stepResult == SQLITE_ROW {
                     output.append("\(tableName): \(sqlite3_column_int64(countStatement, 0))")
                 } else {
-                    output.append("\(tableName): kunde inte räkna rader (code \(stepResult))")
+                    output.append("\(tableName): could not count rows (code \(stepResult))")
                 }
                 sqlite3_finalize(countStatement)
             } else {
-                output.append("\(tableName): kunde inte läsa (code \(prepareResult))")
+                output.append("\(tableName): could not read (code \(prepareResult))")
             }
         }
-        if output.count == 1 { output.append("Inga tabeller hittades") }
+        if output.count == 1 { output.append("No tables found") }
 
         // Read-only SQLite page statistics can reveal free space left by deleted rows.
         output.append("SQLite-sidstatistik:")
