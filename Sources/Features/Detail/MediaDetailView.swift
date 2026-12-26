@@ -168,14 +168,22 @@ struct MediaDetailView: View {
         return season
     }
 
-    private func setOptimisticWatchedState(_ watched: Bool, for episode: TVEpisode) {
+    private func setOptimisticWatchedState(
+        _ watched: Bool,
+        for episode: TVEpisode,
+        keepOverride: Bool = true
+    ) {
         let id = EpisodeProgress.makeStableID(
             seriesID: item.id,
             seasonNumber: episode.seasonNumber,
             episodeNumber: episode.episodeNumber
         )
         let wasWatched = watchedEpisodeIDs.contains(id)
-        optimisticWatchedStates[id] = watched
+        if keepOverride {
+            optimisticWatchedStates[id] = watched
+        } else {
+            optimisticWatchedStates[id] = nil
+        }
         guard wasWatched != watched else { return }
 
         if watched {
@@ -2599,7 +2607,7 @@ struct MediaDetailView: View {
                         seasonNumber: episode.seasonNumber,
                         episodeNumber: episode.episodeNumber
                     )
-                    setOptimisticWatchedState(previousStates[id] ?? false, for: episode)
+                    setOptimisticWatchedState(previousStates[id] ?? false, for: episode, keepOverride: false)
                 }
                 persistenceError = error.localizedDescription
             }
@@ -2741,7 +2749,7 @@ struct MediaDetailView: View {
                 try await writer.setWatched(targetWatched, seriesID: item.id, episode: episode)
                 persistenceError = nil
             } catch {
-                setOptimisticWatchedState(currentlyWatched, for: episode)
+                setOptimisticWatchedState(currentlyWatched, for: episode, keepOverride: false)
                 persistenceError = error.localizedDescription
             }
         }
