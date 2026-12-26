@@ -80,8 +80,8 @@ enum SeenrExportError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidJSON: "Filen är inte giltig JSON."
-        case .unsupportedFormat(let value): "Seenr-formatet stöds inte: \(value)."
+        case .invalidJSON: "The file is not valid JSON."
+        case .unsupportedFormat(let value): "Unsupported Seenr format: \(value)."
         case .invalidRoot: "Exportfilen saknar ett giltigt Seenr-bibliotek."
         }
     }
@@ -116,22 +116,22 @@ enum SeenrExportDecoder {
                 return []
             }
             guard let values = rawValue as? [Any] else {
-                warnings.append("Exportsektionen \(key) är felaktigt formaterad och kan inte importeras.")
+                warnings.append("Export section \(key) is malformed and cannot be imported.")
                 return []
             }
             let objects = values.compactMap { $0 as? [String: Any] }
             let malformedObjects = values.count - objects.count
             if malformedObjects > 0 {
-                warnings.append("\(malformedObjects) poster i exportsektionen \(key) saknade objektformat och hoppas över.")
+                warnings.append("\(malformedObjects) records in export section \(key) did not contain objects and were skipped.")
             }
             return objects
         }
 
         let showRecords = records("shows", missingWarning: "Exporten saknar serien-listan.")
         let movieRecords = records("movies", missingWarning: "Exporten saknar film-listan.")
-        let episodeRecords = records("episode_watches", missingWarning: "Exporten saknar episode_watches; avsnittsprogress kan inte återskapas.")
-        let viewingRecords = records("viewings", missingWarning: "Exporten saknar viewings; separat visningshistorik kan inte återskapas.")
-        let ratingRecords = records("ratings", missingWarning: "Exporten saknar ratings; betyg på säsonger och avsnitt kan inte återskapas.")
+        let episodeRecords = records("episode_watches", missingWarning: "The export is missing episode_watches; episode progress cannot be restored.")
+        let viewingRecords = records("viewings", missingWarning: "The export is missing viewings; separate viewing history cannot be restored.")
+        let ratingRecords = records("ratings", missingWarning: "The export is missing ratings; season and episode ratings cannot be restored.")
 
         let shows = showRecords.compactMap { title($0, kind: "television") }
         let movies = movieRecords.compactMap { title($0, kind: "movie") }
@@ -142,12 +142,12 @@ enum SeenrExportDecoder {
         let malformedEpisodes = episodeRecords.count - episodes.count
         let malformedViewings = viewingRecords.count - viewings.count
         let malformedRatings = ratingRecords.count - ratings.count
-        if malformedTitles > 0 { warnings.append("\(malformedTitles) film- eller serieposter saknade giltiga grunduppgifter och hoppas över.") }
-        if malformedEpisodes > 0 { warnings.append("\(malformedEpisodes) avsnittsposter kunde inte läsas och hoppas över.") }
-        if malformedViewings > 0 { warnings.append("\(malformedViewings) visningshändelser kunde inte läsas och hoppas över.") }
-        if malformedRatings > 0 { warnings.append("\(malformedRatings) betygsposter kunde inte läsas och hoppas över.") }
+        if malformedTitles > 0 { warnings.append("\(malformedTitles) movie or TV records were missing required fields and were skipped.") }
+        if malformedEpisodes > 0 { warnings.append("\(malformedEpisodes) episode records could not be read and were skipped.") }
+        if malformedViewings > 0 { warnings.append("\(malformedViewings) viewing events could not be read and were skipped.") }
+        if malformedRatings > 0 { warnings.append("\(malformedRatings) rating records could not be read and were skipped.") }
         if shows.isEmpty && movies.isEmpty && episodes.isEmpty && viewings.isEmpty && ratings.isEmpty {
-            warnings.append("Exporten innehåller inga importerbara filmer, serier, avsnitt, visningshändelser eller betyg.")
+            warnings.append("The export contains no importable movies, TV shows, episodes, viewing events or ratings.")
         }
 
         let incompleteEpisodeViewings = viewings.filter {
@@ -155,22 +155,22 @@ enum SeenrExportDecoder {
                 || ($0.seriesID ?? 0) <= 0 || ($0.season ?? -1) < 0 || ($0.episode ?? 0) <= 0)
         }.count
         if incompleteEpisodeViewings > 0 {
-            warnings.append("\(incompleteEpisodeViewings) avsnittsvisningar saknade serie-, säsongs- eller avsnitts-ID och kan inte importeras i historiken.")
+            warnings.append("\(incompleteEpisodeViewings) episode viewings were missing a show, season or episode ID and cannot be imported into history.")
         }
 
         let unsupportedViewings = viewings.filter { !["movie", "episode"].contains($0.kind) }.count
         if unsupportedViewings > 0 {
-            warnings.append("\(unsupportedViewings) visningshändelser hade en okänd verkstyp och hoppas över.")
+            warnings.append("\(unsupportedViewings) viewing events had an unknown media type and were skipped.")
         }
 
         let unsupportedRatings = ratings.filter { !["season", "episode"].contains($0.kind) }.count
         if unsupportedRatings > 0 {
-            warnings.append("\(unsupportedRatings) betyg hade en verkstyp som Watchlist inte stöder och hoppas över.")
+            warnings.append("\(unsupportedRatings) ratings had a media type that Watchlist does not support and were skipped.")
         }
 
         let invalidRatingScores = ratings.filter { !((0...10).contains($0.score)) }.count
         if invalidRatingScores > 0 {
-            warnings.append("\(invalidRatingScores) betyg hade värden utanför intervallet 0–10 och hoppas över.")
+            warnings.append("\(invalidRatingScores) ratings had values outside the 0–10 range and were skipped.")
         }
 
         let incompleteRatingCoordinates = ratings.filter { rating in
@@ -185,7 +185,7 @@ enum SeenrExportDecoder {
             return false
         }.count
         if incompleteRatingCoordinates > 0 {
-            warnings.append("\(incompleteRatingCoordinates) säsongs- eller avsnittsbetyg saknade giltigt serie-, säsongs- eller avsnitts-ID och hoppas över.")
+            warnings.append("\(incompleteRatingCoordinates) season or episode ratings were missing a valid show, season or episode ID and were skipped.")
         }
 
         return SeenrImportPayload(shows: shows, movies: movies, episodes: episodes, viewings: viewings, ratings: ratings, warnings: warnings)

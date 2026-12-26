@@ -20,8 +20,8 @@ enum WatchlistImportError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .unsupportedVersion(let version): "Backupversion \(version) stöds inte."
-        case .missingCustomList(let id): "Listinnehåll saknar lista med ID \(id)."
+        case .unsupportedVersion(let version): "Unsupported backup version \(version) is not supported."
+        case .missingCustomList(let id): "List item references missing list ID \(id)."
         }
     }
 }

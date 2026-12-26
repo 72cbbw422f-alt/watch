@@ -371,23 +371,23 @@ enum WatchlistBackupError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unsupportedVersion(let version):
-            "Backupversion \(version) stöds inte."
+            "Unsupported backup version \(version) is not supported."
         case .invalidLibraryRecord:
-            "Backupfilen innehåller en ogiltig film- eller seriepost."
+            "The backup contains an invalid movie or TV record."
         case .invalidEpisodeRecord:
-            "Backupfilen innehåller en ogiltig avsnittspost."
+            "The backup contains an invalid episode record."
         case .invalidMovieHistoryRecord:
-            "Backupfilen innehåller en ogiltig filmhistorikpost."
+            "The backup contains an invalid movie history record."
         case .invalidImportedRating:
-            "Backupfilen innehåller ett ogiltigt importerat säsongs- eller avsnittsbetyg."
+            "The backup contains an invalid imported season or episode rating."
         case .invalidCustomList:
-            "Backupfilen innehåller en ogiltig egen lista."
+            "The backup contains an invalid custom list."
         case .invalidCustomListItem:
-            "Backupfilen innehåller ett ogiltigt listinnehåll."
+            "The backup contains an invalid list item."
         case .invalidReminder:
-            "Backupfilen innehåller en ogiltig premiumpåminnelse."
+            "The backup contains an invalid release reminder."
         case .duplicateIdentity:
-            "Backupfilen innehåller dubbla identiteter."
+            "The backup contains duplicate identities."
         }
     }
 }
@@ -399,7 +399,7 @@ private struct WatchlistBackupReadError: LocalizedError {
     let code: Int
 
     var errorDescription: String? {
-        "Kunde inte läsa \(collectionName) vid säkerhetskopiering. \(detail) (\(domain), kod \(code)). Ingen data har ändrats."
+        "Could not read \(collectionName) during backup. \(detail) (\(domain), kod \(code)). No data has been changed."
     }
 }
 
@@ -426,10 +426,10 @@ enum WatchlistBackupService {
         let customLists = try readCollection("Egna listor (CustomList)") {
             try context.fetch(FetchDescriptor<CustomList>()).map(CustomListRecord.init)
         }
-        let customListItems = try readCollection("Listinnehåll (CustomListItem)") {
+        let customListItems = try readCollection("List Items (CustomListItem)") {
             try context.fetch(FetchDescriptor<CustomListItem>()).map(CustomListItemRecord.init)
         }
-        let premiereReminders = try readCollection("Premiärpåminnelser (PremiereReminder)") {
+        let premiereReminders = try readCollection("Release Reminders (PremiereReminder)") {
             try context.fetch(FetchDescriptor<PremiereReminder>()).map(PremiereReminderRecord.init)
         }
 

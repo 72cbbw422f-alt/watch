@@ -98,7 +98,7 @@ enum MDBListError: LocalizedError {
         switch self {
         case .missingAPIKey: "MDBList API-nyckel saknas."
         case .invalidResponse: "MDBList svarade med ett ogiltigt svar."
-        case .httpStatus(401, _): "MDBList avvisade API-nyckeln. Kontrollera den i inställningarna."
+        case .httpStatus(401, _): "MDBList rejected the API key. Check it in Settings."
         case .httpStatus(404, let detail):
             if let detail, !detail.isEmpty {
                 "MDBList hittade inte titeln: \(detail)"
@@ -107,9 +107,9 @@ enum MDBListError: LocalizedError {
             }
         case .rateLimited(let retryAfter):
             if let retryAfter, let seconds = Self.retryDelaySeconds(retryAfter), seconds > 0 {
-                "MDBList-anropsgränsen är nådd. Försök igen om cirka \(seconds) sekunder."
+                "MDBList rate limit reached. Try again in about \(seconds) seconds."
             } else {
-                "MDBList-anropsgränsen är nådd. Försök igen senare."
+                "MDBList rate limit reached. Please try again later."
             }
         case .httpStatus(let status, let detail):
             if let detail, !detail.isEmpty {
