@@ -168,7 +168,7 @@ struct CustomListsView: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(WatchlistColor.primaryText)
                     .lineLimit(2)
-                Text("\(count) TITLAR")
+                Text("\(count) TITLES")
                     .font(.system(size: 9, weight: .bold))
                     .tracking(0.8)
                     .foregroundStyle(WatchlistColor.secondaryText)
@@ -279,7 +279,7 @@ private struct CustomListDetailView: View {
                         Text(list.name)
                             .font(.system(size: 27, weight: .bold, design: .rounded))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text("\(entries.count) filmer och serier")
+                        Text("\(entries.count) movies and TV shows")
                             .font(.system(size: 11))
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }

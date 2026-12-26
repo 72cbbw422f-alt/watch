@@ -27,7 +27,7 @@ struct PersonalReviewSection: View {
         case 3...4: return "Below expectations"
         case 5...6: return "Decent"
         case 7...8: return "Really good"
-        default: return "En favorit! ✨"
+        default: return "A favourite! ✨"
         }
     }
 

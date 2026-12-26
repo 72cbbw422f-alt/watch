@@ -2124,7 +2124,7 @@ struct MediaDetailView: View {
                     .tracking(1.3)
                     .foregroundStyle(DetailPalette.mutedText)
                 Spacer()
-                Text("\(Int(progress * 100))% KLART")
+                Text("\(Int(progress * 100))% COMPLETE")
                     .font(.system(size: 9, weight: .bold, design: .rounded))
                     .foregroundStyle(DetailPalette.accent)
             }
