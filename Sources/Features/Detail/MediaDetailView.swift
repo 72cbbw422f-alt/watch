@@ -2580,16 +2580,19 @@ struct MediaDetailView: View {
                 seasonResponses.append(contentsOf: batchResponses)
             }
             guard !Task.isCancelled else { return }
-            let airedKeys = Set(seasonResponses.flatMap(\.episodes).compactMap { episode -> String? in
-                guard episode.episodeNumber > 0,
-                      episode.airDate.map({ UpcomingDateFormatting.isOnOrBefore($0, today: Self.todayISODate) }) == true else { return nil }
-                return EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
-            })
-            guard !airedKeys.isEmpty else { return }
-            let seriesID = entry.tmdbID
-            let descriptor = FetchDescriptor<EpisodeProgress>(predicate: #Predicate { $0.seriesID == seriesID && $0.isWatched })
-            let watchedKeys = Set(try modelContext.fetch(descriptor).map(\.stableID))
-            guard airedKeys.isSubset(of: watchedKeys) else { return }
+            let writer = EpisodeProgressWriter(modelContainer: modelContext.container)
+            let justWatchedID = EpisodeProgress.makeStableID(
+                seriesID: entry.tmdbID,
+                seasonNumber: seasonResponses.first?.episodes.first?.seasonNumber ?? 0,
+                episodeNumber: seasonResponses.first?.episodes.first?.episodeNumber ?? 0
+            )
+            let allAiredWatched = try await writer.hasWatchedAllAiredEpisodes(
+                seriesID: entry.tmdbID,
+                episodes: seasonResponses.flatMap(\.episodes),
+                todayISODate: Self.todayISODate,
+                including: justWatchedID
+            )
+            guard allAiredWatched else { return }
 
             let previousIDs = returnWatchIDsRaw
             let previousStatus = entry.statusRawValue
