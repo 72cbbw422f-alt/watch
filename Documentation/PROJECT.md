@@ -187,7 +187,7 @@ Library search empty state: when a query has no matches, the library now explain
 
 ## Similar titles on detail pages (2026-11-26)
 
-Media detail pages now request TMDB's similar-title endpoint for the current movie or television series, using the Swedish locale. Up to ten results are shown in a horizontal poster shelf. The current title and items already present in the local library are excluded. Selecting a recommendation opens its normal detail page. Network failure is non-blocking: the recommendation shelf remains hidden rather than interrupting the primary title details. This is catalogue similarity from TMDB, not a claim of personalized machine-learning recommendations.
+Media detail pages now request TMDB's similar-title endpoint for the current movie or television series, using the English locale. Up to ten results are shown in a horizontal poster shelf. The current title and items already present in the local library are excluded. Selecting a recommendation opens its normal detail page. Network failure is non-blocking: the recommendation shelf remains hidden rather than interrupting the primary title details. This is catalogue similarity from TMDB, not a claim of personalized machine-learning recommendations.
 
 
 ## Library-informed home recommendations (2026-11-26)
