@@ -157,17 +157,17 @@ final class UpcomingSeriesSelectionTests: XCTestCase {
         )
     }
 
-    func testFormatsDateInSwedishWithoutChangingCalendarDay() {
+    func testFormatsDateInEnglishWithoutChangingCalendarDay() {
         XCTAssertEqual(
             UpcomingDateFormatting.displayDate(from: "2026-12-08"),
-            "tisdag 8 december"
+            "Tuesday 8 December"
         )
     }
 
     func testFormatsLeapDay() {
         XCTAssertEqual(
             UpcomingDateFormatting.displayDate(from: "2024-02-29"),
-            "torsdag 29 februari"
+            "Thursday 29 February"
         )
     }
 
