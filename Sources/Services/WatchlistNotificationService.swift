@@ -30,7 +30,7 @@ private struct NotificationScheduleReplacementError: LocalizedError {
     let restoration: Error
 
     var errorDescription: String? {
-        "The notification schedule could not be updated (\(scheduling.localizedDescription)) och det tidigare schemat kunde inte återställas helt (\(restoration.localizedDescription))."
+        "The notification schedule could not be updated (\(scheduling.localizedDescription)) and the previous schedule could not be fully restored (\(restoration.localizedDescription))."
     }
 }
 
@@ -291,11 +291,11 @@ enum WatchlistNotificationService {
                                     .filter { newlyAvailable.contains($0.providerID) }
                                     .sorted { $0.displayPriority < $1.displayPriority }
                                     .map(\.providerName)
-                                let serviceText = names.isEmpty ? "en streamingtjänst" : names.joined(separator: ", ")
+                                let serviceText = names.isEmpty ? "a streaming service" : names.joined(separator: ", ")
                                 let notificationID = "streaming-\(entry.stableID)-\(newlyAvailable.sorted().map { String($0) }.joined(separator: "-"))"
                                 let request = makeImmediateRequest(
                                     id: notificationID,
-                                    title: "Nu på streaming",
+                                    title: "Now Streaming",
                                     body: "\(entry.title) finns nu på \(serviceText)."
                                 )
                                 requests.append(request)
@@ -338,7 +338,7 @@ enum WatchlistNotificationService {
                       let releaseDate = WatchlistNotificationDateParser.parse(rawDate),
                       let request = makeRequest(
                         id: "movie-\(entry.tmdbID)",
-                        title: "Premiär idag",
+                        title: "Premieres Today",
                         body: "\(entry.title) har premiär idag.",
                         date: releaseDate
                       ) else { continue }
@@ -362,7 +362,7 @@ enum WatchlistNotificationService {
                            WatchlistNotificationPreferences.seasons {
                             let request = makeImmediateRequest(
                                 id: "season-announced-\(entry.tmdbID)-\(currentSeasonCount)",
-                                title: "Ny säsong bekräftad",
+                                title: "New Season Confirmed",
                                 body: "\(entry.title) har fått en ny säsong."
                             )
                             requests.append(request)
@@ -419,7 +419,7 @@ enum WatchlistNotificationService {
                    let seasonDate = season.airDate.flatMap({ WatchlistNotificationDateParser.parse($0) }) {
                     if let request = makeRequest(
                         id: "season-\(entry.tmdbID)-\(season.seasonNumber)",
-                        title: "Ny säsong",
+                        title: "New Season",
                         body: "\(season.displayName) av \(entry.title) har premiär idag.",
                         date: seasonDate
                     ) { requests.append(request) }
@@ -433,7 +433,7 @@ enum WatchlistNotificationService {
                     if isSeasonPremiere && WatchlistNotificationPreferences.seasons {
                         if let request = makeRequest(
                             id: "season-\(entry.tmdbID)-\(seasonNumberValue)",
-                            title: "Ny säsong",
+                            title: "New Season",
                             body: "Säsong \(seasonNumberValue) av \(entry.title) har premiär idag.",
                             date: airDate
                         ) { requests.append(request) }
