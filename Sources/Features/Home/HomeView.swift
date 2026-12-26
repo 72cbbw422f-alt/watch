@@ -146,7 +146,7 @@ struct HomeView: View {
         }
     }
 
-    private let filters = ["All", "Filmer", "Serier"]
+    private let filters = ["All", "Movies", "TV Shows"]
 
     private func makeHomeShelves(savedIDs: Set<String>) -> (tonight: [MediaItem], mix: [MediaItem], hiddenGems: [MediaItem]) {
         let recommendationIDs = Set(personalRecommendations.map(\.stableID))
@@ -1333,12 +1333,12 @@ struct HomeView: View {
     }
 
     private let streamingRegions: [(code: String, label: String)] = [
-        ("SE", "Sverige"), ("NO", "Norge"), ("DK", "Danmark"),
-        ("FI", "Finland"), ("GB", "UK"), ("US", "USA"),
-        ("DE", "Tyskland"), ("FR", "Frankrike"), ("ES", "Spanien"),
+        ("SE", "Sweden"), ("NO", "Norway"), ("DK", "Denmark"),
+        ("FI", "Finland"), ("GB", "United Kingdom"), ("US", "United States"),
+        ("DE", "Germany"), ("FR", "France"), ("ES", "Spain"),
         ("IT", "Italy"), ("NL", "Netherlands"), ("BE", "Belgium"),
         ("AT", "Austria"), ("PL", "Poland"), ("PT", "Portugal"),
-        ("CH", "Schweiz"), ("IE", "Irland")
+        ("CH", "Switzerland"), ("IE", "Ireland")
     ]
 
     // Cache the provider grouping instead of rebuilding and sorting it every

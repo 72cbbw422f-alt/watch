@@ -498,8 +498,8 @@ struct LibraryView: View {
     private func mediaKindFilters(resultCount: Int) -> some View {
         HStack(spacing: 8) {
             kindChip("Allt", kind: .all)
-            kindChip("Filmer", kind: .movies)
-            kindChip("Serier", kind: .series)
+            kindChip("Movies", kind: .movies)
+            kindChip("TV Shows", kind: .series)
             Spacer(minLength: 0)
             Text("\(resultCount) TITLAR")
                 .font(.system(size: 8, weight: .bold))
@@ -528,7 +528,7 @@ struct LibraryView: View {
     private var statusFilters: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                filterChip("Alla", isSelected: selectedStatus == nil && !favoritesOnly) {
+                filterChip("All", isSelected: selectedStatus == nil && !favoritesOnly) {
                     selectedStatus = nil
                 }
                 ForEach(LibraryStatus.allCases) { status in
@@ -537,7 +537,7 @@ struct LibraryView: View {
                         favoritesOnly = false
                     }
                 }
-                filterChip("Favoriter", isSelected: favoritesOnly) {
+                filterChip("Favourites", isSelected: favoritesOnly) {
                     favoritesOnly.toggle()
                     if favoritesOnly { selectedStatus = nil }
                 }
