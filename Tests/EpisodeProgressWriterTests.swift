@@ -155,4 +155,63 @@ final class EpisodeProgressWriterTests: XCTestCase {
         XCTAssertEqual(Set(historyAfterRemark.map(\\.id)).count, 4)
     }
 
+
+    func testCaughtUpCheckUsesPersistedAiredEpisodesAndIgnoresFutureEpisodes() async throws {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: EpisodeProgress.self,
+            EpisodeWatchEvent.self,
+            CachedNextEpisode.self,
+            configurations: configuration
+        )
+        let writer = EpisodeProgressWriter(modelContainer: container)
+        let first = try makeEpisode()
+        let secondJSON = """
+        {
+          "id": 62086,
+          "name": "Second episode",
+          "overview": "The second episode",
+          "episode_number": 2,
+          "season_number": 1,
+          "air_date": "2008-01-27",
+          "runtime": 58,
+          "still_path": null,
+          "vote_average": 8.0
+        }
+        """
+        let futureJSON = """
+        {
+          "id": 62087,
+          "name": "Future episode",
+          "overview": "Not aired yet",
+          "episode_number": 3,
+          "season_number": 1,
+          "air_date": "2027-01-10",
+          "runtime": 58,
+          "still_path": null,
+          "vote_average": 8.0
+        }
+        """
+        let second = try JSONDecoder().decode(TVEpisode.self, from: Data(secondJSON.utf8))
+        let future = try JSONDecoder().decode(TVEpisode.self, from: Data(futureJSON.utf8))
+
+        try await writer.setWatched(true, seriesID: 1396, episode: first, todayISODate: "2026-12-26")
+        XCTAssertFalse(
+            try await writer.hasWatchedAllAiredEpisodes(
+                seriesID: 1396,
+                episodes: [first, second, future],
+                todayISODate: "2026-12-26"
+            )
+        )
+
+        try await writer.setWatched(true, seriesID: 1396, episode: second, todayISODate: "2026-12-26")
+        XCTAssertTrue(
+            try await writer.hasWatchedAllAiredEpisodes(
+                seriesID: 1396,
+                episodes: [first, second, future],
+                todayISODate: "2026-12-26"
+            )
+        )
+    }
+
 }
