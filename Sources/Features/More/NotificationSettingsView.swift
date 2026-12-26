@@ -80,7 +80,7 @@ struct NotificationSettingsView: View {
                         )
                     }
 
-                    settingsGroup(title: "LEVERANS") {
+                    settingsGroup(title: "DELIVERY") {
                         HStack(spacing: 11) {
                             Image(systemName: "calendar.badge.clock")
                                 .font(.system(size: 15))
@@ -98,7 +98,7 @@ struct NotificationSettingsView: View {
                         .padding(.vertical, 12)
                         divider
                         settingRow(
-                            title: "Ljud",
+                            title: "Sound",
                             subtitle: "Play notification sounds",
                             symbol: "speaker.wave.2",
                             isOn: $soundEnabled

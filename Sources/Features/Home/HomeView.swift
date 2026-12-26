@@ -1796,7 +1796,7 @@ struct HomeView: View {
         }
         append(cinemaItems, label: "NEW IN THEATRES")
         append(movieItems, label: "NEW ON STREAMING")
-        append(seriesItems, label: "NY SERIE")
+        append(seriesItems, label: "NEW SERIES")
         recentlyAvailable = merged
             .filter { !$0.sortDate.isEmpty }
             .sorted { $0.sortDate > $1.sortDate }
@@ -1806,7 +1806,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 13) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("BIO · STREAMING · SERIER")
+                    Text("THEATRES · STREAMING · TV")
                         .font(.system(size: 8, weight: .heavy))
                         .tracking(1.6)
                         .foregroundStyle(WatchlistColor.accent)

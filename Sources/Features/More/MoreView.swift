@@ -99,7 +99,7 @@ struct MoreView: View {
                             } label: {
                                 moreRow(
                                     title: "Library & Backup",
-                                    subtitle: "Import, export och lagringsdiagnostik",
+                                    subtitle: "Import, export and storage diagnostics",
                                     symbol: "externaldrive"
                                 )
                             }

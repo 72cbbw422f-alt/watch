@@ -2090,7 +2090,7 @@ struct MediaDetailView: View {
                         Text("Season \(latestSeason.seasonNumber)")
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(DetailPalette.primaryText)
-                        Text("\(latestSeason.episodeCount) avsnitt")
+                        Text("\(latestSeason.episodeCount) episodes")
                             .font(.system(size: 11))
                             .foregroundStyle(DetailPalette.secondaryText)
                     } else {
