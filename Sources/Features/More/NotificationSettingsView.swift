@@ -308,7 +308,7 @@ struct NotificationSettingsView: View {
                 feedback = "Klart. \(result.scheduled) kommande notiser schemalagda."
                 feedbackIsError = false
             } catch {
-                feedback = "Kunde inte uppdatera notiserna: \(error.localizedDescription)"
+                feedback = "Couldn’t update notifications: \(error.localizedDescription)"
                 feedbackIsError = true
             }
             isSynchronizing = false

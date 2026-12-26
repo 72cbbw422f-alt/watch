@@ -140,8 +140,8 @@ struct HomeView: View {
 
     private var visibleTrendingItems: [MediaItem] {
         switch selectedFilter {
-        case "Filmer": trendingItems.filter { $0.kind == .movie && $0.isAllowedForDiscovery }
-        case "Serier": trendingItems.filter { $0.kind == .television && $0.isAllowedForDiscovery }
+        case "Movies": trendingItems.filter { $0.kind == .movie && $0.isAllowedForDiscovery }
+        case "TV Shows": trendingItems.filter { $0.kind == .television && $0.isAllowedForDiscovery }
         default: trendingItems.filter(\.isAllowedForDiscovery)
         }
     }
@@ -1913,7 +1913,7 @@ struct HomeView: View {
         let input = DateFormatter()
         input.locale = Locale(identifier: "en_US_POSIX")
         input.dateFormat = "yyyy-MM-dd"
-        guard let date = input.date(from: raw) else { return "Datum ej klart" }
+        guard let date = input.date(from: raw) else { return "Date not confirmed" }
         return date.formatted(.dateTime.locale(Locale(identifier: "sv_SE")).day().month(.abbreviated)).uppercased()
     }
 

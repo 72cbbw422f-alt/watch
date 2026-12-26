@@ -1100,7 +1100,7 @@ struct MediaDetailView: View {
         .accessibilityElement(children: .combine)
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Visa personens profil och filmografi")
+        .accessibilityHint("View this person’s profile and filmography")
     }
 
     private var castPortraitPlaceholder: some View {
@@ -2736,7 +2736,7 @@ struct MediaDetailView: View {
                 entry.backdropPath = previous.backdropPath
                 entry.releaseDate = previous.releaseDate
                 entry.voteAverage = previous.voteAverage
-                persistenceError = "Titelinformationen kunde inte sparas: \(error.localizedDescription)"
+                persistenceError = "Couldn’t save title information: \(error.localizedDescription)"
             }
         } catch {
             // Keep the imported record intact; metadata can be retried next time.
@@ -2847,7 +2847,7 @@ struct MediaDetailView: View {
                         }
                         if item.kind == .television, let seasons = titleDetails?.numberOfSeasons {
                             factLine(icon: "rectangle.stack", title: "Seasons", value: "\(seasons)")
-                            factLine(icon: "play.rectangle", title: "Avsnitt", value: "\(titleDetails?.numberOfEpisodes ?? 0)")
+                            factLine(icon: "play.rectangle", title: "Episodes", value: "\(titleDetails?.numberOfEpisodes ?? 0)")
                         }
                         if let date = formattedReleaseDate {
                             factLine(icon: "calendar", title: item.kind == .movie ? "Release Date" : "First Aired", value: date)

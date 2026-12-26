@@ -218,7 +218,7 @@ struct PersistenceDiagnosticsView: View {
             case .success:
                 performanceLogStatus = "Performance log exported. Send the file here for analysis."
             case .failure(let error):
-                performanceLogStatus = "Kunde inte exportera prestandaloggen: \(error.localizedDescription)"
+                performanceLogStatus = "Couldn’t export performance log: \(error.localizedDescription)"
             }
         }
         #if DEBUG
@@ -232,7 +232,7 @@ struct PersistenceDiagnosticsView: View {
             case .success:
                 snapshotStatus = "Database snapshot exported. Send the file here for further analysis."
             case .failure(let error):
-                snapshotStatus = "Kunde inte exportera databaskopian: \(error.localizedDescription)"
+                snapshotStatus = "Couldn’t export database snapshot: \(error.localizedDescription)"
             }
         }
         #endif
@@ -267,7 +267,7 @@ struct PersistenceDiagnosticsView: View {
                 isExportingSnapshot = true
                 snapshotStatus = "Snapshot ready (\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))). Choose where to save it."
             } catch {
-                snapshotStatus = "Kunde inte skapa databaskopian: \(error.localizedDescription)"
+                snapshotStatus = "Couldn’t create database snapshot: \(error.localizedDescription)"
             }
             isPreparingSnapshot = false
         }
@@ -279,10 +279,10 @@ struct PersistenceDiagnosticsView: View {
         let context = modelContext
         Task { @MainActor in
             var rows: [DiagnosticRow] = []
-            rows.append(check("Bibliotek · LibraryEntry") { try context.fetchCount(FetchDescriptor<LibraryEntry>()) })
-            rows.append(check("Avsnittsprogress · EpisodeProgress") { try context.fetchCount(FetchDescriptor<EpisodeProgress>()) })
-            rows.append(check("Avsnittshistorik · EpisodeWatchEvent") { try context.fetchCount(FetchDescriptor<EpisodeWatchEvent>()) })
-            rows.append(check("Filmhistorik · MovieWatchEvent") { try context.fetchCount(FetchDescriptor<MovieWatchEvent>()) })
+            rows.append(check("Library · LibraryEntry") { try context.fetchCount(FetchDescriptor<LibraryEntry>()) })
+            rows.append(check("Episode Progress · EpisodeProgress") { try context.fetchCount(FetchDescriptor<EpisodeProgress>()) })
+            rows.append(check("Episode History · EpisodeWatchEvent") { try context.fetchCount(FetchDescriptor<EpisodeWatchEvent>()) })
+            rows.append(check("Movie History · MovieWatchEvent") { try context.fetchCount(FetchDescriptor<MovieWatchEvent>()) })
             rows.append(check("Importerade betyg · ImportedWorkRating") { try context.fetchCount(FetchDescriptor<ImportedWorkRating>()) })
             rows.append(check("Egna listor · CustomList") { try context.fetchCount(FetchDescriptor<CustomList>()) })
             rows.append(check("List Items · CustomListItem") { try context.fetchCount(FetchDescriptor<CustomListItem>()) })
@@ -345,7 +345,7 @@ struct PersistenceDiagnosticsView: View {
                 let name = url.lastPathComponent.lowercased()
                 return name.contains("default.store") || name.hasSuffix(".sqlite") || name.hasSuffix(".sqlite-wal") || name.hasSuffix(".sqlite-shm") || name.contains("swiftdata") || name.contains("watchlist")
             }
-            if candidates.isEmpty { output.append("  Inga tydliga SwiftData-/SQLite-filer hittades") }
+            if candidates.isEmpty { output.append("  No recognisable SwiftData/SQLite files found") }
             for url in candidates.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
                 let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
                 let size = values?.fileSize.map { String($0) + " bytes" } ?? "unknown size"

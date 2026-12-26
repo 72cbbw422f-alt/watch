@@ -275,7 +275,7 @@ struct UpcomingView: View {
                             LazyVStack(spacing: 14) {
                                 ForEach(datedEpisodes) { entry in
                                     NavigationLink { MediaDetailView(item: entry.mediaItem) } label: {
-                                        upcomingRow(entry, subtitle: entry.nextEpisodeCode ?? "Kommande avsnitt", detail: formattedDateOrFallback(entry.nextEpisodeAirDate))
+                                        upcomingRow(entry, subtitle: entry.nextEpisodeCode ?? "Upcoming episode", detail: formattedDateOrFallback(entry.nextEpisodeAirDate))
                                     }.buttonStyle(.plain)
                                 }
                             }

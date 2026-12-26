@@ -593,7 +593,7 @@ struct ProgressDashboardView: View {
                 }
 
                 if !Task.isCancelled, episodeLoadRequestID == requestID {
-                    loadError = "Vissa avsnitt kunde inte uppdateras. Sparade avsnitt visas fortfarande."
+                    loadError = "Some episodes could not be updated. Saved episodes are still shown."
                 }
             }
         }
@@ -779,7 +779,7 @@ struct ProgressDashboardView: View {
                 }
             } catch {
                 await MainActor.run {
-                    loadError = "Avsnittet kunde inte markeras som sett: \(error.localizedDescription)"
+                    loadError = "Couldn’t mark episode as watched: \(error.localizedDescription)"
                     Task { await loadNextEpisodes(refreshRemote: false) }
                 }
             }

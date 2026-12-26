@@ -128,7 +128,7 @@ struct WatchStatsView: View {
             seriesCounts[event.seriesID, default: 0] += 1
         }
         let series = seriesCounts.map { id, count in
-            WatchSeriesStat(id: id, title: names[id] ?? "Serie", count: count)
+            WatchSeriesStat(id: id, title: names[id] ?? "TV Show", count: count)
         }.sorted {
             if $0.count != $1.count { return $0.count > $1.count }
             return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
@@ -145,7 +145,7 @@ struct WatchStatsView: View {
             }
         }
         let movies = movieCounts.map { id, count in
-            (id: id, title: movieTitles[id] ?? "Film", count: count)
+            (id: id, title: movieTitles[id] ?? "Movie", count: count)
         }.sorted {
             if $0.count != $1.count { return $0.count > $1.count }
             return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending

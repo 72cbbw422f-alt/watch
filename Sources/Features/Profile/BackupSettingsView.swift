@@ -120,7 +120,7 @@ struct BackupSettingsView: View {
                     .buttonStyle(.plain)
 
                     VStack(alignment: .leading, spacing: 12) {
-                        backupRow("Bibliotek", detail: "Status, favoriter, betyg och anteckningar")
+                        backupRow("Library", detail: "Statuses, favourites, ratings and notes")
                         backupRow("Episode Progress", detail: "Episodes marked as watched")
                         backupRow("Visningshistorik", detail: "Filmvisningar, avsnitt och omtittningar")
                         backupRow("Imported Ratings", detail: "Seenr ratings for seasons and episodes")
