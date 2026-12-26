@@ -53,11 +53,11 @@ struct PremiereCalendarView: View {
             WatchlistColor.background.ignoresSafeArea()
             Group {
                 if isLoading && events.isEmpty {
-                    ProgressView("Hämtar premiärer…").tint(WatchlistColor.accent)
+                    ProgressView("Loading releases…").tint(WatchlistColor.accent)
                 } else if let errorMessage, events.isEmpty {
-                    emptyState(title: "Kunde inte hämta premiärer", message: errorMessage, symbol: "wifi.exclamationmark")
+                    emptyState(title: "Couldn’t Load Releases", message: errorMessage, symbol: "wifi.exclamationmark")
                 } else if events.isEmpty {
-                    emptyState(title: "Inga kommande datum", message: "TMDB har inga kommande svenska premiärdatum att visa just nu.", symbol: "calendar")
+                    emptyState(title: "No Upcoming Dates", message: "TMDB has no upcoming release dates to show for this region right now.", symbol: "calendar")
                 } else {
                     VStack(spacing: 12) {
                         Picker("Calendar View", selection: $calendarMode) {
@@ -111,7 +111,7 @@ struct PremiereCalendarView: View {
             Text(reminderError ?? "An unexpected error occurred.")
         }
         .confirmationDialog(
-            "Påminn mig",
+            "Remind Me",
             isPresented: $showReminderOptions,
             titleVisibility: .visible
         ) {
@@ -253,7 +253,7 @@ struct PremiereCalendarView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Öppnar titelns detaljsida")
+            .accessibilityHint("Opens the title detail page")
             Button {
                 selectedReminderEvent = event
                 showReminderOptions = true
@@ -277,7 +277,7 @@ struct PremiereCalendarView: View {
         loadRequestID = requestID
 
         guard TMDBConfiguration.isConfigured else {
-            errorMessage = "Lägg till din TMDB-token för att visa premiärdatum."
+            errorMessage = "Add your TMDB token to view release dates."
             isLoading = false
             return
         }

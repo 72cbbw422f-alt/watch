@@ -119,7 +119,7 @@ struct ProgressDashboardView: View {
                 await loadNextEpisodes()
             }
         }
-        .searchable(text: $searchText, prompt: selectedSegment == 0 ? "Sök bland serier" : "Sök bland filmer")
+        .searchable(text: $searchText, prompt: selectedSegment == 0 ? "Search shows" : "Search movies")
         .navigationDestination(for: MediaItem.self) { MediaDetailView(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
@@ -212,9 +212,9 @@ struct ProgressDashboardView: View {
 
     private func episodeQueue(entries: [LibraryEntry]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionTitle("NÄSTA TILLGÄNGLIGA AVSNITT", count: nextEpisodes.count)
+            sectionTitle("NEXT AVAILABLE EPISODES", count: nextEpisodes.count)
             if isLoading && nextEpisodes.isEmpty { ProgressView().tint(WatchlistColor.accent).frame(maxWidth: .infinity).padding(35) }
-            else if nextEpisodes.isEmpty { emptyState("Inga tillgängliga avsnitt just nu", detail: "När nya avsnitt släpps eller en serie får en ny säsong dyker nästa avsnitt upp här.") }
+            else if nextEpisodes.isEmpty { emptyState("No Episodes Available Right Now", detail: "When new episodes are released or a show gets a new season, the next episode will appear here.") }
             else {
                 // Keep the series just advanced by a watched action at the top.
                 // Remaining rows retain the library's existing recency order.
@@ -242,7 +242,7 @@ struct ProgressDashboardView: View {
     private func movieQueue(entries: [LibraryEntry]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             sectionTitle("FILMER ATT SE", count: entries.count)
-            if entries.isEmpty { emptyState("Din filmlista är tom", detail: "Filmer du lägger till med statusen Vill se hamnar här.") }
+            if entries.isEmpty { emptyState("Your Movie List Is Empty", detail: "Movies you add with the Want to Watch status will appear here.") }
             else {
                 LazyVStack(spacing: 12) {
                     ForEach(entries) { entry in
@@ -696,7 +696,7 @@ struct ProgressDashboardView: View {
             }
         } catch {
             if loadError == nil {
-                loadError = "Seriens återkomstbevakning kunde inte uppdateras just nu."
+                loadError = "Couldn’t update the show return reminder right now."
             }
         }
     }

@@ -208,7 +208,7 @@ struct NotificationSettingsView: View {
         case .authorized, .provisional, .ephemeral: "Notifications are enabled"
         case .denied: "Notifications are blocked"
         case .notDetermined: "Aktivera notiser"
-        @unknown default: "Notisstatus okänd"
+        @unknown default: "Unknown notification status"
         }
     }
 
@@ -217,7 +217,7 @@ struct NotificationSettingsView: View {
         case .authorized, .provisional, .ephemeral: "Watchlist can send notifications to your iPhone."
         case .denied: "Allow notifications in your iPhone Settings."
         case .notDetermined: "You decide whether Watchlist can send notifications."
-        @unknown default: "Kontrollera notisbehörigheten i iPhone-inställningarna."
+        @unknown default: "Check notification permissions in iPhone Settings."
         }
     }
 
@@ -282,8 +282,8 @@ struct NotificationSettingsView: View {
                 await refreshAuthorizationStatus()
                 notificationsEnabled = granted
                 feedback = granted
-                    ? "Notiser är aktiverade. Uppdatera bevakningarna för att schemalägga kommande händelser."
-                    : "Notisbehörighet nekades. Du kan ändra detta i iPhone-inställningarna."
+                    ? "Notifications are enabled. Update reminders to schedule upcoming events."
+                    : "Notification permission was denied. You can change this in iPhone Settings."
                 feedbackIsError = !granted
                 if granted { synchronize() }
             } catch {
