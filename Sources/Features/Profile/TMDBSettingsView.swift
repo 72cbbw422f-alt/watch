@@ -186,7 +186,7 @@ struct TMDBSettingsView: View {
 
     private func removeToken() {
         guard TMDBTokenStore.delete() else {
-            feedback = "Token kunde inte tas bort."
+            feedback = "The token could not be removed."
             feedbackIsError = true
             return
         }
