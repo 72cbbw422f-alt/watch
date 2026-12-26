@@ -262,8 +262,8 @@ struct UpcomingView: View {
                 LazyVStack(alignment: .leading, spacing: 22) {
                     header
                     HStack(spacing: 8) {
-                        segment("Serier", value: 0, count: datedEpisodes.count + returningSeries.count)
-                        segment("Filmer", value: 1, count: upcomingMovies.count)
+                        segment("TV Shows", value: 0, count: datedEpisodes.count + returningSeries.count)
+                        segment("Movies", value: 1, count: upcomingMovies.count)
                     }
                     .padding(.horizontal, 20)
 
