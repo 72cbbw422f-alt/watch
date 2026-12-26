@@ -191,7 +191,7 @@ struct WatchStatsView: View {
                         monthlySection
                         topSeriesSection
                         topMoviesSection
-                        Text("Statistiken bygger på registrerade filmvisningar och avsnittshändelser. Varje omtittning räknas som ett eget tillfälle. Äldre progressmarkeringar utan historikhändelse räknas inte.")
+                        Text("Statistics are based on logged movie viewings and episode events. Each rewatch counts as a separate session. Older progress entries without a history event are not included.")
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.mutedText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -201,7 +201,7 @@ struct WatchStatsView: View {
                 .padding(.bottom, 36)
             }
         }
-        .navigationTitle("Årsöversikt")
+        .navigationTitle("Year in Review")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .task(id: snapshotIdentity) {
@@ -220,7 +220,7 @@ struct WatchStatsView: View {
                 .tracking(1.8)
                 .foregroundStyle(WatchlistColor.accent)
             HStack(alignment: .center) {
-                Text("Årsöversikt")
+                Text("Year in Review")
                     .font(.system(size: 27, weight: .bold, design: .rounded))
                     .foregroundStyle(WatchlistColor.primaryText)
                 Spacer()
@@ -310,7 +310,7 @@ struct WatchStatsView: View {
 
     private var monthlySection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("MÅNAD FÖR MÅNAD")
+            Text("MONTH BY MONTH")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.4)
                 .foregroundStyle(WatchlistColor.secondaryText)
@@ -348,7 +348,7 @@ struct WatchStatsView: View {
                 .tracking(1.4)
                 .foregroundStyle(WatchlistColor.secondaryText)
             if topSeries.isEmpty {
-                Text("Inga registrerade serievisningar under året.")
+                Text("No TV viewing sessions recorded this year.")
                     .font(.system(size: 11))
                     .foregroundStyle(WatchlistColor.mutedText)
             } else {
@@ -386,7 +386,7 @@ struct WatchStatsView: View {
                 .tracking(1.4)
                 .foregroundStyle(WatchlistColor.secondaryText)
             if topMovies.isEmpty {
-                Text("Inga registrerade filmvisningar under året.")
+                Text("No movie viewing sessions recorded this year.")
                     .font(.system(size: 11))
                     .foregroundStyle(WatchlistColor.mutedText)
             } else {
@@ -401,7 +401,7 @@ struct WatchStatsView: View {
                                 .foregroundStyle(WatchlistColor.primaryText)
                                 .lineLimit(1)
                             Spacer()
-                            Text("\(movie.count) gånger")
+                            Text("\(movie.count) times")
                                 .font(.system(size: 10))
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         }
@@ -422,10 +422,10 @@ struct WatchStatsView: View {
             Image(systemName: "chart.bar.xaxis")
                 .font(.system(size: 32, weight: .light))
                 .foregroundStyle(WatchlistColor.accent)
-            Text("Ingen statistik ännu")
+            Text("No Statistics Yet")
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(WatchlistColor.primaryText)
-            Text("När du registrerar filmvisningar och tittade avsnitt byggs din årsöversikt upp här.")
+            Text("Log movie viewings and watched episodes to build your year in review.")
                 .font(.system(size: 12))
                 .foregroundStyle(WatchlistColor.secondaryText)
                 .multilineTextAlignment(.center)

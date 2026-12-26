@@ -1688,7 +1688,7 @@ struct MediaDetailView: View {
                         .contentShape(RoundedRectangle(cornerRadius: 12))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(isSaved ? "Ta bort från \(list.name)" : "Lägg till i \(list.name)")
+                    .accessibilityLabel(isSaved ? "Remove from \(list.name)" : "Add to \(list.name)")
                 }
             }
         }
@@ -1827,7 +1827,7 @@ struct MediaDetailView: View {
         Group {
             if item.kind == .television && !ratings.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
-                    sectionLabel("IMPORTEDERA SÄSONGS- OCH AVSNITTSBETYG")
+                    sectionLabel("IMPORTED SEASON & EPISODE RATINGS")
                     ForEach(ratings, id: \.stableID) { rating in
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(alignment: .firstTextBaseline) {
@@ -2247,7 +2247,7 @@ struct MediaDetailView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Visa säsong \(season.seasonNumber), \(season.episodeCount) avsnitt")
+        .accessibilityLabel("View season \(season.seasonNumber), \(season.episodeCount) episodes")
     }
 
     @ViewBuilder
@@ -2283,15 +2283,15 @@ struct MediaDetailView: View {
                     Button {
                         setSeasonWatched(episodes, watched: true)
                     } label: {
-                        Label("Markera hela säsongen som sedd", systemImage: "checkmark.circle")
+                        Label("Mark Entire Season as Watched", systemImage: "checkmark.circle")
                     }
                     Button(role: .destructive) {
                         setSeasonWatched(episodes, watched: false)
                     } label: {
-                        Label("Återställ säsongen", systemImage: "arrow.counterclockwise")
+                        Label("Reset Season", systemImage: "arrow.counterclockwise")
                     }
                 } label: {
-                    Label("Säsongsåtgärder", systemImage: "ellipsis.circle")
+                    Label("Season Actions", systemImage: "ellipsis.circle")
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(DetailPalette.accent)
                 }
@@ -2865,7 +2865,7 @@ struct MediaDetailView: View {
                 HStack(spacing: 10) {
                     Image(systemName: "info.circle")
                         .foregroundStyle(DetailPalette.mutedText)
-                    Text("Fakta saknas för den här titeln.")
+                    Text("Details are unavailable for this title.")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(DetailPalette.mutedText)
                 }
@@ -2970,7 +2970,7 @@ struct MediaDetailView: View {
                 if let votes = rating.votes, votes > 0 {
                     Image(systemName: "person.2")
                         .font(.system(size: 8, weight: .semibold))
-                    Text("\(votes.formatted()) röster")
+                    Text("\(votes.formatted()) votes")
                         .font(.system(size: 8, weight: .medium))
                 } else {
                     Text(rating.displaySource.uppercased())
@@ -2994,7 +2994,7 @@ struct MediaDetailView: View {
         if let sourceURL = verifiedMDBListSourceURL(rating.url) {
             Link(destination: sourceURL) { tile }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(rating.displaySource), betyg \(rating.displayValue). Öppna betygskällan.")
+                .accessibilityLabel("\(rating.displaySource), rating \(rating.displayValue). Open rating source.")
         } else {
             tile.accessibilityLabel("\(rating.displaySource), betyg \(rating.displayValue)")
         }
@@ -3251,7 +3251,7 @@ struct MediaDetailView: View {
     private var sourceNote: some View {
         HStack(spacing: 7) {
             Image(systemName: "info.circle")
-            Text("Titelinformation från TMDB. Externa betyg hämtas via MDBList.")
+            Text("Title information from TMDB. External ratings are provided by MDBList.")
         }
         .font(.system(size: 10))
         .foregroundStyle(DetailPalette.mutedText)

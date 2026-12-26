@@ -133,7 +133,7 @@ struct DiscoveryCountrySettingsView: View {
                     }
 
                     HStack {
-                        Label("\(selectedCodes.count) länder döljs", systemImage: "eye.slash")
+                        Label("\(selectedCodes.count) countries hidden", systemImage: "eye.slash")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(WatchlistColor.accent)
                         Spacer()

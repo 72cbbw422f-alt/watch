@@ -1510,7 +1510,7 @@ struct HomeView: View {
                     .foregroundStyle(WatchlistColor.secondaryText)
                     .padding(.horizontal, 20)
             } else if streamingProviderShelves.isEmpty {
-                Text(isLoadingInternationalStreaming ? "Hämtar utbud från streamingtjänster …" : (internationalStreamingProviderLookupFailed ? "Streaming availability could not be verified right now. Please try again later." : "No current subscription titles could be matched to providers."))
+                Text(isLoadingInternationalStreaming ? "Loading streaming availability…" : (internationalStreamingProviderLookupFailed ? "Streaming availability could not be verified right now. Please try again later." : "No current subscription titles could be matched to providers."))
                     .font(.system(size: 11))
                     .foregroundStyle(WatchlistColor.secondaryText)
                     .padding(.horizontal, 20)
