@@ -207,7 +207,7 @@ struct LibraryView: View {
                             HStack(spacing: 8) {
                                 Text("Show More")
                                 Text("·")
-                                Text("\(visibleEntries.count - displayedEntries.count) kvar")
+                                Text("\(visibleEntries.count - displayedEntries.count) remaining")
                                     .foregroundStyle(WatchlistColor.mutedText)
                             }
                             .font(.system(size: 12, weight: .semibold))

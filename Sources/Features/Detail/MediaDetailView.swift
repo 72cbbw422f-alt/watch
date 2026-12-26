@@ -2020,7 +2020,7 @@ struct MediaDetailView: View {
                             .font(.system(size: 22, weight: .bold, design: .rounded))
                             .foregroundStyle(DetailPalette.secondaryText)
                     }
-                    Text("\(Int(fraction * 100))% · \(remaining) kvar")
+                    Text("\(Int(fraction * 100))% · \(remaining) remaining")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(DetailPalette.secondaryText)
                     GeometryReader { proxy in
