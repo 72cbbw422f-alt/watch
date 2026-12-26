@@ -250,7 +250,7 @@ private struct PersistenceRecoveryView: View {
             defaultFilename: "Watchlist-backup",
             onCompletion: { result in
                 if case .failure(let error) = result {
-                    statusMessage = "Exporten kunde inte slutföras: \(error.localizedDescription)"
+                    statusMessage = "Export failed: \(error.localizedDescription)"
                 }
             }
         )
@@ -273,7 +273,7 @@ private struct PersistenceRecoveryView: View {
             statusMessage = "Backup is ready to save."
             isExporting = true
         } catch {
-            statusMessage = "Säkerhetskopian kunde inte skapas: \(error.localizedDescription)"
+            statusMessage = "Couldn’t create backup: \(error.localizedDescription)"
         }
     }
 
@@ -295,7 +295,7 @@ private struct PersistenceRecoveryView: View {
                 onMigrationComplete(container)
             } catch {
                 isMigrating = false
-                statusMessage = "Migreringen stoppades. Originaldatabasen är kvar och appen har inte markerat migreringen som klar. \(error.localizedDescription)"
+                statusMessage = "Migration stopped. The original database is intact and the app has not marked migration as complete. \(error.localizedDescription)"
             }
         }
     }

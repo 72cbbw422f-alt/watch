@@ -397,14 +397,14 @@ struct PremiereCalendarView: View {
                 existing.title = previousTitle
                 existing.tmdbID = previousTMDBID
                 existing.mediaKind = previousMediaKind
-                reminderError = "Påminnelsen : \(error.localizedDescription)"
+                reminderError = "Couldn’t save reminder: \(error.localizedDescription)"
                 return
             }
 
             do {
                 try await PremiereNotificationService.schedule(existing)
             } catch {
-                reminderError = "Påminnelsen sparades, men notisen : \(error.localizedDescription)"
+                reminderError = "Reminder saved, but the notification could not be scheduled: \(error.localizedDescription)"
             }
         } else {
             modelContext.insert(reminder)
@@ -412,14 +412,14 @@ struct PremiereCalendarView: View {
                 try modelContext.save()
             } catch {
                 modelContext.delete(reminder)
-                reminderError = "Påminnelsen : \(error.localizedDescription)"
+                reminderError = "Couldn’t save reminder: \(error.localizedDescription)"
                 return
             }
 
             do {
                 try await PremiereNotificationService.schedule(reminder)
             } catch {
-                reminderError = "Påminnelsen sparades, men notisen : \(error.localizedDescription)"
+                reminderError = "Reminder saved, but the notification could not be scheduled: \(error.localizedDescription)"
             }
         }
     }

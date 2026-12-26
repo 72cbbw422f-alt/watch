@@ -432,7 +432,7 @@ struct BackupSettingsView: View {
                 let failureDetail = result.firstFailure.map { " First TMDB error: \($0)" } ?? ""
                 metadataHydrationStatus = result.total == 0
                     ? "All titles already have valid artwork."
-                    : "First pass complete: \(result.updated) of \(result.total) titlar uppdaterade. Resterande titlar hämtas stegvis när biblioteket reparerar saknade omslag. Failed lookups: \(result.failed).\(failureDetail)"
+                    : "First pass complete: \(result.updated) of \(result.total) titles updated. Remaining titles will be processed gradually as the library repairs missing artwork. Failed lookups: \(result.failed).\(failureDetail)"
             } catch {
                 metadataHydrationStatus = "Couldn’t update metadata: \(error.localizedDescription)"
             }

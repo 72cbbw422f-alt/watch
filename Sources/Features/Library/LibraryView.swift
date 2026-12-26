@@ -599,7 +599,7 @@ struct LibraryView: View {
                 ? "Your Library Starts Here"
                 : favoritesOnly ? "No Favourites Yet" : "No Titles in This Category"
         let message = searching
-            ? "Vi hittar ingen titel eller anteckning som matchar ”\(searchText)”. Prova ett annat sökord."
+            ? "No titles or notes match ”\(searchText)”. Try another search term."
             : selectedStatus == nil && !favoritesOnly
                 ? "Search for movies and TV shows and add them to your personal collection."
                 : favoritesOnly ? "Tap the heart on a title to save it as a favourite."
