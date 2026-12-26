@@ -54,7 +54,7 @@ struct TVSeason: Decodable, Identifiable, Hashable, Sendable {
     }
 
     var displayName: String {
-        name.isEmpty ? "Säsong \(seasonNumber)" : name
+        name.isEmpty ? "Season \(seasonNumber)" : name
     }
 }
 

@@ -11,7 +11,7 @@ enum LegacyWatchlistStoreReader {
         var errorDescription: String? {
             switch self {
             case .missingStore(let url):
-                return "Den äldre Watchlist-databasen hittades inte: \(url.path)"
+                return "The legacy Watchlist database was not found: \(url.path)"
             }
         }
     }

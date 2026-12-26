@@ -18,7 +18,7 @@ enum WatchlistPersistence {
         var errorDescription: String? {
             switch self {
             case .legacyStoreRequiresMigration(let url):
-                return "En äldre Watchlist-databas hittades på \(url.path). Den har lämnats orörd. Appen startar inte en tom privat databas innan en säker migrering har genomförts."
+                return "A legacy Watchlist database was found at \(url.path). It has been left untouched. The app will not create an empty private database until a safe migration has been completed."
             }
         }
     }

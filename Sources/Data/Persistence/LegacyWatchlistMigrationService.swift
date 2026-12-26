@@ -11,7 +11,7 @@ enum LegacyWatchlistMigrationService {
         var errorDescription: String? {
             switch self {
             case .verificationFailed(let collection):
-                return "Verifieringen misslyckades för \(collection). Originaldatabasen har lämnats orörd och migreringen är inte markerad som klar."
+                return "Verification failed for \(collection). The original database has been left untouched and migration has not been marked as complete."
             }
         }
     }
@@ -100,12 +100,12 @@ enum LegacyWatchlistMigrationService {
         guard try recordsMatch(
             backup.customListItems, listItems, key: \.stableID
         ) else {
-            throw MigrationError.verificationFailed("listinnehåll")
+            throw MigrationError.verificationFailed("list items")
         }
         guard try recordsMatch(
             backup.premiereReminders, reminders, key: \.stableID
         ) else {
-            throw MigrationError.verificationFailed("premiärpåminnelser")
+            throw MigrationError.verificationFailed("release reminders")
         }
     }
 

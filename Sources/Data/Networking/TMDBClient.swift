@@ -10,13 +10,13 @@ enum TMDBError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .missingAccessToken:
-            "TMDB-åtkomsttoken saknas. Lägg till TMDBAccessToken i appens konfiguration."
+            "TMDB access token is missing. Add TMDBAccessToken to the app configuration."
         case .invalidResponse:
-            "Servern svarade med ett ogiltigt svar."
+            "The server returned an invalid response."
         case .httpStatus(let status):
-            "TMDB returnerade HTTP-status \(status)."
+            "TMDB returned HTTP status \(status)."
         case .decodingFailed:
-            "Svaret från TMDB kunde inte läsas."
+            "The response from TMDB could not be decoded."
         }
     }
 }
@@ -925,7 +925,7 @@ struct TMDBCrewMember: Decodable, Identifiable, Sendable {
         switch job {
         case "Director": "Regi"
         case "Writer", "Screenplay": "Manus"
-        case "Story": "Berättelse"
+        case "Story": "Story"
         case "Creator": "Skapare"
         case "Executive Producer": "Exekutiv producent"
         default: job
@@ -1024,7 +1024,7 @@ struct TMDBPersonCredit: Decodable, Identifiable, Sendable {
     }
 
     var identity: String { "\(mediaType)-\(id)" }
-    var displayTitle: String { title ?? name ?? "Okänd titel" }
+    var displayTitle: String { title ?? name ?? "Unknown title" }
     var displayYear: String? {
         let raw = mediaType == "movie" ? releaseDate : firstAirDate
         return raw?.prefix(4).description
