@@ -36,7 +36,7 @@ struct DiscoveryCountrySettingsView: View {
     }
 
     private let countryGroups: [(String, [Country])] = [
-        ("ÖSTASIEN", [
+        ("EAST ASIA", [
             Country(code: "JP", name: "Japan"),
             Country(code: "CN", name: "Kina"),
             Country(code: "KR", name: "Sydkorea"),
@@ -49,9 +49,9 @@ struct DiscoveryCountrySettingsView: View {
             Country(code: "BD", name: "Bangladesh"),
             Country(code: "LK", name: "Sri Lanka")
         ]),
-        ("MELLANÖSTERN", [
+        ("MIDDLE EAST", [
             Country(code: "SA", name: "Saudiarabien"),
-            Country(code: "AE", name: "Förenade Arabemiraten"),
+            Country(code: "AE", name: "United Arab Emirates"),
             Country(code: "IQ", name: "Irak"),
             Country(code: "IR", name: "Iran"),
             Country(code: "JO", name: "Jordanien"),
@@ -65,7 +65,7 @@ struct DiscoveryCountrySettingsView: View {
             Country(code: "SY", name: "Syrien"),
             Country(code: "PS", name: "Palestina")
         ]),
-        ("NORD- OCH ÖSTAFRIKA", [
+        ("NORTH & EAST AFRICA", [
             Country(code: "EG", name: "Egypten"),
             Country(code: "MA", name: "Marocko"),
             Country(code: "DZ", name: "Algeriet"),
@@ -73,7 +73,7 @@ struct DiscoveryCountrySettingsView: View {
             Country(code: "LY", name: "Libyen"),
             Country(code: "SD", name: "Sudan")
         ]),
-        ("ÖVRIGA ASIEN", [
+        ("OTHER ASIA", [
             Country(code: "TH", name: "Thailand"),
             Country(code: "ID", name: "Indonesien"),
             Country(code: "PH", name: "Filippinerna"),

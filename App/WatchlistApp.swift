@@ -140,7 +140,7 @@ private struct PersistenceBootstrapView: View {
                     .modelContainer(activeContainer)
             } else {
                 PersistenceRecoveryView(
-                    message: persistenceError ?? "Okänt lagringsfel.",
+                    message: persistenceError ?? "Unknown storage error.",
                     onMigrationComplete: { container in
                         activeContainer = container
                         persistenceError = nil
@@ -258,7 +258,7 @@ private struct PersistenceRecoveryView: View {
 
     private func exportLegacyBackup() {
         guard let directory = applicationSupportDirectory else {
-            statusMessage = "Appens lagringskatalog kunde inte öppnas."
+            statusMessage = "The app’s storage directory could not be opened."
             return
         }
 
@@ -270,7 +270,7 @@ private struct PersistenceRecoveryView: View {
             backupDocument = WatchlistBackupDocument(
                 data: try WatchlistBackupService.encode(backup)
             )
-            statusMessage = "Säkerhetskopian är klar att spara."
+            statusMessage = "Backup is ready to save."
             isExporting = true
         } catch {
             statusMessage = "Säkerhetskopian kunde inte skapas: \(error.localizedDescription)"
@@ -279,7 +279,7 @@ private struct PersistenceRecoveryView: View {
 
     private func migrateLegacyStore() {
         guard let directory = applicationSupportDirectory else {
-            statusMessage = "Appens lagringskatalog kunde inte öppnas."
+            statusMessage = "The app’s storage directory could not be opened."
             return
         }
 

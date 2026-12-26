@@ -466,7 +466,7 @@ struct LibraryView: View {
         HStack(alignment: .center, spacing: 0) {
             statistic(value: watched, label: "SEDDA")
             statDivider
-            statistic(value: watching, label: "PÅGÅR")
+            statistic(value: watching, label: "IN PROGRESS")
             statDivider
             statistic(value: favorites, label: "FAVORITER")
         }
@@ -596,14 +596,14 @@ struct LibraryView: View {
         let title = searching
             ? "Inga matchningar"
             : selectedStatus == nil && !favoritesOnly
-                ? "Ditt bibliotek börjar här"
-                : favoritesOnly ? "Inga favoriter ännu" : "Inga titlar i den här kategorin"
+                ? "Your Library Starts Here"
+                : favoritesOnly ? "No Favourites Yet" : "No Titles in This Category"
         let message = searching
             ? "Vi hittar ingen titel eller anteckning som matchar ”\(searchText)”. Prova ett annat sökord."
             : selectedStatus == nil && !favoritesOnly
-                ? "Sök efter filmer och serier och lägg till dem i din personliga samling."
-                : favoritesOnly ? "Tryck på hjärtat på en titel för att spara den som favorit."
-                : "När du ändrar status på en titel visas den här."
+                ? "Search for movies and TV shows and add them to your personal collection."
+                : favoritesOnly ? "Tap the heart on a title to save it as a favourite."
+                : "Titles will appear here when you change their status."
 
         return VStack(spacing: 12) {
             Image(systemName: searching ? "magnifyingglass" : "books.vertical")
@@ -850,7 +850,7 @@ private struct LibraryPosterTile: View {
             }
         }
         .confirmationDialog(
-            "Ta bort titel från biblioteket?",
+            "Remove Title from Library?",
             isPresented: $pendingRemoval,
             titleVisibility: .visible
         ) {

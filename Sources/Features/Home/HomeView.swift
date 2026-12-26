@@ -567,7 +567,7 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     sectionHeading(
                         "Up Next",
-                        eyebrow: "NÄSTA AVSNITT I DINA SERIER",
+                        eyebrow: "NEXT EPISODES IN YOUR SHOWS",
                         trailing: "\(entries.count) SERIER"
                     )
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -853,7 +853,7 @@ struct HomeView: View {
 
     private func continueWatching(entries: [LibraryEntry]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionHeading("Continue Watching", eyebrow: "DIN RESA", trailing: "\(entries.count) PÅGÅR")
+            sectionHeading("Continue Watching", eyebrow: "YOUR JOURNEY", trailing: "\(entries.count) IN PROGRESS")
             if entries.isEmpty {
                 HStack(spacing: 12) {
                     Image(systemName: "play.circle")
@@ -894,9 +894,9 @@ struct HomeView: View {
 
     private func tonightPicks(items: [MediaItem], entriesByStableID: [String: LibraryEntry]) -> some View {
         posterCarousel(
-            title: "Ikväll kanske?",
-            eyebrow: "NÅGOT ATT SE",
-            trailing: "För dig",
+            title: "What to Watch Tonight",
+            eyebrow: "SOMETHING TO WATCH",
+            trailing: "For You",
             items: items,
             entriesByStableID: entriesByStableID
         )
@@ -914,9 +914,9 @@ struct HomeView: View {
 
     private func hiddenGemsSection(items: [MediaItem], entriesByStableID: [String: LibraryEntry]) -> some View {
         posterCarousel(
-            title: "Dolda pärlor",
-            eyebrow: "HÖGA BETYG · VÄRDA ATT UPPTÄCKA",
-            trailing: "Upptäck",
+            title: "Hidden Gems",
+            eyebrow: "HIGHLY RATED · WORTH DISCOVERING",
+            trailing: "Discover",
             items: items,
             collection: .hiddenGems,
             entriesByStableID: entriesByStableID
@@ -959,7 +959,7 @@ struct HomeView: View {
         return Group {
             if hasRecommendationSeeds || !visibleRecommendations.isEmpty {
                 VStack(alignment: .leading, spacing: 14) {
-                    sectionHeading("Utvalt för dig", eyebrow: "BYGGT FRÅN DITT BIBLIOTEK", trailing: "Personligt")
+                    sectionHeading("Picked for You", eyebrow: "BASED ON YOUR LIBRARY", trailing: "Personalised")
                     if personalRecommendations.isEmpty && (!hasLoadedRecommendations || isLoadingRecommendations) {
                         recommendationLoadingPlaceholder
                     } else if visibleRecommendations.isEmpty {
@@ -1112,7 +1112,7 @@ struct HomeView: View {
     private func trending(entriesByStableID: [String: LibraryEntry]) -> some View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .bottom) {
-                sectionHeading("Trendande", eyebrow: "TRENDAR GLOBALT", trailing: "Den här veckan")
+                sectionHeading("Trending", eyebrow: "TRENDING GLOBALLY", trailing: "This Week")
                 Button("See all") { selectedCollection = .trending }
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(WatchlistColor.accent)
@@ -1130,8 +1130,8 @@ struct HomeView: View {
                     .padding(.horizontal, 20)
             } else if trendingItems.isEmpty {
                 Text(TMDBConfiguration.isConfigured
-                     ? "Just nu finns inget att visa. Försök igen om en stund."
-                     : "Lägg till din TMDB-token för att visa veckans populäraste filmer och serier.")
+                     ? "Nothing to show right now. Please try again in a moment."
+                     : "Add your TMDB token to see this week’s most popular movies and TV shows.")
                     .font(.system(size: 11))
                     .foregroundStyle(WatchlistColor.secondaryText)
                     .padding(.horizontal, 20)
@@ -1154,9 +1154,9 @@ struct HomeView: View {
 
     private func popularSection(entriesByStableID: [String: LibraryEntry]) -> some View {
         posterCarousel(
-            title: "Populärt",
-            eyebrow: "POPULÄRA FILMER OCH SERIER",
-            trailing: "Mest populärt",
+            title: "Popular",
+            eyebrow: "POPULAR MOVIES & TV SHOWS",
+            trailing: "Most Popular",
             items: popularItems,
             collection: .popular,
             entriesByStableID: entriesByStableID
@@ -1336,8 +1336,8 @@ struct HomeView: View {
         ("SE", "Sverige"), ("NO", "Norge"), ("DK", "Danmark"),
         ("FI", "Finland"), ("GB", "UK"), ("US", "USA"),
         ("DE", "Tyskland"), ("FR", "Frankrike"), ("ES", "Spanien"),
-        ("IT", "Italien"), ("NL", "Nederländerna"), ("BE", "Belgien"),
-        ("AT", "Österrike"), ("PL", "Polen"), ("PT", "Portugal"),
+        ("IT", "Italy"), ("NL", "Netherlands"), ("BE", "Belgium"),
+        ("AT", "Austria"), ("PL", "Poland"), ("PT", "Portugal"),
         ("CH", "Schweiz"), ("IE", "Irland")
     ]
 
@@ -1757,7 +1757,7 @@ struct HomeView: View {
             }
         } catch {
             guard !Task.isCancelled, internationalStreamingRequestID == requestID, selectedStreamingRegion == region else { return }
-            internationalStreamingError = "Streamingutbudet kunde inte hämtas just nu."
+            internationalStreamingError = "Streaming availability could not be loaded right now."
         }
     }
 
@@ -1794,8 +1794,8 @@ struct HomeView: View {
                 )
             }
         }
-        append(cinemaItems, label: "NY PÅ BIO")
-        append(movieItems, label: "NY PÅ STREAMING")
+        append(cinemaItems, label: "NEW IN THEATRES")
+        append(movieItems, label: "NEW ON STREAMING")
         append(seriesItems, label: "NY SERIE")
         recentlyAvailable = merged
             .filter { !$0.sortDate.isEmpty }
@@ -1976,7 +1976,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 14) {
             NavigationLink(destination: SavedForLaterCollectionView()) {
                 HStack(alignment: .bottom) {
-                    sectionHeading("My List", eyebrow: "SPARAT FÖR SENARE", trailing: "\(entries.count) SPARADE")
+                    sectionHeading("My List", eyebrow: "SAVED FOR LATER", trailing: "\(entries.count) SPARADE")
                     Image(systemName: "arrow.right")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(WatchlistColor.accent)
@@ -2420,7 +2420,7 @@ private struct SavedForLaterCollectionView: View {
             WatchlistColor.background.ignoresSafeArea()
             if entries.isEmpty {
                 ContentUnavailableView(
-                    "Listan är tom",
+                    "Your List Is Empty",
                     systemImage: "bookmark",
                     description: Text("Titles you save for later will appear here.")
                 )

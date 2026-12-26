@@ -49,14 +49,14 @@ struct DiscoverView: View {
 
                     if let errorMessage {
                         ContentUnavailableView(
-                            "Sökningen kunde inte genomföras",
+                            "Search failed",
                             systemImage: "wifi.exclamationmark",
                             description: Text(errorMessage)
                         )
                         .foregroundStyle(WatchlistColor.secondaryText)
                         Spacer()
                     } else if isSearching {
-                        ProgressView("Söker hos TMDB…")
+                        ProgressView("Searching TMDB…")
                             .tint(WatchlistColor.accent)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -469,7 +469,7 @@ struct DiscoverView: View {
                 .foregroundStyle(WatchlistColor.primaryText)
             Text(hasSearchTerm
                  ? "Vi hittade inga \(selectedKind == .movie ? "filmer" : "serier") för ”\(query)”. Prova en annan titel eller stavning."
-                 : "Sök efter en film eller serie och bygg din egen lista.")
+                 : "Search for a movie or TV show and build your own watchlist.")
                 .font(.system(size: 12))
                 .foregroundStyle(WatchlistColor.secondaryText)
                 .multilineTextAlignment(.center)
