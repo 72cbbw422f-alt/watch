@@ -230,7 +230,7 @@ struct MediaDetailView: View {
 
     private func detailSectionNavigation(action: @escaping (String) -> Void) -> some View {
         let sections: [(String, String, String)] = [
-            ("ÖVERSIKT", "detail-overview", "info.circle"),
+            ("OVERVIEW", "detail-overview", "info.circle"),
             ("WHERE TO WATCH", "detail-streaming", "play.tv"),
             ("TRAILER", "detail-trailers", "play.rectangle"),
             ("RECENSIONER", "detail-reviews", "text.quote"),
@@ -519,7 +519,7 @@ struct MediaDetailView: View {
                     providerGroup(title: "GRATIS", providers: result.free ?? [], link: result.link)
                     providerGroup(title: "MED REKLAM", providers: result.ads ?? [], link: result.link)
                     providerGroup(title: "HYR", providers: result.rent ?? [], link: result.link)
-                    providerGroup(title: "KÖP", providers: result.buy ?? [], link: result.link)
+                    providerGroup(title: "BUY", providers: result.buy ?? [], link: result.link)
                     if let link = result.link {
                         Link(destination: link) {
                             HStack(spacing: 6) {
@@ -626,16 +626,16 @@ struct MediaDetailView: View {
     private let providerCountries: [(code: String, name: String)] = [
         ("SE", "Sverige"), ("US", "USA"), ("GB", "Storbritannien"),
         ("DE", "Tyskland"), ("FR", "Frankrike"), ("ES", "Spanien"),
-        ("IT", "Italien"), ("NL", "Nederländerna"), ("NO", "Norge"),
+        ("IT", "Italy"), ("NL", "Netherlands"), ("NO", "Norway"),
         ("DK", "Danmark"), ("FI", "Finland"), ("BE", "Belgien"),
-        ("AT", "Österrike"), ("PL", "Polen"), ("PT", "Portugal"),
+        ("AT", "Austria"), ("PL", "Poland"), ("PT", "Portugal"),
         ("CH", "Schweiz"), ("IE", "Irland")
     ]
 
     @MainActor
     private func loadWatchProviders(country: String) async {
         guard TMDBConfiguration.isConfigured else {
-            watchProvidersError = "Lägg till din TMDB-token för att visa streamingtjänster."
+            watchProvidersError = "Add your TMDB token to view streaming providers."
             return
         }
         let loadStart = ProcessInfo.processInfo.systemUptime
@@ -656,7 +656,7 @@ struct MediaDetailView: View {
             WatchlistPerformanceLog.measure("detail.watch_providers.ready country=\(country) hasResult=\(result.map { _ in true } ?? false)", since: loadStart)
         } catch {
             guard !Task.isCancelled, providerRequestID == requestID, selectedProviderCountry == country else { return }
-            watchProvidersError = "Streaminginformationen kunde inte hämtas just nu."
+            watchProvidersError = "Streaming information could not be loaded right now."
             WatchlistPerformanceLog.measure("detail.watch_providers.failed country=\(country)", since: loadStart)
         }
     }
@@ -736,7 +736,7 @@ struct MediaDetailView: View {
     private func loadVideos() async {
         guard !isLoadingVideos, (!hasLoadedVideos || videosError != nil) else { return }
         guard TMDBConfiguration.isConfigured else {
-            videosError = "Lägg till din TMDB-token för att visa trailers."
+            videosError = "Add your TMDB token to view trailers."
             hasLoadedVideos = true
             return
         }
@@ -752,7 +752,7 @@ struct MediaDetailView: View {
             WatchlistPerformanceLog.measure("detail.videos.ready count=\(videos.count)", since: loadStart)
         } catch {
             guard !Task.isCancelled else { return }
-            videosError = "Videoklippen kunde inte hämtas just nu."
+            videosError = "Videos could not be loaded right now."
             hasLoadedVideos = true
             WatchlistPerformanceLog.measure("detail.videos.failed", since: loadStart)
         }
@@ -907,7 +907,7 @@ struct MediaDetailView: View {
     private func loadReviews() async {
         guard !isLoadingReviews, (!hasLoadedReviews || reviewsError != nil) else { return }
         guard TMDBConfiguration.isConfigured else {
-            reviewsError = "Lägg till din TMDB-token för att läsa recensioner."
+            reviewsError = "Add your TMDB token to view reviews."
             hasLoadedReviews = true
             return
         }
@@ -925,7 +925,7 @@ struct MediaDetailView: View {
             WatchlistPerformanceLog.measure("detail.reviews.ready count=\(tmdbReviews.count) pages=\(page.totalPages)", since: loadStart)
         } catch {
             guard !Task.isCancelled else { return }
-            reviewsError = "Recensionerna kunde inte hämtas just nu."
+            reviewsError = "Reviews could not be loaded right now."
             hasLoadedReviews = true
             WatchlistPerformanceLog.measure("detail.reviews.failed", since: loadStart)
         }
@@ -957,7 +957,7 @@ struct MediaDetailView: View {
         } catch {
             guard !Task.isCancelled else { return }
             failedReviewPage = requestedPage
-            reviewsError = "Fler recensioner kunde inte hämtas. Försök igen."
+            reviewsError = "More reviews could not be loaded. Please try again."
         }
     }
 
@@ -1144,7 +1144,7 @@ struct MediaDetailView: View {
             WatchlistPerformanceLog.measure("detail.credits.ready cast=\(castMembers.count) crew=\(productionCrew.count)", since: loadStart)
         } catch {
             guard !Task.isCancelled else { return }
-            creditsError = "Rollistan kunde inte hämtas just nu."
+            creditsError = "Cast information could not be loaded right now."
             hasLoadedCredits = true
             WatchlistPerformanceLog.measure("detail.credits.failed", since: loadStart)
         }
@@ -1204,7 +1204,7 @@ struct MediaDetailView: View {
     private func loadSimilarTitles() async {
         guard !isLoadingSimilar, (!hasLoadedSimilar || similarError != nil) else { return }
         guard TMDBConfiguration.isConfigured else {
-            similarError = "Lägg till din TMDB-token för att visa liknande titlar."
+            similarError = "Add your TMDB token to view similar titles."
             hasLoadedSimilar = true
             return
         }
@@ -1231,7 +1231,7 @@ struct MediaDetailView: View {
             WatchlistPerformanceLog.measure("detail.similar.ready count=\(similarItems.count)", since: loadStart)
         } catch {
             guard !Task.isCancelled else { return }
-            similarError = "Liknande titlar kunde inte hämtas just nu."
+            similarError = "Similar titles could not be loaded right now."
             hasLoadedSimilar = true
             WatchlistPerformanceLog.measure("detail.similar.failed", since: loadStart)
         }
@@ -1302,7 +1302,7 @@ struct MediaDetailView: View {
         }
         .padding(.horizontal, 20)
         .confirmationDialog(
-            "Ta bort från biblioteket?",
+            "Remove from Library?",
             isPresented: Binding(
                 get: { pendingLibraryRemoval != nil },
                 set: { if !$0 { pendingLibraryRemoval = nil } }
@@ -1628,7 +1628,7 @@ struct MediaDetailView: View {
             }
         } label: {
             Label(
-                isFavorite ? "Ta bort från favoriter" : "Lägg till i favoriter",
+                isFavorite ? "Remove from Favourites" : "Add to Favourites",
                 systemImage: isFavorite ? "heart.fill" : "heart"
             )
             .font(.system(size: 12, weight: .semibold))
@@ -1869,7 +1869,7 @@ struct MediaDetailView: View {
             VStack(alignment: .leading, spacing: 16) {
                 sectionLabel("SEASONS")
                 if isLoadingSeasons && televisionSeasons.isEmpty {
-                    ProgressView("Hämtar säsonger…")
+                    ProgressView("Loading seasons…")
                         .tint(DetailPalette.accent)
                 } else if let seasonError {
                     VStack(alignment: .leading, spacing: 9) {
@@ -2356,7 +2356,7 @@ struct MediaDetailView: View {
             .padding(.bottom, 8)
             .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 13))
         } else if loadingSeasonNumber == season.seasonNumber {
-            ProgressView("Hämtar avsnitt…")
+            ProgressView("Loading episodes…")
                 .tint(DetailPalette.accent)
                 .font(.system(size: 11))
                 .frame(maxWidth: .infinity)
@@ -2609,7 +2609,7 @@ struct MediaDetailView: View {
             }
         } catch {
             if persistenceError == nil {
-                persistenceError = "Seriens återkomstbevakning kunde inte uppdateras just nu."
+                persistenceError = "Couldn’t update the show return reminder right now."
             }
         }
     }
@@ -2746,7 +2746,7 @@ struct MediaDetailView: View {
     private func loadTitleDetails() async {
         guard !isLoadingTitleDetails, (!hasLoadedTitleDetails || titleDetailsError != nil) else { return }
         guard TMDBConfiguration.isConfigured else {
-            titleDetailsError = "Lägg till din TMDB-token för att visa titelns fakta."
+            titleDetailsError = "Add your TMDB token to view title details."
             return
         }
         let loadStart = ProcessInfo.processInfo.systemUptime
@@ -2761,7 +2761,7 @@ struct MediaDetailView: View {
             WatchlistPerformanceLog.measure("detail.title_details.ready", since: loadStart)
         } catch {
             guard !Task.isCancelled else { return }
-            titleDetailsError = "Titelns fakta kunde inte hämtas just nu."
+            titleDetailsError = "Title details could not be loaded right now."
             WatchlistPerformanceLog.measure("detail.title_details.failed", since: loadStart)
         }
     }
@@ -2843,14 +2843,14 @@ struct MediaDetailView: View {
 
                     LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: 15) {
                         if let runtime = titleDetails?.displayRuntime, runtime > 0 {
-                            factLine(icon: "clock", title: item.kind == .movie ? "Speltid" : "Avsnittslängd", value: "\(runtime) min")
+                            factLine(icon: "clock", title: item.kind == .movie ? "Runtime" : "Episode Length", value: "\(runtime) min")
                         }
                         if item.kind == .television, let seasons = titleDetails?.numberOfSeasons {
-                            factLine(icon: "rectangle.stack", title: "Säsonger", value: "\(seasons)")
+                            factLine(icon: "rectangle.stack", title: "Seasons", value: "\(seasons)")
                             factLine(icon: "play.rectangle", title: "Avsnitt", value: "\(titleDetails?.numberOfEpisodes ?? 0)")
                         }
                         if let date = formattedReleaseDate {
-                            factLine(icon: "calendar", title: item.kind == .movie ? "Premiär" : "Startade", value: date)
+                            factLine(icon: "calendar", title: item.kind == .movie ? "Release Date" : "First Aired", value: date)
                         }
                         if let status = titleDetails?.status, !status.isEmpty {
                             factLine(icon: "dot.radiowaves.left.and.right", title: "Status", value: status)
@@ -3141,7 +3141,7 @@ struct MediaDetailView: View {
     private func loadTelevisionSeasons() async {
         guard item.kind == .television, televisionSeasons.isEmpty, !isLoadingSeasons else { return }
         guard TMDBConfiguration.isConfigured else {
-            seasonError = "Lägg till din TMDB-token för att visa säsonger och avsnitt."
+            seasonError = "Add your TMDB token to view seasons and episodes."
             return
         }
 

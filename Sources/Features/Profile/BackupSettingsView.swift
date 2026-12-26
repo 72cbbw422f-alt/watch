@@ -284,7 +284,7 @@ struct BackupSettingsView: View {
                 Text("Nya titlar: \(importPreview.newLibraryItems). Matchande titlar lämnas orörda: \(importPreview.matchingLibraryItems). Lokala titlar som bara finns på den här enheten bevaras: \(importPreview.localOnlyLibraryItems). Nya avsnittstillstånd: \(importPreview.newEpisodeStates). Seriehändelser: \(importPreview.newHistoryEvents). Filmhändelser: \(importPreview.newMovieHistoryEvents). Importerade säsongs-/avsnittsbetyg: \(importPreview.newImportedWorkRatings). Egna listor: \(importPreview.newCustomLists). Listposter: \(importPreview.newCustomListItems). Påminnelser: \(importPreview.newReminders).")
             }
         }
-        .alert("Backup"), isPresented: Binding(
+       .alert("Backup", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
         )) {
@@ -383,7 +383,7 @@ struct BackupSettingsView: View {
         isMergingImport = true
         importProgress = 0
         importProgressTotal = 0
-        importProgressStage = "Förbereder importen…"
+        importProgressStage = "Preparing import…"
         Task { @MainActor in
             defer { isMergingImport = false }
             do {
@@ -431,7 +431,7 @@ struct BackupSettingsView: View {
                 }
                 let failureDetail = result.firstFailure.map { " Första felet från TMDB: \($0)" } ?? ""
                 metadataHydrationStatus = result.total == 0
-                    ? "Alla titlar har redan giltiga omslag."
+                    ? "All titles already have valid artwork."
                     : "Första omgången klar: \(result.updated) av \(result.total) titlar uppdaterade. Resterande titlar hämtas stegvis när biblioteket reparerar saknade omslag. Misslyckade uppslag: \(result.failed).\(failureDetail)"
             } catch {
                 metadataHydrationStatus = "Kunde inte komplettera metadata: \(error.localizedDescription)"
@@ -468,7 +468,7 @@ struct BackupSettingsView: View {
                     notificationSummary.append("\(unavailableCount) påminnelser sparade utan aktiv notis. Kontrollera notisbehörighet och premiärdatum.")
                 }
                 if !notificationSummary.isEmpty {
-                    importedSummary = (importedSummary ?? "Import klar.") + " " + notificationSummary.joined(separator: ". ") + "."
+                    importedSummary = (importedSummary ?? "Import complete.") + " " + notificationSummary.joined(separator: ". ") + "."
                 }
             }
         } catch {
