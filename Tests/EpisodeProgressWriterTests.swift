@@ -196,22 +196,20 @@ final class EpisodeProgressWriterTests: XCTestCase {
         let future = try JSONDecoder().decode(TVEpisode.self, from: Data(futureJSON.utf8))
 
         try await writer.setWatched(true, seriesID: 1396, episode: first, todayISODate: "2026-12-26")
-        XCTAssertFalse(
-            try await writer.hasWatchedAllAiredEpisodes(
-                seriesID: 1396,
-                episodes: [first, second, future],
-                todayISODate: "2026-12-26"
-            )
+        let caughtUpBeforeSecond = try await writer.hasWatchedAllAiredEpisodes(
+            seriesID: 1396,
+            episodes: [first, second, future],
+            todayISODate: "2026-12-26"
         )
+        XCTAssertFalse(caughtUpBeforeSecond)
 
         try await writer.setWatched(true, seriesID: 1396, episode: second, todayISODate: "2026-12-26")
-        XCTAssertTrue(
-            try await writer.hasWatchedAllAiredEpisodes(
-                seriesID: 1396,
-                episodes: [first, second, future],
-                todayISODate: "2026-12-26"
-            )
+        let caughtUpAfterSecond = try await writer.hasWatchedAllAiredEpisodes(
+            seriesID: 1396,
+            episodes: [first, second, future],
+            todayISODate: "2026-12-26"
         )
+        XCTAssertTrue(caughtUpAfterSecond)
     }
 
 }
