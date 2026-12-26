@@ -419,7 +419,7 @@ struct LibraryView: View {
                         .frame(width: 36, height: 44)
                 }
                 .accessibilityLabel("Show poster grid")
-                .accessibilityValue(usesPosterGrid ? "Vald" : "Inte vald")
+                .accessibilityValue(usesPosterGrid ? "Selected" : "Not selected")
                 Button {
                     withAnimation(.snappy(duration: 0.2)) { usesPosterGrid = false }
                 } label: {
@@ -428,7 +428,7 @@ struct LibraryView: View {
                         .frame(width: 32, height: 44)
                 }
                 .accessibilityLabel("Show list view")
-                .accessibilityValue(!usesPosterGrid ? "Vald" : "Inte vald")
+                .accessibilityValue(!usesPosterGrid ? "Selected" : "Not selected")
             }
             .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(WatchlistColor.hairline, lineWidth: 1))
@@ -594,7 +594,7 @@ struct LibraryView: View {
     private var emptyState: some View {
         let searching = !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let title = searching
-            ? "Inga matchningar"
+            ? "No matches"
             : selectedStatus == nil && !favoritesOnly
                 ? "Your Library Starts Here"
                 : favoritesOnly ? "No Favourites Yet" : "No Titles in This Category"
