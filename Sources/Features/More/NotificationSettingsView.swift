@@ -41,10 +41,10 @@ struct NotificationSettingsView: View {
 
                     permissionCard
 
-                    settingsGroup(title: "ALLMÄNT") {
+                    settingsGroup(title: "GENERAL") {
                         settingRow(
                             title: "Aktivera notiser",
-                            subtitle: "Slå på eller pausa alla Watchlist-notiser",
+                            subtitle: "Turn all Watchlist notifications on or pause them",
                             symbol: "bell.badge",
                             isOn: $notificationsEnabled
                         )
@@ -52,29 +52,29 @@ struct NotificationSettingsView: View {
 
                     settingsGroup(title: "FILMER OCH SERIER") {
                         settingRow(
-                            title: "Filmpremiärer",
-                            subtitle: "När en bevakad film har premiär",
+                            title: "Movie Releases",
+                            subtitle: "When a movie on your list is released",
                             symbol: "film",
                             isOn: $moviePremieres
                         )
                         divider
                         settingRow(
                             title: "Nya avsnitt",
-                            subtitle: "När nästa avsnitt i en serie släpps",
+                            subtitle: "When the next episode of a TV show is released",
                             symbol: "play.rectangle",
                             isOn: $newEpisodes
                         )
                         divider
                         settingRow(
-                            title: "Nya säsonger",
-                            subtitle: "När en ny säsong börjar sändas",
+                            title: "New Seasons",
+                            subtitle: "When a new season begins",
                             symbol: "rectangle.stack",
                             isOn: $newSeasons
                         )
                         divider
                         settingRow(
-                            title: "Streamingpremiärer",
-                            subtitle: "När en bevakad titel blir tillgänglig på en ny tjänst i Sverige",
+                            title: "Streaming Releases",
+                            subtitle: "When a title on your list becomes available on a new streaming service in your selected region",
                             symbol: "play.tv",
                             isOn: $streamingAvailability
                         )
@@ -205,8 +205,8 @@ struct NotificationSettingsView: View {
 
     private var permissionTitle: String {
         switch authorizationStatus {
-        case .authorized, .provisional, .ephemeral: "Notiser är aktiverade"
-        case .denied: "Notiser är blockerade"
+        case .authorized, .provisional, .ephemeral: "Notifications are enabled"
+        case .denied: "Notifications are blocked"
         case .notDetermined: "Aktivera notiser"
         @unknown default: "Notisstatus okänd"
         }
@@ -214,9 +214,9 @@ struct NotificationSettingsView: View {
 
     private var permissionSubtitle: String {
         switch authorizationStatus {
-        case .authorized, .provisional, .ephemeral: "Watchlist får skicka notiser till din iPhone."
-        case .denied: "Tillåt notiser i iPhone-inställningarna."
-        case .notDetermined: "Du väljer själv om Watchlist får skicka notiser."
+        case .authorized, .provisional, .ephemeral: "Watchlist can send notifications to your iPhone."
+        case .denied: "Allow notifications in your iPhone Settings."
+        case .notDetermined: "You decide whether Watchlist can send notifications."
         @unknown default: "Kontrollera notisbehörigheten i iPhone-inställningarna."
         }
     }

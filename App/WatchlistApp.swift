@@ -181,19 +181,19 @@ private struct PersistenceRecoveryView: View {
                         .font(.system(size: 44, weight: .light))
                         .foregroundStyle(.orange)
 
-                    Text("Watchlist kunde inte öppnas")
+                    Text("Watchlist Couldn’t Open")
                         .font(.system(size: 23, weight: .bold, design: .rounded))
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.white)
 
-                    Text("Watchlist kunde inte öppna sin databas och har därför stoppat starten för att undvika att visa ett tomt bibliotek eller riskera dina uppgifter. Kontrollera felinformationen nedan innan du försöker återställa biblioteket.")
+                    Text("Watchlist could not open its database, so startup has been stopped to avoid showing an empty library or putting your data at risk. Review the error details below before attempting to restore your library.")
                         .font(.system(size: 15))
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.white.opacity(0.78))
 
                     VStack(spacing: 10) {
                         Button(action: exportLegacyBackup) {
-                            Label("Exportera säkerhetskopia", systemImage: "square.and.arrow.up")
+                            Label("Export Backup", systemImage: "square.and.arrow.up")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.bordered)
@@ -208,7 +208,7 @@ private struct PersistenceRecoveryView: View {
                                 } else {
                                     Image(systemName: "arrow.triangle.2.circlepath")
                                 }
-                                Text(isMigrating ? "Migrerar biblioteket…" : "Återställ biblioteket")
+                                Text(isMigrating ? "Migrating library…" : "Restore Library")
                             }
                             .frame(maxWidth: .infinity)
                         }
@@ -217,7 +217,7 @@ private struct PersistenceRecoveryView: View {
                         .disabled(isMigrating)
                     }
 
-                    Text("Migreringen läser den gamla databasen skrivskyddat, kopierar uppgifterna till Watchlists privata lagring och verifierar resultatet innan appen öppnas. Originaldatabasen raderas inte.")
+                    Text("Migration reads the old database in read-only mode, copies its data into Watchlist’s private storage and verifies the result before the app opens. The original database is not deleted.")
                         .font(.system(size: 12))
                         .foregroundStyle(.white.opacity(0.62))
                         .frame(maxWidth: .infinity, alignment: .leading)

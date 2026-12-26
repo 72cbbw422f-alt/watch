@@ -142,7 +142,7 @@ struct EpisodeHistoryView: View {
     private func sectionTitle(for date: Date) -> String {
         let calendar = Calendar.current
         if calendar.isDateInToday(date) { return "IDAG" }
-        if calendar.isDateInYesterday(date) { return "IGÅR" }
+        if calendar.isDateInYesterday(date) { return "YESTERDAY" }
         return date.formatted(.dateTime.weekday(.wide).day().month(.wide).year()).uppercased()
     }
 

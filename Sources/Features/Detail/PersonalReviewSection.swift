@@ -21,7 +21,7 @@ struct PersonalReviewSection: View {
     @State private var draftNotes = ""
 
     private var ratingDescription: String {
-        guard let rating else { return "Sätt ditt personliga betyg" }
+        guard let rating else { return "Set your personal rating" }
         switch rating {
         case 1...2: return "Not for me"
         case 3...4: return "Below expectations"

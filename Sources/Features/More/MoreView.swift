@@ -81,8 +81,8 @@ struct MoreView: View {
                                 MDBListSettingsView()
                             } label: {
                                 moreRow(
-                                    title: "Betygskällor",
-                                    subtitle: MDBListConfiguration.isConfigured ? "Flera betygskällor är anslutna" : "IMDb, Trakt, Letterboxd med flera",
+                                    title: "Rating Sources",
+                                    subtitle: MDBListConfiguration.isConfigured ? "Multiple rating sources connected" : "IMDb, Trakt, Letterboxd and more",
                                     symbol: "star.leadinghalf.filled"
                                 )
                             }
@@ -98,7 +98,7 @@ struct MoreView: View {
                                 BackupSettingsView()
                             } label: {
                                 moreRow(
-                                    title: "Bibliotek och säkerhetskopia",
+                                    title: "Library & Backup",
                                     subtitle: "Import, export och lagringsdiagnostik",
                                     symbol: "externaldrive"
                                 )

@@ -14,6 +14,7 @@ settings:
     TARGETED_DEVICE_FAMILY: "1,2"
     GENERATE_INFOPLIST_FILE: YES
     INFOPLIST_KEY_CFBundleDisplayName: Watchlist
+    INFOPLIST_KEY_CFBundleDevelopmentRegion: en
     INFOPLIST_KEY_UILaunchScreen_Generation: YES
 targets:
   WATCHLIST:

@@ -275,12 +275,12 @@ struct WatchStatsView: View {
     private var viewingInsights: some View {
         HStack(spacing: 10) {
             insight(
-                title: "AKTIVAST MÅNAD",
+                title: "MOST ACTIVE MONTH",
                 value: mostActiveMonth ?? "—",
                 detail: mostActiveMonth == nil ? "Ingen data ännu" : "\(monthlyCounts.max() ?? 0) visningar"
             )
             insight(
-                title: "SNITT / AKTIV MÅNAD",
+                title: "AVERAGE / ACTIVE MONTH",
                 value: String(format: "%.1f", averagePerActiveMonth),
                 detail: "Filmvisningar + avsnitt"
             )
