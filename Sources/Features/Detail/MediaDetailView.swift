@@ -19,7 +19,7 @@ enum TMDBReleaseDateFormatting {
               input.string(from: date) == isoDate else { return nil }
 
         let output = DateFormatter()
-        output.locale = Locale(identifier: "en_US")
+        output.locale = Locale(identifier: "en")
         output.calendar = Calendar(identifier: .gregorian)
         output.timeZone = TimeZone(secondsFromGMT: 0)
         output.dateStyle = .long
@@ -1514,7 +1514,7 @@ struct MediaDetailView: View {
                                             .font(.system(size: 8, weight: .semibold))
                                         Text(index == 0 ? "Most Recent" : "Earlier")
                                             .font(.system(size: 9, weight: .medium))
-                                        Text(event.watchedAt.formatted(.dateTime.locale(Locale(identifier: "en_US")).day().month(.abbreviated).year()))
+                                        Text(event.watchedAt.formatted(.dateTime.locale(Locale(identifier: "en")).day().month(.abbreviated).year()))
                                             .font(.system(size: 9, weight: .medium))
                                     }
                                     .foregroundStyle(index == 0 ? DetailPalette.accent : DetailPalette.mutedText)
@@ -1790,7 +1790,7 @@ struct MediaDetailView: View {
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(DetailPalette.primaryText)
                             .lineLimit(2)
-                        Text("Releases " + nextDate.formatted(.dateTime.locale(Locale(identifier: "en_US")).weekday(.wide).day().month(.wide)).capitalized)
+                        Text("Releases " + nextDate.formatted(.dateTime.locale(Locale(identifier: "en")).weekday(.wide).day().month(.wide)).capitalized)
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(DetailPalette.secondaryText)
                     }

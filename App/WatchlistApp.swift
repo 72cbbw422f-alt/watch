@@ -186,7 +186,7 @@ private struct PersistenceRecoveryView: View {
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.white)
 
-                    Text("Watchlist could not open its database, so startup has been stopped to avoid showing an empty library or putting your data at risk. Review the error details below before attempting to restore your library.")
+                    Text("Watchlist couldn’t open its database, so startup has stopped to protect your library. Review the error details below before attempting to restore your data.")
                         .font(.system(size: 15))
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.white.opacity(0.78))
@@ -217,7 +217,7 @@ private struct PersistenceRecoveryView: View {
                         .disabled(isMigrating)
                     }
 
-                    Text("Migration reads the old database in read-only mode, copies its data into Watchlist’s private storage and verifies the result before the app opens. The original database is not deleted.")
+                    Text("Migration reads the previous database in read-only mode, copies its data into Watchlist’s private storage and verifies the result before the app opens. The original database is not deleted.")
                         .font(.system(size: 12))
                         .foregroundStyle(.white.opacity(0.62))
                         .frame(maxWidth: .infinity, alignment: .leading)
