@@ -2560,10 +2560,6 @@ struct MediaDetailView: View {
 
         // Capture previous row state and publish the target state immediately.
         // The database transaction runs on EpisodeProgressWriter, not this actor.
-        let progressByID = Dictionary(
-            episodeProgressEntries.map { ($0.stableID, $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
         var previousStates: [String: Bool] = [:]
         var stableIDs: [String] = []
         stableIDs.reserveCapacity(episodes.count)
@@ -2577,8 +2573,6 @@ struct MediaDetailView: View {
             stableIDs.append(id)
             previousStates[id] = optimisticWatchedStates[id]
                 ?? watchedEpisodeIDs.contains(id)
-                ?? progressByID[id]?.isWatched
-                ?? false
             setOptimisticWatchedState(watched, for: episode)
             pendingEpisodeWrites.insert(id)
         }
