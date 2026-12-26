@@ -1976,7 +1976,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 14) {
             NavigationLink(destination: SavedForLaterCollectionView()) {
                 HStack(alignment: .bottom) {
-                    sectionHeading("My List", eyebrow: "SAVED FOR LATER", trailing: "\(entries.count) SPARADE")
+                    sectionHeading("My List", eyebrow: "SAVED FOR LATER", trailing: "\(entries.count) SAVED")
                     Image(systemName: "arrow.right")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(WatchlistColor.accent)

@@ -363,7 +363,7 @@ struct WatchStatsView: View {
                                 .foregroundStyle(WatchlistColor.primaryText)
                                 .lineLimit(1)
                             Spacer()
-                            Text("\(series.count) visningar")
+                            Text("\(series.count) viewings")
                                 .font(.system(size: 10))
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         }

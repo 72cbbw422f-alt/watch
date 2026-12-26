@@ -534,9 +534,9 @@ struct UpcomingView: View {
             Text("Upcoming").font(.system(size: 34, weight: .bold, design: .rounded)).tracking(-1).foregroundStyle(WatchlistColor.primaryText)
             Text("New episodes, premieres and returning shows.").font(.system(size: 12)).foregroundStyle(WatchlistColor.secondaryText)
             HStack(spacing: 7) {
-                Label("\(datedEpisodes.count + upcomingMovies.count) datum", systemImage: "calendar")
+                Label("\(datedEpisodes.count + upcomingMovies.count) dates", systemImage: "calendar")
                 Text("·")
-                Label("\(returningSeries.count) bevakningar", systemImage: "bell.badge")
+                Label("\(returningSeries.count) followed shows", systemImage: "bell.badge")
             }
             .font(.system(size: 10, weight: .semibold)).foregroundStyle(WatchlistColor.accent)
             .padding(.horizontal, 12).padding(.vertical, 9)
