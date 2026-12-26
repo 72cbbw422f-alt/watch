@@ -13,7 +13,7 @@ settings:
     SWIFT_VERSION: "5.9"
     TARGETED_DEVICE_FAMILY: "1,2"
     GENERATE_INFOPLIST_FILE: YES
-    INFOPLIST_KEY_CFBundleDisplayName: WATCHLIST
+    INFOPLIST_KEY_CFBundleDisplayName: Watchlist
     INFOPLIST_KEY_UILaunchScreen_Generation: YES
 targets:
   WATCHLIST:

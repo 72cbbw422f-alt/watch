@@ -69,4 +69,43 @@ final class EpisodeProgressWriterTests: XCTestCase {
         XCTAssertEqual(Set(events.map(\.episodeStableID)), Set([progress[0].stableID]))
         XCTAssertEqual(Set(events.map(\.id)).count, 2)
     }
+
+    func testSeasonBulkWritePersistsProgressAndOneEventPerNewlyWatchedEpisode() async throws {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: EpisodeProgress.self,
+            EpisodeWatchEvent.self,
+            CachedNextEpisode.self,
+            configurations: configuration
+        )
+        let writer = EpisodeProgressWriter(modelContainer: container)
+        let first = try makeEpisode()
+        let secondJSON = """
+        {
+          "id": 62086,
+          "name": "Second episode",
+          "overview": "The second episode",
+          "episode_number": 2,
+          "season_number": 1,
+          "air_date": "2008-01-27",
+          "runtime": 58,
+          "still_path": null,
+          "vote_average": 8.0
+        }
+        """
+        let second = try JSONDecoder().decode(TVEpisode.self, from: Data(secondJSON.utf8))
+
+        try await writer.setSeasonWatched(true, seriesID: 1396, episodes: [first, second])
+        // Repeating the same action must not duplicate history events.
+        try await writer.setSeasonWatched(true, seriesID: 1396, episodes: [first, second])
+
+        let context = ModelContext(container)
+        let progress = try context.fetch(FetchDescriptor<EpisodeProgress>())
+        let events = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
+
+        XCTAssertEqual(progress.count, 2)
+        XCTAssertTrue(progress.allSatisfy(\.isWatched))
+        XCTAssertEqual(events.count, 2)
+        XCTAssertEqual(Set(events.map(\.episodeStableID)), Set(progress.map(\.stableID)))
+    }
 }

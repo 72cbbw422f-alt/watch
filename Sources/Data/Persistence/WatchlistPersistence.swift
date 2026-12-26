@@ -46,6 +46,7 @@ enum WatchlistPersistence {
         applicationSupportDirectory: URL?,
         allowingLegacyMigration: Bool
     ) throws -> ModelContainer {
+        let schemaStart = ProcessInfo.processInfo.systemUptime
         let schema = Schema([
             LibraryEntry.self,
             EpisodeProgress.self,
@@ -57,7 +58,9 @@ enum WatchlistPersistence {
             CustomList.self,
             CustomListItem.self
         ])
+        WatchlistPerformanceLog.measure("startup.persistence.schema_ready", since: schemaStart)
 
+        let pathsStart = ProcessInfo.processInfo.systemUptime
         let applicationSupport: URL
         if let applicationSupportDirectory {
             applicationSupport = applicationSupportDirectory
@@ -93,6 +96,7 @@ enum WatchlistPersistence {
             at: storeDirectory,
             withIntermediateDirectories: true
         )
+        WatchlistPerformanceLog.measure("startup.persistence.paths_ready", since: pathsStart)
 
         let configuration = ModelConfiguration(
             "WatchlistStore",
@@ -102,9 +106,12 @@ enum WatchlistPersistence {
             cloudKitDatabase: .none
         )
 
-        return try ModelContainer(
+        let containerStart = ProcessInfo.processInfo.systemUptime
+        let container = try ModelContainer(
             for: schema,
             configurations: [configuration]
         )
+        WatchlistPerformanceLog.measure("startup.persistence.container_created", since: containerStart)
+        return container
     }
 }

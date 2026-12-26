@@ -5,21 +5,31 @@ struct AppRootView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @State private var selectedTab = 0
+    // Keep each NavigationStack stable for the lifetime of the TabView.
+    // Only mount the feature content on first selection to avoid six feature
+    // trees, SwiftData queries and startup tasks competing at launch.
+    @State private var loadedTabs: Set<Int> = [0]
     @State private var isCalendarPresented = false
     @State private var hasCompletedInitialNotificationSync = false
 
     var body: some View {
         TabView(selection: $selectedTab) {
             NavigationStack {
-                HomeView(
-                    onExplore: { selectedTab = 1 },
-                    onCalendar: { isCalendarPresented = true }
-                )
-                .navigationDestination(isPresented: $isCalendarPresented) {
-                    PremiereCalendarView()
-                }
-                .navigationDestination(for: MediaItem.self) { item in
-                    MediaDetailView(item: item)
+                Group {
+                    if loadedTabs.contains(0) {
+                        HomeView(
+                            onExplore: { selectedTab = 1 },
+                            onCalendar: { isCalendarPresented = true }
+                        )
+                        .navigationDestination(isPresented: $isCalendarPresented) {
+                            PremiereCalendarView()
+                        }
+                        .navigationDestination(for: MediaItem.self) { item in
+                            MediaDetailView(item: item)
+                        }
+                    } else {
+                        Color.clear
+                    }
                 }
             }
             .toolbarBackground(WatchlistColor.background, for: .navigationBar)
@@ -30,7 +40,13 @@ struct AppRootView: View {
             }
 
             NavigationStack {
-                DiscoverView()
+                Group {
+                    if loadedTabs.contains(1) {
+                        DiscoverView()
+                    } else {
+                        Color.clear
+                    }
+                }
             }
             .toolbarBackground(WatchlistColor.background, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
@@ -40,7 +56,13 @@ struct AppRootView: View {
             }
 
             NavigationStack {
-                ProgressDashboardView()
+                Group {
+                    if loadedTabs.contains(2) {
+                        ProgressDashboardView()
+                    } else {
+                        Color.clear
+                    }
+                }
             }
             .toolbarBackground(WatchlistColor.background, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
@@ -50,10 +72,16 @@ struct AppRootView: View {
             }
 
             NavigationStack {
-                UpcomingView()
-                    .navigationDestination(for: MediaItem.self) { item in
-                        MediaDetailView(item: item)
+                Group {
+                    if loadedTabs.contains(3) {
+                        UpcomingView()
+                            .navigationDestination(for: MediaItem.self) { item in
+                                MediaDetailView(item: item)
+                            }
+                    } else {
+                        Color.clear
                     }
+                }
             }
             .toolbarBackground(WatchlistColor.background, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
@@ -63,7 +91,13 @@ struct AppRootView: View {
             }
 
             NavigationStack {
-                LibraryView()
+                Group {
+                    if loadedTabs.contains(4) {
+                        LibraryView()
+                    } else {
+                        Color.clear
+                    }
+                }
             }
             .toolbarBackground(WatchlistColor.background, for: .navigationBar)
             .toolbarColorScheme(.dark, for: .navigationBar)
@@ -87,25 +121,33 @@ struct AppRootView: View {
         .toolbarBackground(.visible, for: .tabBar)
         .toolbarColorScheme(.dark, for: .tabBar)
         .onChange(of: selectedTab) { _, newValue in
-            WatchlistPerformanceLog.mark("navigation.tab_changed=\(newValue)")
+            let isFirstLoad = loadedTabs.insert(newValue).inserted
+            WatchlistPerformanceLog.mark("navigation.tab_changed=\(newValue) firstLoad=\(isFirstLoad)")
         }
         .task(id: scenePhase) {
             // A scene-bound task is cancelled when the app leaves the active
             // state, so delayed refreshes and in-flight work do not continue
             // unnecessarily in the background.
             guard scenePhase == .active else { return }
+            // Keep the first interactive minute free from the full-library
+            // notification metadata pass. It can issue many sequential TMDB
+            // requests for a large library, so defer it until the user has had
+            // time to navigate and settle into the app.
             let delay: UInt64 = hasCompletedInitialNotificationSync
-                ? 8_000_000_000
-                : 20_000_000_000
+                ? 30_000_000_000
+                : 60_000_000_000
             do {
                 try await Task.sleep(nanoseconds: delay)
                 try Task.checkCancellation()
                 WatchlistPerformanceLog.mark("notification_sync.app_triggered initial=\(!hasCompletedInitialNotificationSync) delaySeconds=\(Int(delay / 1_000_000_000))")
                 let syncStart = ProcessInfo.processInfo.systemUptime
-                await synchronizeNotifications()
-                WatchlistPerformanceLog.measure("notification_sync.app_completed", since: syncStart)
+                let didSynchronize = await synchronizeNotifications()
+                WatchlistPerformanceLog.measure(
+                    "notification_sync.app_completed success=\\(didSynchronize)",
+                    since: syncStart
+                )
                 try Task.checkCancellation()
-                hasCompletedInitialNotificationSync = true
+                hasCompletedInitialNotificationSync = didSynchronize
             } catch {
                 // A later active transition can retry the refresh.
             }
@@ -113,14 +155,26 @@ struct AppRootView: View {
     }
 
     @MainActor
-    private func synchronizeNotifications(force: Bool = false) async {
+    private func synchronizeNotifications(force: Bool = false) async -> Bool {
         // Always call the service: when notifications are disabled it must
         // remove previously scheduled app-managed requests before returning.
         do {
-            _ = try await WatchlistNotificationService.synchronize(in: modelContext, force: force)
+            let result = try await WatchlistNotificationService.synchronize(
+                in: modelContext,
+                force: force
+            )
+            WatchlistPerformanceLog.mark(
+                "notification_sync.app_result scheduled=\\(result.scheduled) skipped=\\(result.skipped)"
+            )
+            return true
+        } catch is CancellationError {
+            WatchlistPerformanceLog.mark("notification_sync.app_cancelled")
+            return false
         } catch {
-            // Notification refresh is non-critical and will retry next time the app becomes active.
-            // The caller checks task cancellation after this method returns.
+            WatchlistPerformanceLog.mark(
+                "notification_sync.app_failed error=\\(error.localizedDescription)"
+            )
+            return false
         }
     }
 }

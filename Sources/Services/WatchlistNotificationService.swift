@@ -90,8 +90,22 @@ enum WatchlistNotificationDateParser {
 @MainActor
 enum WatchlistNotificationService {
     private static var isSynchronizing = false
+    private static var lastCompletedPreferenceSignature: String?
     private static let identifierPrefix = "watchlist-auto-"
     private static let lastSyncKey = "watchlist.notifications.lastLibrarySync"
+
+    /// A waiting caller only needs another full pass when notification
+    /// preferences changed while the active synchronization was running.
+    private static var preferenceSignature: String {
+        [
+            WatchlistNotificationPreferences.enabled,
+            WatchlistNotificationPreferences.movies,
+            WatchlistNotificationPreferences.episodes,
+            WatchlistNotificationPreferences.seasons,
+            WatchlistNotificationPreferences.streaming,
+            WatchlistNotificationPreferences.sound
+        ].map { $0 ? "1" : "0" }.joined()
+    }
 
     static func requestPermission() async throws -> Bool {
         let center = UNUserNotificationCenter.current()
@@ -128,15 +142,29 @@ enum WatchlistNotificationService {
         force: Bool = false
     ) async throws -> WatchlistNotificationSyncResult {
         let syncStart = ProcessInfo.processInfo.systemUptime
+        let requestedPreferenceSignature = preferenceSignature
+        let lastSyncAtRequest = UserDefaults.standard.object(forKey: lastSyncKey) as? Date
         WatchlistPerformanceLog.mark("notification_sync.begin force=\(force)")
         // Main-actor isolation does not prevent re-entry across async suspension.
-        // Serialize callers instead of silently dropping a refresh: a settings
-        // change that arrives during an app-start sync must still be applied.
+        // Wait for the active pass, but coalesce callers when it has already
+        // refreshed the same preference set. A changed setting still gets a pass.
+        var waitedForActiveSync = false
         while isSynchronizing {
+            waitedForActiveSync = true
             try Task.checkCancellation()
             try await Task.sleep(nanoseconds: 100_000_000)
         }
         try Task.checkCancellation()
+        if waitedForActiveSync,
+           let completedAt = UserDefaults.standard.object(forKey: lastSyncKey) as? Date,
+           completedAt != lastSyncAtRequest,
+           preferenceSignature == requestedPreferenceSignature,
+           lastCompletedPreferenceSignature == requestedPreferenceSignature {
+            let pending = await UNUserNotificationCenter.current().pendingNotificationRequests()
+            let managedCount = pending.filter { $0.identifier.hasPrefix(identifierPrefix) }.count
+            WatchlistPerformanceLog.mark("notification_sync.coalesced waited=true")
+            return WatchlistNotificationSyncResult(scheduled: managedCount, skipped: 0)
+        }
         isSynchronizing = true
         defer { isSynchronizing = false }
 
@@ -234,7 +262,16 @@ enum WatchlistNotificationService {
         var televisionDetailsDuration: TimeInterval = 0
         var streamingLookupCount = 0
         var streamingLookupDuration: TimeInterval = 0
-        for entry in entries {
+        // Process remote notification metadata in small batches. Each pause
+        // gives interactive screens priority instead of starting another
+        // uninterrupted run of provider and TV-detail requests.
+        for (entryIndex, entry) in entries.enumerated() {
+            if entryIndex > 0 && entryIndex.isMultiple(of: 4) {
+                try Task.checkCancellation()
+                WatchlistPerformanceLog.mark("notification_sync.batch_yield completed=\(entryIndex) total=\(entries.count)")
+                try await Task.sleep(nanoseconds: 300_000_000)
+            }
+
             if WatchlistNotificationPreferences.streaming, let tmdbClient {
                 let streamingStart = ProcessInfo.processInfo.systemUptime
                 do {
@@ -507,6 +544,7 @@ enum WatchlistNotificationService {
             WatchlistNotificationSyncPolicy.completionTimestamp(hadTransientFailure: hadTransientFailure),
             forKey: lastSyncKey
         )
+        lastCompletedPreferenceSignature = preferenceSignature
         WatchlistPerformanceLog.measure("notification_sync.complete scheduled=\(limitedRequests.count) failedTransient=\(hadTransientFailure)", since: syncStart)
         return WatchlistNotificationSyncResult(
             scheduled: limitedRequests.count,

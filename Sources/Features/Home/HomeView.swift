@@ -190,7 +190,7 @@ struct HomeView: View {
                         continueWatching(entries: librarySnapshot.inProgress)
                         homeUpNext(entries: librarySnapshot.followedSeries)
                         newToWatchSection
-                        internationalStreamingSection
+                        streamingCatalogButton
                         upcomingReleaseSection
                         recommendations(entriesByStableID: entriesByStableID)
                         tonightPicks(items: shelves.tonight, entriesByStableID: entriesByStableID)
@@ -211,7 +211,6 @@ struct HomeView: View {
                     await loadRecentlyAvailable(force: true)
                     await loadUpcomingReleases(force: true)
                     await loadPersonalRecommendations()
-                    await loadInternationalStreaming(region: selectedStreamingRegion)
                     await loadSecondaryCatalogue(force: true)
                     // Manual refresh must also bypass the 12-hour Up Next cache.
                     await loadContinueWatchingEpisodes(force: true)
@@ -261,16 +260,18 @@ struct HomeView: View {
             WatchlistPerformanceLog.measure("home.trending_initial_load.complete", since: catalogueStart)
             guard !Task.isCancelled else { return }
             do {
-                try await Task.sleep(nanoseconds: 1_500_000_000)
+                // Keep the first interactions responsive: stagger secondary
+                // shelves instead of starting several catalogue and artwork
+                // batches during the first few seconds after launch.
+                try await Task.sleep(nanoseconds: 5_000_000_000)
                 try Task.checkCancellation()
                 await loadRecentlyAvailable()
-                try await Task.sleep(nanoseconds: 1_500_000_000)
+                try await Task.sleep(nanoseconds: 5_000_000_000)
                 try Task.checkCancellation()
                 await loadUpcomingReleases()
-                // Secondary catalogues are not needed for the first screenful.
-                // Keep their image decoding and network work out of the initial
-                // navigation window.
-                try await Task.sleep(nanoseconds: 5_000_000_000)
+                // Defer secondary catalogue artwork until the primary screen
+                // and the first tab transitions have had time to settle.
+                try await Task.sleep(nanoseconds: 10_000_000_000)
                 try Task.checkCancellation()
                 await loadSecondaryCatalogue()
             } catch {
@@ -279,7 +280,9 @@ struct HomeView: View {
         }
         .task(id: recommendationSeedKey) {
             do {
-                try await Task.sleep(nanoseconds: 3_000_000_000)
+                // Start recommendations after the initial interaction window,
+                // but avoid leaving the section in a skeleton state for too long.
+                try await Task.sleep(nanoseconds: 12_000_000_000)
                 try Task.checkCancellation()
                 await loadPersonalRecommendations()
             } catch {
@@ -291,21 +294,12 @@ struct HomeView: View {
             // content. Let the first screen settle before starting its series-
             // by-series TMDB requests and watched-history processing.
             do {
-                try await Task.sleep(nanoseconds: 2_500_000_000)
+                try await Task.sleep(nanoseconds: 30_000_000_000)
                 try Task.checkCancellation()
                 WatchlistPerformanceLog.mark("home.continue_watching.deferred_start")
                 await loadContinueWatchingEpisodes()
             } catch {
                 // A tab change or updated seed cancels work that has not started.
-            }
-        }
-        .task(id: selectedStreamingRegion) {
-            do {
-                try await Task.sleep(nanoseconds: 6_000_000_000)
-                try Task.checkCancellation()
-                await loadInternationalStreaming(region: selectedStreamingRegion)
-            } catch {
-                // Streaming catalogue work is deferred until the first screen settles.
             }
         }
     }
@@ -619,9 +613,14 @@ struct HomeView: View {
         }
 
         let seedBuildStart = ProcessInfo.processInfo.systemUptime
-        let seeds = series.map { (stableID: $0.stableID, tmdbID: $0.tmdbID) }
+        // Up Next renders at most ten cards. Do not hydrate every followed
+        // series in a large library when only the first ten can be displayed.
+        // Existing valid cache entries for the full library remain available;
+        // remote refresh is limited to the visible shelf's candidates.
+        let visibleSeries = Array(series.prefix(10))
+        let seeds = visibleSeries.map { (stableID: $0.stableID, tmdbID: $0.tmdbID) }
         WatchlistPerformanceLog.measure(
-            "home.continue_watching.seeds_built count=\(seeds.count)",
+            "home.continue_watching.seeds_built visible=\(seeds.count) librarySeries=\(series.count)",
             since: seedBuildStart
         )
         // Use the exact stable ID format consumed by TVEpisodeSelection.
@@ -1058,6 +1057,25 @@ struct HomeView: View {
         let seedItems = seeds.map { $0.mediaItem }
         var seedResults = Array(repeating: [MediaItem](), count: seedItems.count)
 
+        // Interleave results as each favorite responds. A slow request must
+        // not hold back recommendations already returned by the other seeds.
+        func mergedRecommendations() -> [MediaItem] {
+            var recommendations: [MediaItem] = []
+            var recommendedIDs = Set<String>()
+            let longestResult = seedResults.map(\.count).max() ?? 0
+            for index in 0..<longestResult {
+                for results in seedResults where index < results.count {
+                    let item = results[index]
+                    guard item.isAllowedForDiscovery,
+                          recommendedIDs.insert(item.stableID).inserted else { continue }
+                    recommendations.append(item)
+                    if recommendations.count == 12 { break }
+                }
+                if recommendations.count == 12 { break }
+            }
+            return recommendations
+        }
+
         await withTaskGroup(of: (Int, [MediaItem]).self) { group in
             for (index, seedItem) in seedItems.enumerated() {
                 group.addTask {
@@ -1075,27 +1093,19 @@ struct HomeView: View {
                     return
                 }
                 seedResults[index] = results
+                let partialRecommendations = mergedRecommendations()
+                if !partialRecommendations.isEmpty {
+                    personalRecommendations = partialRecommendations
+                    homeShelfRevision &+= 1
+                    WatchlistPerformanceLog.mark(
+                        "home.recommendations.partial_ready seeds=\(seedResults.filter { !$0.isEmpty }.count)/\(seedItems.count) items=\(partialRecommendations.count)"
+                    )
+                }
             }
         }
 
         guard !Task.isCancelled, recommendationRequestID == requestID else { return }
-
-        // Interleave the strongest matches from each seed so one favorite cannot dominate the feed.
-        var recommendations: [MediaItem] = []
-        var recommendedIDs = Set<String>()
-        let longestResult = seedResults.map(\.count).max() ?? 0
-        for index in 0..<longestResult {
-            for results in seedResults where index < results.count {
-                let item = results[index]
-                guard item.isAllowedForDiscovery, recommendedIDs.insert(item.stableID).inserted else { continue }
-                recommendations.append(item)
-                if recommendations.count == 12 { break }
-            }
-            if recommendations.count == 12 { break }
-        }
-
-        guard !Task.isCancelled, recommendationRequestID == requestID else { return }
-        personalRecommendations = recommendations
+        personalRecommendations = mergedRecommendations()
         homeShelfRevision &+= 1
     }
 
@@ -1331,11 +1341,29 @@ struct HomeView: View {
         ("CH", "Schweiz"), ("IE", "Irland")
     ]
 
+    // Cache the provider grouping instead of rebuilding and sorting it every
+    // time SwiftUI reevaluates the home screen while streaming data is arriving.
+    @State private var cachedStreamingProviderShelves: [HomeStreamingProviderShelf] = []
+    @State private var cachedAllStreamingReleases: [HomeUpcomingRelease] = []
+
     private var streamingProviderShelves: [HomeStreamingProviderShelf] {
+        cachedStreamingProviderShelves
+    }
+
+    private var visibleStreamingShelves: [HomeStreamingProviderShelf] {
+        guard let selectedStreamingService else { return cachedStreamingProviderShelves }
+        return cachedStreamingProviderShelves.filter { $0.service.rawValue == selectedStreamingService }
+    }
+
+    private var allStreamingReleases: [HomeUpcomingRelease] {
+        cachedAllStreamingReleases
+    }
+
+    private func rebuildStreamingPresentation(releases: [HomeUpcomingRelease], providers: [String: [TMDBWatchProvider]]) {
         var grouped: [HomeStreamingService: HomeStreamingProviderShelf] = [:]
         var seenReleaseIDsByService: [HomeStreamingService: Set<String>] = [:]
-        for release in internationalStreaming {
-            for provider in internationalStreamingProviders[release.id] ?? [] {
+        for release in releases {
+            for provider in providers[release.id] ?? [] {
                 guard let service = HomeStreamingService.match(provider.providerName) else { continue }
                 if grouped[service] == nil {
                     grouped[service] = HomeStreamingProviderShelf(
@@ -1352,35 +1380,65 @@ struct HomeView: View {
                 grouped[service]?.releases.append(release)
             }
         }
-        return grouped.values
+        let shelves = grouped.values
             .map { shelf in
                 HomeStreamingProviderShelf(
                     provider: shelf.provider,
                     service: shelf.service,
-                    releases: Array(shelf.releases.sorted { $0.sortDate > $1.sortDate }.prefix(10))
+                    releases: shelf.releases.sorted { $0.sortDate > $1.sortDate }
                 )
             }
             .filter { !$0.releases.isEmpty }
             .sorted { $0.service.rawValue < $1.service.rawValue }
-            .map { $0 }
-    }
+        cachedStreamingProviderShelves = shelves
 
-    private var visibleStreamingShelves: [HomeStreamingProviderShelf] {
-        guard let selectedStreamingService else { return streamingProviderShelves }
-        return streamingProviderShelves.filter { $0.service.rawValue == selectedStreamingService }
-    }
-
-    private var allStreamingReleases: [HomeUpcomingRelease] {
         var seen = Set<String>()
-        return streamingProviderShelves
+        cachedAllStreamingReleases = shelves
             .flatMap(\.releases)
             .sorted { $0.sortDate > $1.sortDate }
             .filter { seen.insert($0.id).inserted }
-            .prefix(18)
             .map { $0 }
     }
 
-    private var internationalStreamingSection: some View {
+    private var streamingCatalogButton: some View {
+        NavigationLink {
+            StreamingCatalogPage(
+                content: AnyView(internationalStreamingSection(isFullPage: true)),
+                region: $selectedStreamingRegion,
+                load: { region in await loadInternationalStreaming(region: region) },
+                refresh: { await loadInternationalStreaming(region: selectedStreamingRegion) }
+            )
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "play.rectangle.on.rectangle")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(WatchlistColor.accent)
+                    .frame(width: 42, height: 42)
+                    .background(WatchlistColor.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Streaming")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(WatchlistColor.primaryText)
+                    Text("Senaste filmerna och serierna")
+                        .font(.system(size: 10))
+                        .foregroundStyle(WatchlistColor.secondaryText)
+                }
+                Spacer()
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(WatchlistColor.accent)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
+            .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
+            .padding(.horizontal, 20)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Öppna Streaming")
+    }
+
+    private func internationalStreamingSection(isFullPage: Bool) -> some View {
         VStack(alignment: .leading, spacing: 13) {
             VStack(alignment: .leading, spacing: 5) {
                 Text("STREAMING")
@@ -1392,11 +1450,30 @@ struct HomeView: View {
                         .font(.system(size: 21, weight: .semibold, design: .serif))
                         .foregroundStyle(WatchlistColor.primaryText)
                     Spacer()
-                    Text(selectedStreamingRegion)
-                        .font(.system(size: 9, weight: .heavy))
-                        .foregroundStyle(WatchlistColor.accent)
-                        .padding(.horizontal, 9).padding(.vertical, 6)
-                        .background(WatchlistColor.accent.opacity(0.12), in: Capsule())
+                    if isFullPage {
+                        Text(selectedStreamingRegion)
+                            .font(.system(size: 9, weight: .heavy))
+                            .foregroundStyle(WatchlistColor.accent)
+                            .padding(.horizontal, 9).padding(.vertical, 6)
+                            .background(WatchlistColor.accent.opacity(0.12), in: Capsule())
+                    } else {
+                        NavigationLink {
+                            StreamingCatalogPage(
+                                content: AnyView(internationalStreamingSection(isFullPage: true)),
+                                region: $selectedStreamingRegion,
+                                load: { region in await loadInternationalStreaming(region: region) },
+                                refresh: { await loadInternationalStreaming(region: selectedStreamingRegion) }
+                            )
+                        } label: {
+                            HStack(spacing: 5) {
+                                Text("Visa allt")
+                                Image(systemName: "arrow.right")
+                            }
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(WatchlistColor.accent)
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
                 Text("Välj tjänst för att se de senaste filmerna och serierna.")
                     .font(.system(size: 10))
@@ -1453,7 +1530,7 @@ struct HomeView: View {
                         }
                         .buttonStyle(.plain)
 
-                        ForEach(HomeStreamingService.allCases, id: \.rawValue) { service in
+                        ForEach(streamingProviderShelves.map(\.service), id: \.rawValue) { service in
                             Button {
                                 selectedStreamingService = service.rawValue
                             } label: {
@@ -1490,7 +1567,11 @@ struct HomeView: View {
                 }
 
                 if selectedStreamingService == nil {
-                    streamingReleaseCarousel(allStreamingReleases)
+                    if isFullPage {
+                        streamingReleaseGrid(allStreamingReleases)
+                    } else {
+                        streamingReleaseCarousel(Array(allStreamingReleases.prefix(5)))
+                    }
                 } else if visibleStreamingShelves.isEmpty {
                     Text("Inga nya titlar hittades för den här tjänsten i vald region just nu.")
                         .font(.system(size: 11))
@@ -1498,11 +1579,48 @@ struct HomeView: View {
                         .padding(.horizontal, 20)
                 } else {
                     ForEach(visibleStreamingShelves) { shelf in
-                        streamingReleaseCarousel(shelf.releases)
+                        if isFullPage {
+                            streamingReleaseGrid(shelf.releases)
+                        } else {
+                            streamingReleaseCarousel(Array(shelf.releases.prefix(5)))
+                        }
                     }
                 }
             }
         }
+    }
+
+    private func streamingReleaseGrid(_ releases: [HomeUpcomingRelease]) -> some View {
+        LazyVGrid(
+            columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
+            alignment: .center,
+            spacing: 18
+        ) {
+            ForEach(releases) { release in
+                NavigationLink { MediaDetailView(item: release.item) } label: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ZStack(alignment: .topLeading) {
+                            MediaPosterTile(item: release.item, rank: nil, savedEntry: nil)
+                            Text(release.kindLabel)
+                                .font(.system(size: 7, weight: .heavy))
+                                .tracking(0.45)
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 6).padding(.vertical, 4)
+                                .background(WatchlistColor.accent.opacity(0.95), in: Capsule())
+                                .padding(6)
+                        }
+                        .frame(width: 132)
+                        Text(release.dateLabel)
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(WatchlistColor.accent)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 20)
     }
 
     private func streamingReleaseCarousel(_ releases: [HomeUpcomingRelease]) -> some View {
@@ -1543,6 +1661,8 @@ struct HomeView: View {
         internationalStreamingRequestID = requestID
         internationalStreaming = []
         internationalStreamingProviders = [:]
+        cachedStreamingProviderShelves = []
+        cachedAllStreamingReleases = []
         internationalProviderCatalog = []
         internationalStreamingProviderLookupFailed = false
         isLoadingInternationalStreaming = true
@@ -1630,6 +1750,7 @@ struct HomeView: View {
                     hadLookupFailure = hadLookupFailure || failed
                 }
                 internationalStreamingProviders = updatedProviders
+                rebuildStreamingPresentation(releases: sorted, providers: updatedProviders)
                 if hadLookupFailure {
                     internationalStreamingProviderLookupFailed = true
                 }
@@ -2201,7 +2322,7 @@ private struct MediaPosterTile: View {
 
     @ViewBuilder
     private var posterArtwork: some View {
-        if let url = item.posterURL {
+        if let url = item.posterURL ?? item.backdropURL {
             LazyImage(url: url) { state in
                 if let image = state.image {
                     image.resizable().scaledToFill()
@@ -2466,4 +2587,35 @@ private struct HomeStreamingProviderShelf: Identifiable {
     let service: HomeStreamingService
     var releases: [HomeUpcomingRelease]
     var id: Int { service.rawValue }
+}
+
+
+private struct StreamingCatalogPage: View {
+    let content: AnyView
+    @Binding var region: String
+    let load: (String) async -> Void
+    let refresh: () async -> Void
+
+    var body: some View {
+        ZStack {
+            WatchlistColor.background.ignoresSafeArea()
+            ScrollView(.vertical, showsIndicators: false) {
+                content
+                    .padding(.top, 18)
+                    .padding(.bottom, 36)
+            }
+            .refreshable {
+                await refresh()
+            }
+        }
+        .navigationTitle("Streaming")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .toolbarBackground(WatchlistColor.background, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .task(id: region) {
+            await load(region)
+        }
+    }
 }
