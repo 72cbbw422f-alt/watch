@@ -179,9 +179,10 @@ struct MediaDetailView: View {
             episodeNumber: episode.episodeNumber
         )
         let wasWatched = watchedEpisodeIDs.contains(id)
-        if keepOverride {
+        if wasWatched != watched && keepOverride {
             optimisticWatchedStates[id] = watched
         } else {
+            // No-op writes and failed writes must not leave stale overrides behind.
             optimisticWatchedStates[id] = nil
         }
         guard wasWatched != watched else { return }
