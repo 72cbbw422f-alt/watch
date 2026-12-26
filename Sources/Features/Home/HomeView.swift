@@ -7,7 +7,7 @@ struct HomeView: View {
     let onExplore: () -> Void
     let onCalendar: () -> Void
 
-    @State private var selectedFilter = "Alla"
+    @State private var selectedFilter = "All"
     @State private var selectedCollection: HomeCollection?
     @State private var trendingItems: [MediaItem] = []
     @State private var popularItems: [MediaItem] = []
@@ -146,7 +146,7 @@ struct HomeView: View {
         }
     }
 
-    private let filters = ["Alla", "Filmer", "Serier"]
+    private let filters = ["All", "Filmer", "Serier"]
 
     private func makeHomeShelves(savedIDs: Set<String>) -> (tonight: [MediaItem], mix: [MediaItem], hiddenGems: [MediaItem]) {
         let recommendationIDs = Set(personalRecommendations.map(\.stableID))
@@ -342,7 +342,7 @@ struct HomeView: View {
                     .background(.white.opacity(0.055), in: Circle())
                     .overlay(Circle().stroke(WatchlistColor.hairline, lineWidth: 1))
             }
-            .accessibilityLabel("Sök")
+            .accessibilityLabel("Search")
 
         }
         .padding(.horizontal, 20)
@@ -380,20 +380,20 @@ struct HomeView: View {
                 featuredLoadingPlaceholder
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("ETT BIBLIOTEK FÖR BERÄTTELSER")
+                    Text("A HOME FOR GREAT STORIES")
                         .font(.system(size: 9, weight: .semibold))
                         .tracking(1.7)
                         .foregroundStyle(WatchlistColor.accent)
-                    Text("Hitta något\nminnesvärt.")
+                    Text("Find something\nunforgettable.")
                         .font(.system(size: 35, weight: .regular, design: .serif))
                         .tracking(-0.8)
                         .foregroundStyle(WatchlistColor.primaryText)
-                    Text("Upptäck filmer och serier. Samla favoriterna och håll koll på vad du vill se härnäst.")
+                    Text("Discover movies and TV shows. Save your favourites and keep track of what to watch next.")
                         .font(.system(size: 13))
                         .foregroundStyle(WatchlistColor.secondaryText)
                         .lineSpacing(4)
                     Button(action: onExplore) {
-                        Label("Utforska biblioteket", systemImage: "arrow.right")
+                        Label("Explore your library", systemImage: "arrow.right")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(WatchlistColor.accent)
                     }
@@ -437,7 +437,7 @@ struct HomeView: View {
             }
             .frame(height: 286)
             .padding(.horizontal, 20)
-            .accessibilityLabel("Laddar utvalt innehåll")
+            .accessibilityLabel("Loading featured content")
     }
 
     private func featuredCard(for item: MediaItem) -> some View {
@@ -481,7 +481,7 @@ struct HomeView: View {
                     endPoint: .bottom
                 )
                 VStack(alignment: .leading, spacing: 9) {
-                    Text("UTVALT FÖR DIG")
+                    Text("PICKED FOR YOU")
                         .font(.system(size: 9, weight: .bold))
                         .tracking(1.8)
                         .foregroundStyle(WatchlistColor.accent)
@@ -502,7 +502,7 @@ struct HomeView: View {
                     }
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.82))
-                    Label("Visa titel", systemImage: "arrow.up.right")
+                    Label("View title", systemImage: "arrow.up.right")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(WatchlistColor.accent)
                         .padding(.top, 2)
@@ -853,7 +853,7 @@ struct HomeView: View {
 
     private func continueWatching(entries: [LibraryEntry]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionHeading("Fortsätt titta", eyebrow: "DIN RESA", trailing: "\(entries.count) PÅGÅR")
+            sectionHeading("Continue Watching", eyebrow: "DIN RESA", trailing: "\(entries.count) PÅGÅR")
             if entries.isEmpty {
                 HStack(spacing: 12) {
                     Image(systemName: "play.circle")
@@ -862,10 +862,10 @@ struct HomeView: View {
                         .frame(width: 44, height: 44)
                         .background(WatchlistColor.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 13))
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Din tittarlista är redo")
+                        Text("Your watchlist is ready")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text("Markera en titel som pågående i biblioteket så dyker den upp här.")
+                        Text("Mark a title as currently watching in your library and it will appear here.")
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -930,7 +930,7 @@ struct HomeView: View {
                 HStack(alignment: .bottom, spacing: 8) {
                     sectionHeading(title, eyebrow: eyebrow, trailing: trailing)
                     if let collection {
-                        Button("Visa alla") { selectedCollection = collection }
+                        Button("See all") { selectedCollection = collection }
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(WatchlistColor.accent)
                             .padding(.trailing, 20)
@@ -963,7 +963,7 @@ struct HomeView: View {
                     if personalRecommendations.isEmpty && (!hasLoadedRecommendations || isLoadingRecommendations) {
                         recommendationLoadingPlaceholder
                     } else if visibleRecommendations.isEmpty {
-                        Text("Vi hittade inga nya rekommendationer just nu.")
+                        Text("No new recommendations right now.")
                             .font(.system(size: 11))
                             .foregroundStyle(WatchlistColor.secondaryText)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1006,7 +1006,7 @@ struct HomeView: View {
             }
             .padding(.horizontal, 20)
         }
-        .accessibilityLabel("Laddar personliga rekommendationer")
+        .accessibilityLabel("Loading personal recommendations")
     }
 
     @MainActor
@@ -1113,7 +1113,7 @@ struct HomeView: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .bottom) {
                 sectionHeading("Trendande", eyebrow: "TRENDAR GLOBALT", trailing: "Den här veckan")
-                Button("Visa alla") { selectedCollection = .trending }
+                Button("See all") { selectedCollection = .trending }
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(WatchlistColor.accent)
                     .padding(.trailing, 20)
@@ -1241,11 +1241,11 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 13) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("NYTT I SVERIGE")
+                    Text("NEW IN YOUR REGION")
                         .font(.system(size: 8, weight: .heavy))
                         .tracking(1.6)
                         .foregroundStyle(WatchlistColor.accent)
-                    Text("Nytt att se")
+                    Text("New to watch")
                         .font(.system(size: 21, weight: .semibold, design: .serif))
                         .foregroundStyle(WatchlistColor.primaryText)
                 }
@@ -1260,7 +1260,7 @@ struct HomeView: View {
             if isLoadingRecentlyAvailable && recentlyAvailable.isEmpty {
                 ProgressView().tint(WatchlistColor.accent).padding(.horizontal, 20)
             } else if visibleRecentlyAvailable.isEmpty {
-                Text("Nya svenska bio- och streamingpremiärer visas här när de finns tillgängliga.")
+                Text("New theatrical and streaming releases appear here when available in your region.")
                     .font(.system(size: 11))
                     .foregroundStyle(WatchlistColor.secondaryText)
                     .padding(.horizontal, 20)
@@ -1315,7 +1315,7 @@ struct HomeView: View {
                                             }
                                         }
                                     } else {
-                                        Text("Hämtar tjänster …")
+                                        Text("Loading providers…")
                                             .font(.system(size: 8, weight: .medium))
                                             .foregroundStyle(WatchlistColor.mutedText)
                                             .lineLimit(1)
@@ -1419,7 +1419,7 @@ struct HomeView: View {
                     Text("Streaming")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(WatchlistColor.primaryText)
-                    Text("Senaste filmerna och serierna")
+                    Text("The latest movies and TV shows")
                         .font(.system(size: 10))
                         .foregroundStyle(WatchlistColor.secondaryText)
                 }
@@ -1435,7 +1435,7 @@ struct HomeView: View {
             .padding(.horizontal, 20)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Öppna Streaming")
+        .accessibilityLabel("Open Streaming")
     }
 
     private func internationalStreamingSection(isFullPage: Bool) -> some View {
@@ -1446,7 +1446,7 @@ struct HomeView: View {
                     .tracking(1.6)
                     .foregroundStyle(WatchlistColor.accent)
                 HStack {
-                    Text("Senast på streaming")
+                    Text("New on streaming")
                         .font(.system(size: 21, weight: .semibold, design: .serif))
                         .foregroundStyle(WatchlistColor.primaryText)
                     Spacer()
@@ -1466,7 +1466,7 @@ struct HomeView: View {
                             )
                         } label: {
                             HStack(spacing: 5) {
-                                Text("Visa allt")
+                                Text("See all")
                                 Image(systemName: "arrow.right")
                             }
                             .font(.system(size: 10, weight: .bold))
@@ -1475,7 +1475,7 @@ struct HomeView: View {
                         .buttonStyle(.plain)
                     }
                 }
-                Text("Välj tjänst för att se de senaste filmerna och serierna.")
+                Text("Choose a provider to see its latest movies and TV shows.")
                     .font(.system(size: 10))
                     .foregroundStyle(WatchlistColor.secondaryText)
             }
@@ -1505,12 +1505,12 @@ struct HomeView: View {
             if isLoadingInternationalStreaming && internationalStreaming.isEmpty {
                 ProgressView().tint(WatchlistColor.accent).padding(.horizontal, 20)
             } else if internationalStreaming.isEmpty {
-                Text(internationalStreamingError ?? "Inga nya streamingtitlar hittades för den här regionen just nu.")
+                Text(internationalStreamingError ?? "No new streaming titles found for this region right now.")
                     .font(.system(size: 11))
                     .foregroundStyle(WatchlistColor.secondaryText)
                     .padding(.horizontal, 20)
             } else if streamingProviderShelves.isEmpty {
-                Text(isLoadingInternationalStreaming ? "Hämtar utbud från streamingtjänster …" : (internationalStreamingProviderLookupFailed ? "Streamingtjänsternas utbud kunde inte verifieras just nu. Försök igen senare." : "Inga aktuella abonnemangstitlar kunde matchas mot tjänsterna."))
+                Text(isLoadingInternationalStreaming ? "Hämtar utbud från streamingtjänster …" : (internationalStreamingProviderLookupFailed ? "Streaming availability could not be verified right now. Please try again later." : "No current subscription titles could be matched to providers."))
                     .font(.system(size: 11))
                     .foregroundStyle(WatchlistColor.secondaryText)
                     .padding(.horizontal, 20)
@@ -1520,7 +1520,7 @@ struct HomeView: View {
                         Button {
                             selectedStreamingService = nil
                         } label: {
-                            Text("Alla")
+                            Text("All")
                                 .font(.system(size: 10, weight: .semibold))
                                 .foregroundStyle(selectedStreamingService == nil ? WatchlistColor.primaryText : WatchlistColor.secondaryText)
                                 .padding(.horizontal, 13)
@@ -1573,7 +1573,7 @@ struct HomeView: View {
                         streamingReleaseCarousel(Array(allStreamingReleases.prefix(5)))
                     }
                 } else if visibleStreamingShelves.isEmpty {
-                    Text("Inga nya titlar hittades för den här tjänsten i vald region just nu.")
+                    Text("No new titles found for this provider in the selected region right now.")
                         .font(.system(size: 11))
                         .foregroundStyle(WatchlistColor.secondaryText)
                         .padding(.horizontal, 20)
@@ -1691,7 +1691,7 @@ struct HomeView: View {
             internationalProviderCatalog = providerByID.values.sorted { $0.displayPriority < $1.displayPriority }
             var merged: [HomeUpcomingRelease] = []
             var seen = Set<String>()
-            for (items, label) in [(movieItems, "FILM"), (seriesItems, "SERIE")] {
+            for (items, label) in [(movieItems, "MOVIE"), (seriesItems, "TV SHOW")] {
                 for item in items where item.isAllowedForDiscovery && seen.insert(item.stableID).inserted {
                     let date = item.releaseDate ?? ""
                     merged.append(HomeUpcomingRelease(
@@ -1810,7 +1810,7 @@ struct HomeView: View {
                         .font(.system(size: 8, weight: .heavy))
                         .tracking(1.6)
                         .foregroundStyle(WatchlistColor.accent)
-                    Text("Snart premiär")
+                    Text("Coming Soon")
                         .font(.system(size: 20, weight: .semibold, design: .serif))
                         .foregroundStyle(WatchlistColor.primaryText)
                 }
@@ -1819,7 +1819,7 @@ struct HomeView: View {
                     HStack(spacing: 8) {
                         Image(systemName: "calendar")
                             .font(.system(size: 13, weight: .bold))
-                        Text("Kalender")
+                        Text("Calendar")
                             .font(.system(size: 12, weight: .bold))
                     }
                     .foregroundStyle(WatchlistColor.accent)
@@ -1830,14 +1830,14 @@ struct HomeView: View {
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Öppna premiärkalendern")
+                .accessibilityLabel("Open release calendar")
             }
             .padding(.horizontal, 20)
 
             if isLoadingUpcomingReleases && upcomingReleases.isEmpty {
                 ProgressView().tint(WatchlistColor.accent).padding(.horizontal, 20)
             } else if visibleUpcomingReleases.isEmpty {
-                Text("Kommande premiärer visas här när svenska datum finns tillgängliga.")
+                Text("Upcoming releases appear here when dates are available for your region.")
                     .font(.system(size: 11))
                     .foregroundStyle(WatchlistColor.secondaryText)
                     .padding(.horizontal, 20)
@@ -1903,7 +1903,7 @@ struct HomeView: View {
         }
         append(cinemaItems, label: "BIO")
         append(streamingItems, label: "STREAMING")
-        append(seriesItems, label: "SERIE")
+        append(seriesItems, label: "TV SHOW")
         upcomingReleases = merged
             .filter { !$0.sortDate.isEmpty }
             .sorted { $0.sortDate < $1.sortDate }
@@ -1921,18 +1921,18 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("KOMMER SNART")
+                    Text("COMING SOON")
                         .font(.system(size: 9, weight: .bold))
                         .tracking(1.5)
                         .foregroundStyle(WatchlistColor.accent)
-                    Text("Premiärkalender")
+                    Text("Release Calendar")
                         .font(.system(size: 19, weight: .semibold, design: .serif))
                         .foregroundStyle(WatchlistColor.primaryText)
                 }
                 Spacer()
                 Button(action: onCalendar) {
                     HStack(spacing: 5) {
-                        Text("Visa alla")
+                        Text("See all")
                         Image(systemName: "arrow.right")
                     }
                     .font(.system(size: 11, weight: .semibold))
@@ -1948,11 +1948,11 @@ struct HomeView: View {
                         .frame(width: 42, height: 42)
                         .background(WatchlistColor.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 13))
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Kommande film- och seriepremiärer")
+                        Text("Upcoming movie and TV premieres")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
                             .multilineTextAlignment(.leading)
-                        Text("Se svenska premiärdatum i kalendern.")
+                        Text("Explore release dates in the calendar.")
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.secondaryText)
                             .multilineTextAlignment(.leading)
@@ -1976,7 +1976,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 14) {
             NavigationLink(destination: SavedForLaterCollectionView()) {
                 HStack(alignment: .bottom) {
-                    sectionHeading("Din lista", eyebrow: "SPARAT FÖR SENARE", trailing: "\(entries.count) SPARADE")
+                    sectionHeading("My List", eyebrow: "SPARAT FÖR SENARE", trailing: "\(entries.count) SPARADE")
                     Image(systemName: "arrow.right")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(WatchlistColor.accent)
@@ -1993,10 +1993,10 @@ struct HomeView: View {
                         .frame(width: 38, height: 38)
                         .background(WatchlistColor.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Din lista väntar på innehåll")
+                        Text("Your list is waiting for titles")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text("Spara filmer och serier som du vill se senare så samlas de här.")
+                        Text("Save movies and TV shows to watch later and they will appear here.")
                             .font(.system(size: 11))
                             .foregroundStyle(WatchlistColor.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -2072,11 +2072,11 @@ private struct UpNextEpisodeCard: View {
                         .foregroundStyle(WatchlistColor.secondaryText)
                         .lineLimit(2)
                 } else {
-                    Text("Nästa avsnitt")
+                    Text("Next Episode")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(WatchlistColor.secondaryText)
                 }
-                Label("Visa serie", systemImage: "play.fill")
+                Label("View series", systemImage: "play.fill")
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(WatchlistColor.accent)
             }
@@ -2101,7 +2101,7 @@ private struct ContinueWatchingCard: View {
                         .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
                 }
             VStack(alignment: .leading, spacing: 8) {
-                Text(entry.mediaKind == "movie" ? "FORTSÄTT FILMEN" : "FORTSÄTT SERIEN")
+                Text(entry.mediaKind == "movie" ? "CONTINUE MOVIE" : "CONTINUE SERIES")
                     .font(.system(size: 8, weight: .heavy))
                     .tracking(1.25)
                     .foregroundStyle(WatchlistColor.accent)
@@ -2109,14 +2109,14 @@ private struct ContinueWatchingCard: View {
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(WatchlistColor.primaryText)
                     .lineLimit(2)
-                Label("Tittar på", systemImage: "play.fill")
+                Label("Watching", systemImage: "play.fill")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(WatchlistColor.secondaryText)
                 Spacer(minLength: 0)
                 HStack(spacing: 6) {
                     Image(systemName: "arrow.right.circle.fill")
                         .foregroundStyle(WatchlistColor.accent)
-                    Text("Fortsätt titta")
+                    Text("Continue Watching")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(WatchlistColor.primaryText)
                 }
@@ -2234,11 +2234,11 @@ private struct MediaPosterTile: View {
             Button {
                 toggleFavorite()
             } label: {
-                Label(savedEntry?.isFavorite == true ? "Ta bort favorit" : "Lägg till i favoriter",
+                Label(savedEntry?.isFavorite == true ? "Remove from Favourites" : "Add to Favourites",
                       systemImage: savedEntry?.isFavorite == true ? "heart.slash" : "heart")
             }
 
-            Menu("Ändra status") {
+            Menu("Change Status") {
                 ForEach(LibraryStatus.allCases) { status in
                     Button {
                         setStatus(status)
@@ -2252,17 +2252,17 @@ private struct MediaPosterTile: View {
                 Button(role: .destructive) {
                     removeFromLibrary()
                 } label: {
-                    Label("Ta bort från min lista", systemImage: "trash")
+                    Label("Remove from My List", systemImage: "trash")
                 }
             }
         }
-        .alert("Kunde inte spara ändringen", isPresented: Binding(
+        .alert("Couldn’t Save Changes", isPresented: Binding(
             get: { actionError != nil },
             set: { if !$0 { actionError = nil } }
         )) {
             Button("OK", role: .cancel) { actionError = nil }
         } message: {
-            Text(actionError ?? "Ett oväntat fel uppstod.")
+            Text(actionError ?? "An unexpected error occurred.")
         }
     }
 
@@ -2422,7 +2422,7 @@ private struct SavedForLaterCollectionView: View {
                 ContentUnavailableView(
                     "Listan är tom",
                     systemImage: "bookmark",
-                    description: Text("Titlar du sparar för senare visas här.")
+                    description: Text("Titles you save for later will appear here.")
                 )
                 .foregroundStyle(WatchlistColor.secondaryText)
             } else {
@@ -2448,7 +2448,7 @@ private struct SavedForLaterCollectionView: View {
                                             .font(.system(size: 15, weight: .semibold))
                                             .foregroundStyle(WatchlistColor.primaryText)
                                             .lineLimit(2)
-                                        Text(entry.mediaKind == MediaKind.television.rawValue ? "SERIE" : "FILM")
+                                        Text(entry.mediaKind == MediaKind.television.rawValue ? "TV SHOW" : "MOVIE")
                                             .font(.system(size: 9, weight: .bold))
                                             .tracking(1.2)
                                             .foregroundStyle(WatchlistColor.accent)
@@ -2474,7 +2474,7 @@ private struct SavedForLaterCollectionView: View {
                 }
             }
         }
-        .navigationTitle("Din lista")
+        .navigationTitle("My List")
         .navigationBarTitleDisplayMode(.large)
         .toolbarColorScheme(.dark, for: .navigationBar)
     }
