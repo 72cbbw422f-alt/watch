@@ -27,7 +27,7 @@ enum UpcomingDateFormatting {
               parser.string(from: date) == isoDate else { return nil }
 
         let display = DateFormatter()
-        display.locale = Locale(identifier: "sv_SE")
+        display.locale = Locale(identifier: "en_US")
         display.calendar = Calendar(identifier: .gregorian)
         display.timeZone = TimeZone(secondsFromGMT: 0)
         display.dateFormat = "EEEE d MMMM"

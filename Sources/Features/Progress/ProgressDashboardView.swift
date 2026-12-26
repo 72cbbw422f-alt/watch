@@ -341,7 +341,7 @@ struct ProgressDashboardView: View {
 
     private static let episodeDateLabelFormatter: DateFormatter = {
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "sv_SE")
+        formatter.locale = Locale(identifier: "en_US")
         formatter.timeZone = TimeZone(secondsFromGMT: 0)
         formatter.dateFormat = "d MMM yyyy"
         return formatter

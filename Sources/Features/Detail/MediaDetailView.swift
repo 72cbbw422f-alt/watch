@@ -1514,7 +1514,7 @@ struct MediaDetailView: View {
                                             .font(.system(size: 8, weight: .semibold))
                                         Text(index == 0 ? "Most Recent" : "Earlier")
                                             .font(.system(size: 9, weight: .medium))
-                                        Text(event.watchedAt.formatted(.dateTime.locale(Locale(identifier: "sv_SE")).day().month(.abbreviated).year()))
+                                        Text(event.watchedAt.formatted(.dateTime.locale(Locale(identifier: "en_US")).day().month(.abbreviated).year()))
                                             .font(.system(size: 9, weight: .medium))
                                     }
                                     .foregroundStyle(index == 0 ? DetailPalette.accent : DetailPalette.mutedText)
@@ -1790,7 +1790,7 @@ struct MediaDetailView: View {
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(DetailPalette.primaryText)
                             .lineLimit(2)
-                        Text("Releases " + nextDate.formatted(.dateTime.locale(Locale(identifier: "sv_SE")).weekday(.wide).day().month(.wide)).capitalized)
+                        Text("Releases " + nextDate.formatted(.dateTime.locale(Locale(identifier: "en_US")).weekday(.wide).day().month(.wide)).capitalized)
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(DetailPalette.secondaryText)
                     }

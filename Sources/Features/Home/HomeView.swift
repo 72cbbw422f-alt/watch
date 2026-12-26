@@ -1914,7 +1914,7 @@ struct HomeView: View {
         input.locale = Locale(identifier: "en_US_POSIX")
         input.dateFormat = "yyyy-MM-dd"
         guard let date = input.date(from: raw) else { return "Date not confirmed" }
-        return date.formatted(.dateTime.locale(Locale(identifier: "sv_SE")).day().month(.abbreviated)).uppercased()
+        return date.formatted(.dateTime.locale(Locale(identifier: "en_US")).day().month(.abbreviated)).uppercased()
     }
 
     private var premieres: some View {
