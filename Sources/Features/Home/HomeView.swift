@@ -260,16 +260,18 @@ struct HomeView: View {
             WatchlistPerformanceLog.measure("home.trending_initial_load.complete", since: catalogueStart)
             guard !Task.isCancelled else { return }
             do {
-                try await Task.sleep(nanoseconds: 2_000_000_000)
+                // Keep the first interactions responsive: stagger secondary
+                // shelves instead of starting several catalogue and artwork
+                // batches during the first few seconds after launch.
+                try await Task.sleep(nanoseconds: 5_000_000_000)
                 try Task.checkCancellation()
                 await loadRecentlyAvailable()
-                try await Task.sleep(nanoseconds: 2_000_000_000)
+                try await Task.sleep(nanoseconds: 5_000_000_000)
                 try Task.checkCancellation()
                 await loadUpcomingReleases()
-                // Secondary catalogues are not needed for the first screenful.
-                // Keep their image decoding and network work out of the initial
-                // navigation window.
-                try await Task.sleep(nanoseconds: 4_000_000_000)
+                // Defer secondary catalogue artwork until the primary screen
+                // and the first tab transitions have had time to settle.
+                try await Task.sleep(nanoseconds: 10_000_000_000)
                 try Task.checkCancellation()
                 await loadSecondaryCatalogue()
             } catch {
@@ -278,7 +280,9 @@ struct HomeView: View {
         }
         .task(id: recommendationSeedKey) {
             do {
-                try await Task.sleep(nanoseconds: 4_000_000_000)
+                // Recommendations are useful, but are not required for
+                // the first interaction window after a cold launch.
+                try await Task.sleep(nanoseconds: 25_000_000_000)
                 try Task.checkCancellation()
                 await loadPersonalRecommendations()
             } catch {
@@ -290,7 +294,7 @@ struct HomeView: View {
             // content. Let the first screen settle before starting its series-
             // by-series TMDB requests and watched-history processing.
             do {
-                try await Task.sleep(nanoseconds: 12_000_000_000)
+                try await Task.sleep(nanoseconds: 30_000_000_000)
                 try Task.checkCancellation()
                 WatchlistPerformanceLog.mark("home.continue_watching.deferred_start")
                 await loadContinueWatchingEpisodes()
