@@ -1057,6 +1057,25 @@ struct HomeView: View {
         let seedItems = seeds.map { $0.mediaItem }
         var seedResults = Array(repeating: [MediaItem](), count: seedItems.count)
 
+        // Interleave results as each favorite responds. A slow request must
+        // not hold back recommendations already returned by the other seeds.
+        func mergedRecommendations() -> [MediaItem] {
+            var recommendations: [MediaItem] = []
+            var recommendedIDs = Set<String>()
+            let longestResult = seedResults.map(\\.count).max() ?? 0
+            for index in 0..<longestResult {
+                for results in seedResults where index < results.count {
+                    let item = results[index]
+                    guard item.isAllowedForDiscovery,
+                          recommendedIDs.insert(item.stableID).inserted else { continue }
+                    recommendations.append(item)
+                    if recommendations.count == 12 { break }
+                }
+                if recommendations.count == 12 { break }
+            }
+            return recommendations
+        }
+
         await withTaskGroup(of: (Int, [MediaItem]).self) { group in
             for (index, seedItem) in seedItems.enumerated() {
                 group.addTask {
@@ -1074,27 +1093,19 @@ struct HomeView: View {
                     return
                 }
                 seedResults[index] = results
+                let partialRecommendations = mergedRecommendations()
+                if !partialRecommendations.isEmpty {
+                    personalRecommendations = partialRecommendations
+                    homeShelfRevision &+= 1
+                    WatchlistPerformanceLog.mark(
+                        "home.recommendations.partial_ready seeds=\\(seedResults.filter { !$0.isEmpty }.count)/\\(seedItems.count) items=\\(partialRecommendations.count)"
+                    )
+                }
             }
         }
 
         guard !Task.isCancelled, recommendationRequestID == requestID else { return }
-
-        // Interleave the strongest matches from each seed so one favorite cannot dominate the feed.
-        var recommendations: [MediaItem] = []
-        var recommendedIDs = Set<String>()
-        let longestResult = seedResults.map(\.count).max() ?? 0
-        for index in 0..<longestResult {
-            for results in seedResults where index < results.count {
-                let item = results[index]
-                guard item.isAllowedForDiscovery, recommendedIDs.insert(item.stableID).inserted else { continue }
-                recommendations.append(item)
-                if recommendations.count == 12 { break }
-            }
-            if recommendations.count == 12 { break }
-        }
-
-        guard !Task.isCancelled, recommendationRequestID == requestID else { return }
-        personalRecommendations = recommendations
+        personalRecommendations = mergedRecommendations()
         homeShelfRevision &+= 1
     }
 
