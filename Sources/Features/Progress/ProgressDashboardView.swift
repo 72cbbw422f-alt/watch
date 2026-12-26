@@ -109,7 +109,7 @@ struct ProgressDashboardView: View {
                     header
                     HStack(spacing: 8) {
                         segment("Avsnitt", value: 0)
-                        segment("Filmer", value: 1)
+                        segment("Movies", value: 1)
                     }.padding(.horizontal, 20)
                     if selectedSegment == 0 { episodeQueue(entries: queueEntries) } else { movieQueue(entries: visibleMovieEntries) }
                 }.padding(.top, 22).padding(.bottom, 50)
