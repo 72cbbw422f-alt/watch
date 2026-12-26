@@ -108,7 +108,7 @@ struct HomeCollectionView: View {
 
     private var filter: some View {
         HStack(spacing: 8) {
-            ForEach(["Alla", "Filmer", "Serier"], id: \.self) { value in
+            ForEach(["All", "Movies", "TV Shows"], id: \.self) { value in
                 Button { selectedKind = value } label: {
                     Text(value)
                         .font(.system(size: 11, weight: .semibold))
