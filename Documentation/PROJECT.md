@@ -8,7 +8,7 @@ A personal iPhone app for discovering films and series, managing a watchlist, tr
 - Cinematic Premium visual identity; see DESIGN.md.
 - Local-first personal library using SwiftData.
 - TMDB as primary metadata source.
-- Swedish market defaults: locale sv-SE and provider region SE.
+- English-only product language. Streaming availability remains region-selectable by the user.
 - No account/backend requirement for the first release.
 - Keep user-owned data separate from remotely refreshed catalogue metadata.
 - Build incrementally; every milestone must produce a testable app.
@@ -28,7 +28,7 @@ A personal iPhone app for discovering films and series, managing a watchlist, tr
 5. Episode and season progress tracking.
 6. Premiere calendar (month and agenda views).
 7. Local notifications for user-selected premieres.
-8. Swedish streaming availability when supplied by the data source.
+8. Region-specific streaming availability when supplied by the data source.
 9. Settings for region, reminders and data attribution.
 
 ## Data sources

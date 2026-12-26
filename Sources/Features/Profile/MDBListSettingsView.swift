@@ -13,14 +13,14 @@ struct MDBListSettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("BETYG FRÅN FLERA KÄLLOR")
+                        Text("RATINGS FROM MULTIPLE SOURCES")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.8)
                             .foregroundStyle(WatchlistColor.accent)
                         Text("MDBList")
                             .font(.system(size: 29, weight: .bold, design: .serif))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text("Hämta separata betyg från IMDb, TMDB, Trakt, Letterboxd, Metacritic och Rotten Tomatoes där de finns tillgängliga.")
+                        Text("Get separate ratings from IMDb, TMDB, Trakt, Letterboxd, Metacritic and Rotten Tomatoes wherever available.")
                             .font(.system(size: 13))
                             .foregroundStyle(WatchlistColor.secondaryText)
                             .lineSpacing(4)
@@ -30,10 +30,10 @@ struct MDBListSettingsView: View {
                         Image(systemName: isConfigured ? "checkmark.seal.fill" : "star.leadinghalf.filled")
                             .foregroundStyle(isConfigured ? WatchlistColor.accent : WatchlistColor.secondaryText)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(isConfigured ? "API-nyckel sparad" : "MDBList är inte anslutet")
+                            Text(isConfigured ? "API key saved" : "MDBList not connected")
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(WatchlistColor.primaryText)
-                            Text(isConfigured ? "Nyckeln lagras säkert på den här enheten." : "Anslut ditt konto för att prova externa betyg.")
+                            Text(isConfigured ? "The key is stored securely on this device." : "Connect your account to try external ratings.")
                                 .font(.system(size: 10))
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         }
@@ -54,13 +54,13 @@ struct MDBListSettingsView: View {
                             .padding(14)
                             .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 12))
                             .overlay(RoundedRectangle(cornerRadius: 12).stroke(WatchlistColor.hairline, lineWidth: 1))
-                        Text("Nyckeln sparas i iOS-nyckelringen och skickas endast till MDBList när betyg hämtas.")
+                        Text("The key is stored in iOS Keychain and sent only to MDBList when ratings are requested.")
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.mutedText)
                     }
 
                     Button(action: saveKey) {
-                        Text("Spara API-nyckel")
+                        Text("Save API key")
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(WatchlistColor.background)
                             .frame(maxWidth: .infinity)
@@ -78,7 +78,7 @@ struct MDBListSettingsView: View {
                                 } else {
                                     Image(systemName: "network")
                                 }
-                                Text(isTestingConnection ? "Kontrollerar API-nyckel…" : "Kontrollera API-nyckel")
+                                Text(isTestingConnection ? "Checking API key…" : "Check API key")
                             }
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(WatchlistColor.accent)
@@ -98,7 +98,7 @@ struct MDBListSettingsView: View {
 
                     if isConfigured {
                         Button(role: .destructive, action: removeKey) {
-                            Text("Koppla från MDBList")
+                            Text("Disconnect MDBList")
                                 .font(.system(size: 12, weight: .semibold))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
@@ -113,10 +113,10 @@ struct MDBListSettingsView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 9) {
-                        Text("Så hittar du nyckeln")
+                        Text("How to find your key")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text("Skapa ett kostnadsfritt konto på MDBList. Öppna Preferences och välj API för att skapa eller kopiera din nyckel.")
+                        Text("Create a free MDBList account. Open Preferences and select API to create or copy your key.")
                             .font(.system(size: 11))
                             .foregroundStyle(WatchlistColor.secondaryText)
                         Link("Öppna MDBList API-inställningar", destination: URL(string: "https://mdblist.com/preferences/#api")!)
@@ -126,7 +126,7 @@ struct MDBListSettingsView: View {
                     .padding(15)
                     .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
 
-                    Text("Testversion: den personliga API-nyckeln är avsedd för ditt eget test. En publik appintegration bör senare använda MDBLists OAuth-flöde.")
+                    Text("Test version: this personal API key is intended for your own testing. A public app integration should use MDBList’s OAuth flow.")
                         .font(.system(size: 10))
                         .foregroundStyle(WatchlistColor.mutedText)
                 }

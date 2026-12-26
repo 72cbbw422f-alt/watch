@@ -26,14 +26,14 @@ struct NotificationSettingsView: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 22) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("HÅLL DIG UPPDATERAD")
+                        Text("STAY UP TO DATE")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.8)
                             .foregroundStyle(WatchlistColor.accent)
-                        Text("Notiser")
+                        Text("Notifications")
                             .font(.system(size: 29, weight: .bold, design: .rounded))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text("Välj vad Watchlist ska hålla koll på. Notiser följer premiärdatum, nya avsnitt och svenska streaminguppgifter från TMDB.")
+                        Text("Choose what Watchlist should keep track of. Notifications follow release dates, new episodes and streaming availability from TMDB for your selected region.")
                             .font(.system(size: 12))
                             .foregroundStyle(WatchlistColor.secondaryText)
                             .lineSpacing(3)
@@ -87,10 +87,10 @@ struct NotificationSettingsView: View {
                                 .foregroundStyle(WatchlistColor.accent)
                                 .frame(width: 27)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("Händelsestyrda notiser")
+                                Text("Event-based notifications")
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
-                                Text("Premiärer och avsnitt följer respektive släppdatum")
+                                Text("Premieres and episodes follow their respective release dates")
                                     .font(.system(size: 10))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             }
@@ -109,7 +109,7 @@ struct NotificationSettingsView: View {
                         HStack(spacing: 9) {
                             if isSynchronizing { ProgressView().tint(WatchlistColor.background) }
                             Image(systemName: "arrow.triangle.2.circlepath")
-                            Text(isSynchronizing ? "Uppdaterar bevakningar…" : "Uppdatera bevakningar nu")
+                            Text(isSynchronizing ? "Updating reminders…" : "Update reminders now")
                         }
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(WatchlistColor.background)
@@ -127,7 +127,7 @@ struct NotificationSettingsView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    Text("Viktigt: iOS kan bara visa lokala notiser för datum som Watchlist redan känner till. Nya besked och ändrade premiärdatum upptäcks när appen synkroniserar informationen. Automatisk bakgrundsuppdatering är ännu inte aktiverad.")
+                    Text("Important: iOS can only show local notifications for dates already known to Watchlist. New announcements and changed release dates are discovered when the app syncs its data. Automatic background refresh is not enabled yet.")
                         .font(.system(size: 10))
                         .foregroundStyle(WatchlistColor.mutedText)
                         .lineSpacing(3)
@@ -135,7 +135,7 @@ struct NotificationSettingsView: View {
                 .padding(20)
             }
         }
-        .navigationTitle("Notiser")
+        .navigationTitle("Notifications")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .task { await refreshAuthorizationStatus() }
@@ -172,7 +172,7 @@ struct NotificationSettingsView: View {
                 Button {
                     requestPermission()
                 } label: {
-                    Text("Aktivera")
+                    Text("Enable")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(WatchlistColor.background)
                         .padding(.horizontal, 12)
@@ -186,7 +186,7 @@ struct NotificationSettingsView: View {
                         UIApplication.shared.open(url)
                     }
                 } label: {
-                    Text("Inställningar")
+                    Text("Settings")
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(WatchlistColor.accent)
                 }

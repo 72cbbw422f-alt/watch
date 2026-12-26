@@ -11,28 +11,28 @@ struct MoreView: View {
                         .padding(.top, 14)
 
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("DITT WATCHLIST")
+                        Text("YOUR WATCHLIST")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(2.2)
                             .foregroundStyle(WatchlistColor.accent)
-                        Text("Mer")
+                        Text("More")
                             .font(.system(size: 32, weight: .semibold, design: .rounded))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text("Samla inställningar, bevakningar och verktyg på ett ställe.")
+                        Text("Your settings, reminders and tools, all in one place.")
                             .font(.system(size: 12))
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }
                     .padding(.horizontal, 20)
 
                     VStack(alignment: .leading, spacing: 10) {
-                        sectionLabel("BEVAKNINGAR")
+                        sectionLabel("REMINDERS")
                         VStack(spacing: 9) {
                             NavigationLink {
                                 NotificationSettingsView()
                             } label: {
                                 moreRow(
-                                    title: "Notiser",
-                                    subtitle: "Nya avsnitt, säsonger och filmpremiärer",
+                                    title: "Notifications",
+                                    subtitle: "New episodes, seasons and movie premieres",
                                     symbol: "bell.badge"
                                 )
                             }
@@ -42,8 +42,8 @@ struct MoreView: View {
                                 PremiereCalendarView()
                             } label: {
                                 moreRow(
-                                    title: "Premiärkalender",
-                                    subtitle: "Kommande filmer och serier",
+                                    title: "Release Calendar",
+                                    subtitle: "Upcoming movies and TV shows",
                                     symbol: "calendar.badge.clock"
                                 )
                             }
@@ -53,14 +53,14 @@ struct MoreView: View {
                     .padding(.horizontal, 18)
 
                     VStack(alignment: .leading, spacing: 10) {
-                        sectionLabel("KATALOG OCH BETYG")
+                        sectionLabel("CATALOGUE & RATINGS")
                         VStack(spacing: 9) {
                             NavigationLink {
                                 TMDBSettingsView()
                             } label: {
                                 moreRow(
-                                    title: "Film- och seriedatabas",
-                                    subtitle: TMDBConfiguration.isConfigured ? "TMDB är anslutet" : "Anslut TMDB",
+                                    title: "Movie & TV Database",
+                                    subtitle: TMDBConfiguration.isConfigured ? "TMDB connected" : "Connect TMDB",
                                     symbol: "film.stack"
                                 )
                             }
@@ -70,8 +70,8 @@ struct MoreView: View {
                                 DiscoveryCountrySettingsView()
                             } label: {
                                 moreRow(
-                                    title: "Ursprungsländer",
-                                    subtitle: "Välj vilka länder som ska döljas i upptäcktsflödet",
+                                    title: "Content Filters",
+                                    subtitle: "Choose which countries to hide from discovery",
                                     symbol: "globe.europe.africa"
                                 )
                             }
@@ -92,7 +92,7 @@ struct MoreView: View {
                     .padding(.horizontal, 18)
 
                     VStack(alignment: .leading, spacing: 10) {
-                        sectionLabel("APP OCH DATA")
+                        sectionLabel("APP & DATA")
                         VStack(spacing: 9) {
                             NavigationLink {
                                 BackupSettingsView()

@@ -9,7 +9,7 @@ WATCHLIST is a cinematic, native iPhone companion for discovering movies and ser
 - Native SwiftUI experience.
 - Local-first personal library with SwiftData.
 - TMDB as the primary catalogue and metadata source.
-- Swedish defaults: `sv-SE` and provider region `SE`.
+- English-only interface and copy. Streaming availability remains region-selectable.
 
 ## Documentation
 - [Project brief](Documentation/PROJECT.md)
@@ -18,7 +18,7 @@ WATCHLIST is a cinematic, native iPhone companion for discovering movies and ser
 - [Editable wordmark](Brand/Logo/Watchlist-Wordmark.svg)
 
 ## Planned v1.0
-Home · Discover · Search · Movie/series details · Personal library · Episode tracking · Premiere calendar · Local reminders · Swedish streaming availability.
+Home · Discover · Search · Movie/series details · Personal library · Episode tracking · Premiere calendar · Local reminders · Region-specific streaming availability.
 
 ## Development
 The project is being built incrementally. See the project brief for architecture, milestones, data-source rules and quality gates.
