@@ -2581,16 +2581,10 @@ struct MediaDetailView: View {
             }
             guard !Task.isCancelled else { return }
             let writer = EpisodeProgressWriter(modelContainer: modelContext.container)
-            let justWatchedID = EpisodeProgress.makeStableID(
-                seriesID: entry.tmdbID,
-                seasonNumber: seasonResponses.first?.episodes.first?.seasonNumber ?? 0,
-                episodeNumber: seasonResponses.first?.episodes.first?.episodeNumber ?? 0
-            )
             let allAiredWatched = try await writer.hasWatchedAllAiredEpisodes(
                 seriesID: entry.tmdbID,
                 episodes: seasonResponses.flatMap(\.episodes),
-                todayISODate: Self.todayISODate,
-                including: justWatchedID
+                todayISODate: Self.todayISODate
             )
             guard allAiredWatched else { return }
 
