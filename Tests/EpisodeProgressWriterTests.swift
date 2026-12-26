@@ -149,10 +149,10 @@ final class EpisodeProgressWriterTests: XCTestCase {
         let progressAfterRemark = try context.fetch(FetchDescriptor<EpisodeProgress>())
         let historyAfterRemark = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
         XCTAssertEqual(progressAfterRemark.count, 2)
-        XCTAssertTrue(progressAfterRemark.allSatisfy(\\.isWatched))
+        XCTAssertTrue(progressAfterRemark.allSatisfy(\.isWatched))
         XCTAssertEqual(historyAfterRemark.count, 4)
-        XCTAssertEqual(Set(historyAfterRemark.map(\\.episodeStableID)), Set(progressAfterRemark.map(\\.stableID)))
-        XCTAssertEqual(Set(historyAfterRemark.map(\\.id)).count, 4)
+        XCTAssertEqual(Set(historyAfterRemark.map(\.episodeStableID)), Set(progressAfterRemark.map(\.stableID)))
+        XCTAssertEqual(Set(historyAfterRemark.map(\.id)).count, 4)
     }
 
 
