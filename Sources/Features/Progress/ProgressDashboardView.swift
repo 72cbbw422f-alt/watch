@@ -147,9 +147,9 @@ struct ProgressDashboardView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 7) {
-                Text("DIN TITTNING").font(.system(size: 9, weight: .bold)).tracking(2).foregroundStyle(WatchlistColor.accent)
+                Text("YOUR WATCHING").font(.system(size: 9, weight: .bold)).tracking(2).foregroundStyle(WatchlistColor.accent)
                 Text("Progress").font(.system(size: 34, weight: .bold, design: .rounded)).tracking(-1).foregroundStyle(WatchlistColor.primaryText)
-                Text("Dina nästa avsnitt och filmer – redo när du är det.").font(.system(size: 12)).foregroundStyle(WatchlistColor.secondaryText)
+                Text("Your next episodes and movies, ready when you are.").font(.system(size: 12)).foregroundStyle(WatchlistColor.secondaryText)
             }
             HStack(spacing: 10) {
                 Label("\(nextEpisodes.count) redo", systemImage: "play.fill")
@@ -160,7 +160,7 @@ struct ProgressDashboardView: View {
                 NavigationLink { WatchStatsView() } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "chart.bar.xaxis")
-                        Text("Statistik").lineLimit(1).fixedSize()
+                        Text("Statistics").lineLimit(1).fixedSize()
                     }
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(WatchlistColor.primaryText)
@@ -169,11 +169,11 @@ struct ProgressDashboardView: View {
                     .overlay(Capsule().stroke(WatchlistColor.accent.opacity(0.45), lineWidth: 1))
                 }
                 .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("Öppna statistik och årsöversikt")
+                .accessibilityLabel("Open statistics and yearly summary")
                 NavigationLink { EpisodeHistoryView() } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "clock.arrow.circlepath")
-                        Text("Historik").lineLimit(1).fixedSize()
+                        Text("History").lineLimit(1).fixedSize()
                     }
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(WatchlistColor.primaryText)
@@ -182,7 +182,7 @@ struct ProgressDashboardView: View {
                     .overlay(Capsule().stroke(WatchlistColor.accent.opacity(0.45), lineWidth: 1))
                 }
                 .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("Öppna avsnittshistorik")
+                .accessibilityLabel("Open episode history")
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
             .background(WatchlistColor.surface.opacity(0.85), in: Capsule())
@@ -252,8 +252,8 @@ struct ProgressDashboardView: View {
                                     poster(entry)
                                     VStack(alignment: .leading, spacing: 5) {
                                         Text(entry.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(WatchlistColor.primaryText).lineLimit(2)
-                                        Text(entry.releaseDate?.prefix(4).description ?? "Film").font(.system(size: 10)).foregroundStyle(WatchlistColor.secondaryText)
-                                        Text("Vill se").font(.system(size: 10, weight: .semibold)).foregroundStyle(WatchlistColor.accent)
+                                        Text(entry.releaseDate?.prefix(4).description ?? "Movie").font(.system(size: 10)).foregroundStyle(WatchlistColor.secondaryText)
+                                        Text("Want to Watch").font(.system(size: 10, weight: .semibold)).foregroundStyle(WatchlistColor.accent)
                                     }
                                     Spacer(minLength: 4)
                                     Image(systemName: "chevron.right").foregroundStyle(WatchlistColor.mutedText)
@@ -271,7 +271,7 @@ struct ProgressDashboardView: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("Markera \(entry.title) som sedd")
+                            .accessibilityLabel("Mark \(entry.title) as watched")
                         }
                         .padding(11)
                         .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 13))
@@ -316,7 +316,7 @@ struct ProgressDashboardView: View {
                     .foregroundStyle(WatchlistColor.accent, WatchlistColor.accent.opacity(0.14))
                     .font(.system(size: 29, weight: .light))
                     .contentTransition(.symbolEffect(.replace))
-            }.buttonStyle(.plain).accessibilityLabel("Markera \(episode.displayCode) som sett")
+            }.buttonStyle(.plain).accessibilityLabel("Mark \(episode.displayCode) as watched")
         }
         .padding(12)
         .background {
