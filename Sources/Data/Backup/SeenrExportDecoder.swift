@@ -107,7 +107,7 @@ enum SeenrExportDecoder {
         }
         guard let root = object as? [String: Any] else { throw SeenrExportError.invalidRoot }
         let format = root["format"] as? String ?? ""
-        guard format == "seenr-export/2" else { throw SeenrExportError.unsupportedFormat(format.isEmpty ? "okänt" : format) }
+        guard format == "seenr-export/2" else { throw SeenrExportError.unsupportedFormat(format.isEmpty ? "unknown" : format) }
 
         var warnings: [String] = []
         func records(_ key: String, missingWarning: String) -> [[String: Any]] {
