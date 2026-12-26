@@ -371,7 +371,7 @@ enum WatchlistBackupError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unsupportedVersion(let version):
-            "Unsupported backup version \(version) is not supported."
+            "Backup version \(version) is not supported."
         case .invalidLibraryRecord:
             "The backup contains an invalid movie or TV record."
         case .invalidEpisodeRecord:
