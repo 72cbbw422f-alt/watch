@@ -122,9 +122,9 @@ struct BackupSettingsView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         backupRow("Library", detail: "Statuses, favourites, ratings and notes")
                         backupRow("Episode Progress", detail: "Episodes marked as watched")
-                        backupRow("Visningshistorik", detail: "Filmvisningar, avsnitt och omtittningar")
+                        backupRow("Watch history", detail: "Movie watches, episodes, and rewatches")
                         backupRow("Imported Ratings", detail: "Seenr ratings for seasons and episodes")
-                        backupRow("Egna listor", detail: "Listor och deras filmer/serier")
+                        backupRow("Custom lists", detail: "Lists and their movies and TV shows")
                         backupRow("Release Reminders", detail: "Saved dates and reminder settings")
                     }
                     .padding(16)
