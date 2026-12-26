@@ -241,7 +241,7 @@ struct ProgressDashboardView: View {
 
     private func movieQueue(entries: [LibraryEntry]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionTitle("FILMER ATT SE", count: entries.count)
+            sectionTitle("MOVIES TO WATCH", count: entries.count)
             if entries.isEmpty { emptyState("Your Movie List Is Empty", detail: "Movies you add with the Want to Watch status will appear here.") }
             else {
                 LazyVStack(spacing: 12) {

@@ -171,6 +171,6 @@ private struct WatchlistBrandLockup: View {
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 20)
             .padding(.top, 14)
-            .accessibilityLabel("Watchlist – Film, serier, min lista")
+            .accessibilityLabel("Watchlist – Movies, TV Shows, My List")
     }
 }

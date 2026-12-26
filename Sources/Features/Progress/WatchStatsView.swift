@@ -215,7 +215,7 @@ struct WatchStatsView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("DIN TITTARHISTORIK")
+            Text("YOUR VIEWING HISTORY")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.8)
                 .foregroundStyle(WatchlistColor.accent)
@@ -247,11 +247,11 @@ struct WatchStatsView: View {
         HStack(spacing: 0) {
             metric(value: snapshot.totalEvents, label: "SESSIONS")
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 36)
-            metric(value: uniqueEpisodes, label: "UNIKA AVSNITT")
+            metric(value: uniqueEpisodes, label: "UNIQUE EPISODES")
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 36)
-            metric(value: uniqueMovies, label: "UNIKA FILMER")
+            metric(value: uniqueMovies, label: "UNIQUE MOVIES")
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 36)
-            metric(value: rewatchEvents, label: "OMTITTNINGAR")
+            metric(value: rewatchEvents, label: "REWATCHES")
         }
         .padding(.vertical, 16)
         .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 15))
@@ -343,7 +343,7 @@ struct WatchStatsView: View {
 
     private var topSeriesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("MEST SERIEVISNINGAR")
+            Text("MOST-WATCHED TV SHOWS")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.4)
                 .foregroundStyle(WatchlistColor.secondaryText)
@@ -381,7 +381,7 @@ struct WatchStatsView: View {
 
     private var topMoviesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("MEST SEDDA FILMER")
+            Text("MOST-WATCHED MOVIES")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.4)
                 .foregroundStyle(WatchlistColor.secondaryText)

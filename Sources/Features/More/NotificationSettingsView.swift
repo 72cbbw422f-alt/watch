@@ -43,14 +43,14 @@ struct NotificationSettingsView: View {
 
                     settingsGroup(title: "GENERAL") {
                         settingRow(
-                            title: "Aktivera notiser",
+                            title: "Enable Notifications",
                             subtitle: "Turn all Watchlist notifications on or pause them",
                             symbol: "bell.badge",
                             isOn: $notificationsEnabled
                         )
                     }
 
-                    settingsGroup(title: "FILMER OCH SERIER") {
+                    settingsGroup(title: "MOVIES & TV SHOWS") {
                         settingRow(
                             title: "Movie Releases",
                             subtitle: "When a movie on your list is released",
@@ -59,7 +59,7 @@ struct NotificationSettingsView: View {
                         )
                         divider
                         settingRow(
-                            title: "Nya avsnitt",
+                            title: "New Episodes",
                             subtitle: "When the next episode of a TV show is released",
                             symbol: "play.rectangle",
                             isOn: $newEpisodes
@@ -99,7 +99,7 @@ struct NotificationSettingsView: View {
                         divider
                         settingRow(
                             title: "Ljud",
-                            subtitle: "Spela upp notisljud",
+                            subtitle: "Play notification sounds",
                             symbol: "speaker.wave.2",
                             isOn: $soundEnabled
                         )
@@ -207,7 +207,7 @@ struct NotificationSettingsView: View {
         switch authorizationStatus {
         case .authorized, .provisional, .ephemeral: "Notifications are enabled"
         case .denied: "Notifications are blocked"
-        case .notDetermined: "Aktivera notiser"
+        case .notDetermined: "Enable Notifications"
         @unknown default: "Unknown notification status"
         }
     }
