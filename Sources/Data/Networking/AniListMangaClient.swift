@@ -11,7 +11,7 @@ struct MangaTitle: Identifiable, Decodable, Sendable {
     let startDate: MangaDate?
 
     var displayTitle: String {
-        title.english ?? title.romaji ?? title.native ?? "Okänd manga"
+        title.english ?? title.romaji ?? title.native ?? "Unknown manga"
     }
 
     var coverURL: URL? {
