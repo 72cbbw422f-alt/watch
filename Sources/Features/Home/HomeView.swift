@@ -1691,7 +1691,7 @@ struct HomeView: View {
             internationalProviderCatalog = providerByID.values.sorted { $0.displayPriority < $1.displayPriority }
             var merged: [HomeUpcomingRelease] = []
             var seen = Set<String>()
-            for (items, label) in [(movieItems, "FILM"), (seriesItems, "SERIE")] {
+            for (items, label) in [(movieItems, "MOVIE"), (seriesItems, "TV SHOW")] {
                 for item in items where item.isAllowedForDiscovery && seen.insert(item.stableID).inserted {
                     let date = item.releaseDate ?? ""
                     merged.append(HomeUpcomingRelease(
@@ -1796,7 +1796,7 @@ struct HomeView: View {
         }
         append(cinemaItems, label: "NEW IN THEATERS")
         append(movieItems, label: "NEW ON STREAMING")
-        append(seriesItems, label: "NY SERIE")
+        append(seriesItems, label: "NEW TV SHOW")
         recentlyAvailable = merged
             .filter { !$0.sortDate.isEmpty }
             .sorted { $0.sortDate > $1.sortDate }
@@ -1903,7 +1903,7 @@ struct HomeView: View {
         }
         append(cinemaItems, label: "BIO")
         append(streamingItems, label: "STREAMING")
-        append(seriesItems, label: "SERIE")
+        append(seriesItems, label: "TV SHOW")
         upcomingReleases = merged
             .filter { !$0.sortDate.isEmpty }
             .sorted { $0.sortDate < $1.sortDate }
@@ -2076,7 +2076,7 @@ private struct UpNextEpisodeCard: View {
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(WatchlistColor.secondaryText)
                 }
-                Label("Visa serie", systemImage: "play.fill")
+                Label("View TV show", systemImage: "play.fill")
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(WatchlistColor.accent)
             }
@@ -2448,7 +2448,7 @@ private struct SavedForLaterCollectionView: View {
                                             .font(.system(size: 15, weight: .semibold))
                                             .foregroundStyle(WatchlistColor.primaryText)
                                             .lineLimit(2)
-                                        Text(entry.mediaKind == MediaKind.television.rawValue ? "SERIE" : "FILM")
+                                        Text(entry.mediaKind == MediaKind.television.rawValue ? "TV SHOW" : "MOVIE")
                                             .font(.system(size: 9, weight: .bold))
                                             .tracking(1.2)
                                             .foregroundStyle(WatchlistColor.accent)
