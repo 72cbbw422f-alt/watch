@@ -1932,7 +1932,7 @@ struct HomeView: View {
                 Spacer()
                 Button(action: onCalendar) {
                     HStack(spacing: 5) {
-                        Text("Visa alla")
+                        Text("View All")
                         Image(systemName: "arrow.right")
                     }
                     .font(.system(size: 11, weight: .semibold))
