@@ -56,7 +56,7 @@ struct DiscoverView: View {
                         .foregroundStyle(WatchlistColor.secondaryText)
                         Spacer()
                     } else if isSearching {
-                        ProgressView("Searcher hos TMDB…")
+                        ProgressView("Searching TMDB…")
                             .tint(WatchlistColor.accent)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
