@@ -30,10 +30,10 @@ struct NotificationSettingsView: View {
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.8)
                             .foregroundStyle(WatchlistColor.accent)
-                        Text("Notiser")
+                        Text("Notifications")
                             .font(.system(size: 29, weight: .bold, design: .rounded))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text("Välj vad Watchlist ska hålla koll på. Notiser följer premiärdatum, nya avsnitt och svenska streaminguppgifter från TMDB.")
+                        Text("Välj vad Watchlist ska hålla koll på. Notifications följer premiärdatum, nya avsnitt och svenska streaminguppgifter från TMDB.")
                             .font(.system(size: 12))
                             .foregroundStyle(WatchlistColor.secondaryText)
                             .lineSpacing(3)
@@ -43,7 +43,7 @@ struct NotificationSettingsView: View {
 
                     settingsGroup(title: "ALLMÄNT") {
                         settingRow(
-                            title: "Aktivera notiser",
+                            title: "Enable notiser",
                             subtitle: "Slå på eller pausa alla Watchlist-notiser",
                             symbol: "bell.badge",
                             isOn: $notificationsEnabled
@@ -135,7 +135,7 @@ struct NotificationSettingsView: View {
                 .padding(20)
             }
         }
-        .navigationTitle("Notiser")
+        .navigationTitle("Notifications")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .task { await refreshAuthorizationStatus() }
@@ -172,7 +172,7 @@ struct NotificationSettingsView: View {
                 Button {
                     requestPermission()
                 } label: {
-                    Text("Aktivera")
+                    Text("Enable")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(WatchlistColor.background)
                         .padding(.horizontal, 12)
@@ -205,9 +205,9 @@ struct NotificationSettingsView: View {
 
     private var permissionTitle: String {
         switch authorizationStatus {
-        case .authorized, .provisional, .ephemeral: "Notiser är aktiverade"
-        case .denied: "Notiser är blockerade"
-        case .notDetermined: "Aktivera notiser"
+        case .authorized, .provisional, .ephemeral: "Notifications är aktiverade"
+        case .denied: "Notifications är blockerade"
+        case .notDetermined: "Enable notiser"
         @unknown default: "Notisstatus okänd"
         }
     }
@@ -215,7 +215,7 @@ struct NotificationSettingsView: View {
     private var permissionSubtitle: String {
         switch authorizationStatus {
         case .authorized, .provisional, .ephemeral: "Watchlist får skicka notiser till din iPhone."
-        case .denied: "Tillåt notiser i iPhone-inställningarna."
+        case .denied: "Allow notiser i iPhone-inställningarna."
         case .notDetermined: "Du väljer själv om Watchlist får skicka notiser."
         @unknown default: "Kontrollera notisbehörigheten i iPhone-inställningarna."
         }
@@ -282,7 +282,7 @@ struct NotificationSettingsView: View {
                 await refreshAuthorizationStatus()
                 notificationsEnabled = granted
                 feedback = granted
-                    ? "Notiser är aktiverade. Uppdatera bevakningarna för att schemalägga kommande händelser."
+                    ? "Notifications är aktiverade. Uppdatera bevakningarna för att schemalägga kommande händelser."
                     : "Notisbehörighet nekades. Du kan ändra detta i iPhone-inställningarna."
                 feedbackIsError = !granted
                 if granted { synchronize() }
