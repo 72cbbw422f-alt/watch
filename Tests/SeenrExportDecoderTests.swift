@@ -126,9 +126,9 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertTrue(result.shows.isEmpty)
         XCTAssertTrue(result.episodes.isEmpty)
         XCTAssertTrue(result.ratings.isEmpty)
-        XCTAssertTrue(result.warnings.contains { $0.contains("film- eller serieposter") })
-        XCTAssertTrue(result.warnings.contains { $0.contains("avsnittsposter") })
-        XCTAssertTrue(result.warnings.contains { $0.contains("betygsposter") })
+        XCTAssertTrue(result.warnings.contains { $0.contains("movie or TV records") })
+        XCTAssertTrue(result.warnings.contains { $0.contains("episode records") })
+        XCTAssertTrue(result.warnings.contains { $0.contains("rating records") })
     }
 
     @MainActor
@@ -782,7 +782,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertTrue(payload.viewings.isEmpty)
         XCTAssertTrue(payload.ratings.isEmpty)
         XCTAssertTrue(payload.warnings.contains {
-            $0.contains("inga importerbara filmer, serier, avsnitt")
+            $0.contains("no importable movies, TV shows, episodes")
         })
     }
 
