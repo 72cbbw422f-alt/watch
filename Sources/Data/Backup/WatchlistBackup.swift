@@ -371,23 +371,23 @@ enum WatchlistBackupError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unsupportedVersion(let version):
-            "Backupversion \(version) stöds inte."
+            "Backup version \(version) is not supported."
         case .invalidLibraryRecord:
-            "Backupfilen innehåller en ogiltig film- eller seriepost."
+            "The backup contains an invalid movie or TV record."
         case .invalidEpisodeRecord:
-            "Backupfilen innehåller en ogiltig avsnittspost."
+            "The backup contains an invalid episode record."
         case .invalidMovieHistoryRecord:
-            "Backupfilen innehåller en ogiltig filmhistorikpost."
+            "The backup contains an invalid movie history record."
         case .invalidImportedRating:
-            "Backupfilen innehåller ett ogiltigt importerat säsongs- eller avsnittsbetyg."
+            "The backup contains an invalid imported season or episode rating."
         case .invalidCustomList:
-            "Backupfilen innehåller en ogiltig egen lista."
+            "The backup contains an invalid custom list."
         case .invalidCustomListItem:
-            "Backupfilen innehåller ett ogiltigt listinnehåll."
+            "The backup contains an invalid list item."
         case .invalidReminder:
-            "Backupfilen innehåller en ogiltig premiumpåminnelse."
+            "The backup contains an invalid premiere reminder."
         case .duplicateIdentity:
-            "Backupfilen innehåller dubbla identiteter."
+            "The backup contains duplicate identities."
         }
     }
 }
@@ -399,7 +399,7 @@ private struct WatchlistBackupReadError: LocalizedError {
     let code: Int
 
     var errorDescription: String? {
-        "Kunde inte läsa \(collectionName) vid säkerhetskopiering. \(detail) (\(domain), kod \(code)). Ingen data har ändrats."
+        "Could not read \(collectionName) while creating the backup. \(detail) (\(domain), code \(code)). No data was changed."
     }
 }
 
@@ -411,25 +411,25 @@ enum WatchlistBackupService {
         let library = try readCollection("Bibliotek (LibraryEntry)") {
             try context.fetch(FetchDescriptor<LibraryEntry>()).map(LibraryRecord.init)
         }
-        let episodeProgress = try readCollection("Avsnittsprogress (EpisodeProgress)") {
+        let episodeProgress = try readCollection("Episode progress (EpisodeProgress)") {
             try context.fetch(FetchDescriptor<EpisodeProgress>()).map(EpisodeProgressRecord.init)
         }
-        let episodeHistory = try readCollection("Avsnittshistorik (EpisodeWatchEvent)") {
+        let episodeHistory = try readCollection("Episode history (EpisodeWatchEvent)") {
             try context.fetch(FetchDescriptor<EpisodeWatchEvent>()).map(EpisodeHistoryRecord.init)
         }
-        let movieHistory = try readCollection("Filmhistorik (MovieWatchEvent)") {
+        let movieHistory = try readCollection("Movie history (MovieWatchEvent)") {
             try context.fetch(FetchDescriptor<MovieWatchEvent>()).map(MovieHistoryRecord.init)
         }
-        let importedWorkRatings = try readCollection("Importerade betyg (ImportedWorkRating)") {
+        let importedWorkRatings = try readCollection("Imported ratings (ImportedWorkRating)") {
             try context.fetch(FetchDescriptor<ImportedWorkRating>()).map(ImportedWorkRatingRecord.init)
         }
         let customLists = try readCollection("Egna listor (CustomList)") {
             try context.fetch(FetchDescriptor<CustomList>()).map(CustomListRecord.init)
         }
-        let customListItems = try readCollection("Listinnehåll (CustomListItem)") {
+        let customListItems = try readCollection("Custom list items (CustomListItem)") {
             try context.fetch(FetchDescriptor<CustomListItem>()).map(CustomListItemRecord.init)
         }
-        let premiereReminders = try readCollection("Premiärpåminnelser (PremiereReminder)") {
+        let premiereReminders = try readCollection("Premiere reminders (PremiereReminder)") {
             try context.fetch(FetchDescriptor<PremiereReminder>()).map(PremiereReminderRecord.init)
         }
 
