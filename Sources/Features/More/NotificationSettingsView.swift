@@ -43,7 +43,7 @@ struct NotificationSettingsView: View {
 
                     settingsGroup(title: "GENERAL") {
                         settingRow(
-                            title: "Enable notiser",
+                            title: "Enable notifications",
                             subtitle: "Enable or pause all Watchlist notifications",
                             symbol: "bell.badge",
                             isOn: $notificationsEnabled
@@ -205,19 +205,19 @@ struct NotificationSettingsView: View {
 
     private var permissionTitle: String {
         switch authorizationStatus {
-        case .authorized, .provisional, .ephemeral: "Notifications är aktiverade"
-        case .denied: "Notifications är blockerade"
-        case .notDetermined: "Enable notiser"
-        @unknown default: "Notisstatus okänd"
+        case .authorized, .provisional, .ephemeral: "Notifications are enabled"
+        case .denied: "Notifications are blocked"
+        case .notDetermined: "Enable notifications"
+        @unknown default: "Notification status unknown"
         }
     }
 
     private var permissionSubtitle: String {
         switch authorizationStatus {
-        case .authorized, .provisional, .ephemeral: "Watchlist får skicka notiser till din iPhone."
-        case .denied: "Allow notiser i iPhone-inställningarna."
-        case .notDetermined: "Du väljer själv om Watchlist får skicka notiser."
-        @unknown default: "Kontrollera notisbehörigheten i iPhone-inställningarna."
+        case .authorized, .provisional, .ephemeral: "Watchlist can send notifications to your iPhone."
+        case .denied: "Allow notifications in your iPhone settings."
+        case .notDetermined: "You choose whether Watchlist can send notifications."
+        @unknown default: "Check notification permissions in your iPhone settings."
         }
     }
 
@@ -282,8 +282,8 @@ struct NotificationSettingsView: View {
                 await refreshAuthorizationStatus()
                 notificationsEnabled = granted
                 feedback = granted
-                    ? "Notifications är aktiverade. Uppdatera bevakningarna för att schemalägga kommande händelser."
-                    : "Notisbehörighet nekades. Du kan ändra detta i iPhone-inställningarna."
+                    ? "Notifications are enabled. Refresh your watchlist to schedule upcoming events."
+                    : "Notification permission was denied. You can change this in your iPhone settings."
                 feedbackIsError = !granted
                 if granted { synchronize() }
             } catch {
