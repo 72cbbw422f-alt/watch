@@ -35,7 +35,7 @@ struct BackupSettingsView: View {
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.8)
                             .foregroundStyle(WatchlistColor.accent)
-                        Text("Dina uppgifter. Din kontroll.")
+                        Text("Your data. Your control.")
                             .font(.system(size: 25, weight: .bold, design: .rounded))
                             .foregroundStyle(WatchlistColor.primaryText)
                         Text("Back up and move your library without losing your personal viewing history.")
@@ -105,7 +105,7 @@ struct BackupSettingsView: View {
                                 Text("Multiple rating sources")
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
-                                Text(MDBListConfiguration.isConfigured ? "MDBList-nyckel finns sparad" : "Anslut IMDb, Trakt, Letterboxd m.fl.")
+                                Text(MDBListConfiguration.isConfigured ? "MDBList API key is saved" : "Connect IMDb, Trakt, Letterboxd, and more")
                                     .font(.system(size: 10))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             }
@@ -121,11 +121,11 @@ struct BackupSettingsView: View {
 
                     VStack(alignment: .leading, spacing: 12) {
                         backupRow("Bibliotek", detail: "Status, favoriter, betyg och anteckningar")
-                        backupRow("Avsnittsprogress", detail: "Vilka avsnitt som är markerade som sedda")
-                        backupRow("Visningshistorik", detail: "Filmvisningar, avsnitt och omtittningar")
-                        backupRow("Importde betyg", detail: "Seenr-betyg för säsonger och avsnitt")
-                        backupRow("Egna listor", detail: "Listor och deras filmer/serier")
-                        backupRow("Premiärpåminnelser", detail: "Savede datum och påminnelseinställningar")
+                        backupRow("Episode progress", detail: "Episodes marked as watched")
+                        backupRow("Viewing history", detail: "Movie and episode views, including rewatches")
+                        backupRow("Imported ratings", detail: "Seenr ratings for seasons and episodes")
+                        backupRow("Custom lists", detail: "Lists and their movies and TV shows")
+                        backupRow("Premiere reminders", detail: "Saved dates and reminder settings")
                     }
                     .padding(16)
                     .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 16))
@@ -204,7 +204,7 @@ struct BackupSettingsView: View {
                     if isHydratingMetadata || metadataHydrationStatus != nil {
                         VStack(alignment: .leading, spacing: 7) {
                             HStack {
-                                Text("Omslag och metadata")
+                                Text("Artwork and metadata")
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
                                 Spacer()
@@ -224,7 +224,7 @@ struct BackupSettingsView: View {
                     Button {
                         startMetadataHydration()
                     } label: {
-                        Label(isHydratingMetadata ? "Kompletterar biblioteket…" : "Komplettera omslag och metadata",
+                        Label(isHydratingMetadata ? "Updating library…" : "Update artwork and metadata",
                               systemImage: "photo.on.rectangle.angled")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
@@ -284,7 +284,7 @@ struct BackupSettingsView: View {
                 Text("New titles: \(importPreview.newLibraryItems). Matching titles left unchanged: \(importPreview.matchingLibraryItems). Local titles stored only on this device are preserved: \(importPreview.localOnlyLibraryItems). New episode states: \(importPreview.newEpisodeStates). TV show events: \(importPreview.newHistoryEvents). Movie events: \(importPreview.newMovieHistoryEvents). Imported season/episode ratings: \(importPreview.newImportedWorkRatings). Custom lists: \(importPreview.newCustomLists). List items: \(importPreview.newCustomListItems). Reminders: \(importPreview.newReminders).")
             }
         }
-        .alert("Säkerhetskopiering", isPresented: Binding(
+        .alert("Backup", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
         )) {
@@ -429,10 +429,10 @@ struct BackupSettingsView: View {
                     let existingIDs = Set(deferredArtworkRepairIDs.split(separator: "\n").map(String.init))
                     deferredArtworkRepairIDs = existingIDs.union(result.deferredStableIDs).sorted().joined(separator: "\n")
                 }
-                let failureDetail = result.firstFailure.map { " Första felet från TMDB: \($0)" } ?? ""
+                let failureDetail = result.firstFailure.map { " First TMDB error: \($0)" } ?? ""
                 metadataHydrationStatus = result.total == 0
-                    ? "Alla titlar har redan giltiga omslag."
-                    : "Första omgången klar: \(result.updated) of \(result.total) titlar uppdaterade. Resterande titlar hämtas stegvis när biblioteket reparerar saknade omslag. Failed lookups: \(result.failed).\(failureDetail)"
+                    ? "All titles already have valid artwork."
+                    : "First pass complete: \(result.updated) of \(result.total) titles updated. Remaining titles will be fetched gradually as the library repairs missing artwork. Failed lookups: \(result.failed).\(failureDetail)"
             } catch {
                 metadataHydrationStatus = "Could not komplettera metadata: \(error.localizedDescription)"
             }
@@ -465,7 +465,7 @@ struct BackupSettingsView: View {
                     notificationSummary.append("\(scheduledCount) notiser schemalagda")
                 }
                 if unavailableCount > 0 {
-                    notificationSummary.append("\(unavailableCount) påminnelser sparade utan aktiv notis. Kontrollera notisbehörighet och premiärdatum.")
+                    notificationSummary.append("\(unavailableCount) reminders saved without an active notification. Check notification permissions and premiere dates.")
                 }
                 if !notificationSummary.isEmpty {
                     importedSummary = (importedSummary ?? "Import klar.") + " " + notificationSummary.joined(separator: ". ") + "."
