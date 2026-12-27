@@ -95,7 +95,7 @@ struct CustomListsView: View {
                         Text("Vad ska listan heta?")
                             .font(.system(size: 20, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        TextField("Exempelvis Kvällens thrillers", text: $newListName)
+                        TextField("For example, Friday night thrillers", text: $newListName)
                             .textFieldStyle(.roundedBorder)
                         Spacer()
                     }
