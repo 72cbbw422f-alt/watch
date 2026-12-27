@@ -31,8 +31,8 @@ final class EpisodeProgressWriterTests: XCTestCase {
         let writer = EpisodeProgressWriter(modelContainer: container)
         let episode = try makeEpisode()
 
-        try await writer.setWatched(true, seriesID: 1396, episode: episode, todayISODate: "2026-12-14")
-        try await writer.setWatched(true, seriesID: 1396, episode: episode, todayISODate: "2026-12-14")
+        _ = try await writer.setWatched(true, seriesID: 1396, episode: episode, todayISODate: "2026-12-14")
+        _ = try await writer.setWatched(true, seriesID: 1396, episode: episode, todayISODate: "2026-12-14")
 
         let context = ModelContext(container)
         let progress = try context.fetch(FetchDescriptor<EpisodeProgress>())
@@ -55,9 +55,9 @@ final class EpisodeProgressWriterTests: XCTestCase {
         let writer = EpisodeProgressWriter(modelContainer: container)
         let episode = try makeEpisode()
 
-        try await writer.setWatched(true, seriesID: 1396, episode: episode, todayISODate: "2026-12-14")
-        try await writer.setWatched(false, seriesID: 1396, episode: episode, todayISODate: "2026-12-14")
-        try await writer.setWatched(true, seriesID: 1396, episode: episode, todayISODate: "2026-12-14")
+        _ = try await writer.setWatched(true, seriesID: 1396, episode: episode, todayISODate: "2026-12-14")
+        _ = try await writer.setWatched(false, seriesID: 1396, episode: episode, todayISODate: "2026-12-14")
+        _ = try await writer.setWatched(true, seriesID: 1396, episode: episode, todayISODate: "2026-12-14")
 
         let context = ModelContext(container)
         let progress = try context.fetch(FetchDescriptor<EpisodeProgress>())
@@ -195,7 +195,7 @@ final class EpisodeProgressWriterTests: XCTestCase {
         let second = try JSONDecoder().decode(TVEpisode.self, from: Data(secondJSON.utf8))
         let future = try JSONDecoder().decode(TVEpisode.self, from: Data(futureJSON.utf8))
 
-        try await writer.setWatched(true, seriesID: 1396, episode: first, todayISODate: "2026-12-26")
+        _ = try await writer.setWatched(true, seriesID: 1396, episode: first, todayISODate: "2026-12-26")
         let caughtUpBeforeSecond = try await writer.hasWatchedAllAiredEpisodes(
             seriesID: 1396,
             episodes: [first, second, future],
@@ -203,7 +203,7 @@ final class EpisodeProgressWriterTests: XCTestCase {
         )
         XCTAssertFalse(caughtUpBeforeSecond)
 
-        try await writer.setWatched(true, seriesID: 1396, episode: second, todayISODate: "2026-12-26")
+        _ = try await writer.setWatched(true, seriesID: 1396, episode: second, todayISODate: "2026-12-26")
         let caughtUpAfterSecond = try await writer.hasWatchedAllAiredEpisodes(
             seriesID: 1396,
             episodes: [first, second, future],
