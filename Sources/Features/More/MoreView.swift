@@ -53,7 +53,7 @@ struct MoreView: View {
                     .padding(.horizontal, 18)
 
                     VStack(alignment: .leading, spacing: 10) {
-                        sectionLabel("KATALOG OCH BETYG")
+                        sectionLabel("CATALOG & RATINGS")
                         VStack(spacing: 9) {
                             NavigationLink {
                                 TMDBSettingsView()
