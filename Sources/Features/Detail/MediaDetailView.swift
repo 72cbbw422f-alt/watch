@@ -280,7 +280,7 @@ struct MediaDetailView: View {
             // Test B: skip automatic saved-metadata repair on detail entry.
             // This isolates the entry-time TMDB request and SwiftData save.
         }
-        .alert("Kunde inte spara ändringen", isPresented: Binding(
+        .alert("Could not save changes", isPresented: Binding(
             get: { persistenceError != nil },
             set: { if !$0 { persistenceError = nil } }
         )) {
@@ -292,14 +292,14 @@ struct MediaDetailView: View {
 
     private func detailSectionNavigation(action: @escaping (String) -> Void) -> some View {
         let sections: [(String, String, String)] = [
-            ("ÖVERSIKT", "detail-overview", "info.circle"),
-            ("VAR DU KAN SE", "detail-streaming", "play.tv"),
+            ("OVERVIEW", "detail-overview", "info.circle"),
+            ("WHERE TO WATCH", "detail-streaming", "play.tv"),
             ("TRAILER", "detail-trailers", "play.rectangle"),
-            ("RECENSIONER", "detail-reviews", "text.quote"),
+            ("REVIEWS", "detail-reviews", "text.quote"),
             ("CAST", "detail-cast", "person.2"),
-            ("PRODUKTION", "detail-crew", "clapperboard")
-        ] + (item.kind == .television ? [("AVSNITT", "detail-episodes", "list.bullet")] : [])
-          + [("LIKNANDE", "detail-similar", "sparkles")]
+            ("PRODUCTION", "detail-crew", "clapperboard")
+        ] + (item.kind == .television ? [("EPISODES", "detail-episodes", "list.bullet")] : [])
+          + [("SIMILAR", "detail-similar", "sparkles")]
 
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 9) {
@@ -527,7 +527,7 @@ struct MediaDetailView: View {
     private var watchProvidersSection: some View {
         if watchProviderResult == nil && !hasLoadedWatchProviders && watchProvidersError == nil {
             VStack(alignment: .leading, spacing: 12) {
-                sectionLabel("VAR DU KAN SE")
+                sectionLabel("WHERE TO WATCH")
                 Text("Loading streaming options …")
                     .font(.system(size: 11))
                     .foregroundStyle(DetailPalette.secondaryText)
@@ -540,7 +540,7 @@ struct MediaDetailView: View {
             VStack(alignment: .leading, spacing: 13) {
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 4) {
-                        sectionLabel("VAR DU KAN SE")
+                        sectionLabel("WHERE TO WATCH")
                         Text("STREAMING, RENT & BUY")
                             .font(.system(size: 8, weight: .bold))
                             .tracking(1.2)
@@ -581,7 +581,7 @@ struct MediaDetailView: View {
                     providerGroup(title: "GRATIS", providers: result.free ?? [], link: result.link)
                     providerGroup(title: "MED REKLAM", providers: result.ads ?? [], link: result.link)
                     providerGroup(title: "HYR", providers: result.rent ?? [], link: result.link)
-                    providerGroup(title: "KÖP", providers: result.buy ?? [], link: result.link)
+                    providerGroup(title: "BUY", providers: result.buy ?? [], link: result.link)
                     if let link = result.link {
                         Link(destination: link) {
                             HStack(spacing: 6) {
@@ -663,7 +663,7 @@ struct MediaDetailView: View {
                                     tile
                                 }
                                 .buttonStyle(.plain)
-                                .accessibilityLabel("Watch \(provider.providerName) på TMDB")
+                                .accessibilityLabel("Watch \(provider.providerName) on TMDB")
                             } else {
                                 tile
                                     .accessibilityLabel(provider.providerName)
@@ -1019,7 +1019,7 @@ struct MediaDetailView: View {
         } catch {
             guard !Task.isCancelled else { return }
             failedReviewPage = requestedPage
-            reviewsError = "Fler recensioner kunde inte hämtas. Try again."
+            reviewsError = "More reviews could not be loaded. Try again."
         }
     }
 
@@ -1059,7 +1059,7 @@ struct MediaDetailView: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(DetailPalette.accent)
                 } else {
-                    Text("Ingen rollista finns tillgänglig for this title.")
+                    Text("No cast information is available for this title.")
                         .font(.system(size: 11))
                         .foregroundStyle(DetailPalette.secondaryText)
                 }
@@ -1114,7 +1114,7 @@ struct MediaDetailView: View {
             } else if hasLoadedCredits {
                 VStack(alignment: .leading, spacing: 8) {
                     sectionLabel("BAKOM KAMERAN")
-                    Text("Ingen produktionsinformation finns tillgänglig for this title.")
+                    Text("No production information is available for this title.")
                         .font(.system(size: 11))
                         .foregroundStyle(DetailPalette.secondaryText)
                 }
@@ -1931,7 +1931,7 @@ struct MediaDetailView: View {
             VStack(alignment: .leading, spacing: 16) {
                 sectionLabel("SEASONS")
                 if isLoadingSeasons && televisionSeasons.isEmpty {
-                    ProgressView("Hämtar säsonger…")
+                    ProgressView("Loading seasons…")
                         .tint(DetailPalette.accent)
                 } else if let seasonError {
                     VStack(alignment: .leading, spacing: 9) {
@@ -2250,7 +2250,7 @@ struct MediaDetailView: View {
                     LinearGradient(colors: [.clear, .black.opacity(0.88)], startPoint: .center, endPoint: .bottom)
                         .frame(height: 78)
                         .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
-                    Text("SÄSONG \(season.seasonNumber)")
+                    Text("SEASON \(season.seasonNumber)")
                         .font(.system(size: 11, weight: .black, design: .rounded))
                         .tracking(1.25)
                         .foregroundStyle(.white)
@@ -2309,7 +2309,7 @@ struct MediaDetailView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Visa säsong \(season.seasonNumber), \(season.episodeCount) avsnitt")
+        .accessibilityLabel("Show season \(season.seasonNumber), \(season.episodeCount) episodes")
     }
 
     @ViewBuilder
@@ -2418,7 +2418,7 @@ struct MediaDetailView: View {
             .padding(.bottom, 8)
             .background(DetailPalette.surface, in: RoundedRectangle(cornerRadius: 13))
         } else if loadingSeasonNumber == season.seasonNumber {
-            ProgressView("Hämtar avsnitt…")
+            ProgressView("Loading episodes…")
                 .tint(DetailPalette.accent)
                 .font(.system(size: 11))
                 .frame(maxWidth: .infinity)
@@ -2901,14 +2901,14 @@ struct MediaDetailView: View {
 
                     LazyVGrid(columns: [GridItem(.flexible(), alignment: .leading), GridItem(.flexible(), alignment: .leading)], alignment: .leading, spacing: 15) {
                         if let runtime = titleDetails?.displayRuntime, runtime > 0 {
-                            factLine(icon: "clock", title: item.kind == .movie ? "Speltid" : "Avsnittslängd", value: "\(runtime) min")
+                            factLine(icon: "clock", title: item.kind == .movie ? "Runtime" : "Episode runtime", value: "\(runtime) min")
                         }
                         if item.kind == .television, let seasons = titleDetails?.numberOfSeasons {
-                            factLine(icon: "rectangle.stack", title: "Säsonger", value: "\(seasons)")
-                            factLine(icon: "play.rectangle", title: "Avsnitt", value: "\(titleDetails?.numberOfEpisodes ?? 0)")
+                            factLine(icon: "rectangle.stack", title: "Seasons", value: "\(seasons)")
+                            factLine(icon: "play.rectangle", title: "Episodes", value: "\(titleDetails?.numberOfEpisodes ?? 0)")
                         }
                         if let date = formattedReleaseDate {
-                            factLine(icon: "calendar", title: item.kind == .movie ? "Premiär" : "Startade", value: date)
+                            factLine(icon: "calendar", title: item.kind == .movie ? "Premiere" : "Started", value: date)
                         }
                         if let status = titleDetails?.status, !status.isEmpty {
                             factLine(icon: "dot.radiowaves.left.and.right", title: "Status", value: status)
@@ -3309,7 +3309,7 @@ struct MediaDetailView: View {
     private var sourceNote: some View {
         HStack(spacing: 7) {
             Image(systemName: "info.circle")
-            Text("Titelinformation från TMDB. Externa rating hämtas via MDBList.")
+            Text("Title information from TMDB. External ratings are provided by MDBList.")
         }
         .font(.system(size: 10))
         .foregroundStyle(DetailPalette.mutedText)
