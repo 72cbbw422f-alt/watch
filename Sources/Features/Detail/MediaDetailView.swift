@@ -686,12 +686,12 @@ struct MediaDetailView: View {
     }
 
     private let providerCountries: [(code: String, name: String)] = [
-        ("SE", "Sverige"), ("US", "USA"), ("GB", "Storbritannien"),
-        ("DE", "Tyskland"), ("FR", "Frankrike"), ("ES", "Spanien"),
-        ("IT", "Italien"), ("NL", "Nederländerna"), ("NO", "Norge"),
-        ("DK", "Danmark"), ("FI", "Finland"), ("BE", "Belgien"),
-        ("AT", "Österrike"), ("PL", "Polen"), ("PT", "Portugal"),
-        ("CH", "Schweiz"), ("IE", "Irland")
+        ("SE", "Sweden"), ("US", "USA"), ("GB", "United Kingdom"),
+        ("DE", "Germany"), ("FR", "France"), ("ES", "Spain"),
+        ("IT", "Italy"), ("NL", "Netherlands"), ("NO", "Norway"),
+        ("DK", "Denmark"), ("FI", "Finland"), ("BE", "Belgium"),
+        ("AT", "Austria"), ("PL", "Poland"), ("PT", "Portugal"),
+        ("CH", "Switzerland"), ("IE", "Ireland")
     ]
 
     @MainActor
@@ -2152,7 +2152,7 @@ struct MediaDetailView: View {
                         Text("Season \(latestSeason.seasonNumber)")
                             .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(DetailPalette.primaryText)
-                        Text("\(latestSeason.episodeCount) avsnitt")
+                        Text("\(latestSeason.episodeCount) episodes")
                             .font(.system(size: 11))
                             .foregroundStyle(DetailPalette.secondaryText)
                     } else {
@@ -2714,7 +2714,7 @@ struct MediaDetailView: View {
 
     private func seasonProgressLabel(for season: TVSeason, watchedCount: Int) -> String {
         watchedCount == 0
-            ? "\(season.episodeCount) avsnitt"
+            ? "\(season.episodeCount) episodes"
             : "\(season.episodeCount) avsnitt · \(watchedCount) watched"
     }
 
@@ -2869,7 +2869,7 @@ struct MediaDetailView: View {
                         .font(.system(size: 9))
                         .foregroundStyle(DetailPalette.mutedText)
                 } else if !isLoadingMDBListRatings {
-                    Text("Inga externa rating hittades for this title.")
+                    Text("No external ratings found for this title.")
                         .font(.system(size: 10))
                         .foregroundStyle(DetailPalette.mutedText)
                 }
@@ -2923,7 +2923,7 @@ struct MediaDetailView: View {
                 HStack(spacing: 10) {
                     Image(systemName: "info.circle")
                         .foregroundStyle(DetailPalette.mutedText)
-                    Text("Fakta saknas for this title.")
+                    Text("No details are available for this title.")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(DetailPalette.mutedText)
                 }
