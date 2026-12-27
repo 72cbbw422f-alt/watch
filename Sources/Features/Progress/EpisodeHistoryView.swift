@@ -234,7 +234,7 @@ struct EpisodeHistoryView: View {
         .task(id: historySnapshotIdentity) {
             refreshHistorySnapshot()
         }
-        .navigationTitle("Visningshistorik")
+        .navigationTitle("Viewing history")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .confirmationDialog(
