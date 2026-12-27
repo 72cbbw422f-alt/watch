@@ -469,7 +469,7 @@ struct DiscoverView: View {
                 .foregroundStyle(WatchlistColor.primaryText)
             Text(hasSearchTerm
                  ? "No \(selectedKind == .movie ? "movies" : "TV shows") for “\(query)”. Try a different title or spelling."
-                 : "Search efter en film eller serie och bygg din egen lista.")
+                 : "Search for a movie or TV show and build your own list.")
                 .font(.system(size: 12))
                 .foregroundStyle(WatchlistColor.secondaryText)
                 .multilineTextAlignment(.center)
