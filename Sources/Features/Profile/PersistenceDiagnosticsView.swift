@@ -64,7 +64,7 @@ struct PersistenceDiagnosticsView: View {
                     .disabled(isChecking)
 
                     if let checkedAt {
-                        Text("Senast kontrollerad: " + checkedAt.formatted(date: .abbreviated, time: .standard))
+                        Text("Last checked: " + checkedAt.formatted(date: .abbreviated, time: .standard))
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }
@@ -84,7 +84,7 @@ struct PersistenceDiagnosticsView: View {
                                     }
                                 }
                                 Spacer(minLength: 8)
-                                Text(row.count.map(String.init) ?? "FEL")
+                                Text(row.count.map(String.init) ?? "ERROR")
                                     .font(.system(size: 13, weight: .bold, design: .rounded).monospacedDigit())
                                     .foregroundStyle(row.error == nil ? WatchlistColor.accent : .red)
                             }
@@ -98,7 +98,7 @@ struct PersistenceDiagnosticsView: View {
                     .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("AKTIV LAGRING")
+                        Text("ACTIVE STORAGE")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.4)
                             .foregroundStyle(WatchlistColor.accent)
@@ -108,7 +108,7 @@ struct PersistenceDiagnosticsView: View {
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         } else {
                             ForEach(Array(storeLocations.enumerated()), id: \.offset) { index, location in
-                                Text("Lagring \(index + 1): " + location)
+                                Text("Storage \(index + 1): " + location)
                                     .font(.system(size: 10, design: .monospaced))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                                     .textSelection(.enabled)
@@ -336,7 +336,7 @@ struct PersistenceDiagnosticsView: View {
             output.append("Known legacy App Group \(legacyGroupID): no access from this app installation (this does not prove that the container is missing)")
         }
         for directory in directories.sorted(by: { $0.path < $1.path }) {
-            output.append("Mapp: " + directory.path)
+            output.append("Folder: " + directory.path)
             guard let urls = try? manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey], options: [.skipsHiddenFiles]) else {
                 output.append("  Could not read directory contents")
                 continue
@@ -348,7 +348,7 @@ struct PersistenceDiagnosticsView: View {
             if candidates.isEmpty { output.append("  No recognizable SwiftData/SQLite files were found") }
             for url in candidates.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
                 let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
-                let size = values?.fileSize.map { String($0) + " bytes" } ?? "storlek unknown"
+                let size = values?.fileSize.map { String($0) + " bytes" } ?? "size unknown"
                 let modified = values?.contentModificationDate?.formatted(date: .numeric, time: .standard) ?? "unknown date"
                 output.append("  \(url.lastPathComponent) · \(size) · modified \(modified)")
             }
@@ -409,7 +409,7 @@ struct PersistenceDiagnosticsView: View {
         let finishResult = sqlite3_backup_finish(backup)
         guard stepResult == SQLITE_DONE, finishResult == SQLITE_OK else {
             throw NSError(domain: "WatchlistDiagnostics", code: Int(stepResult),
-                          userInfo: [NSLocalizedDescriptionKey: "SQLite copy failed (step \(stepResult), avslut \(finishResult))."])
+                          userInfo: [NSLocalizedDescriptionKey: "SQLite copy failed (step \(stepResult), finish \(finishResult))."])
         }
         return try Data(contentsOf: destinationURL, options: [.mappedIfSafe])
     }
@@ -423,7 +423,7 @@ struct PersistenceDiagnosticsView: View {
         guard openResult == SQLITE_OK, let database else {
             let message = database.map { String(cString: sqlite3_errmsg($0)) } ?? "Could not open file"
             if let database { sqlite3_close(database) }
-            return ["SQLite could not be opened: \(message) (kod \(openResult))"]
+            return ["SQLite could not be opened: \(message) (code \(openResult))"]
         }
         defer { sqlite3_close(database) }
 
@@ -434,7 +434,7 @@ struct PersistenceDiagnosticsView: View {
         }
         defer { sqlite3_finalize(statement) }
 
-        var output = ["SQLite-tabeller:"]
+        var output = ["SQLite tables:"]
         while sqlite3_step(statement) == SQLITE_ROW {
             guard let namePointer = sqlite3_column_text(statement, 0) else { continue }
             let tableName = String(cString: namePointer)
@@ -457,7 +457,7 @@ struct PersistenceDiagnosticsView: View {
         if output.count == 1 { output.append("No tables were found") }
 
         // Read-only SQLite page statistics can reveal free space left by deleted rows.
-        output.append("SQLite-sidstatistik:")
+        output.append("SQLite page statistics:")
         for pragma in ["page_count", "page_size", "freelist_count", "journal_mode"] {
             if let value = readSingleValue(database, sql: "PRAGMA \(pragma)") {
                 output.append("\(pragma): \(value)")
