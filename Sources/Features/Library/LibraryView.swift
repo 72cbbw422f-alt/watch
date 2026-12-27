@@ -594,7 +594,7 @@ struct LibraryView: View {
     private var emptyState: some View {
         let searching = !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let title = searching
-            ? "Inga matchningar"
+            ? "No matches"
             : selectedStatus == nil && !favoritesOnly
                 ? "Your library starts here"
                 : favoritesOnly ? "No favorites yet" : "No titles in this category"
