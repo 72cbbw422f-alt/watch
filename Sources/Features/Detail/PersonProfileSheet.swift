@@ -44,7 +44,7 @@ struct PersonProfileSheet: View {
                     } else {
                         if let biography = details?.biography, !biography.isEmpty {
                             VStack(alignment: .leading, spacing: 9) {
-                                sectionLabel("BIOGRAFI")
+                                sectionLabel("BIOGRAPHY")
                                 Text(biography)
                                     .font(.system(size: 13))
                                     .foregroundStyle(WatchlistColor.secondaryText)
