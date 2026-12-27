@@ -275,13 +275,13 @@ struct UpcomingView: View {
                             LazyVStack(spacing: 14) {
                                 ForEach(datedEpisodes) { entry in
                                     NavigationLink { MediaDetailView(item: entry.mediaItem) } label: {
-                                        upcomingRow(entry, subtitle: entry.nextEpisodeCode ?? "Upcoming avsnitt", detail: formattedDateOrFallback(entry.nextEpisodeAirDate))
+                                        upcomingRow(entry, subtitle: entry.nextEpisodeCode ?? "Upcoming episode", detail: formattedDateOrFallback(entry.nextEpisodeAirDate))
                                     }.buttonStyle(.plain)
                                 }
                             }
                         }
                         sectionHeader("SERIES WE'RE WAITING FOR", count: returningSeries.count)
-                        Text("Series du vill följa även efter att senaste säsongen är färdigtittad. De ligger kvar här när nästa säsong ännu saknar premiärdates.")
+                        Text("Series you want to keep following after finishing the latest season. They stay here while the next season has no premiere date.")
                             .font(.system(size: 11)).foregroundStyle(WatchlistColor.secondaryText)
                         if returningSeries.isEmpty {
                             emptySection("Add series here to track their return", symbol: "bell.badge")
