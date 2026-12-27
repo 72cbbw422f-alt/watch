@@ -152,7 +152,7 @@ struct ProgressDashboardView: View {
                 Text("Your next episodes and movies, ready when you are.").font(.system(size: 12)).foregroundStyle(WatchlistColor.secondaryText)
             }
             HStack(spacing: 10) {
-                Label("\(nextEpisodes.count) redo", systemImage: "play.fill")
+                Label("\(nextEpisodes.count) up next", systemImage: "play.fill")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(WatchlistColor.accent)
                     .lineLimit(1).fixedSize(horizontal: true, vertical: false)
