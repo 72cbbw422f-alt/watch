@@ -111,7 +111,7 @@ struct PersonalReviewSection: View {
             .accessibilityHint("Opens the rating selector")
 
             VStack(alignment: .leading, spacing: 9) {
-                Text("Mina anteckningar")
+                Text("My notes")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(DetailPalette.primaryText)
 
