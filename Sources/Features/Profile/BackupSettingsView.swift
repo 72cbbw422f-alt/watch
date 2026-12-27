@@ -123,15 +123,15 @@ struct BackupSettingsView: View {
                         backupRow("Bibliotek", detail: "Status, favoriter, betyg och anteckningar")
                         backupRow("Avsnittsprogress", detail: "Vilka avsnitt som är markerade som sedda")
                         backupRow("Visningshistorik", detail: "Filmvisningar, avsnitt och omtittningar")
-                        backupRow("Importerade betyg", detail: "Seenr-betyg för säsonger och avsnitt")
+                        backupRow("Importde betyg", detail: "Seenr-betyg för säsonger och avsnitt")
                         backupRow("Egna listor", detail: "Listor och deras filmer/serier")
-                        backupRow("Premiärpåminnelser", detail: "Sparade datum och påminnelseinställningar")
+                        backupRow("Premiärpåminnelser", detail: "Savede datum och påminnelseinställningar")
                     }
                     .padding(16)
                     .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 16))
 
                     Button(action: prepareExport) {
-                        Label("Exportera säkerhetskopia", systemImage: "square.and.arrow.up")
+                        Label("Export säkerhetskopia", systemImage: "square.and.arrow.up")
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(WatchlistColor.background)
                             .frame(maxWidth: .infinity)
@@ -183,7 +183,7 @@ struct BackupSettingsView: View {
                     }
 
                     Button { isImporting = true } label: {
-                        Label("Importera säkerhetskopia", systemImage: "square.and.arrow.down")
+                        Label("Import säkerhetskopia", systemImage: "square.and.arrow.down")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
                             .frame(maxWidth: .infinity)
@@ -242,7 +242,7 @@ struct BackupSettingsView: View {
                 .padding(20)
             }
         }
-        .navigationTitle("Säkerhetskopia")
+        .navigationTitle("Backup")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .fileExporter(
@@ -252,7 +252,7 @@ struct BackupSettingsView: View {
             defaultFilename: "watchlist-backup"
         ) { result in
             switch result {
-            case .success: exportedSummary = "Säkerhetskopian har exporterats."
+            case .success: exportedSummary = "Backupn har exporterats."
             case .failure(let error): errorMessage = error.localizedDescription
             }
         }
@@ -266,11 +266,11 @@ struct BackupSettingsView: View {
             .ignoresSafeArea()
         }
         .confirmationDialog(
-            "Importera säkerhetskopia?",
+            "Import säkerhetskopia?",
             isPresented: $isConfirmingImport,
             titleVisibility: .visible
         ) {
-            Button(pendingSeenr == nil ? "Slå samman med mitt bibliotek" : "Importera Seenr-data") {
+            Button(pendingSeenr == nil ? "Slå samman med mitt bibliotek" : "Import Seenr-data") {
                 if pendingSeenr != nil { performSeenrImport() } else { performImport() }
             }
             Button("Avbryt", role: .cancel) {
@@ -281,7 +281,7 @@ struct BackupSettingsView: View {
             if let seenrPreview {
                 Text("Seenr-export · \(pendingSeenr?.totalTitles ?? 0) titlar. Nya titlar: \(seenrPreview.newTitles). Befintliga titlar lämnas orörda: \(seenrPreview.matchingTitles). Nya avsnittsstatusar: \(seenrPreview.newEpisodeStates). Avsnittshändelser: \(seenrPreview.newEpisodeHistory). Säsongs- och avsnittsbetyg: \(seenrPreview.newImportedRatings). Filmvisningar: \(seenrPreview.newMovieHistory). Överhoppade titlar: \(seenrPreview.skippedTitles). \(seenrPreview.warnings.isEmpty ? "" : "Varningar: " + seenrPreview.warnings.prefix(3).joined(separator: " "))")
             } else if let importPreview {
-                Text("Nya titlar: \(importPreview.newLibraryItems). Matchande titlar lämnas orörda: \(importPreview.matchingLibraryItems). Lokala titlar som bara finns på den här enheten bevaras: \(importPreview.localOnlyLibraryItems). Nya avsnittstillstånd: \(importPreview.newEpisodeStates). Seriehändelser: \(importPreview.newHistoryEvents). Filmhändelser: \(importPreview.newMovieHistoryEvents). Importerade säsongs-/avsnittsbetyg: \(importPreview.newImportedWorkRatings). Egna listor: \(importPreview.newCustomLists). Listposter: \(importPreview.newCustomListItems). Påminnelser: \(importPreview.newReminders).")
+                Text("Nya titlar: \(importPreview.newLibraryItems). Matchande titlar lämnas orörda: \(importPreview.matchingLibraryItems). Lokala titlar som bara finns på den här enheten bevaras: \(importPreview.localOnlyLibraryItems). Nya avsnittstillstånd: \(importPreview.newEpisodeStates). Seriehändelser: \(importPreview.newHistoryEvents). Filmhändelser: \(importPreview.newMovieHistoryEvents). Importde säsongs-/avsnittsbetyg: \(importPreview.newImportedWorkRatings). Egna listor: \(importPreview.newCustomLists). Listposter: \(importPreview.newCustomListItems). Påminnelser: \(importPreview.newReminders).")
             }
         }
         .alert("Säkerhetskopiering", isPresented: Binding(
@@ -290,7 +290,7 @@ struct BackupSettingsView: View {
         )) {
             Button("OK", role: .cancel) { errorMessage = nil }
         } message: {
-            Text(errorMessage ?? "Ett oväntat fel uppstod.")
+            Text(errorMessage ?? "An unexpected error occurred.")
         }
     }
 
@@ -434,7 +434,7 @@ struct BackupSettingsView: View {
                     ? "Alla titlar har redan giltiga omslag."
                     : "Första omgången klar: \(result.updated) av \(result.total) titlar uppdaterade. Resterande titlar hämtas stegvis när biblioteket reparerar saknade omslag. Misslyckade uppslag: \(result.failed).\(failureDetail)"
             } catch {
-                metadataHydrationStatus = "Kunde inte komplettera metadata: \(error.localizedDescription)"
+                metadataHydrationStatus = "Could not komplettera metadata: \(error.localizedDescription)"
             }
         }
     }
