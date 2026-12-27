@@ -465,8 +465,8 @@ private enum PremiereCategory: String {
 
     var title: String {
         switch self {
-        case .cinema: "Bio"
-        case .digital: "Digitalt"
+        case .cinema: "Theaters"
+        case .digital: "Digital"
         case .series: "TV show"
         }
     }
