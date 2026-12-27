@@ -119,7 +119,7 @@ struct MDBListSettingsView: View {
                         Text("Create a free MDBList account. Open Preferences and select API to create or copy your key.")
                             .font(.system(size: 11))
                             .foregroundStyle(WatchlistColor.secondaryText)
-                        Link("Öppna MDBList API-inställningar", destination: URL(string: "https://mdblist.com/preferences/#api")!)
+                        Link("Open MDBList API settings", destination: URL(string: "https://mdblist.com/preferences/#api")!)
                             .font(.system(size: 12, weight: .semibold))
                             .tint(WatchlistColor.accent)
                     }
