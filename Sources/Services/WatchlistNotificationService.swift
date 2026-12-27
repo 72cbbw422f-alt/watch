@@ -434,14 +434,14 @@ enum WatchlistNotificationService {
                         if let request = makeRequest(
                             id: "season-\(entry.tmdbID)-\(seasonNumberValue)",
                             title: "New season",
-                            body: "Säsong \(seasonNumberValue) of \(entry.title) premieres today.",
+                            body: "Season \(seasonNumberValue) of \(entry.title) premieres today.",
                             date: airDate
                         ) { requests.append(request) }
                     } else if entry.statusRawValue == LibraryStatus.watching.rawValue,
                               WatchlistNotificationPreferences.episodes,
                               let request = makeRequest(
                                 id: "episode-\(entry.tmdbID)-\(code)",
-                                title: "Nytt avsnitt",
+                                title: "New episode",
                                 body: entry.nextEpisodeTitle.map { "\(entry.title): \($0) premieres today." }
                                     ?? "\(entry.title) has a new episode today.",
                                 date: airDate
