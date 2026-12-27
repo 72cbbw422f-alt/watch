@@ -91,7 +91,7 @@ struct HomeCollectionView: View {
                 }
                 .accessibilityLabel("Go back one page")
                 Spacer()
-                Text("\(visibleItems.count) TITLAR")
+                Text("\(visibleItems.count) TITLES")
                     .font(.system(size: 9, weight: .bold)).tracking(1)
                     .foregroundStyle(WatchlistColor.secondaryText)
             }
