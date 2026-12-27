@@ -305,7 +305,7 @@ struct NotificationSettingsView: View {
         Task {
             do {
                 let result = try await WatchlistNotificationService.synchronize(in: modelContext, force: true)
-                feedback = "Klart. \(result.scheduled) kommande notiser schemalagda."
+                feedback = "Done. \(result.scheduled) upcoming notifications scheduled."
                 feedbackIsError = false
             } catch {
                 feedback = "Could not update notifications: \(error.localizedDescription)"
