@@ -141,7 +141,7 @@ struct EpisodeHistoryView: View {
 
     private func sectionTitle(for date: Date) -> String {
         let calendar = Calendar.current
-        if calendar.isDateInToday(date) { return "IDAG" }
+        if calendar.isDateInToday(date) { return "TODAY" }
         if calendar.isDateInYesterday(date) { return "YESTERDAY" }
         return date.formatted(.dateTime.weekday(.wide).day().month(.wide).year()).uppercased()
     }
@@ -177,7 +177,7 @@ struct EpisodeHistoryView: View {
                                             .foregroundStyle(WatchlistColor.mutedText)
                                     }
                                     Spacer()
-                                    Text(row.source == "manual" ? "MANUELL" : row.source.uppercased())
+                                    Text(row.source == "manual" ? "MANUAL" : row.source.uppercased())
                                         .font(.system(size: 8, weight: .bold))
                                         .foregroundStyle(WatchlistColor.accent)
                                 }
@@ -205,7 +205,7 @@ struct EpisodeHistoryView: View {
                                         Button(role: .destructive) {
                                             pendingRewatchCleanup = row
                                         } label: {
-                                            Label("Rensa omtittningar (\(additionalCount))", systemImage: "arrow.uturn.backward")
+                                            Label("Clear rewatches (\(additionalCount))", systemImage: "arrow.uturn.backward")
                                         }
                                     }
                                 }
@@ -248,24 +248,24 @@ struct EpisodeHistoryView: View {
             Button("Delete viewing event", role: .destructive) {
                 deletePendingViewing()
             }
-            Button("Avbryt", role: .cancel) {
+            Button("Cancel", role: .cancel) {
                 pendingDeletion = nil
             }
         } message: {
             Text("Only the selected viewing event will be deleted. Other history and the title's watched status will not be affected.")
         }
         .confirmationDialog(
-            "Rensa omtittningar?",
+            "Clear rewatches?",
             isPresented: Binding(
                 get: { pendingRewatchCleanup != nil },
                 set: { if !$0 { pendingRewatchCleanup = nil } }
             ),
             titleVisibility: .visible
         ) {
-            Button("Rensa omtittningar", role: .destructive) {
+            Button("Clear rewatches", role: .destructive) {
                 clearAdditionalViewings()
             }
-            Button("Avbryt", role: .cancel) {
+            Button("Cancel", role: .cancel) {
                 pendingRewatchCleanup = nil
             }
         } message: {
