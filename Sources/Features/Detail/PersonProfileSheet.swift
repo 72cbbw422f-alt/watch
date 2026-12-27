@@ -64,7 +64,7 @@ struct PersonProfileSheet: View {
                         }
                         VStack(alignment: .leading, spacing: 12) {
                             HStack {
-                                sectionLabel("FILMOGRAFI")
+                                sectionLabel("FILMOGRAPHY")
                                 Spacer()
                                 Text("\(creditsForDisplay.count) titlar")
                                     .font(.system(size: 10))
