@@ -9,11 +9,11 @@ enum PremiereNotificationError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .reminderTooLate:
-            "Påminnelsedatumet har redan passerat. Välj ett senare premiärdatum."
+            "The reminder date has already passed. Choose a later premiere date."
         case .permissionDenied:
-            "Notiser är avstängda för WATCHLIST. Aktivera dem i iPhone-inställningarna."
+            "Notifications are disabled for WATCHLIST. Enable them in iPhone Settings."
         case .invalidLeadDays:
-            "Påminnelsen har ett ogiltigt antal dagar före premiären."
+            "The reminder has an invalid number of days before the premiere."
         }
     }
 }
