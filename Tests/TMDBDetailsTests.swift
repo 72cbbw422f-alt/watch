@@ -105,8 +105,8 @@ final class TMDBDetailsTests: XCTestCase {
         {
           "id": 550,
           "title": "Fight Club",
-          "overview": "Svensk beskrivning",
-          "poster_path": "/poster-sv.jpg",
+          "overview": "English description",
+          "poster_path": "/poster-en.jpg",
           "backdrop_path": null,
           "release_date": "1999-10-15",
           "vote_average": 8.4
@@ -123,10 +123,10 @@ final class TMDBDetailsTests: XCTestCase {
         let item = MediaItem(id: 550, kind: .movie, title: "Fight Club", overview: "")
         let result = try await client.details(for: item)
 
-        XCTAssertEqual(result.posterPath, "/poster-sv.jpg")
+        XCTAssertEqual(result.posterPath, "/poster-en.jpg")
         XCTAssertNil(result.backdropPath)
-        XCTAssertEqual(result.overview, "Svensk beskrivning")
-        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["sv-SE"])
+        XCTAssertEqual(result.overview, "English description")
+        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["en-US"])
     }
 
     func testSeriesDetailsCacheReusesResultForSameTokenAcrossClients() async throws {
