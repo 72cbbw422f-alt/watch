@@ -218,7 +218,7 @@ struct PersistenceDiagnosticsView: View {
             case .success:
                 performanceLogStatus = "Performance log exported. Send the file here for analysis."
             case .failure(let error):
-                performanceLogStatus = "Kunde inte exportera prestandaloggen: \(error.localizedDescription)"
+                performanceLogStatus = "Could not export performance log: \(error.localizedDescription)"
             }
         }
         #if DEBUG
@@ -232,7 +232,7 @@ struct PersistenceDiagnosticsView: View {
             case .success:
                 snapshotStatus = "Database snapshot exported. Send the file here for further analysis."
             case .failure(let error):
-                snapshotStatus = "Kunde inte exportera databaskopian: \(error.localizedDescription)"
+                snapshotStatus = "Could not export database snapshot: \(error.localizedDescription)"
             }
         }
         #endif
@@ -267,7 +267,7 @@ struct PersistenceDiagnosticsView: View {
                 isExportingSnapshot = true
                 snapshotStatus = "Copy is ready (\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))). Choose where to save it."
             } catch {
-                snapshotStatus = "Kunde inte skapa databaskopian: \(error.localizedDescription)"
+                snapshotStatus = "Could not create database snapshot: \(error.localizedDescription)"
             }
             isPreparingSnapshot = false
         }
