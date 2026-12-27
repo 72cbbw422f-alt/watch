@@ -36,11 +36,11 @@ struct PersistenceDiagnosticsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("READ-ONLY DIAGNOSTIK")
+                        Text("READ-ONLY DIAGNOSTICS")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.6)
                             .foregroundStyle(WatchlistColor.accent)
-                        Text("Lagringskontroll")
+                        Text("Storage check")
                             .font(.system(size: 24, weight: .bold, design: .rounded))
                             .foregroundStyle(WatchlistColor.primaryText)
                         Text("This check only reads record counts from the active SwiftData store. No records are changed or deleted.")
@@ -51,7 +51,7 @@ struct PersistenceDiagnosticsView: View {
                     Button(action: runCheck) {
                         HStack {
                             if isChecking { ProgressView().tint(WatchlistColor.background) }
-                            Label(isChecking ? "Kontrollerar…" : "Kontrollera lagringen",
+                            Label(isChecking ? "Checking…" : "Check storage",
                                   systemImage: "waveform.path.ecg")
                         }
                         .font(.system(size: 13, weight: .bold))
@@ -204,7 +204,7 @@ struct PersistenceDiagnosticsView: View {
                 .padding(20)
             }
         }
-        .navigationTitle("Lagringsdiagnostik")
+        .navigationTitle("Storage diagnostics")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .onAppear(perform: runCheck)
@@ -253,7 +253,7 @@ struct PersistenceDiagnosticsView: View {
     private func prepareDatabaseSnapshot() {
         guard !isPreparingSnapshot,
               let storeURL = modelContext.container.configurations.first?.url.standardizedFileURL else {
-            snapshotStatus = "Hittade ingen aktiv databas att kopiera."
+            snapshotStatus = "No active database was found to copy."
             return
         }
         isPreparingSnapshot = true
@@ -279,12 +279,12 @@ struct PersistenceDiagnosticsView: View {
         let context = modelContext
         Task { @MainActor in
             var rows: [DiagnosticRow] = []
-            rows.append(check("Bibliotek · LibraryEntry") { try context.fetchCount(FetchDescriptor<LibraryEntry>()) })
-            rows.append(check("Avsnittsprogress · EpisodeProgress") { try context.fetchCount(FetchDescriptor<EpisodeProgress>()) })
-            rows.append(check("Avsnittshistorik · EpisodeWatchEvent") { try context.fetchCount(FetchDescriptor<EpisodeWatchEvent>()) })
-            rows.append(check("Filmhistorik · MovieWatchEvent") { try context.fetchCount(FetchDescriptor<MovieWatchEvent>()) })
-            rows.append(check("Importerade betyg · ImportedWorkRating") { try context.fetchCount(FetchDescriptor<ImportedWorkRating>()) })
-            rows.append(check("Egna listor · CustomList") { try context.fetchCount(FetchDescriptor<CustomList>()) })
+            rows.append(check("Library · LibraryEntry") { try context.fetchCount(FetchDescriptor<LibraryEntry>()) })
+            rows.append(check("Episode progress · EpisodeProgress") { try context.fetchCount(FetchDescriptor<EpisodeProgress>()) })
+            rows.append(check("Episode history · EpisodeWatchEvent") { try context.fetchCount(FetchDescriptor<EpisodeWatchEvent>()) })
+            rows.append(check("Movie history · MovieWatchEvent") { try context.fetchCount(FetchDescriptor<MovieWatchEvent>()) })
+            rows.append(check("Imported ratings · ImportedWorkRating") { try context.fetchCount(FetchDescriptor<ImportedWorkRating>()) })
+            rows.append(check("Custom lists · CustomList") { try context.fetchCount(FetchDescriptor<CustomList>()) })
             rows.append(check("List items · CustomListItem") { try context.fetchCount(FetchDescriptor<CustomListItem>()) })
             rows.append(check("Premiere reminders · PremiereReminder") { try context.fetchCount(FetchDescriptor<PremiereReminder>()) })
             results = rows
@@ -345,7 +345,7 @@ struct PersistenceDiagnosticsView: View {
                 let name = url.lastPathComponent.lowercased()
                 return name.contains("default.store") || name.hasSuffix(".sqlite") || name.hasSuffix(".sqlite-wal") || name.hasSuffix(".sqlite-shm") || name.contains("swiftdata") || name.contains("watchlist")
             }
-            if candidates.isEmpty { output.append("  Inga tydliga SwiftData-/SQLite-filer hittades") }
+            if candidates.isEmpty { output.append("  No recognizable SwiftData/SQLite files were found") }
             for url in candidates.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
                 let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
                 let size = values?.fileSize.map { String($0) + " bytes" } ?? "storlek unknown"
@@ -409,7 +409,7 @@ struct PersistenceDiagnosticsView: View {
         let finishResult = sqlite3_backup_finish(backup)
         guard stepResult == SQLITE_DONE, finishResult == SQLITE_OK else {
             throw NSError(domain: "WatchlistDiagnostics", code: Int(stepResult),
-                          userInfo: [NSLocalizedDescriptionKey: "SQLite-kopieringen misslyckades (steg \(stepResult), avslut \(finishResult))."])
+                          userInfo: [NSLocalizedDescriptionKey: "SQLite copy failed (step \(stepResult), avslut \(finishResult))."])
         }
         return try Data(contentsOf: destinationURL, options: [.mappedIfSafe])
     }
@@ -454,7 +454,7 @@ struct PersistenceDiagnosticsView: View {
                 output.append("\(tableName): could not read (code \(prepareResult))")
             }
         }
-        if output.count == 1 { output.append("Inga tabeller hittades") }
+        if output.count == 1 { output.append("No tables were found") }
 
         // Read-only SQLite page statistics can reveal free space left by deleted rows.
         output.append("SQLite-sidstatistik:")
