@@ -96,14 +96,14 @@ enum MDBListError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .missingAPIKey: "MDBList API-nyckel saknas."
-        case .invalidResponse: "MDBList svarade med ett ogiltigt svar."
+        case .missingAPIKey: "MDBList API key is missing."
+        case .invalidResponse: "MDBList returned an invalid response."
         case .httpStatus(401, _): "MDBList rejected the API key. Check it in Settings."
         case .httpStatus(404, let detail):
             if let detail, !detail.isEmpty {
-                "MDBList hittade inte titeln: \(detail)"
+                "MDBList could not find the title: \(detail)"
             } else {
-                "MDBList hittade inte titeln (HTTP 404)."
+                "MDBList could not find the title (HTTP 404)."
             }
         case .rateLimited(let retryAfter):
             if let retryAfter, let seconds = Self.retryDelaySeconds(retryAfter), seconds > 0 {
@@ -113,9 +113,9 @@ enum MDBListError: LocalizedError {
             }
         case .httpStatus(let status, let detail):
             if let detail, !detail.isEmpty {
-                "MDBList returnerade HTTP-status \(status): \(detail)"
+                "MDBList returned HTTP status \(status): \(detail)"
             } else {
-                "MDBList returnerade HTTP-status \(status)."
+                "MDBList returned HTTP status \(status)."
             }
         }
     }
