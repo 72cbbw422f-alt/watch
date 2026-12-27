@@ -119,7 +119,7 @@ struct TMDBSettingsView: View {
                             .font(.system(size: 11))
                             .foregroundStyle(WatchlistColor.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)
-                        Link("Öppna TMDB", destination: URL(string: "https://www.themoviedb.org/settings/api")!)
+                        Link("Open TMDB", destination: URL(string: "https://www.themoviedb.org/settings/api")!)
                             .font(.system(size: 12, weight: .semibold))
                             .tint(WatchlistColor.accent)
                     }
