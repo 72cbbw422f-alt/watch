@@ -152,10 +152,10 @@ struct LibraryView: View {
                                 .font(.system(size: 17, weight: .medium))
                                 .foregroundStyle(WatchlistColor.accent)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("Mina listor")
+                                Text("My lists")
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
-                                Text("Skapa egna samlingar av filmer och serier")
+                                Text("Create custom collections of movies and TV shows")
                                     .font(.system(size: 10))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             }
@@ -464,11 +464,11 @@ struct LibraryView: View {
 
     private func collectionStats(watched: Int, watching: Int, favorites: Int) -> some View {
         HStack(alignment: .center, spacing: 0) {
-            statistic(value: watched, label: "SEDDA")
+            statistic(value: watched, label: "WATCHED")
             statDivider
             statistic(value: watching, label: "IN PROGRESS")
             statDivider
-            statistic(value: favorites, label: "FAVORITER")
+            statistic(value: favorites, label: "FAVORITES")
         }
         .padding(.vertical, 15)
         .background(WatchlistColor.surface.opacity(0.72), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -497,9 +497,9 @@ struct LibraryView: View {
 
     private func mediaKindFilters(resultCount: Int) -> some View {
         HStack(spacing: 8) {
-            kindChip("Allt", kind: .all)
-            kindChip("Filmer", kind: .movies)
-            kindChip("Serier", kind: .series)
+            kindChip("All", kind: .all)
+            kindChip("Movies", kind: .movies)
+            kindChip("TV Shows", kind: .series)
             Spacer(minLength: 0)
             Text("\(resultCount) TITLAR")
                 .font(.system(size: 8, weight: .bold))
@@ -528,7 +528,7 @@ struct LibraryView: View {
     private var statusFilters: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                filterChip("Alla", isSelected: selectedStatus == nil && !favoritesOnly) {
+                filterChip("All", isSelected: selectedStatus == nil && !favoritesOnly) {
                     selectedStatus = nil
                 }
                 ForEach(LibraryStatus.allCases) { status in
@@ -537,7 +537,7 @@ struct LibraryView: View {
                         favoritesOnly = false
                     }
                 }
-                filterChip("Favoriter", isSelected: favoritesOnly) {
+                filterChip("Favorites", isSelected: favoritesOnly) {
                     favoritesOnly.toggle()
                     if favoritesOnly { selectedStatus = nil }
                 }
@@ -656,7 +656,7 @@ private struct LibraryRow: View {
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(WatchlistColor.accent)
                 if watchedEpisodeCount > 0 {
-                    Label(entry.episodeTotalCount.map { "\(watchedEpisodeCount)/\($0) avsnitt" } ?? "\(watchedEpisodeCount) sedda", systemImage: "checkmark.circle")
+                    Label(entry.episodeTotalCount.map { "\(watchedEpisodeCount)/\($0) episodes" } ?? "\(watchedEpisodeCount) watched", systemImage: "checkmark.circle")
                         .font(.system(size: 9, weight: .medium))
                         .foregroundStyle(WatchlistColor.secondaryText)
                 }
@@ -666,7 +666,7 @@ private struct LibraryRow: View {
                             .foregroundStyle(WatchlistColor.accent)
                     }
                     if !entry.personalNotes.isEmpty {
-                        Label("Anteckning", systemImage: "note.text")
+                        Label("Note", systemImage: "note.text")
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }
                 }
@@ -720,13 +720,13 @@ private struct LibraryRow: View {
                 VStack(spacing: 4) {
                     Image(systemName: "exclamationmark.triangle")
                         .font(.system(size: 13, weight: .medium))
-                    Text("Bildfel")
+                    Text("Artwork error")
                         .font(.system(size: 7, weight: .medium))
                 }
                 .foregroundStyle(WatchlistColor.mutedText)
             }
             .frame(width: 57, height: 82)
-            .accessibilityLabel("Affischen kunde inte laddas")
+            .accessibilityLabel("Poster could not be loaded")
     }
 }
 
@@ -787,7 +787,7 @@ private struct LibraryPosterTile: View {
                     .font(.system(size: 9, weight: .medium))
                     .foregroundStyle(WatchlistColor.secondaryText)
                 if watchedEpisodeCount > 0 {
-                    Text(entry.episodeTotalCount.map { "\(watchedEpisodeCount)/\($0) avsnitt" } ?? "\(watchedEpisodeCount) sedda")
+                    Text(entry.episodeTotalCount.map { "\(watchedEpisodeCount)/\($0) episodes" } ?? "\(watchedEpisodeCount) watched")
                         .font(.system(size: 8, weight: .medium))
                         .foregroundStyle(WatchlistColor.mutedText)
                 }
@@ -910,12 +910,12 @@ private struct LibraryPosterTile: View {
                 VStack(spacing: 6) {
                     Image(systemName: "exclamationmark.triangle")
                         .font(.system(size: 19, weight: .medium))
-                    Text("Bildfel")
+                    Text("Artwork error")
                         .font(.system(size: 9, weight: .medium))
                 }
                 .foregroundStyle(WatchlistColor.mutedText)
             }
-            .accessibilityLabel("Affischen kunde inte laddas")
+            .accessibilityLabel("Poster could not be loaded")
     }
 }
 
