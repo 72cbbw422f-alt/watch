@@ -119,7 +119,7 @@ struct ProgressDashboardView: View {
                 await loadNextEpisodes()
             }
         }
-        .searchable(text: $searchText, prompt: selectedSegment == 0 ? "Sök bland serier" : "Sök bland filmer")
+        .searchable(text: $searchText, prompt: selectedSegment == 0 ? "Search TV shows" : "Search movies")
         .navigationDestination(for: MediaItem.self) { MediaDetailView(item: $0) }
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
@@ -149,7 +149,7 @@ struct ProgressDashboardView: View {
             VStack(alignment: .leading, spacing: 7) {
                 Text("DIN TITTNING").font(.system(size: 9, weight: .bold)).tracking(2).foregroundStyle(WatchlistColor.accent)
                 Text("Progress").font(.system(size: 34, weight: .bold, design: .rounded)).tracking(-1).foregroundStyle(WatchlistColor.primaryText)
-                Text("Dina nästa avsnitt och filmer – redo när du är det.").font(.system(size: 12)).foregroundStyle(WatchlistColor.secondaryText)
+                Text("Your next episodes and movies, ready when you are.").font(.system(size: 12)).foregroundStyle(WatchlistColor.secondaryText)
             }
             HStack(spacing: 10) {
                 Label("\(nextEpisodes.count) redo", systemImage: "play.fill")
@@ -169,7 +169,7 @@ struct ProgressDashboardView: View {
                     .overlay(Capsule().stroke(WatchlistColor.accent.opacity(0.45), lineWidth: 1))
                 }
                 .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("Öppna statistik och årsöversikt")
+                .accessibilityLabel("Open statistics and yearly overview")
                 NavigationLink { EpisodeHistoryView() } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "clock.arrow.circlepath")
@@ -182,7 +182,7 @@ struct ProgressDashboardView: View {
                     .overlay(Capsule().stroke(WatchlistColor.accent.opacity(0.45), lineWidth: 1))
                 }
                 .fixedSize(horizontal: true, vertical: false)
-                .accessibilityLabel("Öppna avsnittshistorik")
+                .accessibilityLabel("Open episode history")
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
             .background(WatchlistColor.surface.opacity(0.85), in: Capsule())
@@ -212,9 +212,9 @@ struct ProgressDashboardView: View {
 
     private func episodeQueue(entries: [LibraryEntry]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionTitle("NÄSTA TILLGÄNGLIGA AVSNITT", count: nextEpisodes.count)
+            sectionTitle("NEXT AVAILABLE EPISODES", count: nextEpisodes.count)
             if isLoading && nextEpisodes.isEmpty { ProgressView().tint(WatchlistColor.accent).frame(maxWidth: .infinity).padding(35) }
-            else if nextEpisodes.isEmpty { emptyState("Inga tillgängliga avsnitt just nu", detail: "När nya avsnitt släpps eller en serie får en ny säsong dyker nästa avsnitt upp här.") }
+            else if nextEpisodes.isEmpty { emptyState("No episodes available right now", detail: "When new episodes are released or a show gets a new season, the next episode will appear here.") }
             else {
                 // Keep the series just advanced by a watched action at the top.
                 // Remaining rows retain the library's existing recency order.
@@ -242,7 +242,7 @@ struct ProgressDashboardView: View {
     private func movieQueue(entries: [LibraryEntry]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             sectionTitle("FILMER ATT SE", count: entries.count)
-            if entries.isEmpty { emptyState("Din filmlista är tom", detail: "Filmer du lägger till med statusen Vill se hamnar här.") }
+            if entries.isEmpty { emptyState("Your movie list is empty", detail: "Movies you add with the Want to Watch status will appear here.") }
             else {
                 LazyVStack(spacing: 12) {
                     ForEach(entries) { entry in
@@ -353,7 +353,7 @@ struct ProgressDashboardView: View {
         let label = episodeDateLabelFormatter.string(from: date)
         let today = Calendar(identifier: .gregorian).startOfDay(for: .now)
         let episodeDay = Calendar(identifier: .gregorian).startOfDay(for: date)
-        return episodeDay > today ? "Kommer \(label)" : "Släppt \(label)"
+        return episodeDay > today ? "Coming \(label)" : "Released \(label)"
     }
 
     private func poster(_ entry: LibraryEntry) -> some View {
@@ -695,7 +695,7 @@ struct ProgressDashboardView: View {
             }
         } catch {
             if loadError == nil {
-                loadError = "Seriens återkomstbevakning kunde inte uppdateras just nu."
+                loadError = "The show's return tracking could not be updated right now."
             }
         }
     }
