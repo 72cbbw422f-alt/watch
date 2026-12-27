@@ -40,7 +40,7 @@ struct DiscoveryCountrySettingsView: View {
             Country(code: "JP", name: "Japan"),
             Country(code: "CN", name: "China"),
             Country(code: "KR", name: "South Korea"),
-            Country(code: "HK", name: "Hongkong"),
+            Country(code: "HK", name: "Hong Kong"),
             Country(code: "TW", name: "Taiwan")
         ]),
         ("SOUTH ASIA", [
@@ -75,7 +75,7 @@ struct DiscoveryCountrySettingsView: View {
         ]),
         ("OTHER ASIA", [
             Country(code: "TH", name: "Thailand"),
-            Country(code: "ID", name: "Indonesien"),
+            Country(code: "ID", name: "Indonesia"),
             Country(code: "PH", name: "Philippines"),
             Country(code: "VN", name: "Vietnam")
         ])
