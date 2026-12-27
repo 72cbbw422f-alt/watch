@@ -55,12 +55,12 @@ struct HomeCollectionView: View {
                     } else if let errorMessage, items.isEmpty {
                         ContentUnavailableView("Kunde inte hämta titlar",
                             systemImage: "wifi.exclamationmark", description: Text(errorMessage))
-                        Button("Försök igen") { Task { await load() } }
+                        Button("Try Again") { Task { await load() } }
                             .tint(WatchlistColor.accent).frame(maxWidth: .infinity)
                     } else if visibleItems.isEmpty {
                         ContentUnavailableView("Inga titlar här ännu",
                             systemImage: "film.stack",
-                            description: Text("Prova att byta filter eller försök igen senare."))
+                            description: Text("Try changing the filters or try again later."))
                     } else {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: 20) {
                             ForEach(Array(visibleItems.enumerated()), id: \.element.stableID) { index, item in
@@ -89,7 +89,7 @@ struct HomeCollectionView: View {
                         .font(.system(size: 16, weight: .medium))
                         .foregroundStyle(WatchlistColor.accent)
                 }
-                .accessibilityLabel("Gå tillbaka en sida")
+                .accessibilityLabel("Go back one page")
                 Spacer()
                 Text("\(visibleItems.count) TITLAR")
                     .font(.system(size: 9, weight: .bold)).tracking(1)
@@ -129,7 +129,7 @@ struct HomeCollectionView: View {
         loadRequestID = requestID
 
         guard TMDBConfiguration.isConfigured else {
-            errorMessage = "TMDB är inte konfigurerat."
+            errorMessage = "TMDB is not configured."
             isLoading = false
             return
         }
