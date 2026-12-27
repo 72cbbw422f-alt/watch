@@ -55,10 +55,10 @@ struct PersonProfileSheet: View {
                         if let details {
                             HStack(spacing: 12) {
                                 if let birthday = details.birthday, !birthday.isEmpty {
-                                    infoPill("Född", value: birthday)
+                                    infoPill("Born", value: birthday)
                                 }
                                 if let place = details.placeOfBirth, !place.isEmpty {
-                                    infoPill("Födelseort", value: place)
+                                    infoPill("Place of birth", value: place)
                                 }
                             }
                         }
