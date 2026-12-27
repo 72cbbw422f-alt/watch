@@ -279,7 +279,7 @@ struct LibraryView: View {
             // the next bounded batch instead of silently stopping after 24.
             hasAttemptedArtworkRepair = false
         }
-        .alert("Omslag kunde inte hämtas", isPresented: Binding(
+        .alert("Artwork could not be loaded", isPresented: Binding(
             get: { artworkRepairMessage != nil },
             set: { if !$0 { artworkRepairMessage = nil } }
         )) {
@@ -391,7 +391,7 @@ struct LibraryView: View {
             HStack(spacing: 9) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(WatchlistColor.accent)
-                TextField("Sök i ditt bibliotek", text: $searchText)
+                TextField("Search your library", text: $searchText)
                     .font(.system(size: 12))
                     .foregroundStyle(WatchlistColor.primaryText)
                     .autocorrectionDisabled()
@@ -466,7 +466,7 @@ struct LibraryView: View {
         HStack(alignment: .center, spacing: 0) {
             statistic(value: watched, label: "SEDDA")
             statDivider
-            statistic(value: watching, label: "PÅGÅR")
+            statistic(value: watching, label: "IN PROGRESS")
             statDivider
             statistic(value: favorites, label: "FAVORITER")
         }
@@ -596,14 +596,14 @@ struct LibraryView: View {
         let title = searching
             ? "Inga matchningar"
             : selectedStatus == nil && !favoritesOnly
-                ? "Ditt bibliotek börjar här"
-                : favoritesOnly ? "Inga favoriter ännu" : "Inga titlar i den här kategorin"
+                ? "Your library starts here"
+                : favoritesOnly ? "No favorites yet" : "No titles in this category"
         let message = searching
-            ? "Vi hittar ingen titel eller anteckning som matchar ”\(searchText)”. Prova ett annat sökord."
+            ? "No title or note matches “\(searchText)”. Try another search term."
             : selectedStatus == nil && !favoritesOnly
-                ? "Sök efter filmer och serier och lägg till dem i din personliga samling."
-                : favoritesOnly ? "Tryck på hjärtat på en titel för att spara den som favorit."
-                : "När du ändrar status på en titel visas den här."
+                ? "Search for movies and TV shows and add them to your personal collection."
+                : favoritesOnly ? "Tap the heart on a title to save it as a favorite."
+                : "Titles appear here when you change their status."
 
         return VStack(spacing: 12) {
             Image(systemName: searching ? "magnifyingglass" : "books.vertical")
@@ -816,7 +816,7 @@ private struct LibraryPosterTile: View {
                       systemImage: entry.isFavorite ? "heart.slash" : "heart")
             }
 
-            Menu("Ändra status") {
+            Menu("Change status") {
                 ForEach(LibraryStatus.allCases) { status in
                     Button {
                         let previousStatus = entry.statusRawValue
@@ -850,7 +850,7 @@ private struct LibraryPosterTile: View {
             }
         }
         .confirmationDialog(
-            "Remove titel från biblioteket?",
+            "Remove title from your library?",
             isPresented: $pendingRemoval,
             titleVisibility: .visible
         ) {
@@ -871,7 +871,7 @@ private struct LibraryPosterTile: View {
         } message: {
             Text("This title will be removed from your library. Recorded viewing history will not be affected.")
         }
-        .alert("Kunde inte spara ändringen", isPresented: Binding(
+        .alert("Could not save changes", isPresented: Binding(
             get: { actionError != nil },
             set: { if !$0 { actionError = nil } }
         )) {
