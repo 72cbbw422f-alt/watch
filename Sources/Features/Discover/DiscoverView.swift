@@ -49,14 +49,14 @@ struct DiscoverView: View {
 
                     if let errorMessage {
                         ContentUnavailableView(
-                            "Sökningen kunde inte genomföras",
+                            "Searchningen kunde inte genomföras",
                             systemImage: "wifi.exclamationmark",
                             description: Text(errorMessage)
                         )
                         .foregroundStyle(WatchlistColor.secondaryText)
                         Spacer()
                     } else if isSearching {
-                        ProgressView("Söker hos TMDB…")
+                        ProgressView("Searcher hos TMDB…")
                             .tint(WatchlistColor.accent)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -145,15 +145,15 @@ struct DiscoverView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 7) {
-                Text("DIN NÄSTA FAVORIT")
+                Text("YOUR NEXT FAVORITE")
                     .font(.system(size: 9, weight: .bold, design: .rounded))
                     .tracking(2.1)
                     .foregroundStyle(WatchlistColor.accent)
-                Text("Upptäck")
+                Text("Discover")
                     .font(.system(size: 33, weight: .bold, design: .serif))
                     .tracking(-0.9)
                     .foregroundStyle(WatchlistColor.primaryText)
-                Text("Hitta nästa film eller serie att försvinna in i.")
+                Text("Find your next movie or TV show to get lost in.")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(WatchlistColor.secondaryText)
             }
@@ -200,7 +200,7 @@ struct DiscoverView: View {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(WatchlistColor.mutedText)
                 }
-                .accessibilityLabel("Rensa sökning")
+                .accessibilityLabel("Clear search")
             }
         }
         .padding(.horizontal, 15)
@@ -212,12 +212,12 @@ struct DiscoverView: View {
     private var liveSearchSuggestions: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("FÖRSLAG").font(.system(size: 9, weight: .bold)).tracking(1.3)
+                Text("SUGGESTIONS").font(.system(size: 9, weight: .bold)).tracking(1.3)
                     .foregroundStyle(WatchlistColor.mutedText)
                 Spacer()
                 if isLoadingSuggestions { ProgressView().controlSize(.mini).tint(WatchlistColor.accent) }
                 else if !liveSuggestions.isEmpty {
-                    Text("\(liveSuggestions.count) träffar").font(.system(size: 9, weight: .medium))
+                    Text("\(liveSuggestions.count) matches").font(.system(size: 9, weight: .medium))
                         .foregroundStyle(WatchlistColor.mutedText)
                 }
             }.padding(.horizontal, 12).padding(.vertical, 9)
@@ -291,13 +291,13 @@ struct DiscoverView: View {
 
     private var mediaPicker: some View {
         HStack(spacing: 8) {
-            kindButton(.movie, title: "Filmer", symbol: "film")
-            kindButton(.television, title: "Serier", symbol: "tv")
+            kindButton(.movie, title: "Movies", symbol: "film")
+            kindButton(.television, title: "TV Shows", symbol: "tv")
             Spacer()
             Button {
                 Task { await search() }
             } label: {
-                Label("Sök", systemImage: "arrow.right")
+                Label("Search", systemImage: "arrow.right")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(WatchlistColor.background)
                     .padding(.horizontal, 16)
@@ -349,7 +349,7 @@ struct DiscoverView: View {
                         .foregroundStyle(WatchlistColor.primaryText)
                 }
                 Spacer()
-                Text("DEN HÄR VECKAN")
+                Text("THIS WEEK")
                     .font(.system(size: 8, weight: .bold))
                     .tracking(1)
                     .foregroundStyle(WatchlistColor.mutedText)
@@ -357,10 +357,10 @@ struct DiscoverView: View {
 
             if !TMDBConfiguration.isConfigured {
                 VStack(alignment: .leading, spacing: 9) {
-                    Label("Anslut TMDB för att upptäcka titlar", systemImage: "film.stack")
+                    Label("Connect TMDB to discover titles", systemImage: "film.stack")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(WatchlistColor.primaryText)
-                    Text("När databasen är ansluten visas aktuella filmer och serier med affischer, betyg och premiärår här.")
+                    Text("Once connected, current movies and TV shows will appear here with posters, ratings, and release years.")
                         .font(.system(size: 12))
                         .foregroundStyle(WatchlistColor.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -375,18 +375,18 @@ struct DiscoverView: View {
                     .padding(.vertical, 35)
             } else if let trendingError, trendingItems.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Det gick inte att hämta trender")
+                    Text("Could not load trending titles")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(WatchlistColor.primaryText)
                     Text(trendingError)
                         .font(.system(size: 11))
                         .foregroundStyle(WatchlistColor.secondaryText)
-                    Button("Försök igen") { Task { await loadTrending() } }
+                    Button("Try Again") { Task { await loadTrending() } }
                         .font(.system(size: 12, weight: .semibold))
                         .tint(WatchlistColor.accent)
                 }
             } else if visibleTrendingItems.isEmpty {
-                Text("Inga trendande titlar kunde hämtas just nu.")
+                Text("No trending titles could be loaded right now.")
                     .font(.system(size: 12))
                     .foregroundStyle(WatchlistColor.secondaryText)
             } else {
@@ -416,10 +416,10 @@ struct DiscoverView: View {
                     .font(.system(size: 16))
                     .foregroundStyle(WatchlistColor.accent)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(selectedKind == .movie ? "Hitta nästa filmkväll" : "Hitta nästa serie")
+                    Text(selectedKind == .movie ? "Find your next movie night" : "Find your next TV show")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(WatchlistColor.primaryText)
-                    Text("Sök på titel, skådespelare eller genre")
+                    Text("Search på titel, skådespelare eller genre")
                         .font(.system(size: 10))
                         .foregroundStyle(WatchlistColor.secondaryText)
                 }
@@ -464,18 +464,18 @@ struct DiscoverView: View {
             Image(systemName: hasSearchTerm ? "film.slash" : "sparkle.magnifyingglass")
                 .font(.system(size: 34, weight: .light))
                 .foregroundStyle(WatchlistColor.accent)
-            Text(hasSearchTerm ? "Inga träffar" : "Vad är du sugen på?")
+            Text(hasSearchTerm ? "Inga matches" : "What are you in the mood for?")
                 .font(.system(size: 18, weight: .semibold, design: .rounded))
                 .foregroundStyle(WatchlistColor.primaryText)
             Text(hasSearchTerm
                  ? "Vi hittade inga \(selectedKind == .movie ? "filmer" : "serier") för ”\(query)”. Prova en annan titel eller stavning."
-                 : "Sök efter en film eller serie och bygg din egen lista.")
+                 : "Search efter en film eller serie och bygg din egen lista.")
                 .font(.system(size: 12))
                 .foregroundStyle(WatchlistColor.secondaryText)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 280)
             if !TMDBConfiguration.isConfigured {
-                Text("TMDB är inte konfigurerat ännu. Lägg till din åtkomsttoken enligt TMDB_SETUP.md.")
+                Text("TMDB is not configured yet. Add your access token as described in TMDB_SETUP.md.")
                     .font(.system(size: 10))
                     .foregroundStyle(WatchlistColor.warmHighlight)
                     .multilineTextAlignment(.center)
@@ -531,7 +531,7 @@ private struct MediaSearchRow: View {
         HStack(spacing: 13) {
             poster
             VStack(alignment: .leading, spacing: 6) {
-                Text(item.title.isEmpty ? "Okänd titel" : item.title)
+                Text(item.title.isEmpty ? "Unknown title" : item.title)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(WatchlistColor.primaryText)
                     .lineLimit(2)
@@ -548,7 +548,7 @@ private struct MediaSearchRow: View {
                 }
                 .font(.system(size: 9, weight: .bold))
                 .foregroundStyle(WatchlistColor.secondaryText)
-                Text(item.overview.isEmpty ? "Ingen beskrivning finns tillgänglig." : item.overview)
+                Text(item.overview.isEmpty ? "No description is available." : item.overview)
                     .font(.system(size: 10))
                     .foregroundStyle(WatchlistColor.secondaryText)
                     .lineLimit(3)
@@ -654,7 +654,7 @@ private struct DiscoverPosterTile: View {
             Button {
                 toggleFavorite()
             } label: {
-                Label(savedEntry?.isFavorite == true ? "Ta bort favorit" : "Lägg till i favoriter",
+                Label(savedEntry?.isFavorite == true ? "Remove favorite" : "Add to favorites",
                       systemImage: savedEntry?.isFavorite == true ? "heart.slash" : "heart")
             }
 
@@ -672,7 +672,7 @@ private struct DiscoverPosterTile: View {
                 Button(role: .destructive) {
                     removeFromLibrary()
                 } label: {
-                    Label("Ta bort från min lista", systemImage: "trash")
+                    Label("Remove from my list", systemImage: "trash")
                 }
             }
         }
@@ -682,7 +682,7 @@ private struct DiscoverPosterTile: View {
         )) {
             Button("OK", role: .cancel) { actionError = nil }
         } message: {
-            Text(actionError ?? "Ett oväntat fel uppstod.")
+            Text(actionError ?? "An unexpected error occurred.")
         }
     }
 
