@@ -27,14 +27,14 @@ struct PersonalReviewSection: View {
         case 3...4: return "Below expectations"
         case 5...6: return "Helt okej"
         case 7...8: return "Riktigt bra"
-        default: return "En favorit! ✨"
+        default: return "A favorite! ✨"
         }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text("MITT BETYG")
+                Text("MY RATING")
                     .font(.system(size: 9, weight: .heavy))
                     .tracking(1.8)
                     .foregroundStyle(DetailPalette.secondaryText)
@@ -139,7 +139,7 @@ struct PersonalReviewSection: View {
         .onChange(of: notes) { _, newValue in draftNotes = newValue }
         .sheet(isPresented: $isRatingPickerPresented) {
             VStack(alignment: .leading, spacing: 17) {
-                Text("Ditt betyg")
+                Text("Your rating")
                     .font(.system(size: 21, weight: .bold, design: .serif))
                     .foregroundStyle(DetailPalette.primaryText)
                 Text("Choose a rating from 1 to 10")
@@ -163,7 +163,7 @@ struct PersonalReviewSection: View {
                             .background(value == rating ? Color(hex: 0xF29A55) : DetailPalette.surfaceElevated, in: RoundedRectangle(cornerRadius: 13))
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Betyg \(value) av 10")
+                        .accessibilityLabel("Rating \(value) out of 10")
                         .accessibilityAddTraits(value == rating ? .isSelected : [])
                     }
                 }
