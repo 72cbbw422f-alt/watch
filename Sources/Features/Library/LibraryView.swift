@@ -643,7 +643,7 @@ private struct LibraryRow: View {
                     .foregroundStyle(WatchlistColor.primaryText)
                     .lineLimit(2)
                 HStack(spacing: 6) {
-                    Text(entry.mediaKind == "movie" ? "FILM" : "SERIE")
+                    Text(entry.mediaKind == "movie" ? "MOVIE" : "TV SHOW")
                     if let year = entry.releaseDate?.prefix(4), !year.isEmpty {
                         Text("·")
                         Text(String(year))
