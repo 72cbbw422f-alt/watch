@@ -108,8 +108,8 @@ struct ProgressDashboardView: View {
                 LazyVStack(alignment: .leading, spacing: 22) {
                     header
                     HStack(spacing: 8) {
-                        segment("Avsnitt", value: 0)
-                        segment("Filmer", value: 1)
+                        segment("Episodes", value: 0)
+                        segment("Movies", value: 1)
                     }.padding(.horizontal, 20)
                     if selectedSegment == 0 { episodeQueue(entries: queueEntries) } else { movieQueue(entries: visibleMovieEntries) }
                 }.padding(.top, 22).padding(.bottom, 50)
@@ -147,7 +147,7 @@ struct ProgressDashboardView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 7) {
-                Text("DIN TITTNING").font(.system(size: 9, weight: .bold)).tracking(2).foregroundStyle(WatchlistColor.accent)
+                Text("YOUR WATCHING").font(.system(size: 9, weight: .bold)).tracking(2).foregroundStyle(WatchlistColor.accent)
                 Text("Progress").font(.system(size: 34, weight: .bold, design: .rounded)).tracking(-1).foregroundStyle(WatchlistColor.primaryText)
                 Text("Your next episodes and movies, ready when you are.").font(.system(size: 12)).foregroundStyle(WatchlistColor.secondaryText)
             }
@@ -160,7 +160,7 @@ struct ProgressDashboardView: View {
                 NavigationLink { WatchStatsView() } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "chart.bar.xaxis")
-                        Text("Statistik").lineLimit(1).fixedSize()
+                        Text("Stats").lineLimit(1).fixedSize()
                     }
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(WatchlistColor.primaryText)
@@ -173,7 +173,7 @@ struct ProgressDashboardView: View {
                 NavigationLink { EpisodeHistoryView() } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "clock.arrow.circlepath")
-                        Text("Historik").lineLimit(1).fixedSize()
+                        Text("History").lineLimit(1).fixedSize()
                     }
                     .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(WatchlistColor.primaryText)
@@ -241,7 +241,7 @@ struct ProgressDashboardView: View {
 
     private func movieQueue(entries: [LibraryEntry]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionTitle("FILMER ATT SE", count: entries.count)
+            sectionTitle("MOVIES TO WATCH", count: entries.count)
             if entries.isEmpty { emptyState("Your movie list is empty", detail: "Movies you add with the Want to Watch status will appear here.") }
             else {
                 LazyVStack(spacing: 12) {
@@ -593,7 +593,7 @@ struct ProgressDashboardView: View {
                 }
 
                 if !Task.isCancelled, episodeLoadRequestID == requestID {
-                    loadError = "Vissa avsnitt kunde inte uppdateras. Sparade avsnitt visas fortfarande."
+                    loadError = "Some episodes could not be updated. Saved episodes are still shown."
                 }
             }
         }
@@ -778,7 +778,7 @@ struct ProgressDashboardView: View {
                 }
             } catch {
                 await MainActor.run {
-                    loadError = "Avsnittet kunde inte markeras som sett: \(error.localizedDescription)"
+                    loadError = "Could not mark episode as watched: \(error.localizedDescription)"
                     Task { await loadNextEpisodes(refreshRemote: false) }
                 }
             }
