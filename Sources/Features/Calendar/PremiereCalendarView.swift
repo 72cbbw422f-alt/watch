@@ -467,7 +467,7 @@ private enum PremiereCategory: String {
         switch self {
         case .cinema: "Bio"
         case .digital: "Digitalt"
-        case .series: "Serie"
+        case .series: "TV show"
         }
     }
 }
@@ -617,7 +617,7 @@ private struct SavedPremiereRemindersView: View {
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
                                     .lineLimit(2)
-                                Text(reminder.mediaKind == MediaKind.movie.rawValue ? "FILM" : "SERIE")
+                                Text(reminder.mediaKind == MediaKind.movie.rawValue ? "MOVIE" : "TV SHOW")
                                     .font(.system(size: 8, weight: .bold))
                                     .tracking(1)
                                     .foregroundStyle(WatchlistColor.mutedText)
