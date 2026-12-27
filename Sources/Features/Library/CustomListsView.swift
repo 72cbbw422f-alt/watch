@@ -48,10 +48,10 @@ struct CustomListsView: View {
                             Image(systemName: "rectangle.stack")
                                 .font(.system(size: 34, weight: .light))
                                 .foregroundStyle(WatchlistColor.accent)
-                            Text("Skapa din första lista")
+                            Text("Create your first list")
                                 .font(.system(size: 16, weight: .semibold))
                                 .foregroundStyle(WatchlistColor.primaryText)
-                            Text("Samla filmer och serier efter tema, humör eller vem du vill se dem med.")
+                            Text("Collect movies and TV shows by theme, mood, or who you want to watch with.")
                                 .font(.system(size: 12))
                                 .foregroundStyle(WatchlistColor.secondaryText)
                                 .multilineTextAlignment(.center)
@@ -72,7 +72,7 @@ struct CustomListsView: View {
                                     Button(role: .destructive) {
                                         delete(list)
                                     } label: {
-                                        Label("Ta bort lista", systemImage: "trash")
+                                        Label("Delete list", systemImage: "trash")
                                     }
                                 }
                             }
@@ -121,7 +121,7 @@ struct CustomListsView: View {
         )) {
             Button("OK", role: .cancel) { errorMessage = nil }
         } message: {
-            Text(errorMessage ?? "Ett oväntat fel uppstod.")
+            Text(errorMessage ?? "An unexpected error occurred.")
         }
     }
 
@@ -286,7 +286,7 @@ private struct CustomListDetailView: View {
                     .padding(.horizontal, 20)
 
                     if entries.isEmpty {
-                        Text("Listan är tom. Lägg till titlar från deras detaljsidor.")
+                        Text("This list is empty. Add titles from their detail pages.")
                             .font(.system(size: 12))
                             .foregroundStyle(WatchlistColor.secondaryText)
                             .padding(22)
@@ -319,7 +319,7 @@ private struct CustomListDetailView: View {
                                     Button(role: .destructive) {
                                         removeEntry(entry)
                                     } label: {
-                                        Label("Ta bort från listan", systemImage: "minus.circle")
+                                        Label("Remove from list", systemImage: "minus.circle")
                                     }
                                 }
                             }
@@ -366,7 +366,7 @@ private struct CustomListDetailView: View {
                         Button("Avbryt") { showingRename = false }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Spara") { renameList() }
+                        Button("Save") { renameList() }
                             .disabled(renamedListName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
@@ -379,7 +379,7 @@ private struct CustomListDetailView: View {
         )) {
             Button("OK", role: .cancel) { errorMessage = nil }
         } message: {
-            Text(errorMessage ?? "Ett oväntat fel uppstod.")
+            Text(errorMessage ?? "An unexpected error occurred.")
         }
     }
 
