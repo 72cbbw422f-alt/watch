@@ -21,7 +21,7 @@ struct TMDBSettingsView: View {
                         Text("TMDB")
                             .font(.system(size: 30, weight: .bold, design: .serif))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text("Anslut Watchlist till The Movie Database för att söka bland filmer och serier, visa affischer, läsa beskrivningar och hämta säsonger och avsnitt.")
+                        Text("Connect Watchlist to The Movie Database to search movies and TV shows, view posters and descriptions, and load seasons and episodes.")
                             .font(.system(size: 13))
                             .foregroundStyle(WatchlistColor.secondaryText)
                             .lineSpacing(4)
@@ -32,10 +32,10 @@ struct TMDBSettingsView: View {
                             .font(.system(size: 19))
                             .foregroundStyle(isConfigured ? WatchlistColor.accent : WatchlistColor.secondaryText)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(isVerified ? "TMDB-anslutningen är verifierad" : (isConfigured ? "Token finns sparad – ej verifierad" : "Ingen anslutning ännu"))
+                            Text(isVerified ? "TMDB connection verified" : (isConfigured ? "Token saved – not verified" : "Not connected yet"))
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(WatchlistColor.primaryText)
-                            Text(isVerified ? "TMDB har godkänt token på den här enheten." : (isConfigured ? "En token finns i nyckelringen, men anslutningen har ännu inte testats." : "Lägg till en läsbehörig API-token för att aktivera katalogen."))
+                            Text(isVerified ? "TMDB has approved the token on this device." : (isConfigured ? "A token is stored in Keychain, but the connection has not been tested yet." : "Add a read-access API token to enable the catalogue."))
                                 .font(.system(size: 10))
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         }
@@ -61,7 +61,7 @@ struct TMDBSettingsView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("API-ÅTKOMSTTOKEN")
+                        Text("API ACCESS TOKEN")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.2)
                             .foregroundStyle(WatchlistColor.mutedText)
@@ -73,7 +73,7 @@ struct TMDBSettingsView: View {
                             .padding(14)
                             .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 12))
                             .overlay(RoundedRectangle(cornerRadius: 12).stroke(WatchlistColor.hairline, lineWidth: 1))
-                        Text("Token lagras i iOS-nyckelringen på enheten. Den bäddas inte in i appens kod eller skickas till Watchlists servrar.")
+                        Text("The token is stored in this device's iOS Keychain. It is not embedded in the app or sent to Watchlist servers.")
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.mutedText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -84,7 +84,7 @@ struct TMDBSettingsView: View {
                             if isCheckingToken {
                                 ProgressView().tint(WatchlistColor.background)
                             }
-                            Text(isCheckingToken ? "Kontrollerar token…" : "Spara och anslut")
+                            Text(isCheckingToken ? "Checking token…" : "Save and Connect")
                         }
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(WatchlistColor.background)
@@ -97,7 +97,7 @@ struct TMDBSettingsView: View {
 
                     if isConfigured {
                         Button(role: .destructive, action: removeToken) {
-                            Text("Koppla från TMDB")
+                            Text("Disconnect TMDB")
                                 .font(.system(size: 12, weight: .semibold))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
@@ -112,10 +112,10 @@ struct TMDBSettingsView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Så skaffar du en token")
+                        Text("How to get a token")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text("Skapa ett kostnadsfritt konto hos TMDB och skapa en API Read Access Token under inställningarna för API. Det är den långa Bearer-tokenen som ska klistras in här – inte API-nyckeln.")
+                        Text("Create a free TMDB account and generate an API Read Access Token in API settings. Paste the long Bearer token here, not the API key.")
                             .font(.system(size: 11))
                             .foregroundStyle(WatchlistColor.secondaryText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -147,7 +147,7 @@ struct TMDBSettingsView: View {
                 // credential in the Keychain.
                 try await TMDBClient(accessToken: candidate).validateAccessToken()
                 guard TMDBTokenStore.save(candidate) else {
-                    feedback = "TMDB godkände token, men den kunde inte sparas i nyckelringen."
+                    feedback = "TMDB approved the token, but it could not be saved to Keychain."
                     feedbackIsError = true
                     isCheckingToken = false
                     return
@@ -155,7 +155,7 @@ struct TMDBSettingsView: View {
                 token = ""
                 isConfigured = true
                 isVerified = true
-                feedback = "Anslutningen är verifierad och token är sparad."
+                feedback = "The connection is verified and the token is saved."
                 feedbackIsError = false
             } catch {
                 feedback = "Anslutningen kunde inte verifieras: \(error.localizedDescription)"
@@ -173,7 +173,7 @@ struct TMDBSettingsView: View {
             do {
                 try await TMDBConfiguration.makeClient().validateAccessToken()
                 isVerified = true
-                feedback = "TMDB svarar och den sparade token är giltig."
+                feedback = "TMDB is responding and the saved token is valid."
                 feedbackIsError = false
             } catch {
                 isVerified = false
@@ -193,7 +193,7 @@ struct TMDBSettingsView: View {
         isConfigured = false
         isVerified = false
         token = ""
-        feedback = "TMDB är frånkopplat."
+        feedback = "TMDB is disconnected."
         feedbackIsError = false
     }
 }
