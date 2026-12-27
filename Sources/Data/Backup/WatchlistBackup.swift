@@ -408,7 +408,7 @@ enum WatchlistBackupService {
         // Read each collection independently so a store failure identifies the
         // exact entity that could not be fetched. This is read-only and never
         // changes or repairs the persistent store.
-        let library = try readCollection("Bibliotek (LibraryEntry)") {
+        let library = try readCollection("Library (LibraryEntry)") {
             try context.fetch(FetchDescriptor<LibraryEntry>()).map(LibraryRecord.init)
         }
         let episodeProgress = try readCollection("Episode progress (EpisodeProgress)") {
@@ -423,7 +423,7 @@ enum WatchlistBackupService {
         let importedWorkRatings = try readCollection("Imported ratings (ImportedWorkRating)") {
             try context.fetch(FetchDescriptor<ImportedWorkRating>()).map(ImportedWorkRatingRecord.init)
         }
-        let customLists = try readCollection("Egna listor (CustomList)") {
+        let customLists = try readCollection("Custom lists (CustomList)") {
             try context.fetch(FetchDescriptor<CustomList>()).map(CustomListRecord.init)
         }
         let customListItems = try readCollection("Custom list items (CustomListItem)") {
