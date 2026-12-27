@@ -468,7 +468,7 @@ struct DiscoverView: View {
                 .font(.system(size: 18, weight: .semibold, design: .rounded))
                 .foregroundStyle(WatchlistColor.primaryText)
             Text(hasSearchTerm
-                 ? "No \(selectedKind == .movie ? "movies" : "TV shows") för ”\(query)”. Try a different title or spelling."
+                 ? "No \(selectedKind == .movie ? "movies" : "TV shows") for “\(query)”. Try a different title or spelling."
                  : "Search efter en film eller serie och bygg din egen lista.")
                 .font(.system(size: 12))
                 .foregroundStyle(WatchlistColor.secondaryText)
