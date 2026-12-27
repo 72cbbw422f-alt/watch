@@ -2715,7 +2715,7 @@ struct MediaDetailView: View {
     private func seasonProgressLabel(for season: TVSeason, watchedCount: Int) -> String {
         watchedCount == 0
             ? "\(season.episodeCount) episodes"
-            : "\(season.episodeCount) avsnitt · \(watchedCount) watched"
+            : "\(season.episodeCount) episodes · \(watchedCount) watched"
     }
 
     private func isEpisodeWatched(_ episode: TVEpisode) -> Bool {
