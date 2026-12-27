@@ -49,7 +49,7 @@ struct DiscoverView: View {
 
                     if let errorMessage {
                         ContentUnavailableView(
-                            "Searchningen kunde inte genomföras",
+                            "Search could not be completed",
                             systemImage: "wifi.exclamationmark",
                             description: Text(errorMessage)
                         )
@@ -178,7 +178,7 @@ struct DiscoverView: View {
         HStack(spacing: 11) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(WatchlistColor.accent)
-            TextField("Titel, skådespelare eller sökord", text: $query)
+            TextField("Title, actor, or keyword", text: $query)
                 .font(.system(size: 14))
                 .foregroundStyle(WatchlistColor.primaryText)
                 .focused($searchFocused)
@@ -340,11 +340,11 @@ struct DiscoverView: View {
         return VStack(alignment: .leading, spacing: 22) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("JUST NU")
+                    Text("TRENDING NOW")
                         .font(.system(size: 9, weight: .bold))
                         .tracking(1.5)
                         .foregroundStyle(WatchlistColor.accent)
-                    Text("Trendande titlar")
+                    Text("Trending titles")
                         .font(.system(size: 20, weight: .semibold, design: .serif))
                         .foregroundStyle(WatchlistColor.primaryText)
                 }
@@ -468,7 +468,7 @@ struct DiscoverView: View {
                 .font(.system(size: 18, weight: .semibold, design: .rounded))
                 .foregroundStyle(WatchlistColor.primaryText)
             Text(hasSearchTerm
-                 ? "Vi hittade inga \(selectedKind == .movie ? "filmer" : "serier") för ”\(query)”. Prova en annan titel eller stavning."
+                 ? "No \(selectedKind == .movie ? "movies" : "TV shows") för ”\(query)”. Try a different title or spelling."
                  : "Search efter en film eller serie och bygg din egen lista.")
                 .font(.system(size: 12))
                 .foregroundStyle(WatchlistColor.secondaryText)
@@ -595,7 +595,7 @@ private struct MediaSearchRow: View {
             .overlay {
                 VStack(spacing: 4) {
                     Image(systemName: "photo.badge.exclamationmark")
-                    Text("Omslag saknas")
+                    Text("Artwork unavailable")
                         .font(.system(size: 7, weight: .medium))
                 }
                 .foregroundStyle(WatchlistColor.mutedText)
@@ -658,7 +658,7 @@ private struct DiscoverPosterTile: View {
                       systemImage: savedEntry?.isFavorite == true ? "heart.slash" : "heart")
             }
 
-            Menu("Ändra status") {
+            Menu("Change status") {
                 ForEach(LibraryStatus.allCases) { status in
                     Button {
                         setStatus(status)
@@ -676,7 +676,7 @@ private struct DiscoverPosterTile: View {
                 }
             }
         }
-        .alert("Kunde inte spara ändringen", isPresented: Binding(
+        .alert("Could not save changes", isPresented: Binding(
             get: { actionError != nil },
             set: { if !$0 { actionError = nil } }
         )) {
@@ -757,7 +757,7 @@ private struct DiscoverPosterTile: View {
                 VStack(spacing: 6) {
                     Image(systemName: "photo.badge.exclamationmark")
                         .font(.system(size: 20, weight: .light))
-                    Text("Omslag saknas")
+                    Text("Artwork unavailable")
                         .font(.system(size: 8, weight: .medium))
                 }
                 .foregroundStyle(WatchlistColor.mutedText)
