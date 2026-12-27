@@ -559,10 +559,10 @@ final class SeenrExportDecoderTests: XCTestCase {
         """
         let payload = try SeenrExportDecoder.decode(Data(json.utf8))
 
-        XCTAssertTrue(payload.warnings.contains { $0.contains("saknade serie-, säsongs- eller avsnitts-ID") })
-        XCTAssertTrue(payload.warnings.contains { $0.contains("okänd verkstyp") })
-        XCTAssertTrue(payload.warnings.contains { $0.contains("verkstyp som Watchlist inte stöder") })
-        XCTAssertTrue(payload.warnings.contains { $0.contains("utanför intervallet 0–10") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("were missing a TV, season, or episode ID") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("unknown work type") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("work type that Watchlist does not support") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("outside the 0–10 range") })
     }
 
 
@@ -651,7 +651,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         """
         let payload = try SeenrExportDecoder.decode(Data(json.utf8))
         XCTAssertTrue(payload.warnings.contains {
-            $0.contains("säsongs- eller avsnittsbetyg saknade giltigt serie-, säsongs- eller avsnitts-ID")
+            $0.contains("season or episode ratings were missing a valid TV, season, or episode ID")
         })
 
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
@@ -760,7 +760,7 @@ final class SeenrExportDecoderTests: XCTestCase {
 
         XCTAssertEqual(payload.episodes.count, 1)
         XCTAssertEqual(payload.episodes.first?.title, "S9E1")
-        XCTAssertFalse(payload.warnings.contains { $0.contains("avsnittsposter kunde inte läsas") })
+        XCTAssertFalse(payload.warnings.contains { $0.contains("episode records could not be read") })
     }
 
     func testCompletelyEmptyExportProducesClearWarning() throws {
