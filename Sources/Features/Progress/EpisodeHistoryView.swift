@@ -31,7 +31,7 @@ struct EpisodeHistoryView: View {
     @State private var visibleHistoryLimit = 100
     @State private var episodeRewatchCounts: [String: Int] = [:]
     @State private var movieRewatchCounts: [Int: Int] = [:]
-    @State private var cachedTV showsNames: [Int: String] = [:]
+    @State private var cachedTVShowNames: [Int: String] = [:]
 
     // Rebuild expensive summaries only when the underlying records change.
     private var historySnapshotIdentity: Int {
@@ -69,7 +69,7 @@ struct EpisodeHistoryView: View {
             events: movieEvents,
             identity: \.tmdbID
         ).mapValues { max($0 - 1, 0) }
-        cachedTV showsNames = seriesNames
+        cachedTVShowNames = seriesNames
     }
 
     init() {
@@ -90,7 +90,7 @@ struct EpisodeHistoryView: View {
     // requested page instead of materializing and sorting the entire history
     // every time SwiftUI evaluates this screen.
     private func makeHistoryRows(limit: Int) -> [ViewingHistoryRow] {
-        let names = cachedTV showsNames
+        let names = cachedTVShowNames
         var rows: [ViewingHistoryRow] = []
         rows.reserveCapacity(min(limit, events.count + movieEvents.count))
         var episodeIndex = 0
