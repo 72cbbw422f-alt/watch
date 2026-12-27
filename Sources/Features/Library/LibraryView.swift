@@ -437,7 +437,7 @@ struct LibraryView: View {
                 Button {
                     sortOrder = .recentlyAdded
                 } label: {
-                    Label("Senast tillagda", systemImage: sortOrder == .recentlyAdded ? "checkmark" : "clock")
+                    Label("Recently added", systemImage: sortOrder == .recentlyAdded ? "checkmark" : "clock")
                 }
                 Button {
                     sortOrder = .title
