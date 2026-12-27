@@ -14,7 +14,7 @@ struct TMDBSettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     VStack(alignment: .leading, spacing: 9) {
-                        Text("ANSLUT DIN FILMKATALOG")
+                        Text("CONNECT YOUR MOVIE CATALOGUE")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.8)
                             .foregroundStyle(WatchlistColor.accent)
@@ -48,7 +48,7 @@ struct TMDBSettingsView: View {
                         Button(action: verifySavedToken) {
                             HStack(spacing: 8) {
                                 if isCheckingToken { ProgressView().tint(WatchlistColor.accent) }
-                                Text(isCheckingToken ? "Kontrollerar sparad token…" : "Testa sparad anslutning")
+                                Text(isCheckingToken ? "Checking saved token…" : "Test saved connection")
                             }
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(WatchlistColor.accent)
@@ -158,7 +158,7 @@ struct TMDBSettingsView: View {
                 feedback = "The connection is verified and the token is saved."
                 feedbackIsError = false
             } catch {
-                feedback = "Anslutningen kunde inte verifieras: \(error.localizedDescription)"
+                feedback = "The connection could not be verified: \(error.localizedDescription)"
                 feedbackIsError = true
             }
             isCheckingToken = false
@@ -177,7 +177,7 @@ struct TMDBSettingsView: View {
                 feedbackIsError = false
             } catch {
                 isVerified = false
-                feedback = "TMDB-anslutningen misslyckades: " + error.localizedDescription
+                feedback = "TMDB connection failed: " + error.localizedDescription
                 feedbackIsError = true
             }
             isCheckingToken = false
@@ -186,7 +186,7 @@ struct TMDBSettingsView: View {
 
     private func removeToken() {
         guard TMDBTokenStore.delete() else {
-            feedback = "Token kunde inte tas bort."
+            feedback = "Could not delete token."
             feedbackIsError = true
             return
         }
