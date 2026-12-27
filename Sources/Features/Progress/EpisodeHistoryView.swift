@@ -31,7 +31,7 @@ struct EpisodeHistoryView: View {
     @State private var visibleHistoryLimit = 100
     @State private var episodeRewatchCounts: [String: Int] = [:]
     @State private var movieRewatchCounts: [Int: Int] = [:]
-    @State private var cachedSeriesNames: [Int: String] = [:]
+    @State private var cachedTV showsNames: [Int: String] = [:]
 
     // Rebuild expensive summaries only when the underlying records change.
     private var historySnapshotIdentity: Int {
@@ -69,7 +69,7 @@ struct EpisodeHistoryView: View {
             events: movieEvents,
             identity: \.tmdbID
         ).mapValues { max($0 - 1, 0) }
-        cachedSeriesNames = seriesNames
+        cachedTV showsNames = seriesNames
     }
 
     init() {
@@ -90,7 +90,7 @@ struct EpisodeHistoryView: View {
     // requested page instead of materializing and sorting the entire history
     // every time SwiftUI evaluates this screen.
     private func makeHistoryRows(limit: Int) -> [ViewingHistoryRow] {
-        let names = cachedSeriesNames
+        let names = cachedTV showsNames
         var rows: [ViewingHistoryRow] = []
         rows.reserveCapacity(min(limit, events.count + movieEvents.count))
         var episodeIndex = 0
@@ -106,7 +106,7 @@ struct EpisodeHistoryView: View {
                 rows.append(ViewingHistoryRow(
                     id: "episode-\(event.id.uuidString)",
                     date: event.watchedAt,
-                    title: names[event.seriesID] ?? "Serie",
+                    title: names[event.seriesID] ?? "TV show",
                     detail: "S\(String(format: "%02d", event.seasonNumber))E\(String(format: "%02d", event.episodeNumber)) · \(event.episodeTitle)",
                     symbol: "tv",
                     source: event.sourceRawValue,
@@ -120,7 +120,7 @@ struct EpisodeHistoryView: View {
                     id: "movie-\(event.id.uuidString)",
                     date: event.watchedAt,
                     title: event.title,
-                    detail: "Film",
+                    detail: "Movie",
                     symbol: "film",
                     source: event.sourceRawValue,
                     episodeEvent: nil,
@@ -271,7 +271,7 @@ struct EpisodeHistoryView: View {
         } message: {
             Text("All additional viewing events for this movie or episode will be deleted. The first recorded viewing and the title's watched status will be preserved.")
         }
-        .alert("Kunde inte uppdatera historiken", isPresented: Binding(
+        .alert("Could not update viewing history", isPresented: Binding(
             get: { historyError != nil },
             set: { if !$0 { historyError = nil } }
         )) {
