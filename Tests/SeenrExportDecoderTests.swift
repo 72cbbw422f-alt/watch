@@ -171,7 +171,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         let context = ModelContext(container)
 
         let preview = try await SeenrImportService.preview(payload, in: context)
-        XCTAssertTrue(preview.warnings.contains { $0.contains("antal visningar") })
+        XCTAssertTrue(preview.warnings.contains { $0.contains("more views than saved dates") })
         XCTAssertEqual(preview.newTitles, 2)
         XCTAssertEqual(preview.newEpisodeStates, 1)
         XCTAssertEqual(preview.newEpisodeHistory, 3)
@@ -486,7 +486,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         )
         let preview = try await SeenrImportService.preview(payload, in: ModelContext(container))
 
-        XCTAssertFalse(preview.warnings.contains { $0.contains("antal visningar") })
+        XCTAssertFalse(preview.warnings.contains { $0.contains("more views than saved dates") })
     }
 
 
@@ -591,7 +591,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         )
         let preview = try await SeenrImportService.preview(payload, in: ModelContext(container))
 
-        XCTAssertFalse(preview.warnings.contains { $0.contains("antal visningar") })
+        XCTAssertFalse(preview.warnings.contains { $0.contains("more views than saved dates") })
     }
 
 
@@ -802,9 +802,9 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertTrue(payload.shows.isEmpty)
         XCTAssertTrue(payload.movies.isEmpty)
         XCTAssertTrue(payload.episodes.isEmpty)
-        XCTAssertTrue(payload.warnings.contains { $0.contains("shows") && $0.contains("felaktigt formaterad") })
-        XCTAssertTrue(payload.warnings.contains { $0.contains("movies") && $0.contains("felaktigt formaterad") })
-        XCTAssertTrue(payload.warnings.contains { $0.contains("episode_watches") && $0.contains("objektformat") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("shows") && $0.contains("is malformed") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("movies") && $0.contains("is malformed") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("episode_watches") && $0.contains("valid objects") })
     }
 
 
