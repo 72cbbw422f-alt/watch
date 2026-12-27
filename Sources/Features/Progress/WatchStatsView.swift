@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-private struct WatchTV showsStat: Identifiable {
+private struct WatchSeriesStat: Identifiable {
     let id: Int
     let title: String
     let count: Int
@@ -15,7 +15,7 @@ private struct WatchStatsSnapshot {
     var uniqueMovies = 0
     var rewatchEvents = 0
     var monthlyCounts = Array(repeating: 0, count: 12)
-    var topTV shows: [WatchTV showsStat] = []
+    var topSeries: [WatchSeriesStat] = []
     var topMovies: [(id: Int, title: String, count: Int)] = []
 }
 
@@ -45,7 +45,7 @@ struct WatchStatsView: View {
     private var uniqueEpisodes: Int { snapshot.uniqueEpisodes }
     private var rewatchEvents: Int { snapshot.rewatchEvents }
     private var monthlyCounts: [Int] { snapshot.monthlyCounts }
-    private var topTV shows: [WatchTV showsStat] { snapshot.topTV shows }
+    private var topSeries: [WatchSeriesStat] { snapshot.topSeries }
     private var topMovies: [(id: Int, title: String, count: Int)] { snapshot.topMovies }
     private var maxMonthlyCount: Int { max(monthlyCounts.max() ?? 0, 1) }
 
@@ -128,7 +128,7 @@ struct WatchStatsView: View {
             seriesCounts[event.seriesID, default: 0] += 1
         }
         let series = seriesCounts.map { id, count in
-            WatchTV showsStat(id: id, title: names[id] ?? "TV show", count: count)
+            WatchSeriesStat(id: id, title: names[id] ?? "TV show", count: count)
         }.sorted {
             if $0.count != $1.count { return $0.count > $1.count }
             return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
@@ -172,7 +172,7 @@ struct WatchStatsView: View {
                     stableID: { $0.id.uuidString }
                 ),
             monthlyCounts: monthly,
-            topTV shows: Array(series),
+            topSeries: Array(series),
             topMovies: Array(movies)
         )
     }
@@ -189,7 +189,7 @@ struct WatchStatsView: View {
                         metrics
                         viewingInsights
                         monthlySection
-                        topTV showsSection
+                        topSeriesSection
                         topMoviesSection
                         Text("Statistics are based on recorded movie viewings and episode events. Each rewatch counts as a separate event. Older progress marks without a history event are not included.")
                             .font(.system(size: 10))
@@ -341,21 +341,21 @@ struct WatchStatsView: View {
         }
     }
 
-    private var topTV showsSection: some View {
+    private var topSeriesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("MOST-WATCHED TV SHOWS")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.4)
                 .foregroundStyle(WatchlistColor.secondaryText)
-            if topTV shows.isEmpty {
+            if topSeries.isEmpty {
                 Text("No TV show viewings recorded this year.")
                     .font(.system(size: 11))
                     .foregroundStyle(WatchlistColor.mutedText)
             } else {
                 VStack(spacing: 0) {
-                    ForEach(topTV shows) { series in
+                    ForEach(topSeries) { series in
                         HStack(spacing: 12) {
-                            Text(String(format: "%02d", (topTV shows.firstIndex(where: { $0.id == series.id }) ?? 0) + 1))
+                            Text(String(format: "%02d", (topSeries.firstIndex(where: { $0.id == series.id }) ?? 0) + 1))
                                 .font(.system(size: 10, weight: .bold, design: .rounded))
                                 .foregroundStyle(WatchlistColor.accent)
                             Text(series.title)
@@ -368,7 +368,7 @@ struct WatchStatsView: View {
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         }
                         .padding(.vertical, 12)
-                        if series.id != topTV shows.last?.id {
+                        if series.id != topSeries.last?.id {
                             Rectangle().fill(WatchlistColor.hairline).frame(height: 1)
                         }
                     }
