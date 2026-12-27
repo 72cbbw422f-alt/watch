@@ -51,7 +51,7 @@ struct BackupSettingsView: View {
                                 .font(.system(size: 18))
                                 .foregroundStyle(WatchlistColor.accent)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Lagringsdiagnostik")
+                                Text("Storage diagnostics")
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
                                 Text("Inspect records and active database – read only")
@@ -120,7 +120,7 @@ struct BackupSettingsView: View {
                     .buttonStyle(.plain)
 
                     VStack(alignment: .leading, spacing: 12) {
-                        backupRow("Bibliotek", detail: "Status, favoriter, betyg och anteckningar")
+                        backupRow("Library", detail: "Status, favorites, ratings, and notes")
                         backupRow("Episode progress", detail: "Episodes marked as watched")
                         backupRow("Viewing history", detail: "Movie and episode views, including rewatches")
                         backupRow("Imported ratings", detail: "Seenr ratings for seasons and episodes")
