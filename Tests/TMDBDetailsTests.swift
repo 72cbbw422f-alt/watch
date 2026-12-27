@@ -3,10 +3,10 @@ import XCTest
 @testable import WATCHLIST
 
 final class TMDBDetailsTests: XCTestCase {
-    func testReleaseDateFormattingUsesSwedishCalendarDate() {
+    func testReleaseDateFormattingUsesEnglishCalendarDate() {
         XCTAssertEqual(
             TMDBReleaseDateFormatting.displayDate(from: "1999-10-15"),
-            "15 oktober 1999"
+            "October 15, 1999"
         )
     }
 
@@ -58,7 +58,7 @@ final class TMDBDetailsTests: XCTestCase {
         XCTAssertEqual(result.backdropPath, "/backdrop-en.jpg")
         XCTAssertEqual(result.overview, "English overview")
         XCTAssertEqual(result.originCountry, ["SE"])
-        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["sv-SE", "en-US"])
+        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["en-US", "en-US"])
     }
     
     func testTitleDetailsDecodesGenresRuntimeAndEpisodeCounts() async throws {
@@ -97,7 +97,7 @@ final class TMDBDetailsTests: XCTestCase {
         XCTAssertEqual(result.imdbID, "tt0903747")
         XCTAssertEqual(result.tagline, "All hail the king.")
         XCTAssertEqual(result.status, "Ended")
-        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["sv-SE"])
+        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["en-US"])
     }
 
     func testDetailsDoesNotFetchFallbackOnlyForMissingBackdrop() async throws {
