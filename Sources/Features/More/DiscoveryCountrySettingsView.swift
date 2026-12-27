@@ -36,47 +36,47 @@ struct DiscoveryCountrySettingsView: View {
     }
 
     private let countryGroups: [(String, [Country])] = [
-        ("ÖSTASIEN", [
+        ("EAST ASIA", [
             Country(code: "JP", name: "Japan"),
-            Country(code: "CN", name: "Kina"),
-            Country(code: "KR", name: "Sydkorea"),
+            Country(code: "CN", name: "China"),
+            Country(code: "KR", name: "South Korea"),
             Country(code: "HK", name: "Hongkong"),
             Country(code: "TW", name: "Taiwan")
         ]),
-        ("SYDASIEN", [
-            Country(code: "IN", name: "Indien"),
+        ("SOUTH ASIA", [
+            Country(code: "IN", name: "India"),
             Country(code: "PK", name: "Pakistan"),
             Country(code: "BD", name: "Bangladesh"),
             Country(code: "LK", name: "Sri Lanka")
         ]),
-        ("MELLANÖSTERN", [
-            Country(code: "SA", name: "Saudiarabien"),
-            Country(code: "AE", name: "Förenade Arabemiraten"),
-            Country(code: "IQ", name: "Irak"),
+        ("MIDDLE EAST", [
+            Country(code: "SA", name: "Saudi Arabia"),
+            Country(code: "AE", name: "United Arab Emirates"),
+            Country(code: "IQ", name: "Iraq"),
             Country(code: "IR", name: "Iran"),
-            Country(code: "JO", name: "Jordanien"),
-            Country(code: "LB", name: "Libanon"),
+            Country(code: "JO", name: "Jordan"),
+            Country(code: "LB", name: "Lebanon"),
             Country(code: "IL", name: "Israel"),
             Country(code: "QA", name: "Qatar"),
             Country(code: "KW", name: "Kuwait"),
             Country(code: "OM", name: "Oman"),
             Country(code: "BH", name: "Bahrain"),
-            Country(code: "YE", name: "Jemen"),
-            Country(code: "SY", name: "Syrien"),
-            Country(code: "PS", name: "Palestina")
+            Country(code: "YE", name: "Yemen"),
+            Country(code: "SY", name: "Syria"),
+            Country(code: "PS", name: "Palestine")
         ]),
-        ("NORD- OCH ÖSTAFRIKA", [
-            Country(code: "EG", name: "Egypten"),
-            Country(code: "MA", name: "Marocko"),
-            Country(code: "DZ", name: "Algeriet"),
-            Country(code: "TN", name: "Tunisien"),
-            Country(code: "LY", name: "Libyen"),
+        ("NORTH AND EAST AFRICA", [
+            Country(code: "EG", name: "Egypt"),
+            Country(code: "MA", name: "Morocco"),
+            Country(code: "DZ", name: "Algeria"),
+            Country(code: "TN", name: "Tunisia"),
+            Country(code: "LY", name: "Libya"),
             Country(code: "SD", name: "Sudan")
         ]),
-        ("ÖVRIGA ASIEN", [
+        ("OTHER ASIA", [
             Country(code: "TH", name: "Thailand"),
             Country(code: "ID", name: "Indonesien"),
-            Country(code: "PH", name: "Filippinerna"),
+            Country(code: "PH", name: "Philippines"),
             Country(code: "VN", name: "Vietnam")
         ])
     ]
@@ -124,7 +124,7 @@ struct DiscoveryCountrySettingsView: View {
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             }
                             Spacer()
-                            Toggle("Visa manga", isOn: $showManga)
+                            Toggle("Show manga", isOn: $showManga)
                                 .labelsHidden()
                                 .tint(WatchlistColor.accent)
                         }
