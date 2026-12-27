@@ -82,7 +82,7 @@ enum SeenrExportError: LocalizedError {
         switch self {
         case .invalidJSON: "The file is not valid JSON."
         case .unsupportedFormat(let value): "Seenr format is not supported: \(value)."
-        case .invalidRoot: "Exportfilen saknar ett giltigt Seenr-bibliotek."
+        case .invalidRoot: "The export does not contain a valid Seenr library."
         }
     }
 }
@@ -127,8 +127,8 @@ enum SeenrExportDecoder {
             return objects
         }
 
-        let showRecords = records("shows", missingWarning: "Exporten saknar serien-listan.")
-        let movieRecords = records("movies", missingWarning: "Exporten saknar film-listan.")
+        let showRecords = records("shows", missingWarning: "Export is missing the shows list.")
+        let movieRecords = records("movies", missingWarning: "Export is missing the movies list.")
         let episodeRecords = records("episode_watches", missingWarning: "Export is missing episode_watches; episode progress cannot be restored.")
         let viewingRecords = records("viewings", missingWarning: "Export is missing viewings; separate viewing history cannot be restored.")
         let ratingRecords = records("ratings", missingWarning: "Export is missing ratings; season and episode ratings cannot be restored.")
