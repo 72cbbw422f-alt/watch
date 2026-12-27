@@ -959,7 +959,7 @@ struct HomeView: View {
         return Group {
             if hasRecommendationSeeds || !visibleRecommendations.isEmpty {
                 VStack(alignment: .leading, spacing: 14) {
-                    sectionHeading("Utvalt för dig", eyebrow: "BASED ON YOUR LIBRARY", trailing: "Personalized")
+                    sectionHeading("Featured for You", eyebrow: "BASED ON YOUR LIBRARY", trailing: "Personalized")
                     if personalRecommendations.isEmpty && (!hasLoadedRecommendations || isLoadingRecommendations) {
                         recommendationLoadingPlaceholder
                     } else if visibleRecommendations.isEmpty {
@@ -1993,7 +1993,7 @@ struct HomeView: View {
                         .frame(width: 38, height: 38)
                         .background(WatchlistColor.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Your List väntar på innehåll")
+                        Text("Your list is waiting for titles")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
                         Text("Save movies and TV shows you want to watch later and they will appear here.")
