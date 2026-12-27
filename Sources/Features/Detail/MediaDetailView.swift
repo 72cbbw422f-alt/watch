@@ -2540,7 +2540,7 @@ struct MediaDetailView: View {
                     Button {
                         registerEpisodeRewatch(episode)
                     } label: {
-                        Label("Mark watched omtittning", systemImage: "arrow.clockwise")
+                        Label("Record another viewing", systemImage: "arrow.clockwise")
                     }
                 }
             }
