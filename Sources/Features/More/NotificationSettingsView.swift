@@ -50,7 +50,7 @@ struct NotificationSettingsView: View {
                         )
                     }
 
-                    settingsGroup(title: "FILMER OCH SERIER") {
+                    settingsGroup(title: "MOVIES AND TV SHOWS") {
                         settingRow(
                             title: "Movie premieres",
                             subtitle: "When a tracked movie premieres",
@@ -59,7 +59,7 @@ struct NotificationSettingsView: View {
                         )
                         divider
                         settingRow(
-                            title: "Nya avsnitt",
+                            title: "New episodes",
                             subtitle: "When the next episode of a TV show is released",
                             symbol: "play.rectangle",
                             isOn: $newEpisodes
@@ -80,7 +80,7 @@ struct NotificationSettingsView: View {
                         )
                     }
 
-                    settingsGroup(title: "LEVERANS") {
+                    settingsGroup(title: "DELIVERY") {
                         HStack(spacing: 11) {
                             Image(systemName: "calendar.badge.clock")
                                 .font(.system(size: 15))
@@ -99,7 +99,7 @@ struct NotificationSettingsView: View {
                         divider
                         settingRow(
                             title: "Ljud",
-                            subtitle: "Spela upp notisljud",
+                            subtitle: "Play notification sounds",
                             symbol: "speaker.wave.2",
                             isOn: $soundEnabled
                         )
@@ -109,7 +109,7 @@ struct NotificationSettingsView: View {
                         HStack(spacing: 9) {
                             if isSynchronizing { ProgressView().tint(WatchlistColor.background) }
                             Image(systemName: "arrow.triangle.2.circlepath")
-                            Text(isSynchronizing ? "Uppdaterar bevakningar…" : "Uppdatera bevakningar nu")
+                            Text(isSynchronizing ? "Updating watchlist…" : "Refresh watchlist now")
                         }
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(WatchlistColor.background)
