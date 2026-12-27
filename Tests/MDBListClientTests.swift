@@ -122,7 +122,7 @@ final class MDBListClientTests: XCTestCase {
             _ = try await client.ratings(for: item)
             XCTFail("Expected an authorization error")
         } catch {
-            XCTAssertTrue(error.localizedDescription.contains("avvisade API-nyckeln"))
+            XCTAssertTrue(error.localizedDescription.contains("rejected the API key"))
         }
     }
 
