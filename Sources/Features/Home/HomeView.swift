@@ -502,7 +502,7 @@ struct HomeView: View {
                     }
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.82))
-                    Label("Visa titel", systemImage: "arrow.up.right")
+                    Label("View title", systemImage: "arrow.up.right")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(WatchlistColor.accent)
                         .padding(.top, 2)
@@ -1250,7 +1250,7 @@ struct HomeView: View {
                         .foregroundStyle(WatchlistColor.primaryText)
                 }
                 Spacer()
-                Text("SENASTE 45 DAGARNA")
+                Text("LAST 45 DAYS")
                     .font(.system(size: 8, weight: .bold))
                     .tracking(0.8)
                     .foregroundStyle(WatchlistColor.mutedText)
@@ -1466,7 +1466,7 @@ struct HomeView: View {
                             )
                         } label: {
                             HStack(spacing: 5) {
-                                Text("Visa allt")
+                                Text("View all")
                                 Image(systemName: "arrow.right")
                             }
                             .font(.system(size: 10, weight: .bold))
@@ -1901,7 +1901,7 @@ struct HomeView: View {
                 merged.append(HomeUpcomingRelease(item: item, kindLabel: label, dateLabel: Self.homeReleaseDate(dateText), sortDate: dateText))
             }
         }
-        append(cinemaItems, label: "BIO")
+        append(cinemaItems, label: "THEATERS")
         append(streamingItems, label: "STREAMING")
         append(seriesItems, label: "TV SHOW")
         upcomingReleases = merged
