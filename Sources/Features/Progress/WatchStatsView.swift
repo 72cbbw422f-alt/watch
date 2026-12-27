@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-private struct WatchSeriesStat: Identifiable {
+private struct WatchTV showsStat: Identifiable {
     let id: Int
     let title: String
     let count: Int
@@ -15,7 +15,7 @@ private struct WatchStatsSnapshot {
     var uniqueMovies = 0
     var rewatchEvents = 0
     var monthlyCounts = Array(repeating: 0, count: 12)
-    var topSeries: [WatchSeriesStat] = []
+    var topTV shows: [WatchTV showsStat] = []
     var topMovies: [(id: Int, title: String, count: Int)] = []
 }
 
@@ -45,7 +45,7 @@ struct WatchStatsView: View {
     private var uniqueEpisodes: Int { snapshot.uniqueEpisodes }
     private var rewatchEvents: Int { snapshot.rewatchEvents }
     private var monthlyCounts: [Int] { snapshot.monthlyCounts }
-    private var topSeries: [WatchSeriesStat] { snapshot.topSeries }
+    private var topTV shows: [WatchTV showsStat] { snapshot.topTV shows }
     private var topMovies: [(id: Int, title: String, count: Int)] { snapshot.topMovies }
     private var maxMonthlyCount: Int { max(monthlyCounts.max() ?? 0, 1) }
 
@@ -128,7 +128,7 @@ struct WatchStatsView: View {
             seriesCounts[event.seriesID, default: 0] += 1
         }
         let series = seriesCounts.map { id, count in
-            WatchSeriesStat(id: id, title: names[id] ?? "Serie", count: count)
+            WatchTV showsStat(id: id, title: names[id] ?? "TV show", count: count)
         }.sorted {
             if $0.count != $1.count { return $0.count > $1.count }
             return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
@@ -172,7 +172,7 @@ struct WatchStatsView: View {
                     stableID: { $0.id.uuidString }
                 ),
             monthlyCounts: monthly,
-            topSeries: Array(series),
+            topTV shows: Array(series),
             topMovies: Array(movies)
         )
     }
@@ -189,7 +189,7 @@ struct WatchStatsView: View {
                         metrics
                         viewingInsights
                         monthlySection
-                        topSeriesSection
+                        topTV showsSection
                         topMoviesSection
                         Text("Statistics are based on recorded movie viewings and episode events. Each rewatch counts as a separate event. Older progress marks without a history event are not included.")
                             .font(.system(size: 10))
@@ -247,9 +247,9 @@ struct WatchStatsView: View {
         HStack(spacing: 0) {
             metric(value: snapshot.totalEvents, label: "EVENTS")
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 36)
-            metric(value: uniqueEpisodes, label: "UNIKA AVSNITT")
+            metric(value: uniqueEpisodes, label: "UNIQUE EPISODES")
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 36)
-            metric(value: uniqueMovies, label: "UNIKA FILMER")
+            metric(value: uniqueMovies, label: "UNIQUE MOVIES")
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 36)
             metric(value: rewatchEvents, label: "OMTITTNINGAR")
         }
@@ -282,7 +282,7 @@ struct WatchStatsView: View {
             insight(
                 title: "AVERAGE / ACTIVE MONTH",
                 value: String(format: "%.1f", averagePerActiveMonth),
-                detail: "Movieviews + avsnitt"
+                detail: "Movie views + episodes"
             )
         }
     }
@@ -341,21 +341,21 @@ struct WatchStatsView: View {
         }
     }
 
-    private var topSeriesSection: some View {
+    private var topTV showsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("MEST SERIEVISNINGAR")
+            Text("MOST-WATCHED TV SHOWS")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.4)
                 .foregroundStyle(WatchlistColor.secondaryText)
-            if topSeries.isEmpty {
+            if topTV shows.isEmpty {
                 Text("No TV show viewings recorded this year.")
                     .font(.system(size: 11))
                     .foregroundStyle(WatchlistColor.mutedText)
             } else {
                 VStack(spacing: 0) {
-                    ForEach(topSeries) { series in
+                    ForEach(topTV shows) { series in
                         HStack(spacing: 12) {
-                            Text(String(format: "%02d", (topSeries.firstIndex(where: { $0.id == series.id }) ?? 0) + 1))
+                            Text(String(format: "%02d", (topTV shows.firstIndex(where: { $0.id == series.id }) ?? 0) + 1))
                                 .font(.system(size: 10, weight: .bold, design: .rounded))
                                 .foregroundStyle(WatchlistColor.accent)
                             Text(series.title)
@@ -368,7 +368,7 @@ struct WatchStatsView: View {
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         }
                         .padding(.vertical, 12)
-                        if series.id != topSeries.last?.id {
+                        if series.id != topTV shows.last?.id {
                             Rectangle().fill(WatchlistColor.hairline).frame(height: 1)
                         }
                     }
@@ -381,7 +381,7 @@ struct WatchStatsView: View {
 
     private var topMoviesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("MEST SEDDA FILMER")
+            Text("MOST-WATCHED MOVIES")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.4)
                 .foregroundStyle(WatchlistColor.secondaryText)
