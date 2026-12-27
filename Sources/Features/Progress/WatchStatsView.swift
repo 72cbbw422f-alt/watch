@@ -215,7 +215,7 @@ struct WatchStatsView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("DIN TITTARHISTORIK")
+            Text("YOUR WATCH HISTORY")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.8)
                 .foregroundStyle(WatchlistColor.accent)
@@ -251,7 +251,7 @@ struct WatchStatsView: View {
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 36)
             metric(value: uniqueMovies, label: "UNIQUE MOVIES")
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 36)
-            metric(value: rewatchEvents, label: "OMTITTNINGAR")
+            metric(value: rewatchEvents, label: "REWATCHES")
         }
         .padding(.vertical, 16)
         .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 15))
