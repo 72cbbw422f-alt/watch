@@ -10,16 +10,16 @@ enum HomeCollection: String, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .trending: "Trendande"
-        case .popular: "Populärt"
-        case .hiddenGems: "Dolda pärlor"
+        case .trending: "Trending"
+        case .popular: "Popular"
+        case .hiddenGems: "Hidden Gems"
         }
     }
     var subtitle: String {
         switch self {
-        case .trending: "Det som engagerar just nu"
-        case .popular: "Publikfavoriter bland film och serier"
-        case .hiddenGems: "Höga betyg och färre röster – värda att upptäcka"
+        case .trending: "What’s trending right now"
+        case .popular: "Audience favorites across movies and TV"
+        case .hiddenGems: "Highly rated titles with fewer votes — hidden gems"
         }
     }
 }
@@ -28,15 +28,15 @@ struct HomeCollectionView: View {
     let collection: HomeCollection
     @Environment(\.dismiss) private var dismiss
     @State private var items: [MediaItem] = []
-    @State private var selectedKind = "Alla"
+    @State private var selectedKind = "All"
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var loadRequestID = UUID()
 
     private var visibleItems: [MediaItem] {
         switch selectedKind {
-        case "Filmer": items.filter { $0.kind == .movie && $0.isAllowedForDiscovery }
-        case "Serier": items.filter { $0.kind == .television && $0.isAllowedForDiscovery }
+        case "Movies": items.filter { $0.kind == .movie && $0.isAllowedForDiscovery }
+        case "TV Shows": items.filter { $0.kind == .television && $0.isAllowedForDiscovery }
         default: items.filter(\.isAllowedForDiscovery)
         }
     }
@@ -53,12 +53,12 @@ struct HomeCollectionView: View {
                         ProgressView().tint(WatchlistColor.accent)
                             .frame(maxWidth: .infinity).padding(.top, 70)
                     } else if let errorMessage, items.isEmpty {
-                        ContentUnavailableView("Kunde inte hämta titlar",
+                        ContentUnavailableView("Could not load titles",
                             systemImage: "wifi.exclamationmark", description: Text(errorMessage))
                         Button("Try Again") { Task { await load() } }
                             .tint(WatchlistColor.accent).frame(maxWidth: .infinity)
                     } else if visibleItems.isEmpty {
-                        ContentUnavailableView("Inga titlar här ännu",
+                        ContentUnavailableView("No titles here yet",
                             systemImage: "film.stack",
                             description: Text("Try changing the filters or try again later."))
                     } else {
@@ -85,7 +85,7 @@ struct HomeCollectionView: View {
         VStack(alignment: .leading, spacing: 7) {
             HStack {
                 Button { dismiss() } label: {
-                    Label("Tillbaka", systemImage: "chevron.left")
+                    Label("Back", systemImage: "chevron.left")
                         .font(.system(size: 16, weight: .medium))
                         .foregroundStyle(WatchlistColor.accent)
                 }
@@ -108,7 +108,7 @@ struct HomeCollectionView: View {
 
     private var filter: some View {
         HStack(spacing: 8) {
-            ForEach(["Alla", "Filmer", "Serier"], id: \.self) { value in
+            ForEach(["All", "Movies", "TV Shows"], id: \.self) { value in
                 Button { selectedKind = value } label: {
                     Text(value)
                         .font(.system(size: 11, weight: .semibold))
