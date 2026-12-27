@@ -7,7 +7,7 @@ struct HomeView: View {
     let onExplore: () -> Void
     let onCalendar: () -> Void
 
-    @State private var selectedFilter = "Alla"
+    @State private var selectedFilter = "All"
     @State private var selectedCollection: HomeCollection?
     @State private var trendingItems: [MediaItem] = []
     @State private var popularItems: [MediaItem] = []
@@ -140,13 +140,13 @@ struct HomeView: View {
 
     private var visibleTrendingItems: [MediaItem] {
         switch selectedFilter {
-        case "Filmer": trendingItems.filter { $0.kind == .movie && $0.isAllowedForDiscovery }
-        case "Serier": trendingItems.filter { $0.kind == .television && $0.isAllowedForDiscovery }
+        case "Movies": trendingItems.filter { $0.kind == .movie && $0.isAllowedForDiscovery }
+        case "TV Shows": trendingItems.filter { $0.kind == .television && $0.isAllowedForDiscovery }
         default: trendingItems.filter(\.isAllowedForDiscovery)
         }
     }
 
-    private let filters = ["Alla", "Filmer", "Serier"]
+    private let filters = ["All", "Movies", "TV Shows"]
 
     private func makeHomeShelves(savedIDs: Set<String>) -> (tonight: [MediaItem], mix: [MediaItem], hiddenGems: [MediaItem]) {
         let recommendationIDs = Set(personalRecommendations.map(\.stableID))
@@ -568,7 +568,7 @@ struct HomeView: View {
                     sectionHeading(
                         "Up Next",
                         eyebrow: "NEXT EPISODES IN YOUR SHOWS",
-                        trailing: "\(entries.count) SERIER"
+                        trailing: "\(entries.count) TV SHOWS"
                     )
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(spacing: 12) {
@@ -930,7 +930,7 @@ struct HomeView: View {
                 HStack(alignment: .bottom, spacing: 8) {
                     sectionHeading(title, eyebrow: eyebrow, trailing: trailing)
                     if let collection {
-                        Button("Visa alla") { selectedCollection = collection }
+                        Button("View All") { selectedCollection = collection }
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundStyle(WatchlistColor.accent)
                             .padding(.trailing, 20)
@@ -963,7 +963,7 @@ struct HomeView: View {
                     if personalRecommendations.isEmpty && (!hasLoadedRecommendations || isLoadingRecommendations) {
                         recommendationLoadingPlaceholder
                     } else if visibleRecommendations.isEmpty {
-                        Text("Vi hittade inga nya rekommendationer just nu.")
+                        Text("No new recommendations found right now.")
                             .font(.system(size: 11))
                             .foregroundStyle(WatchlistColor.secondaryText)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1006,7 +1006,7 @@ struct HomeView: View {
             }
             .padding(.horizontal, 20)
         }
-        .accessibilityLabel("Laddar personliga rekommendationer")
+        .accessibilityLabel("Loading personalized recommendations")
     }
 
     @MainActor
@@ -1113,7 +1113,7 @@ struct HomeView: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .bottom) {
                 sectionHeading("Trending", eyebrow: "TRENDING GLOBALLY", trailing: "This Week")
-                Button("Visa alla") { selectedCollection = .trending }
+                Button("View All") { selectedCollection = .trending }
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(WatchlistColor.accent)
                     .padding(.trailing, 20)
@@ -1419,7 +1419,7 @@ struct HomeView: View {
                     Text("Streaming")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(WatchlistColor.primaryText)
-                    Text("Senaste filmerna och serierna")
+                    Text("Latest Movies & TV Shows")
                         .font(.system(size: 10))
                         .foregroundStyle(WatchlistColor.secondaryText)
                 }
@@ -1520,7 +1520,7 @@ struct HomeView: View {
                         Button {
                             selectedStreamingService = nil
                         } label: {
-                            Text("Alla")
+                            Text("All")
                                 .font(.system(size: 10, weight: .semibold))
                                 .foregroundStyle(selectedStreamingService == nil ? WatchlistColor.primaryText : WatchlistColor.secondaryText)
                                 .padding(.horizontal, 13)
@@ -1806,7 +1806,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 13) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("BIO · STREAMING · SERIER")
+                    Text("THEATERS · STREAMING · TV")
                         .font(.system(size: 8, weight: .heavy))
                         .tracking(1.6)
                         .foregroundStyle(WatchlistColor.accent)
@@ -1913,7 +1913,7 @@ struct HomeView: View {
         let input = DateFormatter()
         input.locale = Locale(identifier: "en_US_POSIX")
         input.dateFormat = "yyyy-MM-dd"
-        guard let date = input.date(from: raw) else { return "Datum ej klart" }
+        guard let date = input.date(from: raw) else { return "Date unavailable" }
         return date.formatted(.dateTime.locale(Locale(identifier: "sv_SE")).day().month(.abbreviated)).uppercased()
     }
 
