@@ -39,7 +39,7 @@ struct PersonProfileSheet: View {
                         Text(loadError)
                             .font(.system(size: 12))
                             .foregroundStyle(WatchlistColor.secondaryText)
-                        Button("Försök igen") { Task { await loadProfile() } }
+                        Button("Try Again") { Task { await loadProfile() } }
                             .foregroundStyle(WatchlistColor.accent)
                     } else {
                         if let biography = details?.biography, !biography.isEmpty {
@@ -71,7 +71,7 @@ struct PersonProfileSheet: View {
                                     .foregroundStyle(WatchlistColor.mutedText)
                             }
                             if creditsForDisplay.isEmpty {
-                                Text("Ingen filmografi finns tillgänglig.")
+                                Text("No filmography is available.")
                                     .font(.system(size: 12))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             } else {
@@ -91,7 +91,7 @@ struct PersonProfileSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Stäng") { dismiss() }
+                    Button("Close") { dismiss() }
                         .foregroundStyle(WatchlistColor.accent)
                 }
             }
@@ -176,7 +176,7 @@ struct PersonProfileSheet: View {
                 .foregroundStyle(WatchlistColor.primaryText)
                 .lineLimit(2)
             HStack(spacing: 4) {
-                Text(credit.mediaType == "tv" ? "Serie" : "Film")
+                Text(credit.mediaType == "tv" ? "TV Show" : "Movie")
                 if let year = credit.displayYear { Text("· \(year)") }
             }
             .font(.system(size: 9))
@@ -226,7 +226,7 @@ struct PersonProfileSheet: View {
             credits = loadedCredits.cast
         } catch {
             guard !Task.isCancelled else { return }
-            loadError = "Personens profil kunde inte hämtas. Kontrollera anslutningen och försök igen."
+            loadError = "The person's profile could not be loaded. Check your connection and try again."
         }
     }
 }
