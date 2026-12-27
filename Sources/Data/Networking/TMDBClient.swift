@@ -12,9 +12,9 @@ enum TMDBError: LocalizedError {
         case .missingAccessToken:
             "TMDB access token is missing. Add TMDBAccessToken to the app configuration."
         case .invalidResponse:
-            "Servern svarade med ett ogiltigt svar."
+            "The server returned an invalid response."
         case .httpStatus(let status):
-            "TMDB returnerade HTTP-status \(status)."
+            "TMDB returned HTTP status \(status)."
         case .decodingFailed:
             "The response from TMDB could not be decoded."
         }
@@ -924,11 +924,11 @@ struct TMDBCrewMember: Decodable, Identifiable, Sendable {
     var identity: String { "\(id)-\(job)" }
     var localizedJob: String {
         switch job {
-        case "Director": "Regi"
-        case "Writer", "Screenplay": "Manus"
+        case "Director": "Director"
+        case "Writer", "Screenplay": "Writer"
         case "Story": "Story"
-        case "Creator": "Skapare"
-        case "Executive Producer": "Exekutiv producent"
+        case "Creator": "Creator"
+        case "Executive Producer": "Executive Producer"
         default: job
         }
     }
