@@ -671,8 +671,7 @@ struct ProgressDashboardView: View {
             let isCaughtUp = try await progressWriter.hasWatchedAllAiredEpisodes(
                 seriesID: entry.tmdbID,
                 episodes: airedEpisodes,
-                todayISODate: Self.todayISODate,
-                including: justWatchedID
+                todayISODate: Self.todayISODate
             )
             // The model-actor query can suspend long enough for the screen task
             // to be cancelled. Never apply the completion status after that point.
