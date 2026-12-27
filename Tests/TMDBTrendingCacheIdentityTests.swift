@@ -55,7 +55,7 @@ final class TMDBTrendingCacheTests: XCTestCase {
 
     func testCacheRestoresPersistedResponseInNewInstance() async throws {
         TrendingStubURLProtocol.reset()
-        let suiteName = "TMDBTrendingCacheTests.\\(UUID().uuidString)"
+        let suiteName = "TMDBTrendingCacheTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defer {
             defaults.removePersistentDomain(forName: suiteName)
