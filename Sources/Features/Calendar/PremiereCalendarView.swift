@@ -53,14 +53,14 @@ struct PremiereCalendarView: View {
             WatchlistColor.background.ignoresSafeArea()
             Group {
                 if isLoading && events.isEmpty {
-                    ProgressView("Hämtar premiärer…").tint(WatchlistColor.accent)
+                    ProgressView("Loading premieres…").tint(WatchlistColor.accent)
                 } else if let errorMessage, events.isEmpty {
                     emptyState(title: "Could not load premieres", message: errorMessage, symbol: "wifi.exclamationmark")
                 } else if events.isEmpty {
                     emptyState(title: "No upcoming dates", message: "TMDB has no upcoming Swedish release dates to show right now.", symbol: "calendar")
                 } else {
                     VStack(spacing: 12) {
-                        Picker("Kalendervy", selection: $calendarMode) {
+                        Picker("Calendar view", selection: $calendarMode) {
                             ForEach(CalendarMode.allCases, id: \.self) { mode in
                                 Text(mode.rawValue).tag(mode)
                             }
@@ -79,7 +79,7 @@ struct PremiereCalendarView: View {
                 }
             }
         }
-        .navigationTitle("Premiärkalender")
+        .navigationTitle("Premiere Calendar")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .toolbar {
@@ -102,7 +102,7 @@ struct PremiereCalendarView: View {
             guard phase == .active else { return }
             Task { await loadEvents() }
         }
-        .alert("Kunde inte hantera påminnelse", isPresented: Binding(
+        .alert("Could Not Manage Reminder", isPresented: Binding(
             get: { reminderError != nil },
             set: { if !$0 { reminderError = nil } }
         )) {
@@ -111,7 +111,7 @@ struct PremiereCalendarView: View {
             Text(reminderError ?? "An unexpected error occurred.")
         }
         .confirmationDialog(
-            "Påminn mig",
+            "Remind Me",
             isPresented: $showReminderOptions,
             titleVisibility: .visible
         ) {
@@ -120,13 +120,13 @@ struct PremiereCalendarView: View {
                     .disabled(!canScheduleReminder(for: event, leadDays: 7))
                 Button("One day before") { Task { await addReminder(for: event, leadDays: 1) } }
                     .disabled(!canScheduleReminder(for: event, leadDays: 1))
-                Button("Samma dag") { Task { await addReminder(for: event, leadDays: 0) } }
+                Button("Same day") { Task { await addReminder(for: event, leadDays: 0) } }
                     .disabled(!canScheduleReminder(for: event, leadDays: 0))
                 if let saved = savedReminders.first(where: { $0.stableID == event.item.stableID }) {
                     Button("Remove reminder", role: .destructive) { removeReminder(saved) }
                 }
             }
-            Button("Avbryt", role: .cancel) { selectedReminderEvent = nil }
+            Button("Cancel", role: .cancel) { selectedReminderEvent = nil }
         } message: {
             Text(selectedReminderEvent?.item.title ?? "Choose when you want to be reminded about this premiere.")
         }
@@ -652,7 +652,7 @@ private struct SavedPremiereRemindersView: View {
         .navigationTitle("My reminders")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
-        .alert("Kunde inte ta bort påminnelsen", isPresented: Binding(
+        .alert("Could Not Remove Reminder", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
         )) {
