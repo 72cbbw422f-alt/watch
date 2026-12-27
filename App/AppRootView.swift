@@ -113,7 +113,7 @@ struct AppRootView: View {
             .toolbarColorScheme(.dark, for: .navigationBar)
             .tag(5)
             .tabItem {
-                Label("Mer", systemImage: "ellipsis")
+                Label("More", systemImage: "ellipsis")
             }
         }
         .tint(WatchlistColor.accent)
