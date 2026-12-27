@@ -15,10 +15,10 @@ struct MoreView: View {
                             .font(.system(size: 9, weight: .bold))
                             .tracking(2.2)
                             .foregroundStyle(WatchlistColor.accent)
-                        Text("Mer")
+                        Text("More")
                             .font(.system(size: 32, weight: .semibold, design: .rounded))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text("Samla inställningar, bevakningar och verktyg på ett ställe.")
+                        Text("Settings, reminders, and tools in one place.")
                             .font(.system(size: 12))
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }
@@ -31,8 +31,8 @@ struct MoreView: View {
                                 NotificationSettingsView()
                             } label: {
                                 moreRow(
-                                    title: "Notiser",
-                                    subtitle: "Nya avsnitt, säsonger och filmpremiärer",
+                                    title: "Notifications",
+                                    subtitle: "New episodes, seasons, and movie premieres",
                                     symbol: "bell.badge"
                                 )
                             }
@@ -42,8 +42,8 @@ struct MoreView: View {
                                 PremiereCalendarView()
                             } label: {
                                 moreRow(
-                                    title: "Premiärkalender",
-                                    subtitle: "Kommande filmer och serier",
+                                    title: "Premiere Calendar",
+                                    subtitle: "Upcoming movies and TV shows",
                                     symbol: "calendar.badge.clock"
                                 )
                             }
@@ -59,8 +59,8 @@ struct MoreView: View {
                                 TMDBSettingsView()
                             } label: {
                                 moreRow(
-                                    title: "Film- och seriedatabas",
-                                    subtitle: TMDBConfiguration.isConfigured ? "TMDB är anslutet" : "Anslut TMDB",
+                                    title: "Movie and TV Database",
+                                    subtitle: TMDBConfiguration.isConfigured ? "TMDB is connected" : "Connect TMDB",
                                     symbol: "film.stack"
                                 )
                             }
@@ -70,8 +70,8 @@ struct MoreView: View {
                                 DiscoveryCountrySettingsView()
                             } label: {
                                 moreRow(
-                                    title: "Ursprungsländer",
-                                    subtitle: "Välj vilka länder som ska döljas i upptäcktsflödet",
+                                    title: "Countries of Origin",
+                                    subtitle: "Choose which countries to hide in Discover",
                                     symbol: "globe.europe.africa"
                                 )
                             }
@@ -81,8 +81,8 @@ struct MoreView: View {
                                 MDBListSettingsView()
                             } label: {
                                 moreRow(
-                                    title: "Betygskällor",
-                                    subtitle: MDBListConfiguration.isConfigured ? "Flera betygskällor är anslutna" : "IMDb, Trakt, Letterboxd med flera",
+                                    title: "Rating Sources",
+                                    subtitle: MDBListConfiguration.isConfigured ? "Multiple rating sources are connected" : "IMDb, Trakt, Letterboxd, and more",
                                     symbol: "star.leadinghalf.filled"
                                 )
                             }
@@ -98,7 +98,7 @@ struct MoreView: View {
                                 BackupSettingsView()
                             } label: {
                                 moreRow(
-                                    title: "Bibliotek och säkerhetskopia",
+                                    title: "Library and Backup",
                                     subtitle: "Import, export och lagringsdiagnostik",
                                     symbol: "externaldrive"
                                 )
@@ -171,6 +171,6 @@ private struct WatchlistBrandLockup: View {
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 20)
             .padding(.top, 14)
-            .accessibilityLabel("Watchlist – Film, serier, min lista")
+            .accessibilityLabel("Watchlist – Movies, TV Shows, My List")
     }
 }
