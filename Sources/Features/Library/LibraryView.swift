@@ -356,7 +356,7 @@ struct LibraryView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 7) {
-                Text("DIN SAMLING")
+                Text("YOUR COLLECTION")
                     .font(.system(size: 9, weight: .bold))
                     .tracking(2)
                     .foregroundStyle(WatchlistColor.accent)
