@@ -47,7 +47,7 @@ struct MangaDiscoverSection: View {
                     Text("No manga titles could be loaded")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(WatchlistColor.primaryText)
-                    Text("AniList returnerade inga titlar just nu.")
+                    Text("AniList returned no titles right now.")
                         .font(.system(size: 10))
                         .foregroundStyle(WatchlistColor.secondaryText)
                     Button("Try Again") { Task { await load() } }
