@@ -419,7 +419,7 @@ struct DiscoverView: View {
                     Text(selectedKind == .movie ? "Find your next movie night" : "Find your next TV show")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(WatchlistColor.primaryText)
-                    Text("Search på titel, skådespelare eller genre")
+                    Text("Search by title, actor, or genre")
                         .font(.system(size: 10))
                         .foregroundStyle(WatchlistColor.secondaryText)
                 }
@@ -464,7 +464,7 @@ struct DiscoverView: View {
             Image(systemName: hasSearchTerm ? "film.slash" : "sparkle.magnifyingglass")
                 .font(.system(size: 34, weight: .light))
                 .foregroundStyle(WatchlistColor.accent)
-            Text(hasSearchTerm ? "Inga matches" : "What are you in the mood for?")
+            Text(hasSearchTerm ? "No matches" : "What are you in the mood for?")
                 .font(.system(size: 18, weight: .semibold, design: .rounded))
                 .foregroundStyle(WatchlistColor.primaryText)
             Text(hasSearchTerm
