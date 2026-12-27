@@ -11,7 +11,7 @@ enum LegacyWatchlistMigrationService {
         var errorDescription: String? {
             switch self {
             case .verificationFailed(let collection):
-                return "Verifieringen misslyckades för \(collection). Originaldatabasen har lämnats orörd och migreringen är inte markerad som klar."
+                return "Verification failed for \(collection). The original database was left untouched, and the migration has not been marked as complete."
             }
         }
     }
@@ -75,22 +75,22 @@ enum LegacyWatchlistMigrationService {
         guard try recordsMatch(
             backup.episodeProgress, progress, key: \.stableID
         ) else {
-            throw MigrationError.verificationFailed("avsnittsprogress")
+            throw MigrationError.verificationFailed("episode progress")
         }
         guard try recordsMatch(
             backup.episodeHistory, episodeHistory, key: \.id
         ) else {
-            throw MigrationError.verificationFailed("avsnittshistoriken")
+            throw MigrationError.verificationFailed("episode history")
         }
         guard try recordsMatch(
             (backup.movieHistory ?? []), movieHistory, key: \.id
         ) else {
-            throw MigrationError.verificationFailed("filmhistoriken")
+            throw MigrationError.verificationFailed("movie history")
         }
         guard try recordsMatch(
             (backup.importedWorkRatings ?? []), ratings, key: \.stableID
         ) else {
-            throw MigrationError.verificationFailed("importerade betyg")
+            throw MigrationError.verificationFailed("imported ratings")
         }
         guard try recordsMatch(
             backup.customLists, lists, key: \.id
@@ -100,12 +100,12 @@ enum LegacyWatchlistMigrationService {
         guard try recordsMatch(
             backup.customListItems, listItems, key: \.stableID
         ) else {
-            throw MigrationError.verificationFailed("listinnehåll")
+            throw MigrationError.verificationFailed("custom list items")
         }
         guard try recordsMatch(
             backup.premiereReminders, reminders, key: \.stableID
         ) else {
-            throw MigrationError.verificationFailed("premiärpåminnelser")
+            throw MigrationError.verificationFailed("premiere reminders")
         }
     }
 

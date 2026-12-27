@@ -27,10 +27,10 @@ struct PremiereCalendarView: View {
 
     private enum CalendarMode: String, CaseIterable {
         case agenda = "Agenda"
-        case month = "Månad"
+        case month = "Month"
     }
 
-    private let weekdaySymbols = ["M", "T", "O", "T", "F", "L", "S"]
+    private let weekdaySymbols = ["M", "T", "W", "T", "F", "S", "S"]
 
     private var monthDays: [Date?] {
         let calendar = Calendar.current
@@ -53,14 +53,14 @@ struct PremiereCalendarView: View {
             WatchlistColor.background.ignoresSafeArea()
             Group {
                 if isLoading && events.isEmpty {
-                    ProgressView("Hämtar premiärer…").tint(WatchlistColor.accent)
+                    ProgressView("Loading premieres…").tint(WatchlistColor.accent)
                 } else if let errorMessage, events.isEmpty {
-                    emptyState(title: "Kunde inte hämta premiärer", message: errorMessage, symbol: "wifi.exclamationmark")
+                    emptyState(title: "Could not load premieres", message: errorMessage, symbol: "wifi.exclamationmark")
                 } else if events.isEmpty {
-                    emptyState(title: "Inga kommande datum", message: "TMDB har inga kommande svenska premiärdatum att visa just nu.", symbol: "calendar")
+                    emptyState(title: "No upcoming dates", message: "TMDB has no upcoming Swedish release dates to show right now.", symbol: "calendar")
                 } else {
                     VStack(spacing: 12) {
-                        Picker("Kalendervy", selection: $calendarMode) {
+                        Picker("Calendar view", selection: $calendarMode) {
                             ForEach(CalendarMode.allCases, id: \.self) { mode in
                                 Text(mode.rawValue).tag(mode)
                             }
@@ -79,7 +79,7 @@ struct PremiereCalendarView: View {
                 }
             }
         }
-        .navigationTitle("Premiärkalender")
+        .navigationTitle("Premiere Calendar")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .toolbar {
@@ -90,11 +90,11 @@ struct PremiereCalendarView: View {
                     Image(systemName: "bell")
                         .foregroundStyle(WatchlistColor.accent)
                 }
-                .accessibilityLabel("Mina påminnelser")
+                .accessibilityLabel("My reminders")
                 Button { Task { await loadEvents() } } label: {
                     Image(systemName: "arrow.clockwise").foregroundStyle(WatchlistColor.secondaryText)
                 }
-                .accessibilityLabel("Uppdatera premiärer")
+                .accessibilityLabel("Refresh premieres")
             }
         }
         .task { await loadEvents() }
@@ -102,33 +102,33 @@ struct PremiereCalendarView: View {
             guard phase == .active else { return }
             Task { await loadEvents() }
         }
-        .alert("Kunde inte hantera påminnelse", isPresented: Binding(
+        .alert("Could Not Manage Reminder", isPresented: Binding(
             get: { reminderError != nil },
             set: { if !$0 { reminderError = nil } }
         )) {
             Button("OK", role: .cancel) { reminderError = nil }
         } message: {
-            Text(reminderError ?? "Ett oväntat fel uppstod.")
+            Text(reminderError ?? "An unexpected error occurred.")
         }
         .confirmationDialog(
-            "Påminn mig",
+            "Remind Me",
             isPresented: $showReminderOptions,
             titleVisibility: .visible
         ) {
             if let event = selectedReminderEvent {
-                Button("En vecka före") { Task { await addReminder(for: event, leadDays: 7) } }
+                Button("One week before") { Task { await addReminder(for: event, leadDays: 7) } }
                     .disabled(!canScheduleReminder(for: event, leadDays: 7))
-                Button("Dagen före") { Task { await addReminder(for: event, leadDays: 1) } }
+                Button("One day before") { Task { await addReminder(for: event, leadDays: 1) } }
                     .disabled(!canScheduleReminder(for: event, leadDays: 1))
-                Button("Samma dag") { Task { await addReminder(for: event, leadDays: 0) } }
+                Button("Same day") { Task { await addReminder(for: event, leadDays: 0) } }
                     .disabled(!canScheduleReminder(for: event, leadDays: 0))
                 if let saved = savedReminders.first(where: { $0.stableID == event.item.stableID }) {
-                    Button("Ta bort påminnelse", role: .destructive) { removeReminder(saved) }
+                    Button("Remove reminder", role: .destructive) { removeReminder(saved) }
                 }
             }
-            Button("Avbryt", role: .cancel) { selectedReminderEvent = nil }
+            Button("Cancel", role: .cancel) { selectedReminderEvent = nil }
         } message: {
-            Text(selectedReminderEvent?.item.title ?? "Välj när du vill bli påmind om premiären.")
+            Text(selectedReminderEvent?.item.title ?? "Choose when you want to be reminded about this premiere.")
         }
     }
 
@@ -139,7 +139,7 @@ struct PremiereCalendarView: View {
                     shiftDisplayedMonth(by: -1)
                 } label: { Image(systemName: "chevron.left") }
                 Spacer()
-                Text(displayedMonth.formatted(.dateTime.locale(Locale(identifier: "sv_SE")).month(.wide).year()).capitalized)
+                Text(displayedMonth.formatted(.dateTime.locale(Locale(identifier: "en_US")).month(.wide).year()).capitalized)
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(WatchlistColor.primaryText)
                 Spacer()
@@ -178,7 +178,7 @@ struct PremiereCalendarView: View {
                         }
                         .buttonStyle(.plain)
                         .opacity(hasEvents ? 1 : 0.68)
-                        .accessibilityLabel(date.formatted(date: .complete, time: .omitted) + (hasEvents ? ", premiärer" : ", inga premiärer"))
+                        .accessibilityLabel(date.formatted(date: .complete, time: .omitted) + (hasEvents ? ", premieres" : ", no premieres"))
                     } else {
                         Color.clear.frame(height: 34)
                     }
@@ -204,12 +204,12 @@ struct PremiereCalendarView: View {
 
     private var selectedDayContent: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(selectedDate.formatted(.dateTime.locale(Locale(identifier: "sv_SE")).weekday(.wide).day().month(.wide)).capitalized)
+            Text(selectedDate.formatted(.dateTime.locale(Locale(identifier: "en_US")).weekday(.wide).day().month(.wide)).capitalized)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(WatchlistColor.primaryText)
                 .padding(.horizontal, 16)
             if selectedDayEvents.isEmpty {
-                Text("Inga premiärer den här dagen.")
+                Text("No premieres on this day.")
                     .font(.system(size: 12))
                     .foregroundStyle(WatchlistColor.mutedText)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -232,7 +232,7 @@ struct PremiereCalendarView: View {
                 Section {
                     ForEach(group.events) { event in eventRow(event) }
                 } header: {
-                    Text(group.date.formatted(.dateTime.locale(Locale(identifier: "sv_SE")).weekday(.wide).day().month(.wide)).uppercased())
+                    Text(group.date.formatted(.dateTime.locale(Locale(identifier: "en_US")).weekday(.wide).day().month(.wide)).uppercased())
                         .font(.system(size: 9, weight: .bold))
                         .tracking(1.2)
                         .foregroundStyle(WatchlistColor.accent)
@@ -253,7 +253,7 @@ struct PremiereCalendarView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Öppnar titelns detaljsida")
+            .accessibilityHint("Opens title details")
             Button {
                 selectedReminderEvent = event
                 showReminderOptions = true
@@ -265,7 +265,7 @@ struct PremiereCalendarView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Påminnelse för \(event.item.title)")
+            .accessibilityLabel("Reminder for \(event.item.title)")
         }
         .padding(.horizontal, 8)
         .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 10))
@@ -277,7 +277,7 @@ struct PremiereCalendarView: View {
         loadRequestID = requestID
 
         guard TMDBConfiguration.isConfigured else {
-            errorMessage = "Lägg till din TMDB-token för att visa premiärdatum."
+            errorMessage = "Add your TMDB token to view release dates."
             isLoading = false
             return
         }
@@ -343,7 +343,7 @@ struct PremiereCalendarView: View {
                     try modelContext.save()
                 } catch {
                     reminder.premiereDate = previousDate
-                    reminderError = "Datumet för \(reminder.title) kunde inte sparas: \(error.localizedDescription)"
+                    reminderError = "The date for \(reminder.title) could not be saved: \(error.localizedDescription)"
                     continue
                 }
             }
@@ -355,7 +355,7 @@ struct PremiereCalendarView: View {
             do {
                 _ = try await PremiereNotificationService.scheduleIfAuthorized(reminder)
             } catch {
-                reminderError = "Påminnelsen för \(reminder.title) kunde inte schemaläggas: \(error.localizedDescription)"
+                reminderError = "The reminder for \(reminder.title) could not be scheduled: \(error.localizedDescription)"
             }
         }
     }
@@ -397,14 +397,14 @@ struct PremiereCalendarView: View {
                 existing.title = previousTitle
                 existing.tmdbID = previousTMDBID
                 existing.mediaKind = previousMediaKind
-                reminderError = "Påminnelsen kunde inte sparas: \(error.localizedDescription)"
+                reminderError = "The reminder could not be saved: \(error.localizedDescription)"
                 return
             }
 
             do {
                 try await PremiereNotificationService.schedule(existing)
             } catch {
-                reminderError = "Påminnelsen sparades, men notisen kunde inte schemaläggas: \(error.localizedDescription)"
+                reminderError = "The reminder was saved, but its notification could not be scheduled: \(error.localizedDescription)"
             }
         } else {
             modelContext.insert(reminder)
@@ -412,14 +412,14 @@ struct PremiereCalendarView: View {
                 try modelContext.save()
             } catch {
                 modelContext.delete(reminder)
-                reminderError = "Påminnelsen kunde inte sparas: \(error.localizedDescription)"
+                reminderError = "The reminder could not be saved: \(error.localizedDescription)"
                 return
             }
 
             do {
                 try await PremiereNotificationService.schedule(reminder)
             } catch {
-                reminderError = "Påminnelsen sparades, men notisen kunde inte schemaläggas: \(error.localizedDescription)"
+                reminderError = "The reminder was saved, but its notification could not be scheduled: \(error.localizedDescription)"
             }
         }
     }
@@ -449,7 +449,7 @@ struct PremiereCalendarView: View {
                 .foregroundStyle(WatchlistColor.secondaryText)
                 .multilineTextAlignment(.center)
             if !TMDBConfiguration.isConfigured {
-                Text("Konfigurera TMDB i appens bygginställningar.")
+                Text("Configure TMDB in the app build settings.")
                     .font(.system(size: 10))
                     .foregroundStyle(WatchlistColor.mutedText)
             }
@@ -465,9 +465,9 @@ private enum PremiereCategory: String {
 
     var title: String {
         switch self {
-        case .cinema: "Bio"
-        case .digital: "Digitalt"
-        case .series: "Serie"
+        case .cinema: "Theaters"
+        case .digital: "Digital"
+        case .series: "TV show"
         }
     }
 }
@@ -512,7 +512,7 @@ private struct PremiereCalendarRow: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(spacing: 2) {
-                Text(event.date.formatted(.dateTime.locale(Locale(identifier: "sv_SE")).month(.abbreviated)).uppercased())
+                Text(event.date.formatted(.dateTime.locale(Locale(identifier: "en_US")).month(.abbreviated)).uppercased())
                     .font(.system(size: 8, weight: .bold))
                     .tracking(1)
                     .foregroundStyle(WatchlistColor.accent)
@@ -596,10 +596,10 @@ private struct SavedPremiereRemindersView: View {
                     Image(systemName: "bell")
                         .font(.system(size: 32, weight: .light))
                         .foregroundStyle(WatchlistColor.accent)
-                    Text("Inga sparade påminnelser")
+                    Text("No saved reminders")
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(WatchlistColor.primaryText)
-                    Text("Lägg till påminnelser från premiärkalendern.")
+                    Text("Add reminders from the premiere calendar.")
                         .font(.system(size: 12))
                         .foregroundStyle(WatchlistColor.secondaryText)
                 }
@@ -617,7 +617,7 @@ private struct SavedPremiereRemindersView: View {
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
                                     .lineLimit(2)
-                                Text(reminder.mediaKind == MediaKind.movie.rawValue ? "FILM" : "SERIE")
+                                Text(reminder.mediaKind == MediaKind.movie.rawValue ? "MOVIE" : "TV SHOW")
                                     .font(.system(size: 8, weight: .bold))
                                     .tracking(1)
                                     .foregroundStyle(WatchlistColor.mutedText)
@@ -627,10 +627,10 @@ private struct SavedPremiereRemindersView: View {
                             }
                             Spacer()
                             VStack(alignment: .trailing, spacing: 4) {
-                                Text(reminder.premiereDate.formatted(.dateTime.locale(Locale(identifier: "sv_SE")).day()))
+                                Text(reminder.premiereDate.formatted(.dateTime.locale(Locale(identifier: "en_US")).day()))
                                     .font(.system(size: 22, weight: .semibold, design: .rounded))
                                     .foregroundStyle(WatchlistColor.primaryText)
-                                Text(reminder.premiereDate.formatted(.dateTime.locale(Locale(identifier: "sv_SE")).month(.abbreviated)).uppercased())
+                                Text(reminder.premiereDate.formatted(.dateTime.locale(Locale(identifier: "en_US")).month(.abbreviated)).uppercased())
                                     .font(.system(size: 9, weight: .bold))
                                     .foregroundStyle(WatchlistColor.accent)
                             }
@@ -640,7 +640,7 @@ private struct SavedPremiereRemindersView: View {
                         .listRowSeparatorTint(WatchlistColor.hairline)
                         .swipeActions {
                             Button(role: .destructive) { remove(reminder) } label: {
-                                Label("Ta bort", systemImage: "trash")
+                                Label("Remove", systemImage: "trash")
                             }
                         }
                     }
@@ -649,16 +649,16 @@ private struct SavedPremiereRemindersView: View {
                 .scrollContentBackground(.hidden)
             }
         }
-        .navigationTitle("Mina påminnelser")
+        .navigationTitle("My reminders")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
-        .alert("Kunde inte ta bort påminnelsen", isPresented: Binding(
+        .alert("Could Not Remove Reminder", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
         )) {
             Button("OK", role: .cancel) { errorMessage = nil }
         } message: {
-            Text(errorMessage ?? "Ett oväntat fel uppstod.")
+            Text(errorMessage ?? "An unexpected error occurred.")
         }
     }
 

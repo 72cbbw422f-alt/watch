@@ -30,7 +30,7 @@ private struct NotificationScheduleReplacementError: LocalizedError {
     let restoration: Error
 
     var errorDescription: String? {
-        "Notisschemat kunde inte uppdateras (\(scheduling.localizedDescription)) och det tidigare schemat kunde inte återställas helt (\(restoration.localizedDescription))."
+        "The notification schedule could not be updated (\(scheduling.localizedDescription)) and the previous schedule could not be fully restored (\(restoration.localizedDescription))."
     }
 }
 
@@ -90,8 +90,22 @@ enum WatchlistNotificationDateParser {
 @MainActor
 enum WatchlistNotificationService {
     private static var isSynchronizing = false
+    private static var lastCompletedPreferenceSignature: String?
     private static let identifierPrefix = "watchlist-auto-"
     private static let lastSyncKey = "watchlist.notifications.lastLibrarySync"
+
+    /// A waiting caller only needs another full pass when notification
+    /// preferences changed while the active synchronization was running.
+    private static var preferenceSignature: String {
+        [
+            WatchlistNotificationPreferences.enabled,
+            WatchlistNotificationPreferences.movies,
+            WatchlistNotificationPreferences.episodes,
+            WatchlistNotificationPreferences.seasons,
+            WatchlistNotificationPreferences.streaming,
+            WatchlistNotificationPreferences.sound
+        ].map { $0 ? "1" : "0" }.joined()
+    }
 
     static func requestPermission() async throws -> Bool {
         let center = UNUserNotificationCenter.current()
@@ -128,15 +142,29 @@ enum WatchlistNotificationService {
         force: Bool = false
     ) async throws -> WatchlistNotificationSyncResult {
         let syncStart = ProcessInfo.processInfo.systemUptime
+        let requestedPreferenceSignature = preferenceSignature
+        let lastSyncAtRequest = UserDefaults.standard.object(forKey: lastSyncKey) as? Date
         WatchlistPerformanceLog.mark("notification_sync.begin force=\(force)")
         // Main-actor isolation does not prevent re-entry across async suspension.
-        // Serialize callers instead of silently dropping a refresh: a settings
-        // change that arrives during an app-start sync must still be applied.
+        // Wait for the active pass, but coalesce callers when it has already
+        // refreshed the same preference set. A changed setting still gets a pass.
+        var waitedForActiveSync = false
         while isSynchronizing {
+            waitedForActiveSync = true
             try Task.checkCancellation()
             try await Task.sleep(nanoseconds: 100_000_000)
         }
         try Task.checkCancellation()
+        if waitedForActiveSync,
+           let completedAt = UserDefaults.standard.object(forKey: lastSyncKey) as? Date,
+           completedAt != lastSyncAtRequest,
+           preferenceSignature == requestedPreferenceSignature,
+           lastCompletedPreferenceSignature == requestedPreferenceSignature {
+            let pending = await UNUserNotificationCenter.current().pendingNotificationRequests()
+            let managedCount = pending.filter { $0.identifier.hasPrefix(identifierPrefix) }.count
+            WatchlistPerformanceLog.mark("notification_sync.coalesced waited=true")
+            return WatchlistNotificationSyncResult(scheduled: managedCount, skipped: 0)
+        }
         isSynchronizing = true
         defer { isSynchronizing = false }
 
@@ -234,7 +262,16 @@ enum WatchlistNotificationService {
         var televisionDetailsDuration: TimeInterval = 0
         var streamingLookupCount = 0
         var streamingLookupDuration: TimeInterval = 0
-        for entry in entries {
+        // Process remote notification metadata in small batches. Each pause
+        // gives interactive screens priority instead of starting another
+        // uninterrupted run of provider and TV-detail requests.
+        for (entryIndex, entry) in entries.enumerated() {
+            if entryIndex > 0 && entryIndex.isMultiple(of: 4) {
+                try Task.checkCancellation()
+                WatchlistPerformanceLog.mark("notification_sync.batch_yield completed=\(entryIndex) total=\(entries.count)")
+                try await Task.sleep(nanoseconds: 300_000_000)
+            }
+
             if WatchlistNotificationPreferences.streaming, let tmdbClient {
                 let streamingStart = ProcessInfo.processInfo.systemUptime
                 do {
@@ -254,12 +291,12 @@ enum WatchlistNotificationService {
                                     .filter { newlyAvailable.contains($0.providerID) }
                                     .sorted { $0.displayPriority < $1.displayPriority }
                                     .map(\.providerName)
-                                let serviceText = names.isEmpty ? "en streamingtjänst" : names.joined(separator: ", ")
+                                let serviceText = names.isEmpty ? "a streaming service" : names.joined(separator: ", ")
                                 let notificationID = "streaming-\(entry.stableID)-\(newlyAvailable.sorted().map { String($0) }.joined(separator: "-"))"
                                 let request = makeImmediateRequest(
                                     id: notificationID,
-                                    title: "Nu på streaming",
-                                    body: "\(entry.title) finns nu på \(serviceText)."
+                                    title: "Now streaming",
+                                    body: "\(entry.title) is now available on \(serviceText)."
                                 )
                                 requests.append(request)
                                 streamingSnapshotsToCommit[request.identifier] = (
@@ -301,8 +338,8 @@ enum WatchlistNotificationService {
                       let releaseDate = WatchlistNotificationDateParser.parse(rawDate),
                       let request = makeRequest(
                         id: "movie-\(entry.tmdbID)",
-                        title: "Premiär idag",
-                        body: "\(entry.title) har premiär idag.",
+                        title: "Premieres today",
+                        body: "\(entry.title) premieres today.",
                         date: releaseDate
                       ) else { continue }
                 requests.append(request)
@@ -325,8 +362,8 @@ enum WatchlistNotificationService {
                            WatchlistNotificationPreferences.seasons {
                             let request = makeImmediateRequest(
                                 id: "season-announced-\(entry.tmdbID)-\(currentSeasonCount)",
-                                title: "Ny säsong bekräftad",
-                                body: "\(entry.title) har fått en ny säsong."
+                                title: "New season confirmed",
+                                body: "\(entry.title) has a new season."
                             )
                             requests.append(request)
                             seasonCountNotificationSnapshots[request.identifier] = (
@@ -382,8 +419,8 @@ enum WatchlistNotificationService {
                    let seasonDate = season.airDate.flatMap({ WatchlistNotificationDateParser.parse($0) }) {
                     if let request = makeRequest(
                         id: "season-\(entry.tmdbID)-\(season.seasonNumber)",
-                        title: "Ny säsong",
-                        body: "\(season.displayName) av \(entry.title) har premiär idag.",
+                        title: "New season",
+                        body: "\(season.displayName) of \(entry.title) premieres today.",
                         date: seasonDate
                     ) { requests.append(request) }
                 } else if let rawDate = entry.nextEpisodeAirDate,
@@ -396,17 +433,17 @@ enum WatchlistNotificationService {
                     if isSeasonPremiere && WatchlistNotificationPreferences.seasons {
                         if let request = makeRequest(
                             id: "season-\(entry.tmdbID)-\(seasonNumberValue)",
-                            title: "Ny säsong",
-                            body: "Säsong \(seasonNumberValue) av \(entry.title) har premiär idag.",
+                            title: "New season",
+                            body: "Season \(seasonNumberValue) of \(entry.title) premieres today.",
                             date: airDate
                         ) { requests.append(request) }
                     } else if entry.statusRawValue == LibraryStatus.watching.rawValue,
                               WatchlistNotificationPreferences.episodes,
                               let request = makeRequest(
                                 id: "episode-\(entry.tmdbID)-\(code)",
-                                title: "Nytt avsnitt",
-                                body: entry.nextEpisodeTitle.map { "\(entry.title): \($0) har premiär idag." }
-                                    ?? "\(entry.title) får ett nytt avsnitt idag.",
+                                title: "New episode",
+                                body: entry.nextEpisodeTitle.map { "\(entry.title): \($0) premieres today." }
+                                    ?? "\(entry.title) has a new episode today.",
                                 date: airDate
                               ) {
                         requests.append(request)
@@ -507,6 +544,7 @@ enum WatchlistNotificationService {
             WatchlistNotificationSyncPolicy.completionTimestamp(hadTransientFailure: hadTransientFailure),
             forKey: lastSyncKey
         )
+        lastCompletedPreferenceSignature = preferenceSignature
         WatchlistPerformanceLog.measure("notification_sync.complete scheduled=\(limitedRequests.count) failedTransient=\(hadTransientFailure)", since: syncStart)
         return WatchlistNotificationSyncResult(
             scheduled: limitedRequests.count,

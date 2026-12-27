@@ -92,8 +92,9 @@ struct WatchlistApp: App {
         imageConfiguration.dataLoadingQueue.maxConcurrentOperationCount = 2
         imageConfiguration.imageDecodingQueue.maxConcurrentOperationCount = 2
         imageConfiguration.imageProcessingQueue.maxConcurrentOperationCount = 2
+        let imagePipelineStart = ProcessInfo.processInfo.systemUptime
         ImagePipeline.shared = ImagePipeline(configuration: imageConfiguration)
-        WatchlistPerformanceLog.mark("startup.image_pipeline.ready")
+        WatchlistPerformanceLog.measure("startup.image_pipeline.ready", since: imagePipelineStart)
 
         do {
             let databaseStart = ProcessInfo.processInfo.systemUptime
@@ -139,7 +140,7 @@ private struct PersistenceBootstrapView: View {
                     .modelContainer(activeContainer)
             } else {
                 PersistenceRecoveryView(
-                    message: persistenceError ?? "Okänt lagringsfel.",
+                    message: persistenceError ?? "Unknown storage error.",
                     onMigrationComplete: { container in
                         activeContainer = container
                         persistenceError = nil
@@ -180,19 +181,19 @@ private struct PersistenceRecoveryView: View {
                         .font(.system(size: 44, weight: .light))
                         .foregroundStyle(.orange)
 
-                    Text("Watchlist kunde inte öppnas")
+                    Text("Watchlist could not be opened")
                         .font(.system(size: 23, weight: .bold, design: .rounded))
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.white)
 
-                    Text("Watchlist kunde inte öppna sin databas och har därför stoppat starten för att undvika att visa ett tomt bibliotek eller riskera dina uppgifter. Kontrollera felinformationen nedan innan du försöker återställa biblioteket.")
+                    Text("Watchlist could not open its database, so startup has been stopped to avoid showing an empty library or risking your data. Review the error details below before attempting to restore the library.")
                         .font(.system(size: 15))
                         .multilineTextAlignment(.center)
                         .foregroundStyle(.white.opacity(0.78))
 
                     VStack(spacing: 10) {
                         Button(action: exportLegacyBackup) {
-                            Label("Exportera säkerhetskopia", systemImage: "square.and.arrow.up")
+                            Label("Export backup", systemImage: "square.and.arrow.up")
                                 .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.bordered)
@@ -207,7 +208,7 @@ private struct PersistenceRecoveryView: View {
                                 } else {
                                     Image(systemName: "arrow.triangle.2.circlepath")
                                 }
-                                Text(isMigrating ? "Migrerar biblioteket…" : "Återställ biblioteket")
+                                Text(isMigrating ? "Migrating library…" : "Restore library")
                             }
                             .frame(maxWidth: .infinity)
                         }
@@ -216,7 +217,7 @@ private struct PersistenceRecoveryView: View {
                         .disabled(isMigrating)
                     }
 
-                    Text("Migreringen läser den gamla databasen skrivskyddat, kopierar uppgifterna till Watchlists privata lagring och verifierar resultatet innan appen öppnas. Originaldatabasen raderas inte.")
+                    Text("Migration reads the old database in read-only mode, copies its data to Watchlist's private storage, and verifies the result before the app opens. The original database is not deleted.")
                         .font(.system(size: 12))
                         .foregroundStyle(.white.opacity(0.62))
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -249,7 +250,7 @@ private struct PersistenceRecoveryView: View {
             defaultFilename: "Watchlist-backup",
             onCompletion: { result in
                 if case .failure(let error) = result {
-                    statusMessage = "Exporten kunde inte slutföras: \(error.localizedDescription)"
+                    statusMessage = "The export could not be completed: \(error.localizedDescription)"
                 }
             }
         )
@@ -257,7 +258,7 @@ private struct PersistenceRecoveryView: View {
 
     private func exportLegacyBackup() {
         guard let directory = applicationSupportDirectory else {
-            statusMessage = "Appens lagringskatalog kunde inte öppnas."
+            statusMessage = "The app's storage directory could not be opened."
             return
         }
 
@@ -269,16 +270,16 @@ private struct PersistenceRecoveryView: View {
             backupDocument = WatchlistBackupDocument(
                 data: try WatchlistBackupService.encode(backup)
             )
-            statusMessage = "Säkerhetskopian är klar att spara."
+            statusMessage = "The backup is ready to save."
             isExporting = true
         } catch {
-            statusMessage = "Säkerhetskopian kunde inte skapas: \(error.localizedDescription)"
+            statusMessage = "The backup could not be created: \(error.localizedDescription)"
         }
     }
 
     private func migrateLegacyStore() {
         guard let directory = applicationSupportDirectory else {
-            statusMessage = "Appens lagringskatalog kunde inte öppnas."
+            statusMessage = "The app's storage directory could not be opened."
             return
         }
 
@@ -294,7 +295,7 @@ private struct PersistenceRecoveryView: View {
                 onMigrationComplete(container)
             } catch {
                 isMigrating = false
-                statusMessage = "Migreringen stoppades. Originaldatabasen är kvar och appen har inte markerat migreringen som klar. \(error.localizedDescription)"
+                statusMessage = "Migration was stopped. The original database is intact, and the app has not marked migration as complete. \(error.localizedDescription)"
             }
         }
     }

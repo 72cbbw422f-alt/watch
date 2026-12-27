@@ -10,13 +10,13 @@ enum TMDBError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .missingAccessToken:
-            "TMDB-åtkomsttoken saknas. Lägg till TMDBAccessToken i appens konfiguration."
+            "TMDB access token is missing. Add TMDBAccessToken to the app configuration."
         case .invalidResponse:
-            "Servern svarade med ett ogiltigt svar."
+            "The server returned an invalid response."
         case .httpStatus(let status):
-            "TMDB returnerade HTTP-status \(status)."
+            "TMDB returned HTTP status \(status)."
         case .decodingFailed:
-            "Svaret från TMDB kunde inte läsas."
+            "The response from TMDB could not be decoded."
         }
     }
 }
@@ -28,22 +28,40 @@ enum TMDBError: LocalizedError {
 actor TMDBTrendingCache {
     static let shared = TMDBTrendingCache()
 
-    private struct CachedValue {
+    private struct CachedValue: Codable {
         let items: [MediaItem]
         let expiresAt: Date
+        let storedAt: Date
     }
 
     // Keep cache entries and in-flight work isolated by credential fingerprint.
-    // The bearer token itself is never retained by this cache.
+    // Only the one-way fingerprint is used in the key; the bearer token is never stored.
+    private let defaults: UserDefaults
     private var values: [String: CachedValue] = [:]
     private var inFlight: [String: Task<[MediaItem], Error>] = [:]
+    private let freshLifetime: TimeInterval = 15 * 60
+    private let staleLifetime: TimeInterval = 24 * 60 * 60
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
 
     func load(using client: TMDBClient, forceRefresh: Bool = false) async throws -> [MediaItem] {
         let key = await client.accessTokenFingerprint()
         let now = Date.now
-        values = values.filter { $0.value.expiresAt > now }
+        values = values.filter { $0.value.storedAt.addingTimeInterval(staleLifetime) > now }
 
-        if !forceRefresh, let cached = values[key] {
+        if !forceRefresh, let cached = values[key], cached.expiresAt > now {
+            return cached.items
+        }
+
+        if !forceRefresh, let cached = diskValue(for: key), cached.storedAt.addingTimeInterval(staleLifetime) > now {
+            values[key] = cached
+            // A stale-but-recent shelf is better than a blank hero while TMDB
+            // responds. Refresh it in the background and replace it on success.
+            if cached.expiresAt <= now {
+                refreshInBackground(using: client, key: key)
+            }
             return cached.items
         }
 
@@ -57,12 +75,45 @@ actor TMDBTrendingCache {
 
         do {
             let items = try await request.value
-            values[key] = CachedValue(items: items, expiresAt: .now.addingTimeInterval(15 * 60))
+            store(items, for: key)
             inFlight[key] = nil
             return items
         } catch {
             inFlight[key] = nil
             throw error
+        }
+    }
+
+    private func diskValue(for key: String) -> CachedValue? {
+        guard let data = defaults.data(forKey: storageKey(for: key)) else { return nil }
+        return try? JSONDecoder().decode(CachedValue.self, from: data)
+    }
+
+    private func store(_ items: [MediaItem], for key: String) {
+        let now = Date.now
+        let cached = CachedValue(items: items, expiresAt: now.addingTimeInterval(freshLifetime), storedAt: now)
+        values[key] = cached
+        if let data = try? JSONEncoder().encode(cached) {
+            defaults.set(data, forKey: storageKey(for: key))
+        }
+    }
+
+    private func storageKey(for key: String) -> String {
+        "watchlist.tmdb.trending.v1.\(key)"
+    }
+
+    private func refreshInBackground(using client: TMDBClient, key: String) {
+        guard inFlight[key] == nil else { return }
+        let request = Task { try await client.trendingThisWeek() }
+        inFlight[key] = request
+        Task {
+            do {
+                let items = try await request.value
+                store(items, for: key)
+                inFlight[key] = nil
+            } catch {
+                inFlight[key] = nil
+            }
         }
     }
 }
@@ -163,7 +214,7 @@ actor TMDBClient: MediaSearching {
             path: "/movie/now_playing",
             as: TMDBPagedMediaResponse.self,
             queryItems: [
-                URLQueryItem(name: "language", value: "sv-SE"),
+                URLQueryItem(name: "language", value: "en-US"),
                 URLQueryItem(name: "region", value: "SE"),
                 URLQueryItem(name: "page", value: "1")
             ]
@@ -176,7 +227,7 @@ actor TMDBClient: MediaSearching {
             path: "/movie/upcoming",
             as: TMDBPagedMediaResponse.self,
             queryItems: [
-                URLQueryItem(name: "language", value: "sv-SE"),
+                URLQueryItem(name: "language", value: "en-US"),
                 URLQueryItem(name: "region", value: "SE"),
                 URLQueryItem(name: "page", value: "1")
             ]
@@ -196,7 +247,7 @@ actor TMDBClient: MediaSearching {
             path: "/discover/movie",
             as: TMDBPagedMediaResponse.self,
             queryItems: [
-                URLQueryItem(name: "language", value: "sv-SE"),
+                URLQueryItem(name: "language", value: "en-US"),
                 URLQueryItem(name: "region", value: "SE"),
                 URLQueryItem(name: "with_release_type", value: "4"),
                 URLQueryItem(name: "release_date.gte", value: formatter.string(from: date)),
@@ -218,7 +269,7 @@ actor TMDBClient: MediaSearching {
             path: "/discover/tv",
             as: TMDBPagedMediaResponse.self,
             queryItems: [
-                URLQueryItem(name: "language", value: "sv-SE"),
+                URLQueryItem(name: "language", value: "en-US"),
                 URLQueryItem(name: "first_air_date.gte", value: formatter.string(from: date)),
                 URLQueryItem(name: "sort_by", value: "first_air_date.asc"),
                 URLQueryItem(name: "include_null_first_air_dates", value: "false"),
@@ -240,7 +291,7 @@ actor TMDBClient: MediaSearching {
             path: "/discover/movie",
             as: TMDBPagedMediaResponse.self,
             queryItems: [
-                URLQueryItem(name: "language", value: "sv-SE"),
+                URLQueryItem(name: "language", value: "en-US"),
                 URLQueryItem(name: "region", value: region),
                 URLQueryItem(name: "watch_region", value: region),
                 URLQueryItem(name: "with_watch_monetization_types", value: "flatrate"),
@@ -266,7 +317,7 @@ actor TMDBClient: MediaSearching {
             path: "/discover/tv",
             as: TMDBPagedMediaResponse.self,
             queryItems: [
-                URLQueryItem(name: "language", value: "sv-SE"),
+                URLQueryItem(name: "language", value: "en-US"),
                 URLQueryItem(name: "watch_region", value: region),
                 URLQueryItem(name: "with_watch_monetization_types", value: "flatrate"),
                 URLQueryItem(name: "first_air_date.gte", value: since),
@@ -283,7 +334,7 @@ actor TMDBClient: MediaSearching {
             path: "/discover/movie",
             as: TMDBPagedMediaResponse.self,
             queryItems: [
-                URLQueryItem(name: "language", value: "sv-SE"),
+                URLQueryItem(name: "language", value: "en-US"),
                 URLQueryItem(name: "sort_by", value: "vote_average.desc"),
                 URLQueryItem(name: "vote_count.gte", value: "100"),
                 URLQueryItem(name: "vote_count.lte", value: "1200"),
@@ -295,7 +346,7 @@ actor TMDBClient: MediaSearching {
             path: "/discover/tv",
             as: TMDBPagedMediaResponse.self,
             queryItems: [
-                URLQueryItem(name: "language", value: "sv-SE"),
+                URLQueryItem(name: "language", value: "en-US"),
                 URLQueryItem(name: "sort_by", value: "vote_average.desc"),
                 URLQueryItem(name: "vote_count.gte", value: "100"),
                 URLQueryItem(name: "vote_count.lte", value: "1200"),
@@ -308,16 +359,16 @@ actor TMDBClient: MediaSearching {
         return allowed(moviePage.results + seriesPage.results).sorted { $0.voteAverage > $1.voteAverage }
     }
 
-    /// Fetches localized metadata first, then falls back to TMDB's English
-    /// record when the localized response has no poster. Some catalogue entries
-    /// have no artwork attached to the Swedish localization even though TMDB
+    /// Fetches English metadata first, then falls back to TMDB's English
+    /// record when the English response has no poster. Some catalogue entries
+    /// have no artwork attached to the English localization even though TMDB
     /// has a poster in another language.
     func details(for item: MediaItem) async throws -> MediaItem {
         let path = "/\(item.kind.tmdbPath)/\(item.id)"
         let localized = try await fetch(
             path: path,
             as: MediaItem.self,
-            queryItems: [URLQueryItem(name: "language", value: "sv-SE")]
+            queryItems: [URLQueryItem(name: "language", value: "en-US")]
         )
 
         func hasValue(_ value: String?) -> Bool {
@@ -358,7 +409,7 @@ actor TMDBClient: MediaSearching {
         try await fetch(
             path: "/\(item.kind.tmdbPath)/\(item.id)",
             as: TMDBTitleDetails.self,
-            queryItems: [URLQueryItem(name: "language", value: "sv-SE")]
+            queryItems: [URLQueryItem(name: "language", value: "en-US")]
         )
     }
 
@@ -366,18 +417,18 @@ actor TMDBClient: MediaSearching {
         try await fetch(
             path: "/\(item.kind.tmdbPath)/\(item.id)/credits",
             as: TMDBCredits.self,
-            queryItems: [URLQueryItem(name: "language", value: "sv-SE")]
+            queryItems: [URLQueryItem(name: "language", value: "en-US")]
         )
     }
 
     func personDetails(id: Int) async throws -> TMDBPersonDetails {
         try await fetch(path: "/person/\(id)", as: TMDBPersonDetails.self,
-                        queryItems: [URLQueryItem(name: "language", value: "sv-SE")])
+                        queryItems: [URLQueryItem(name: "language", value: "en-US")])
     }
 
     func personCombinedCredits(id: Int) async throws -> TMDBPersonCombinedCredits {
         try await fetch(path: "/person/\(id)/combined_credits", as: TMDBPersonCombinedCredits.self,
-                        queryItems: [URLQueryItem(name: "language", value: "sv-SE")])
+                        queryItems: [URLQueryItem(name: "language", value: "en-US")])
     }
 
     func similarTitles(to item: MediaItem) async throws -> [MediaItem] {
@@ -385,7 +436,7 @@ actor TMDBClient: MediaSearching {
             path: "/\(item.kind.tmdbPath)/\(item.id)/similar",
             as: TMDBPagedMediaResponse.self,
             queryItems: [
-                URLQueryItem(name: "language", value: "sv-SE"),
+                URLQueryItem(name: "language", value: "en-US"),
                 URLQueryItem(name: "page", value: "1")
             ]
         )
@@ -410,7 +461,7 @@ actor TMDBClient: MediaSearching {
             path: "/\(item.kind.tmdbPath)/\(item.id)/videos",
             as: TMDBVideoPage.self,
             queryItems: [
-                URLQueryItem(name: "language", value: "sv-SE")
+                URLQueryItem(name: "language", value: "en-US")
             ]
         )
         return response.results.sorted { lhs, rhs in
@@ -437,7 +488,7 @@ actor TMDBClient: MediaSearching {
             as: TMDBWatchProviderCatalog.self,
             queryItems: [
                 URLQueryItem(name: "watch_region", value: country),
-                URLQueryItem(name: "language", value: "sv-SE")
+                URLQueryItem(name: "language", value: "en-US")
             ]
         )
         return response.results.sorted { $0.displayPriority < $1.displayPriority }
@@ -470,7 +521,7 @@ actor TMDBClient: MediaSearching {
         path: String,
         as responseType: Response.Type,
         queryItems: [URLQueryItem] = [
-            URLQueryItem(name: "language", value: "sv-SE")
+            URLQueryItem(name: "language", value: "en-US")
         ]
     ) async throws -> Response {
         guard !accessToken.isEmpty else { throw TMDBError.missingAccessToken }
@@ -544,12 +595,12 @@ actor TMDBClient: MediaSearching {
     func popularTitles() async throws -> [MediaItem] {
         async let movies: TMDBPagedMediaResponse = fetch(
             path: "/movie/popular", as: TMDBPagedMediaResponse.self,
-            queryItems: [URLQueryItem(name: "language", value: "sv-SE"),
+            queryItems: [URLQueryItem(name: "language", value: "en-US"),
                          URLQueryItem(name: "page", value: "1")]
         )
         async let series: TMDBPagedMediaResponse = fetch(
             path: "/tv/popular", as: TMDBPagedMediaResponse.self,
-            queryItems: [URLQueryItem(name: "language", value: "sv-SE"),
+            queryItems: [URLQueryItem(name: "language", value: "en-US"),
                          URLQueryItem(name: "page", value: "1")]
         )
         let moviePage = try await movies
@@ -562,7 +613,7 @@ actor TMDBClient: MediaSearching {
         let payload = try await fetch(
             path: "/trending/all/week",
             as: TMDBSearchResponse.self,
-            queryItems: [URLQueryItem(name: "language", value: "sv-SE")]
+            queryItems: [URLQueryItem(name: "language", value: "en-US")]
         )
         return allowed(payload.results.compactMap { result in
             guard let kind = result.mediaKind else { return nil }
@@ -601,7 +652,7 @@ actor TMDBClient: MediaSearching {
         )
         components?.queryItems = [
             URLQueryItem(name: "query", value: trimmedQuery),
-            URLQueryItem(name: "language", value: "sv-SE"),
+            URLQueryItem(name: "language", value: "en-US"),
             URLQueryItem(name: "region", value: "SE"),
             URLQueryItem(name: "include_adult", value: "false"),
             URLQueryItem(name: "page", value: "1")
@@ -873,11 +924,11 @@ struct TMDBCrewMember: Decodable, Identifiable, Sendable {
     var identity: String { "\(id)-\(job)" }
     var localizedJob: String {
         switch job {
-        case "Director": "Regi"
-        case "Writer", "Screenplay": "Manus"
-        case "Story": "Berättelse"
-        case "Creator": "Skapare"
-        case "Executive Producer": "Exekutiv producent"
+        case "Director": "Director"
+        case "Writer", "Screenplay": "Writer"
+        case "Story": "Story"
+        case "Creator": "Creator"
+        case "Executive Producer": "Executive Producer"
         default: job
         }
     }
@@ -974,7 +1025,7 @@ struct TMDBPersonCredit: Decodable, Identifiable, Sendable {
     }
 
     var identity: String { "\(mediaType)-\(id)" }
-    var displayTitle: String { title ?? name ?? "Okänd titel" }
+    var displayTitle: String { title ?? name ?? "Unknown title" }
     var displayYear: String? {
         let raw = mediaType == "movie" ? releaseDate : firstAirDate
         return raw?.prefix(4).description

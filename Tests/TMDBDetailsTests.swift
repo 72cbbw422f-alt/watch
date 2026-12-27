@@ -3,10 +3,10 @@ import XCTest
 @testable import WATCHLIST
 
 final class TMDBDetailsTests: XCTestCase {
-    func testReleaseDateFormattingUsesSwedishCalendarDate() {
+    func testReleaseDateFormattingUsesEnglishCalendarDate() {
         XCTAssertEqual(
             TMDBReleaseDateFormatting.displayDate(from: "1999-10-15"),
-            "15 oktober 1999"
+            "October 15, 1999"
         )
     }
 
@@ -58,7 +58,7 @@ final class TMDBDetailsTests: XCTestCase {
         XCTAssertEqual(result.backdropPath, "/backdrop-en.jpg")
         XCTAssertEqual(result.overview, "English overview")
         XCTAssertEqual(result.originCountry, ["SE"])
-        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["sv-SE", "en-US"])
+        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["en-US", "en-US"])
     }
     
     func testTitleDetailsDecodesGenresRuntimeAndEpisodeCounts() async throws {
@@ -97,7 +97,7 @@ final class TMDBDetailsTests: XCTestCase {
         XCTAssertEqual(result.imdbID, "tt0903747")
         XCTAssertEqual(result.tagline, "All hail the king.")
         XCTAssertEqual(result.status, "Ended")
-        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["sv-SE"])
+        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["en-US"])
     }
 
     func testDetailsDoesNotFetchFallbackOnlyForMissingBackdrop() async throws {
@@ -105,8 +105,8 @@ final class TMDBDetailsTests: XCTestCase {
         {
           "id": 550,
           "title": "Fight Club",
-          "overview": "Svensk beskrivning",
-          "poster_path": "/poster-sv.jpg",
+          "overview": "English description",
+          "poster_path": "/poster-en.jpg",
           "backdrop_path": null,
           "release_date": "1999-10-15",
           "vote_average": 8.4
@@ -123,10 +123,10 @@ final class TMDBDetailsTests: XCTestCase {
         let item = MediaItem(id: 550, kind: .movie, title: "Fight Club", overview: "")
         let result = try await client.details(for: item)
 
-        XCTAssertEqual(result.posterPath, "/poster-sv.jpg")
+        XCTAssertEqual(result.posterPath, "/poster-en.jpg")
         XCTAssertNil(result.backdropPath)
-        XCTAssertEqual(result.overview, "Svensk beskrivning")
-        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["sv-SE"])
+        XCTAssertEqual(result.overview, "English description")
+        XCTAssertEqual(DetailsStubURLProtocol.requestedLanguages, ["en-US"])
     }
 
     func testSeriesDetailsCacheReusesResultForSameTokenAcrossClients() async throws {

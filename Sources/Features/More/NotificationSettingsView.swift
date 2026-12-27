@@ -26,14 +26,14 @@ struct NotificationSettingsView: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 22) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("HÅLL DIG UPPDATERAD")
+                        Text("STAY UP TO DATE")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.8)
                             .foregroundStyle(WatchlistColor.accent)
-                        Text("Notiser")
+                        Text("Notifications")
                             .font(.system(size: 29, weight: .bold, design: .rounded))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text("Välj vad Watchlist ska hålla koll på. Notiser följer premiärdatum, nya avsnitt och svenska streaminguppgifter från TMDB.")
+                        Text("Choose what Watchlist should track. Notifications follow premiere dates, new episodes, and Swedish streaming availability from TMDB.")
                             .font(.system(size: 12))
                             .foregroundStyle(WatchlistColor.secondaryText)
                             .lineSpacing(3)
@@ -41,56 +41,56 @@ struct NotificationSettingsView: View {
 
                     permissionCard
 
-                    settingsGroup(title: "ALLMÄNT") {
+                    settingsGroup(title: "GENERAL") {
                         settingRow(
-                            title: "Aktivera notiser",
-                            subtitle: "Slå på eller pausa alla Watchlist-notiser",
+                            title: "Enable notifications",
+                            subtitle: "Enable or pause all Watchlist notifications",
                             symbol: "bell.badge",
                             isOn: $notificationsEnabled
                         )
                     }
 
-                    settingsGroup(title: "FILMER OCH SERIER") {
+                    settingsGroup(title: "MOVIES AND TV SHOWS") {
                         settingRow(
-                            title: "Filmpremiärer",
-                            subtitle: "När en bevakad film har premiär",
+                            title: "Movie premieres",
+                            subtitle: "When a tracked movie premieres",
                             symbol: "film",
                             isOn: $moviePremieres
                         )
                         divider
                         settingRow(
-                            title: "Nya avsnitt",
-                            subtitle: "När nästa avsnitt i en serie släpps",
+                            title: "New episodes",
+                            subtitle: "When the next episode of a TV show is released",
                             symbol: "play.rectangle",
                             isOn: $newEpisodes
                         )
                         divider
                         settingRow(
-                            title: "Nya säsonger",
-                            subtitle: "När en ny säsong börjar sändas",
+                            title: "New seasons",
+                            subtitle: "When a new season begins airing",
                             symbol: "rectangle.stack",
                             isOn: $newSeasons
                         )
                         divider
                         settingRow(
-                            title: "Streamingpremiärer",
-                            subtitle: "När en bevakad titel blir tillgänglig på en ny tjänst i Sverige",
+                            title: "Streaming releases",
+                            subtitle: "When a tracked title becomes available on a new streaming service in Sweden",
                             symbol: "play.tv",
                             isOn: $streamingAvailability
                         )
                     }
 
-                    settingsGroup(title: "LEVERANS") {
+                    settingsGroup(title: "DELIVERY") {
                         HStack(spacing: 11) {
                             Image(systemName: "calendar.badge.clock")
                                 .font(.system(size: 15))
                                 .foregroundStyle(WatchlistColor.accent)
                                 .frame(width: 27)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("Händelsestyrda notiser")
+                                Text("Event-based notifications")
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
-                                Text("Premiärer och avsnitt följer respektive släppdatum")
+                                Text("Premieres and episodes follow their respective release dates")
                                     .font(.system(size: 10))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             }
@@ -99,7 +99,7 @@ struct NotificationSettingsView: View {
                         divider
                         settingRow(
                             title: "Ljud",
-                            subtitle: "Spela upp notisljud",
+                            subtitle: "Play notification sounds",
                             symbol: "speaker.wave.2",
                             isOn: $soundEnabled
                         )
@@ -109,7 +109,7 @@ struct NotificationSettingsView: View {
                         HStack(spacing: 9) {
                             if isSynchronizing { ProgressView().tint(WatchlistColor.background) }
                             Image(systemName: "arrow.triangle.2.circlepath")
-                            Text(isSynchronizing ? "Uppdaterar bevakningar…" : "Uppdatera bevakningar nu")
+                            Text(isSynchronizing ? "Updating watchlist…" : "Refresh watchlist now")
                         }
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(WatchlistColor.background)
@@ -127,7 +127,7 @@ struct NotificationSettingsView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    Text("Viktigt: iOS kan bara visa lokala notiser för datum som Watchlist redan känner till. Nya besked och ändrade premiärdatum upptäcks när appen synkroniserar informationen. Automatisk bakgrundsuppdatering är ännu inte aktiverad.")
+                    Text("Important: iOS can only show local notifications for dates Watchlist already knows. New announcements and changed premiere dates are detected when the app syncs its information. Automatic background refresh is not enabled yet.")
                         .font(.system(size: 10))
                         .foregroundStyle(WatchlistColor.mutedText)
                         .lineSpacing(3)
@@ -135,7 +135,7 @@ struct NotificationSettingsView: View {
                 .padding(20)
             }
         }
-        .navigationTitle("Notiser")
+        .navigationTitle("Notifications")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .task { await refreshAuthorizationStatus() }
@@ -172,7 +172,7 @@ struct NotificationSettingsView: View {
                 Button {
                     requestPermission()
                 } label: {
-                    Text("Aktivera")
+                    Text("Enable")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(WatchlistColor.background)
                         .padding(.horizontal, 12)
@@ -186,7 +186,7 @@ struct NotificationSettingsView: View {
                         UIApplication.shared.open(url)
                     }
                 } label: {
-                    Text("Inställningar")
+                    Text("Settings")
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(WatchlistColor.accent)
                 }
@@ -205,19 +205,19 @@ struct NotificationSettingsView: View {
 
     private var permissionTitle: String {
         switch authorizationStatus {
-        case .authorized, .provisional, .ephemeral: "Notiser är aktiverade"
-        case .denied: "Notiser är blockerade"
-        case .notDetermined: "Aktivera notiser"
-        @unknown default: "Notisstatus okänd"
+        case .authorized, .provisional, .ephemeral: "Notifications are enabled"
+        case .denied: "Notifications are blocked"
+        case .notDetermined: "Enable notifications"
+        @unknown default: "Notification status unknown"
         }
     }
 
     private var permissionSubtitle: String {
         switch authorizationStatus {
-        case .authorized, .provisional, .ephemeral: "Watchlist får skicka notiser till din iPhone."
-        case .denied: "Tillåt notiser i iPhone-inställningarna."
-        case .notDetermined: "Du väljer själv om Watchlist får skicka notiser."
-        @unknown default: "Kontrollera notisbehörigheten i iPhone-inställningarna."
+        case .authorized, .provisional, .ephemeral: "Watchlist can send notifications to your iPhone."
+        case .denied: "Allow notifications in your iPhone settings."
+        case .notDetermined: "You choose whether Watchlist can send notifications."
+        @unknown default: "Check notification permissions in your iPhone settings."
         }
     }
 
@@ -282,8 +282,8 @@ struct NotificationSettingsView: View {
                 await refreshAuthorizationStatus()
                 notificationsEnabled = granted
                 feedback = granted
-                    ? "Notiser är aktiverade. Uppdatera bevakningarna för att schemalägga kommande händelser."
-                    : "Notisbehörighet nekades. Du kan ändra detta i iPhone-inställningarna."
+                    ? "Notifications are enabled. Refresh your watchlist to schedule upcoming events."
+                    : "Notification permission was denied. You can change this in your iPhone settings."
                 feedbackIsError = !granted
                 if granted { synchronize() }
             } catch {
@@ -305,10 +305,10 @@ struct NotificationSettingsView: View {
         Task {
             do {
                 let result = try await WatchlistNotificationService.synchronize(in: modelContext, force: true)
-                feedback = "Klart. \(result.scheduled) kommande notiser schemalagda."
+                feedback = "Done. \(result.scheduled) upcoming notifications scheduled."
                 feedbackIsError = false
             } catch {
-                feedback = "Kunde inte uppdatera notiserna: \(error.localizedDescription)"
+                feedback = "Could not update notifications: \(error.localizedDescription)"
                 feedbackIsError = true
             }
             isSynchronizing = false

@@ -47,8 +47,8 @@ enum MediaKind: String, Codable, CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
-        case .movie: "Film"
-        case .television: "Serie"
+        case .movie: "Movie"
+        case .television: "TV Show"
         }
     }
 

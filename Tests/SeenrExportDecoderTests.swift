@@ -126,9 +126,9 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertTrue(result.shows.isEmpty)
         XCTAssertTrue(result.episodes.isEmpty)
         XCTAssertTrue(result.ratings.isEmpty)
-        XCTAssertTrue(result.warnings.contains { $0.contains("film- eller serieposter") })
-        XCTAssertTrue(result.warnings.contains { $0.contains("avsnittsposter") })
-        XCTAssertTrue(result.warnings.contains { $0.contains("betygsposter") })
+        XCTAssertTrue(result.warnings.contains { $0.contains("movie or TV records") })
+        XCTAssertTrue(result.warnings.contains { $0.contains("episode records") })
+        XCTAssertTrue(result.warnings.contains { $0.contains("rating records") })
     }
 
     @MainActor
@@ -171,7 +171,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         let context = ModelContext(container)
 
         let preview = try await SeenrImportService.preview(payload, in: context)
-        XCTAssertTrue(preview.warnings.contains { $0.contains("antal visningar") })
+        XCTAssertTrue(preview.warnings.contains { $0.contains("more views than saved dates") })
         XCTAssertEqual(preview.newTitles, 2)
         XCTAssertEqual(preview.newEpisodeStates, 1)
         XCTAssertEqual(preview.newEpisodeHistory, 3)
@@ -486,7 +486,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         )
         let preview = try await SeenrImportService.preview(payload, in: ModelContext(container))
 
-        XCTAssertFalse(preview.warnings.contains { $0.contains("antal visningar") })
+        XCTAssertFalse(preview.warnings.contains { $0.contains("more views than saved dates") })
     }
 
 
@@ -559,10 +559,10 @@ final class SeenrExportDecoderTests: XCTestCase {
         """
         let payload = try SeenrExportDecoder.decode(Data(json.utf8))
 
-        XCTAssertTrue(payload.warnings.contains { $0.contains("saknade serie-, säsongs- eller avsnitts-ID") })
-        XCTAssertTrue(payload.warnings.contains { $0.contains("okänd verkstyp") })
-        XCTAssertTrue(payload.warnings.contains { $0.contains("verkstyp som Watchlist inte stöder") })
-        XCTAssertTrue(payload.warnings.contains { $0.contains("utanför intervallet 0–10") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("were missing a TV, season, or episode ID") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("unknown work type") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("work type that Watchlist does not support") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("outside the 0–10 range") })
     }
 
 
@@ -591,7 +591,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         )
         let preview = try await SeenrImportService.preview(payload, in: ModelContext(container))
 
-        XCTAssertFalse(preview.warnings.contains { $0.contains("antal visningar") })
+        XCTAssertFalse(preview.warnings.contains { $0.contains("more views than saved dates") })
     }
 
 
@@ -651,7 +651,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         """
         let payload = try SeenrExportDecoder.decode(Data(json.utf8))
         XCTAssertTrue(payload.warnings.contains {
-            $0.contains("säsongs- eller avsnittsbetyg saknade giltigt serie-, säsongs- eller avsnitts-ID")
+            $0.contains("season or episode ratings were missing a valid TV, season, or episode ID")
         })
 
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
@@ -760,7 +760,7 @@ final class SeenrExportDecoderTests: XCTestCase {
 
         XCTAssertEqual(payload.episodes.count, 1)
         XCTAssertEqual(payload.episodes.first?.title, "S9E1")
-        XCTAssertFalse(payload.warnings.contains { $0.contains("avsnittsposter kunde inte läsas") })
+        XCTAssertFalse(payload.warnings.contains { $0.contains("episode records could not be read") })
     }
 
     func testCompletelyEmptyExportProducesClearWarning() throws {
@@ -782,7 +782,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertTrue(payload.viewings.isEmpty)
         XCTAssertTrue(payload.ratings.isEmpty)
         XCTAssertTrue(payload.warnings.contains {
-            $0.contains("inga importerbara filmer, serier, avsnitt")
+            $0.contains("no importable movies, TV shows, episodes")
         })
     }
 
@@ -802,9 +802,9 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertTrue(payload.shows.isEmpty)
         XCTAssertTrue(payload.movies.isEmpty)
         XCTAssertTrue(payload.episodes.isEmpty)
-        XCTAssertTrue(payload.warnings.contains { $0.contains("shows") && $0.contains("felaktigt formaterad") })
-        XCTAssertTrue(payload.warnings.contains { $0.contains("movies") && $0.contains("felaktigt formaterad") })
-        XCTAssertTrue(payload.warnings.contains { $0.contains("episode_watches") && $0.contains("objektformat") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("shows") && $0.contains("is malformed") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("movies") && $0.contains("is malformed") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("episode_watches") && $0.contains("valid objects") })
     }
 
 

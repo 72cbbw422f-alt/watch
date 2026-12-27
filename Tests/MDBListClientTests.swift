@@ -122,7 +122,7 @@ final class MDBListClientTests: XCTestCase {
             _ = try await client.ratings(for: item)
             XCTFail("Expected an authorization error")
         } catch {
-            XCTAssertTrue(error.localizedDescription.contains("avvisade API-nyckeln"))
+            XCTAssertTrue(error.localizedDescription.contains("rejected the API key"))
         }
     }
 
@@ -142,7 +142,7 @@ final class MDBListClientTests: XCTestCase {
             _ = try await client.ratings(for: item)
             XCTFail("Expected a rate-limit error")
         } catch {
-            XCTAssertTrue(error.localizedDescription.contains("45 sekunder"))
+            XCTAssertTrue(error.localizedDescription.contains("45 seconds"))
         }
     }
 
@@ -169,7 +169,7 @@ final class MDBListClientTests: XCTestCase {
             _ = try await client.ratings(for: item)
             XCTFail("Expected a rate-limit error")
         } catch {
-            XCTAssertTrue(error.localizedDescription.contains("sekunder"))
+            XCTAssertTrue(error.localizedDescription.contains("seconds"))
         }
     }
 
@@ -185,7 +185,7 @@ final class MDBListClientTests: XCTestCase {
             _ = try await client.ratings(for: item)
             XCTFail("Expected a missing-key error")
         } catch {
-            XCTAssertTrue(error.localizedDescription.contains("saknas"))
+            XCTAssertTrue(error.localizedDescription.contains("is missing"))
         }
         XCTAssertNil(MDBListStubURLProtocol.lastRequest)
     }

@@ -1,7 +1,5 @@
 name: Build Watchlist Test IPA
 
-# Temporary visual-QA package only. This workflow is manual so ordinary commits
-# and CI verification can never create or upload an IPA.
 on:
   workflow_dispatch:
     inputs:

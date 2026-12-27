@@ -36,47 +36,47 @@ struct DiscoveryCountrySettingsView: View {
     }
 
     private let countryGroups: [(String, [Country])] = [
-        ("ÖSTASIEN", [
+        ("EAST ASIA", [
             Country(code: "JP", name: "Japan"),
-            Country(code: "CN", name: "Kina"),
-            Country(code: "KR", name: "Sydkorea"),
-            Country(code: "HK", name: "Hongkong"),
+            Country(code: "CN", name: "China"),
+            Country(code: "KR", name: "South Korea"),
+            Country(code: "HK", name: "Hong Kong"),
             Country(code: "TW", name: "Taiwan")
         ]),
-        ("SYDASIEN", [
-            Country(code: "IN", name: "Indien"),
+        ("SOUTH ASIA", [
+            Country(code: "IN", name: "India"),
             Country(code: "PK", name: "Pakistan"),
             Country(code: "BD", name: "Bangladesh"),
             Country(code: "LK", name: "Sri Lanka")
         ]),
-        ("MELLANÖSTERN", [
-            Country(code: "SA", name: "Saudiarabien"),
-            Country(code: "AE", name: "Förenade Arabemiraten"),
-            Country(code: "IQ", name: "Irak"),
+        ("MIDDLE EAST", [
+            Country(code: "SA", name: "Saudi Arabia"),
+            Country(code: "AE", name: "United Arab Emirates"),
+            Country(code: "IQ", name: "Iraq"),
             Country(code: "IR", name: "Iran"),
-            Country(code: "JO", name: "Jordanien"),
-            Country(code: "LB", name: "Libanon"),
+            Country(code: "JO", name: "Jordan"),
+            Country(code: "LB", name: "Lebanon"),
             Country(code: "IL", name: "Israel"),
             Country(code: "QA", name: "Qatar"),
             Country(code: "KW", name: "Kuwait"),
             Country(code: "OM", name: "Oman"),
             Country(code: "BH", name: "Bahrain"),
-            Country(code: "YE", name: "Jemen"),
-            Country(code: "SY", name: "Syrien"),
-            Country(code: "PS", name: "Palestina")
+            Country(code: "YE", name: "Yemen"),
+            Country(code: "SY", name: "Syria"),
+            Country(code: "PS", name: "Palestine")
         ]),
-        ("NORD- OCH ÖSTAFRIKA", [
-            Country(code: "EG", name: "Egypten"),
-            Country(code: "MA", name: "Marocko"),
-            Country(code: "DZ", name: "Algeriet"),
-            Country(code: "TN", name: "Tunisien"),
-            Country(code: "LY", name: "Libyen"),
+        ("NORTH AND EAST AFRICA", [
+            Country(code: "EG", name: "Egypt"),
+            Country(code: "MA", name: "Morocco"),
+            Country(code: "DZ", name: "Algeria"),
+            Country(code: "TN", name: "Tunisia"),
+            Country(code: "LY", name: "Libya"),
             Country(code: "SD", name: "Sudan")
         ]),
-        ("ÖVRIGA ASIEN", [
+        ("OTHER ASIA", [
             Country(code: "TH", name: "Thailand"),
-            Country(code: "ID", name: "Indonesien"),
-            Country(code: "PH", name: "Filippinerna"),
+            Country(code: "ID", name: "Indonesia"),
+            Country(code: "PH", name: "Philippines"),
             Country(code: "VN", name: "Vietnam")
         ])
     ]
@@ -91,21 +91,21 @@ struct DiscoveryCountrySettingsView: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 20) {
                     VStack(alignment: .leading, spacing: 7) {
-                        Text("FORMA DITT FLÖDE")
+                        Text("SHAPE YOUR FEED")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.8)
                             .foregroundStyle(WatchlistColor.accent)
-                        Text("Innehållsfilter")
+                        Text("Content filters")
                             .font(.system(size: 29, weight: .bold, design: .rounded))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text("Välj vilka ursprungsländer som ska döljas i upptäcktsflödet. Filtreringen använder TMDB:s landskoder – inte ljudspråk.")
+                        Text("Choose which countries of origin to hide in Discover. Filtering uses TMDB country codes, not audio languages.")
                             .font(.system(size: 12))
                             .foregroundStyle(WatchlistColor.secondaryText)
                             .lineSpacing(3)
                     }
 
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("INNEHÅLLSTYP")
+                        Text("CONTENT TYPE")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.5)
                             .foregroundStyle(WatchlistColor.mutedText)
@@ -116,15 +116,15 @@ struct DiscoveryCountrySettingsView: View {
                                 .frame(width: 38, height: 38)
                                 .background(WatchlistColor.backgroundElevated, in: RoundedRectangle(cornerRadius: 11))
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("Visa manga i Upptäck")
+                                Text("Show manga in Discover")
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
-                                Text("Populära japanska serier från AniList")
+                                Text("Popular manga from AniList")
                                     .font(.system(size: 10))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             }
                             Spacer()
-                            Toggle("Visa manga", isOn: $showManga)
+                            Toggle("Show manga", isOn: $showManga)
                                 .labelsHidden()
                                 .tint(WatchlistColor.accent)
                         }
@@ -133,11 +133,11 @@ struct DiscoveryCountrySettingsView: View {
                     }
 
                     HStack {
-                        Label("\(selectedCodes.count) länder döljs", systemImage: "eye.slash")
+                        Label("\(selectedCodes.count) countries hidden", systemImage: "eye.slash")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(WatchlistColor.accent)
                         Spacer()
-                        Button("Återställ") {
+                        Button("Reset") {
                             hiddenCountries = ""
                         }
                         .font(.system(size: 11, weight: .semibold))
@@ -181,7 +181,7 @@ struct DiscoveryCountrySettingsView: View {
                         }
                     }
 
-                    Text("Obs: filtret bygger på ursprungsland som TMDB skickar med för titeln. Om TMDB saknar landsuppgift döljs titeln inte automatiskt. Flera ursprungsländer innebär att en titel döljs om något av dess länder är valt.")
+                    Text("Note: This filter uses the country of origin provided by TMDB. Titles without country data are not hidden automatically. If a title has multiple countries of origin, it is hidden when any of those countries is selected.")
                         .font(.system(size: 10))
                         .foregroundStyle(WatchlistColor.mutedText)
                         .lineSpacing(3)
@@ -189,7 +189,7 @@ struct DiscoveryCountrySettingsView: View {
                 .padding(20)
             }
         }
-        .navigationTitle("Innehållsfilter")
+        .navigationTitle("Content filters")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

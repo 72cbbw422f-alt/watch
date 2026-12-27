@@ -77,6 +77,49 @@ actor EpisodeProgressWriter {
         }
     }
 
+
+    /// Persists an entire season as one isolated model-actor transaction.
+    /// The caller updates its optimistic rows before awaiting this operation.
+    func setSeasonWatched(_ watched: Bool, seriesID: Int, episodes: [TVEpisode]) throws {
+        guard !episodes.isEmpty else { return }
+
+        let descriptor = FetchDescriptor<EpisodeProgress>(
+            predicate: #Predicate<EpisodeProgress> { $0.seriesID == seriesID }
+        )
+        do {
+            let existingByID = Dictionary(
+                try modelContext.fetch(descriptor).map { ($0.stableID, $0) },
+                uniquingKeysWith: { first, _ in first }
+            )
+
+            for episode in episodes {
+                let stableID = EpisodeProgress.makeStableID(
+                    seriesID: seriesID,
+                    seasonNumber: episode.seasonNumber,
+                    episodeNumber: episode.episodeNumber
+                )
+                let existing = existingByID[stableID]
+                let wasWatched = existing?.isWatched ?? false
+
+                if let existing {
+                    existing.setWatched(watched)
+                } else if watched {
+                    modelContext.insert(EpisodeProgress(seriesID: seriesID, episode: episode, isWatched: true))
+                }
+
+                // Preserve one viewing-history event for each unseen-to-seen transition.
+                if watched && !wasWatched {
+                    modelContext.insert(EpisodeWatchEvent(seriesID: seriesID, episode: episode))
+                }
+            }
+
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
+    }
+
     func cachedEpisodes(for seriesID: Int) throws -> [TVEpisode] {
         let descriptor = FetchDescriptor<CachedNextEpisode>(
             predicate: #Predicate<CachedNextEpisode> { $0.seriesID == seriesID },
@@ -98,8 +141,7 @@ actor EpisodeProgressWriter {
     func hasWatchedAllAiredEpisodes(
         seriesID: Int,
         episodes: [TVEpisode],
-        todayISODate: String,
-        including justWatchedID: String
+        todayISODate: String
     ) throws -> Bool {
         let airedEpisodeIDs = Set(episodes.compactMap { episode -> String? in
             guard episode.seasonNumber > 0,
@@ -116,8 +158,7 @@ actor EpisodeProgressWriter {
         let watchedDescriptor = FetchDescriptor<EpisodeProgress>(
             predicate: #Predicate<EpisodeProgress> { $0.seriesID == seriesID && $0.isWatched }
         )
-        var watchedIDs = Set(try modelContext.fetch(watchedDescriptor).map(\.stableID))
-        watchedIDs.insert(justWatchedID)
+        let watchedIDs = Set(try modelContext.fetch(watchedDescriptor).map(\.stableID))
         return airedEpisodeIDs.isSubset(of: watchedIDs)
     }
 }
