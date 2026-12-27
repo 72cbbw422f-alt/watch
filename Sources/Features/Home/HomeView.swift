@@ -905,8 +905,8 @@ struct HomeView: View {
     private func watchlistMixSection(items: [MediaItem], entriesByStableID: [String: LibraryEntry]) -> some View {
         posterCarousel(
             title: "Watchlist Mix",
-            eyebrow: "DIN PERSONLIGA MIX",
-            trailing: "Blandat",
+            eyebrow: "YOUR PERSONAL MIX",
+            trailing: "Mixed",
             items: items,
             entriesByStableID: entriesByStableID
         )
