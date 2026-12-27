@@ -1690,7 +1690,7 @@ struct MediaDetailView: View {
             }
         } label: {
             Label(
-                isFavorite ? "Remove from favoriter" : "Add to favoriter",
+                isFavorite ? "Remove from favorites" : "Add to favorites",
                 systemImage: isFavorite ? "heart.fill" : "heart"
             )
             .font(.system(size: 12, weight: .semibold))
