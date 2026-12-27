@@ -39,7 +39,7 @@ struct CustomListsView: View {
                                 .background(WatchlistColor.accent, in: Circle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Skapa ny lista")
+                        .accessibilityLabel("Create ny lista")
                     }
                     .padding(.horizontal, 20)
 
@@ -108,14 +108,14 @@ struct CustomListsView: View {
                         Button("Avbryt") { showingCreate = false }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Skapa") { createList() }
+                        Button("Create") { createList() }
                             .disabled(newListName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
             }
             .presentationDetents([.medium])
         }
-        .alert("Kunde inte spara", isPresented: Binding(
+        .alert("Could not save", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
         )) {
@@ -279,7 +279,7 @@ private struct CustomListDetailView: View {
                         Text(list.name)
                             .font(.system(size: 27, weight: .bold, design: .rounded))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text("\(entries.count) filmer och serier")
+                        Text("\(entries.count) movies and TV shows")
                             .font(.system(size: 11))
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }
@@ -373,7 +373,7 @@ private struct CustomListDetailView: View {
             }
             .presentationDetents([.medium])
         }
-        .alert("Kunde inte spara", isPresented: Binding(
+        .alert("Could not save", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
         )) {
