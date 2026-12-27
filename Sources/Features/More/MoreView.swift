@@ -11,7 +11,7 @@ struct MoreView: View {
                         .padding(.top, 14)
 
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("DITT WATCHLIST")
+                        Text("YOUR WATCHLIST")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(2.2)
                             .foregroundStyle(WatchlistColor.accent)
