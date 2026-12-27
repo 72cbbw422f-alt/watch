@@ -136,8 +136,8 @@ enum PremiereNotificationService {
         let components = PremiereNotificationSchedule.dateComponents(for: scheduledDate)
 
         let content = UNMutableNotificationContent()
-        content.title = "Kommande premiär"
-        content.body = "\(reminder.title) har premiär \(reminder.premiereDate.formatted(date: .abbreviated, time: .omitted))."
+        content.title = "Upcoming Premiere"
+        content.body = "\(reminder.title) premieres \(reminder.premiereDate.formatted(date: .abbreviated, time: .omitted))."
         content.sound = WatchlistNotificationPreferences.sound ? .default : nil
 
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
