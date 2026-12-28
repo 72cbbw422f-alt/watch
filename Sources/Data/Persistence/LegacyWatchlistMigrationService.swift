@@ -18,6 +18,7 @@ enum LegacyWatchlistMigrationService {
         let legacyURL = WatchlistPersistence.legacyStoreURL(
             applicationSupportDirectory: applicationSupportDirectory
         )
+        let sourceFingerprint = try WatchlistPersistence.sha256(of: legacyURL)
         let backup = try LegacyWatchlistStoreReader.makeBackup(from: legacyURL)
         try backup.validate()
 
@@ -33,9 +34,16 @@ enum LegacyWatchlistMigrationService {
         let migrated = try WatchlistBackupService.makeBackup(from: verificationContext)
         try verify(backup, against: migrated)
 
-        // This marker is the final operation. Startup remains blocked until full verification succeeds.
+        // Ensure the source did not change between snapshot creation and verification.
+        // The manifest is written only after both record-level and source-fingerprint checks pass.
+        guard try WatchlistPersistence.sha256(of: legacyURL) == sourceFingerprint else {
+            throw MigrationError.verificationFailed("legacy source changed during migration")
+        }
+
+        // This manifest is the final operation. Startup remains blocked until full verification succeeds.
         try WatchlistPersistence.markMigrationComplete(
-            applicationSupportDirectory: applicationSupportDirectory
+            applicationSupportDirectory: applicationSupportDirectory,
+            sourceSHA256: sourceFingerprint
         )
         return destination
     }
