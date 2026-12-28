@@ -89,13 +89,6 @@ enum WatchlistPersistence {
 
     /// Rebuilds only an unverified destination. The legacy source is never deleted or written.
     static func makeMigrationDestinationContainer(applicationSupportDirectory: URL) throws -> ModelContainer {
-        let markerURL = applicationSupportDirectory.appendingPathComponent(migrationMarkerFileName)
-        guard !FileManager.default.fileExists(atPath: markerURL.path) else {
-            throw PersistenceStartupError.legacyStoreRequiresMigration(
-                legacyStoreURL(applicationSupportDirectory: applicationSupportDirectory)
-            )
-        }
-
         let directory = applicationSupportDirectory.appendingPathComponent(
             storeDirectoryName,
             isDirectory: true
@@ -110,6 +103,15 @@ enum WatchlistPersistence {
             }
         }
         return try makePrivateContainer(applicationSupportDirectory: applicationSupportDirectory)
+    }
+
+    /// Removes any previous completion manifest before a retry mutates the destination.
+    /// If the retry fails, startup remains blocked instead of trusting a stale marker.
+    static func invalidateMigrationManifest(applicationSupportDirectory: URL) throws {
+        let markerURL = applicationSupportDirectory.appendingPathComponent(migrationMarkerFileName)
+        if FileManager.default.fileExists(atPath: markerURL.path) {
+            try FileManager.default.removeItem(at: markerURL)
+        }
     }
 
     static func markMigrationComplete(
