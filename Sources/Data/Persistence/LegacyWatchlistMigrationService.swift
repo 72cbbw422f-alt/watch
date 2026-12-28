@@ -18,9 +18,11 @@ enum LegacyWatchlistMigrationService {
         let legacyURL = WatchlistPersistence.legacyStoreURL(
             applicationSupportDirectory: applicationSupportDirectory
         )
-        let sourceFingerprint = try WatchlistPersistence.sha256(ofStoreAt: legacyURL)
         let backup = try LegacyWatchlistStoreReader.makeBackup(from: legacyURL)
         try backup.validate()
+        // Fingerprint after the read-only reader has closed its SQLite connection,
+        // so any harmless WAL checkpoint performed while reading is already complete.
+        let sourceFingerprint = try WatchlistPersistence.sha256(ofStoreAt: legacyURL)
 
         // The destination is not yet trusted. Recreate it from the verified source snapshot
         // on every retry, so a partially completed earlier attempt cannot leave stale rows.
