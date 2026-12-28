@@ -208,6 +208,7 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
             WatchlistPersistence.storeURL(applicationSupportDirectory: support).lastPathComponent,
             "Watchlist.store"
         )
+        XCTAssertNoThrow(try WatchlistPersistence.makeContainer(applicationSupportDirectory: support))
     }
 
     func testRetryRebuildsAnIncompleteDestinationFromTheUntouchedLegacySource() async throws {
