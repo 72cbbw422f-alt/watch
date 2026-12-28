@@ -41,19 +41,84 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
         let legacyURL = WatchlistPersistence.legacyStoreURL(
             applicationSupportDirectory: supportDirectory
         )
+        let legacySchema = schema()
         let configuration = ModelConfiguration(
-            schema: schema(),
+            schema: legacySchema,
             url: legacyURL,
             allowsSave: true,
             cloudKitDatabase: .none
         )
-        let container = try ModelContainer(for: schema(), configurations: [configuration])
+        let container = try ModelContainer(for: legacySchema, configurations: [configuration])
         let context = ModelContext(container)
-        let entry = LibraryEntry(item: mediaItem(id: 42, title: title))
+        let item = mediaItem(id: 42, title: title)
+        let entry = LibraryEntry(item: item)
         entry.personalNotes = "Keep this note"
         entry.isFavorite = true
         entry.personalRating = 9
         context.insert(entry)
+
+        let list = CustomList(
+            id: "legacy-favorites",
+            name: "Legacy favorites",
+            createdAt: Date(timeIntervalSince1970: 1_700_000_000),
+            updatedAt: Date(timeIntervalSince1970: 1_700_000_100)
+        )
+        context.insert(list)
+        let membership = CustomListItem(listID: list.id, item: item)
+        membership.dateAdded = Date(timeIntervalSince1970: 1_700_000_200)
+        context.insert(membership)
+
+        let episode = TVEpisode(
+            id: 42001,
+            name: "Pilot",
+            overview: "First episode",
+            episodeNumber: 1,
+            seasonNumber: 1,
+            airDate: "2020-01-02",
+            runtime: 45,
+            stillPath: "/pilot.jpg",
+            voteAverage: 8.4
+        )
+        let progress = EpisodeProgress(seriesID: 42, episode: episode, isWatched: true)
+        progress.watchedAt = Date(timeIntervalSince1970: 1_700_000_300)
+        progress.dateUpdated = Date(timeIntervalSince1970: 1_700_000_400)
+        context.insert(progress)
+        context.insert(EpisodeWatchEvent(
+            seriesID: 42,
+            episode: episode,
+            watchedAt: Date(timeIntervalSince1970: 1_700_000_500),
+            source: "legacy-test"
+        ))
+        context.insert(MovieWatchEvent(
+            tmdbID: 42,
+            title: title,
+            posterPath: "/legacy-poster.jpg",
+            watchedAt: Date(timeIntervalSince1970: 1_700_000_600),
+            source: "legacy-test"
+        ))
+        context.insert(ImportedWorkRating(
+            stableID: "episode-42-s1-e1",
+            kind: "episode",
+            tmdbID: 42,
+            seriesID: 42,
+            seasonNumber: 1,
+            episodeNumber: 1,
+            title: "Pilot",
+            score: 9.5,
+            review: "Excellent pilot",
+            isSpoiler: true,
+            createdAt: Date(timeIntervalSince1970: 1_700_000_700)
+        ))
+        context.insert(PremiereReminder(
+            stableID: item.stableID,
+            tmdbID: item.id,
+            mediaKind: item.kind.rawValue,
+            title: item.title,
+            premiereDate: Date(timeIntervalSince1970: 1_800_000_000),
+            leadDays: 7,
+            notificationID: "premiere-\\(item.stableID)",
+            dateCreated: Date(timeIntervalSince1970: 1_700_000_800)
+        ))
         try context.save()
     }
 
@@ -101,6 +166,21 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
         XCTAssertEqual(migrated.personalNotes, "Keep this note")
         XCTAssertTrue(migrated.isFavorite)
         XCTAssertEqual(migrated.personalRating, 9)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<EpisodeProgress>()).count, 1)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<EpisodeWatchEvent>()).count, 1)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<MovieWatchEvent>()).count, 1)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<ImportedWorkRating>()).count, 1)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<CustomList>()).count, 1)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<CustomListItem>()).count, 1)
+        XCTAssertEqual(try context.fetch(FetchDescriptor<PremiereReminder>()).count, 1)
+        XCTAssertEqual(
+            try context.fetch(FetchDescriptor<ImportedWorkRating>()).first?.review,
+            "Excellent pilot"
+        )
+        XCTAssertEqual(
+            try context.fetch(FetchDescriptor<CustomListItem>()).first?.dateAdded,
+            Date(timeIntervalSince1970: 1_700_000_200)
+        )
         XCTAssertEqual(try Data(contentsOf: legacyURL), originalBytes)
         XCTAssertTrue(
             FileManager.default.fileExists(
