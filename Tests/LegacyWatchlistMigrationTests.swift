@@ -255,6 +255,12 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
                 atPath: WatchlistPersistence.legacyStoreURL(applicationSupportDirectory: support).path
             )
         )
+
+        let recoveredContainer = try await LegacyWatchlistMigrationService.migrate(applicationSupportDirectory: support)
+        let recoveredContext = ModelContext(recoveredContainer)
+        let recoveredEntries = try recoveredContext.fetch(FetchDescriptor<LibraryEntry>())
+        XCTAssertEqual(recoveredEntries.first?.title, "Changed after migration")
+        XCTAssertNoThrow(try WatchlistPersistence.makeContainer(applicationSupportDirectory: support))
     }
 
     func testFreshInstallCreatesOnlyThePrivateWatchlistStore() throws {
