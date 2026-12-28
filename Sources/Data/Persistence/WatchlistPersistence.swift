@@ -69,10 +69,12 @@ enum WatchlistPersistence {
             }
             do {
                 let manifestData = try Data(contentsOf: markerURL)
-                let manifest = try JSONDecoder().decode(MigrationManifest.self, from: manifestData)
+                let decoder = JSONDecoder()
+                decoder.dateDecodingStrategy = .iso8601
+                let manifest = try decoder.decode(MigrationManifest.self, from: manifestData)
                 guard manifest.manifestVersion == MigrationManifest.currentVersion,
                       manifest.sourceFileName == legacyURL.lastPathComponent,
-                      manifest.sourceSHA256 == (try sha256(of: legacyURL)) else {
+                      manifest.sourceSHA256 == (try sha256(ofStoreAt: legacyURL)) else {
                     throw PersistenceStartupError.migrationManifestInvalid(legacyURL)
                 }
             } catch let error as PersistenceStartupError {
@@ -129,13 +131,29 @@ enum WatchlistPersistence {
         try data.write(to: markerURL, options: .atomic)
     }
 
-    static func sha256(of fileURL: URL) throws -> String {
-        let handle = try FileHandle(forReadingFrom: fileURL)
-        defer { try? handle.close() }
+    /// Fingerprints the SQLite store and persistent sidecars. The WAL can contain
+    /// committed records that have not yet been checkpointed into the main file.
+    static func sha256(ofStoreAt storeURL: URL) throws -> String {
+        let fileManager = FileManager.default
+        let persistentFiles = [
+            storeURL,
+            URL(fileURLWithPath: storeURL.path + "-wal"),
+            URL(fileURLWithPath: storeURL.path + "-journal")
+        ]
         var hasher = SHA256()
-        while true {
-            guard let chunk = try handle.read(upToCount: 1_048_576), !chunk.isEmpty else { break }
-            hasher.update(data: chunk)
+        for fileURL in persistentFiles {
+            hasher.update(data: Data((fileURL.lastPathComponent + "\0").utf8))
+            guard fileManager.fileExists(atPath: fileURL.path) else {
+                hasher.update(data: Data([0]))
+                continue
+            }
+            hasher.update(data: Data([1]))
+            let handle = try FileHandle(forReadingFrom: fileURL)
+            defer { try? handle.close() }
+            while true {
+                guard let chunk = try handle.read(upToCount: 1_048_576), !chunk.isEmpty else { break }
+                hasher.update(data: chunk)
+            }
         }
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
