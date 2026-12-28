@@ -116,7 +116,7 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
             title: item.title,
             premiereDate: Date(timeIntervalSince1970: 1_800_000_000),
             leadDays: 7,
-            notificationID: "premiere-\\(item.stableID)",
+            notificationID: "premiere-\(item.stableID)",
             dateCreated: Date(timeIntervalSince1970: 1_700_000_800)
         ))
         try context.save()
