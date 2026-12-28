@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import SwiftData
 
@@ -8,13 +9,25 @@ enum WatchlistPersistence {
     static let legacyDefaultStoreFileName = "default.store"
     static let migrationMarkerFileName = ".watchlist-migration-complete"
 
+    private struct MigrationManifest: Codable {
+        let manifestVersion: Int
+        let sourceFileName: String
+        let sourceSHA256: String
+        let completedAt: Date
+
+        static let currentVersion = 1
+    }
+
     enum PersistenceStartupError: LocalizedError {
         case legacyStoreRequiresMigration(URL)
+        case migrationManifestInvalid(URL)
 
         var errorDescription: String? {
             switch self {
             case .legacyStoreRequiresMigration(let url):
                 return "An existing Watchlist database was found at \(url.path). It has not been changed. Watchlist will not open a new empty database until the existing library has been migrated and verified."
+            case .migrationManifestInvalid(let url):
+                return "The previous migration record does not match the existing Watchlist database at \(url.path). The original database has not been changed. Recovery is required before Watchlist can open its private database."
             }
         }
     }
@@ -49,10 +62,24 @@ enum WatchlistPersistence {
         let legacyURL = legacyStoreURL(applicationSupportDirectory: support)
         let markerURL = support.appendingPathComponent(migrationMarkerFileName)
 
-        if FileManager.default.fileExists(atPath: legacyURL.path),
-           (!FileManager.default.fileExists(atPath: markerURL.path) ||
-            !FileManager.default.fileExists(atPath: privateStoreURL.path)) {
-            throw PersistenceStartupError.legacyStoreRequiresMigration(legacyURL)
+        if FileManager.default.fileExists(atPath: legacyURL.path) {
+            guard FileManager.default.fileExists(atPath: markerURL.path),
+                  FileManager.default.fileExists(atPath: privateStoreURL.path) else {
+                throw PersistenceStartupError.legacyStoreRequiresMigration(legacyURL)
+            }
+            do {
+                let manifestData = try Data(contentsOf: markerURL)
+                let manifest = try JSONDecoder().decode(MigrationManifest.self, from: manifestData)
+                guard manifest.manifestVersion == MigrationManifest.currentVersion,
+                      manifest.sourceFileName == legacyURL.lastPathComponent,
+                      manifest.sourceSHA256 == (try sha256(of: legacyURL)) else {
+                    throw PersistenceStartupError.migrationManifestInvalid(legacyURL)
+                }
+            } catch let error as PersistenceStartupError {
+                throw error
+            } catch {
+                throw PersistenceStartupError.migrationManifestInvalid(legacyURL)
+            }
         }
 
         return try makePrivateContainer(applicationSupportDirectory: support)
@@ -71,15 +98,46 @@ enum WatchlistPersistence {
             storeDirectoryName,
             isDirectory: true
         )
-        if FileManager.default.fileExists(atPath: directory.path) {
-            try FileManager.default.removeItem(at: directory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        // Remove only known SwiftData store files. Preserve unrelated files that may
+        // have been placed in this application-owned directory by another feature.
+        for fileName in [storeFileName, storeFileName + "-wal", storeFileName + "-shm", storeFileName + "-journal"] {
+            let fileURL = directory.appendingPathComponent(fileName)
+            if FileManager.default.fileExists(atPath: fileURL.path) {
+                try FileManager.default.removeItem(at: fileURL)
+            }
         }
         return try makePrivateContainer(applicationSupportDirectory: applicationSupportDirectory)
     }
 
-    static func markMigrationComplete(applicationSupportDirectory: URL) throws {
+    static func markMigrationComplete(
+        applicationSupportDirectory: URL,
+        sourceSHA256: String
+    ) throws {
+        let legacyURL = legacyStoreURL(applicationSupportDirectory: applicationSupportDirectory)
+        let manifest = MigrationManifest(
+            manifestVersion: MigrationManifest.currentVersion,
+            sourceFileName: legacyURL.lastPathComponent,
+            sourceSHA256: sourceSHA256,
+            completedAt: .now
+        )
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let data = try encoder.encode(manifest)
         let markerURL = applicationSupportDirectory.appendingPathComponent(migrationMarkerFileName)
-        try Data("Watchlist legacy migration verified".utf8).write(to: markerURL, options: .atomic)
+        try data.write(to: markerURL, options: .atomic)
+    }
+
+    static func sha256(of fileURL: URL) throws -> String {
+        let handle = try FileHandle(forReadingFrom: fileURL)
+        defer { try? handle.close() }
+        var hasher = SHA256()
+        while true {
+            guard let chunk = try handle.read(upToCount: 1_048_576), !chunk.isEmpty else { break }
+            hasher.update(data: chunk)
+        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
     private static func makePrivateContainer(applicationSupportDirectory: URL) throws -> ModelContainer {
