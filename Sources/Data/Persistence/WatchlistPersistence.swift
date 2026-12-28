@@ -39,7 +39,12 @@ enum WatchlistPersistence {
     }
 
     static func makeContainer(applicationSupportDirectory: URL? = nil) throws -> ModelContainer {
-        let support = try applicationSupportDirectory ?? self.applicationSupportDirectory()
+        let support: URL
+        if let applicationSupportDirectory {
+            support = applicationSupportDirectory
+        } else {
+            support = try self.applicationSupportDirectory()
+        }
         let privateStoreURL = storeURL(applicationSupportDirectory: support)
         let legacyURL = legacyStoreURL(applicationSupportDirectory: support)
         let markerURL = support.appendingPathComponent(migrationMarkerFileName)
