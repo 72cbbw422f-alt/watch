@@ -131,6 +131,23 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
         try context.save()
     }
 
+    private func updateLegacyStoreTitle(in supportDirectory: URL, title: String) throws {
+        let legacyURL = WatchlistPersistence.legacyStoreURL(
+            applicationSupportDirectory: supportDirectory
+        )
+        let configuration = ModelConfiguration(
+            schema: schema(),
+            url: legacyURL,
+            allowsSave: true,
+            cloudKitDatabase: .none
+        )
+        let container = try ModelContainer(for: schema(), configurations: [configuration])
+        let context = ModelContext(container)
+        let entry = try XCTUnwrap(context.fetch(FetchDescriptor<LibraryEntry>()).first)
+        entry.title = title
+        try context.save()
+    }
+
     func testStartupBlocksInsteadOfOpeningAnEmptyPrivateStoreWhenLegacyStoreExists() throws {
         let support = try makeSupportDirectory()
         defer { try? FileManager.default.removeItem(at: support) }
@@ -198,6 +215,10 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: support) }
         try createLegacyStore(in: support)
         try createIncompleteDestination(in: support)
+        let unrelatedFile = support
+            .appendingPathComponent(WatchlistPersistence.storeDirectoryName, isDirectory: true)
+            .appendingPathComponent("recovery-notes.txt")
+        try Data("Preserve this file".utf8).write(to: unrelatedFile)
 
         let migratedContainer = try await LegacyWatchlistMigrationService.migrate(
             applicationSupportDirectory: support
@@ -208,6 +229,31 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
         XCTAssertEqual(entries.count, 1)
         XCTAssertEqual(entries.first?.title, "Original library title")
         XCTAssertEqual(entries.first?.personalNotes, "Keep this note")
+        XCTAssertEqual(try String(contentsOf: unrelatedFile, encoding: .utf8), "Preserve this file")
+    }
+
+    func testStartupRejectsACompletionManifestWhenLegacySourceChanges() async throws {
+        let support = try makeSupportDirectory()
+        defer { try? FileManager.default.removeItem(at: support) }
+        try createLegacyStore(in: support)
+
+        _ = try await LegacyWatchlistMigrationService.migrate(applicationSupportDirectory: support)
+        try updateLegacyStoreTitle(in: support, title: "Changed after migration")
+
+        XCTAssertThrowsError(try WatchlistPersistence.makeContainer(applicationSupportDirectory: support)) { error in
+            XCTAssertTrue(error is WatchlistPersistence.PersistenceStartupError)
+            XCTAssertTrue(error.localizedDescription.contains("does not match"))
+        }
+        XCTAssertTrue(
+            FileManager.default.fileExists(
+                atPath: WatchlistPersistence.storeURL(applicationSupportDirectory: support).path
+            )
+        )
+        XCTAssertTrue(
+            FileManager.default.fileExists(
+                atPath: WatchlistPersistence.legacyStoreURL(applicationSupportDirectory: support).path
+            )
+        )
     }
 
     func testFreshInstallCreatesOnlyThePrivateWatchlistStore() throws {
