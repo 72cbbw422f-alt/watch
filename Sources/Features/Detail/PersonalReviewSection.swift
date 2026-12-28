@@ -10,14 +10,14 @@ struct PersonalReviewSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
-            Text("MINA OMDÖMEN")
+            Text("MY REVIEWS")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.7)
                 .foregroundStyle(WatchlistColor.accent)
 
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("Mitt betyg")
+                    Text("My Rating")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(WatchlistColor.primaryText)
                     Spacer()
@@ -26,7 +26,7 @@ struct PersonalReviewSection: View {
                             .font(.system(size: 12, weight: .bold, design: .rounded))
                             .foregroundStyle(WatchlistColor.accent)
                     } else {
-                        Text("Inte betygsatt")
+                        Text("Not rated")
                             .font(.system(size: 11))
                             .foregroundStyle(WatchlistColor.mutedText)
                     }
@@ -45,8 +45,8 @@ struct PersonalReviewSection: View {
                                 .background(rating == value ? WatchlistColor.accent : WatchlistColor.surfaceElevated, in: RoundedRectangle(cornerRadius: 7))
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Betyg \(value) av 10")
-                        .accessibilityHint(rating == value ? "Tryck igen för att ta bort betyget" : "Sätt ditt personliga betyg")
+                        .accessibilityLabel("Rating \(value) out of 10")
+                        .accessibilityHint(rating == value ? "Tap again to remove your rating" : "Set your personal rating")
                         .accessibilityAddTraits(rating == value ? .isSelected : [])
                     }
                 }
@@ -55,7 +55,7 @@ struct PersonalReviewSection: View {
             .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 13))
 
             VStack(alignment: .leading, spacing: 9) {
-                Text("Mina anteckningar")
+                Text("My Notes")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(WatchlistColor.primaryText)
 
@@ -69,7 +69,7 @@ struct PersonalReviewSection: View {
 
                 HStack {
                     Spacer()
-                    Button("Spara anteckning") {
+                    Button("Save Note") {
                         onNotesSave(draftNotes.trimmingCharacters(in: .whitespacesAndNewlines))
                     }
                     .font(.system(size: 11, weight: .semibold))
