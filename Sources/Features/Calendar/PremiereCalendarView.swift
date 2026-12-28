@@ -150,7 +150,7 @@ struct PremiereCalendarView: View {
                         }
                         .buttonStyle(.plain)
                         .opacity(hasEvents ? 1 : 0.68)
-                        .accessibilityLabel(date.formatted(date: .complete, time: .omitted) + (hasEvents ? ", premieres" : ", inga premieres"))
+                        .accessibilityLabel(date.formatted(date: .complete, time: .omitted) + (hasEvents ? ", premieres" : ", no premieres"))
                     } else {
                         Color.clear.frame(height: 34)
                     }
@@ -181,7 +181,7 @@ struct PremiereCalendarView: View {
                 .foregroundStyle(WatchlistColor.primaryText)
                 .padding(.horizontal, 16)
             if selectedDayEvents.isEmpty {
-                Text("Inga premieres den här dagen.")
+                Text("No premieres on this day.")
                     .font(.system(size: 12))
                     .foregroundStyle(WatchlistColor.mutedText)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -344,7 +344,7 @@ struct PremiereCalendarView: View {
                 do {
                     try modelContext.save()
                 } catch {
-                    reminderError = "Påminnelsen couldn't be restored after a save error: \(error.localizedDescription)"
+                    reminderError = "The reminder couldn't be restored after a save error: \(error.localizedDescription)"
                     return
                 }
                 reminderError = error.localizedDescription
