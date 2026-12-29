@@ -279,7 +279,7 @@ private enum ProgressFilter: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .watching: "In progress"
-        case .planned: "Planerade"
+        case .planned: "Planned"
         case .watched: "Watched"
         }
     }
