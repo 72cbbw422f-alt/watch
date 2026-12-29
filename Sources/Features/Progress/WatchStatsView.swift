@@ -246,20 +246,22 @@ struct WatchStatsView: View {
     }
 
     private var topSeriessSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let seriesStats = topSeriess
+
+        return VStack(alignment: .leading, spacing: 12) {
             Text("MOST TV EPISODES WATCHED")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.4)
                 .foregroundStyle(WatchlistColor.secondaryText)
-            if topSeriess.isEmpty {
+            if seriesStats.isEmpty {
                 Text("No series viewings recorded this year.")
                     .font(.system(size: 11))
                     .foregroundStyle(WatchlistColor.mutedText)
             } else {
                 VStack(spacing: 0) {
-                    ForEach(topSeriess) { series in
+                    ForEach(seriesStats) { series in
                         HStack(spacing: 12) {
-                            Text(String(format: "%02d", (topSeriess.firstIndex(where: { $0.id == series.id }) ?? 0) + 1))
+                            Text(String(format: "%02d", (seriesStats.firstIndex(where: { $0.id == series.id }) ?? 0) + 1))
                                 .font(.system(size: 10, weight: .bold, design: .rounded))
                                 .foregroundStyle(WatchlistColor.accent)
                             Text(series.title)
@@ -272,7 +274,7 @@ struct WatchStatsView: View {
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         }
                         .padding(.vertical, 12)
-                        if series.id != topSeriess.last?.id {
+                        if series.id != seriesStats.last?.id {
                             Rectangle().fill(WatchlistColor.hairline).frame(height: 1)
                         }
                     }
@@ -284,18 +286,20 @@ struct WatchStatsView: View {
     }
 
     private var topMoviesSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let movieStats = topMovies
+
+        return VStack(alignment: .leading, spacing: 12) {
             Text("MOST WATCHED MOVIES")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.4)
                 .foregroundStyle(WatchlistColor.secondaryText)
-            if topMovies.isEmpty {
+            if movieStats.isEmpty {
                 Text("No movie viewings recorded this year.")
                     .font(.system(size: 11))
                     .foregroundStyle(WatchlistColor.mutedText)
             } else {
                 VStack(spacing: 0) {
-                    ForEach(Array(topMovies.enumerated()), id: \.element.id) { index, movie in
+                    ForEach(Array(movieStats.enumerated()), id: \.element.id) { index, movie in
                         HStack(spacing: 12) {
                             Text(String(format: "%02d", index + 1))
                                 .font(.system(size: 10, weight: .bold, design: .rounded))
@@ -310,7 +314,7 @@ struct WatchStatsView: View {
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         }
                         .padding(.vertical, 12)
-                        if movie.id != topMovies.last?.id {
+                        if movie.id != movieStats.last?.id {
                             Rectangle().fill(WatchlistColor.hairline).frame(height: 1)
                         }
                     }
