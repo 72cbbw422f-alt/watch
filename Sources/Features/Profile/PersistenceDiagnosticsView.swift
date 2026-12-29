@@ -36,7 +36,7 @@ struct PersistenceDiagnosticsView: View {
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.6)
                             .foregroundStyle(WatchlistColor.accent)
-                        Text("Lagringskontroll")
+                        Text("Storage check")
                             .font(.system(size: 24, weight: .bold, design: .rounded))
                             .foregroundStyle(WatchlistColor.primaryText)
                         Text("This check only reads record counts from the active SwiftData store. No records are changed or deleted.")
@@ -104,7 +104,7 @@ struct PersistenceDiagnosticsView: View {
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         } else {
                             ForEach(Array(storeLocations.enumerated()), id: \.offset) { index, location in
-                                Text("Lagring \(index + 1): " + location)
+                                Text("Storage \(index + 1): " + location)
                                     .font(.system(size: 10, design: .monospaced))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                                     .textSelection(.enabled)
@@ -166,7 +166,7 @@ struct PersistenceDiagnosticsView: View {
                 .padding(20)
             }
         }
-        .navigationTitle("Lagringsdiagnostik")
+        .navigationTitle("Storage diagnostics")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: runCheck)
         .fileExporter(
