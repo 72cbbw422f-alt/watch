@@ -104,7 +104,7 @@ struct CustomListsView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Avbryt") { showingCreate = false }
+                        Button("Cancel") { showingCreate = false }
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Skapa") { createList() }
@@ -364,10 +364,10 @@ private struct CustomListDetailView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Avbryt") { showingRename = false }
+                        Button("Cancel") { showingRename = false }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Spara") { renameList() }
+                        Button("Save") { renameList() }
                             .disabled(renamedListName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
