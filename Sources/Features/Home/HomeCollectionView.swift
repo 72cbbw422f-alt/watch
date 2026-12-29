@@ -17,7 +17,7 @@ enum HomeCollection: String, Identifiable {
     }
     var subtitle: String {
         switch self {
-        case .trending: "Det som engagerar just nu"
+        case .trending: "What is capturing attention right now"
         case .popular: "Popular movies and TV shows chosen by viewers"
         case .hiddenGems: "High ratings and fewer votes — worth discovering"
         }
@@ -89,7 +89,7 @@ struct HomeCollectionView: View {
                         .foregroundStyle(WatchlistColor.accent)
                 }
                 Spacer()
-                Text("\(items.count) TITLAR")
+                Text("\(items.count) TITLES")
                     .font(.system(size: 9, weight: .bold)).tracking(1)
                     .foregroundStyle(WatchlistColor.secondaryText)
             }
