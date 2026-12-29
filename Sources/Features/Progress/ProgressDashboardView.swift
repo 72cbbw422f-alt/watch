@@ -337,7 +337,7 @@ private struct ProgressSeriesRow: View {
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(WatchlistColor.secondaryText)
                         if let latestWatchedEpisode {
-                            Text("Senast: S\(String(format: "%02d", latestWatchedEpisode.seasonNumber)):E\(String(format: "%02d", latestWatchedEpisode.episodeNumber)) · \(latestWatchedEpisode.episodeTitle)")
+                            Text("Latest: S\(String(format: "%02d", latestWatchedEpisode.seasonNumber)):E\(String(format: "%02d", latestWatchedEpisode.episodeNumber)) · \(latestWatchedEpisode.episodeTitle)")
                                 .font(.system(size: 9, weight: .semibold))
                                 .foregroundStyle(WatchlistColor.accent)
                                 .lineLimit(1)
