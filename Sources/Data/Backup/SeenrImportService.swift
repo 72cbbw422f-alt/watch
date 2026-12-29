@@ -90,6 +90,14 @@ actor SeenrImportDatabase {
         let totalWork = titleRecords.count + episodeCandidates.count + episodeEvents.count + movieEvents.count + ratings.count
         var processedWork = 0
         var pendingSaves = 0
+        // This actor owns a dedicated context for this import. If cancellation
+        // interrupts a batch, discard only its uncommitted inserts; checkpointed
+        // batches have already been saved and remain available for an idempotent retry.
+        defer {
+            if Task.isCancelled && pendingSaves > 0 {
+                modelContext.rollback()
+            }
+        }
         var currentStage = "Preparing import…"
 
         func advanceProgress() async {
