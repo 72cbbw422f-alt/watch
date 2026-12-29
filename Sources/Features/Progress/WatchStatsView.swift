@@ -150,15 +150,13 @@ struct WatchStatsView: View {
     }
 
     private var metrics: some View {
-        HStack(spacing: 0) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 125), spacing: 10)], spacing: 14) {
             metric(value: yearEvents.count + yearMovieEvents.count, label: "VIEWINGS")
-            Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 36)
             metric(value: uniqueEpisodes, label: "UNIQUE EPISODES")
-            Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 36)
             metric(value: uniqueMovies, label: "UNIQUE MOVIES")
-            Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 36)
             metric(value: rewatchEvents, label: "REWATCHES")
         }
+        .padding(.horizontal, 12)
         .padding(.vertical, 16)
         .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 15))
     }
