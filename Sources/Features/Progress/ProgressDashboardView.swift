@@ -202,7 +202,7 @@ struct ProgressDashboardView: View {
                 Button {
                     sortByTitle = false
                 } label: {
-                    Label("Senast uppdaterade", systemImage: sortByTitle ? "clock" : "checkmark")
+                    Label("Recently updated", systemImage: sortByTitle ? "clock" : "checkmark")
                 }
                 Button {
                     sortByTitle = true
@@ -210,7 +210,7 @@ struct ProgressDashboardView: View {
                     Label("Title A–Z", systemImage: sortByTitle ? "checkmark" : "textformat")
                 }
             } label: {
-                Label(sortByTitle ? "Title A–Z" : "Senast uppdaterade", systemImage: "arrow.up.arrow.down")
+                Label(sortByTitle ? "Title A–Z" : "Recently updated", systemImage: "arrow.up.arrow.down")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(WatchlistColor.accent)
             }
@@ -342,7 +342,7 @@ private struct ProgressSeriesRow: View {
                         }
                     }
                 } else {
-                    Text("Ingen avsnittsprogress registrerad")
+                    Text("No episode progress recorded")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(WatchlistColor.secondaryText)
                 }
