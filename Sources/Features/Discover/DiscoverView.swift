@@ -157,7 +157,7 @@ struct DiscoverView: View {
     private var mediaPicker: some View {
         HStack(spacing: 8) {
             kindButton(.movie, title: "Movies", symbol: "film")
-            kindButton(.television, title: "Serier", symbol: "tv")
+            kindButton(.television, title: "TV Shows", symbol: "tv")
             Spacer()
             Button {
                 Task { await search() }
@@ -204,11 +204,11 @@ struct DiscoverView: View {
         return VStack(alignment: .leading, spacing: 22) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("JUST NU")
+                    Text("TRENDING NOW")
                         .font(.system(size: 9, weight: .bold))
                         .tracking(1.5)
                         .foregroundStyle(WatchlistColor.accent)
-                    Text("Trendande titlar")
+                    Text("Trending titles")
                         .font(.system(size: 20, weight: .semibold, design: .serif))
                         .foregroundStyle(WatchlistColor.primaryText)
                 }
