@@ -2,25 +2,36 @@ import CryptoKit
 import Foundation
 import SwiftData
 
-/// Owns Watchlist's private on-device database and protects legacy data during migration.
+/// Owns Watchlist's private on-device database and protects library data during startup and migration.
 enum WatchlistPersistence {
     static let storeDirectoryName = "Watchlist"
     static let storeFileName = "Watchlist.store"
     static let legacyDefaultStoreFileName = "default.store"
     static let migrationMarkerFileName = ".watchlist-migration-complete"
+    static let installationMarkerFileName = ".watchlist-installation"
 
     private struct MigrationManifest: Codable {
         let manifestVersion: Int
         let sourceFileName: String
         let sourceSHA256: String
         let completedAt: Date
+        static let currentVersion = 1
+    }
 
+    private struct InstallationManifest: Codable {
+        let manifestVersion: Int
+        let storeIdentity: UUID
+        let schemaMajorVersion: Int
+        let createdAt: Date
         static let currentVersion = 1
     }
 
     enum PersistenceStartupError: LocalizedError {
         case legacyStoreRequiresMigration(URL)
         case migrationManifestInvalid(URL)
+        case installationEvidenceMissing(URL)
+        case installationEvidenceInvalid(URL)
+        case databaseMissing(URL)
 
         var errorDescription: String? {
             switch self {
@@ -28,23 +39,22 @@ enum WatchlistPersistence {
                 return "An existing Watchlist database was found at \(url.path). It has not been changed. Watchlist will not open a new empty database until the existing library has been migrated and verified."
             case .migrationManifestInvalid(let url):
                 return "The previous migration record does not match the existing Watchlist database at \(url.path). The original database has not been changed. Recovery is required before Watchlist can open its private database."
+            case .installationEvidenceMissing(let url):
+                return "Watchlist has evidence of a previous installation, but its database or installation receipt is missing at \(url.path). Startup is blocked to protect your library."
+            case .installationEvidenceInvalid(let url):
+                return "The installation marker and database receipt do not agree at \(url.path). Startup is blocked to protect your library."
+            case .databaseMissing(let url):
+                return "The installation marker exists, but the Watchlist database is missing at \(url.path). Startup is blocked; a new empty library will not be created."
             }
         }
     }
 
     static func applicationSupportDirectory() throws -> URL {
-        try FileManager.default.url(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask,
-            appropriateFor: nil,
-            create: true
-        )
+        try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
     }
 
     static func storeURL(applicationSupportDirectory: URL) -> URL {
-        applicationSupportDirectory
-            .appendingPathComponent(storeDirectoryName, isDirectory: true)
-            .appendingPathComponent(storeFileName)
+        applicationSupportDirectory.appendingPathComponent(storeDirectoryName, isDirectory: true).appendingPathComponent(storeFileName)
     }
 
     static func legacyStoreURL(applicationSupportDirectory: URL) -> URL {
@@ -52,26 +62,25 @@ enum WatchlistPersistence {
     }
 
     static func makeContainer(applicationSupportDirectory: URL? = nil) throws -> ModelContainer {
-        let support: URL
-        if let applicationSupportDirectory {
-            support = applicationSupportDirectory
-        } else {
-            support = try self.applicationSupportDirectory()
-        }
+        let support = try applicationSupportDirectory ?? self.applicationSupportDirectory()
         let privateStoreURL = storeURL(applicationSupportDirectory: support)
         let legacyURL = legacyStoreURL(applicationSupportDirectory: support)
-        let markerURL = support.appendingPathComponent(migrationMarkerFileName)
+        let installationURL = support.appendingPathComponent(installationMarkerFileName)
+        let migrationURL = support.appendingPathComponent(migrationMarkerFileName)
+        let fileManager = FileManager.default
+        let hasPrivateStore = fileManager.fileExists(atPath: privateStoreURL.path)
+        let hasInstallationMarker = fileManager.fileExists(atPath: installationURL.path)
+        let hasLegacyStore = fileManager.fileExists(atPath: legacyURL.path)
 
-        if FileManager.default.fileExists(atPath: legacyURL.path) {
-            guard FileManager.default.fileExists(atPath: markerURL.path),
-                  FileManager.default.fileExists(atPath: privateStoreURL.path) else {
+        if hasLegacyStore {
+            guard fileManager.fileExists(atPath: migrationURL.path), hasPrivateStore else {
                 throw PersistenceStartupError.legacyStoreRequiresMigration(legacyURL)
             }
             do {
-                let manifestData = try Data(contentsOf: markerURL)
+                let data = try Data(contentsOf: migrationURL)
                 let decoder = JSONDecoder()
                 decoder.dateDecodingStrategy = .iso8601
-                let manifest = try decoder.decode(MigrationManifest.self, from: manifestData)
+                let manifest = try decoder.decode(MigrationManifest.self, from: data)
                 guard manifest.manifestVersion == MigrationManifest.currentVersion,
                       manifest.sourceFileName == legacyURL.lastPathComponent,
                       manifest.sourceSHA256 == (try sha256(ofStoreAt: legacyURL)) else {
@@ -84,18 +93,90 @@ enum WatchlistPersistence {
             }
         }
 
-        return try makePrivateContainer(applicationSupportDirectory: support)
+        if hasInstallationMarker && !hasPrivateStore {
+            throw PersistenceStartupError.databaseMissing(privateStoreURL)
+        }
+
+        if hasPrivateStore {
+            guard hasInstallationMarker else {
+                // A database without its independent installation marker is not assumed
+                // to be a fresh install. Require recovery rather than silently trusting it.
+                throw PersistenceStartupError.installationEvidenceMissing(privateStoreURL)
+            }
+            let container = try makePrivateContainer(applicationSupportDirectory: support)
+            try validateInstallationEvidence(in: container, markerURL: installationURL, storeURL: privateStoreURL)
+            return container
+        }
+
+        guard !hasInstallationMarker, !hasLegacyStore else {
+            throw PersistenceStartupError.installationEvidenceMissing(privateStoreURL)
+        }
+
+        // A truly fresh install is the only path allowed to create an empty store.
+        let container = try makePrivateContainer(applicationSupportDirectory: support)
+        let identity = UUID()
+        try writeReceipt(identity: identity, into: container)
+        try writeInstallationMarker(identity: identity, to: installationURL)
+        return container
+    }
+
+    private static func validateInstallationEvidence(in container: ModelContainer, markerURL: URL, storeURL: URL) throws {
+        guard FileManager.default.fileExists(atPath: markerURL.path) else {
+            throw PersistenceStartupError.installationEvidenceMissing(storeURL)
+        }
+        do {
+            let data = try Data(contentsOf: markerURL)
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+            let manifest = try decoder.decode(InstallationManifest.self, from: data)
+            let context = ModelContext(container)
+            let receipts = try context.fetch(FetchDescriptor<WatchlistInstallationReceipt>())
+            guard manifest.manifestVersion == InstallationManifest.currentVersion,
+                  manifest.schemaMajorVersion == 2,
+                  receipts.count == 1,
+                  receipts[0].key == "watchlist-private-store",
+                  receipts[0].storeIdentity == manifest.storeIdentity,
+                  receipts[0].schemaMajorVersion == manifest.schemaMajorVersion else {
+                throw PersistenceStartupError.installationEvidenceInvalid(storeURL)
+            }
+        } catch let error as PersistenceStartupError {
+            throw error
+        } catch {
+            throw PersistenceStartupError.installationEvidenceInvalid(storeURL)
+        }
+    }
+
+    private static func writeReceipt(identity: UUID, into container: ModelContainer, sourceFingerprint: String? = nil) throws {
+        let context = ModelContext(container)
+        let existing = try context.fetch(FetchDescriptor<WatchlistInstallationReceipt>())
+        guard existing.isEmpty else {
+            throw PersistenceStartupError.installationEvidenceInvalid(storeURL(applicationSupportDirectory: try applicationSupportDirectory()))
+        }
+        context.insert(WatchlistInstallationReceipt(
+            storeIdentity: identity,
+            schemaMajorVersion: 2,
+            migrationSourceFingerprint: sourceFingerprint
+        ))
+        try context.save()
+    }
+
+    private static func writeInstallationMarker(identity: UUID, to markerURL: URL) throws {
+        let manifest = InstallationManifest(
+            manifestVersion: InstallationManifest.currentVersion,
+            storeIdentity: identity,
+            schemaMajorVersion: 2,
+            createdAt: .now
+        )
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(manifest).write(to: markerURL, options: .atomic)
     }
 
     /// Rebuilds only an unverified destination. The legacy source is never deleted or written.
     static func makeMigrationDestinationContainer(applicationSupportDirectory: URL) throws -> ModelContainer {
-        let directory = applicationSupportDirectory.appendingPathComponent(
-            storeDirectoryName,
-            isDirectory: true
-        )
+        let directory = applicationSupportDirectory.appendingPathComponent(storeDirectoryName, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        // Remove only known SwiftData store files. Preserve unrelated files that may
-        // have been placed in this application-owned directory by another feature.
         for fileName in [storeFileName, storeFileName + "-wal", storeFileName + "-shm", storeFileName + "-journal"] {
             let fileURL = directory.appendingPathComponent(fileName)
             if FileManager.default.fileExists(atPath: fileURL.path) {
@@ -105,20 +186,32 @@ enum WatchlistPersistence {
         return try makePrivateContainer(applicationSupportDirectory: applicationSupportDirectory)
     }
 
-    /// Removes any previous completion manifest before a retry mutates the destination.
-    /// If the retry fails, startup remains blocked instead of trusting a stale marker.
     static func invalidateMigrationManifest(applicationSupportDirectory: URL) throws {
-        let markerURL = applicationSupportDirectory.appendingPathComponent(migrationMarkerFileName)
-        if FileManager.default.fileExists(atPath: markerURL.path) {
-            try FileManager.default.removeItem(at: markerURL)
+        for name in [migrationMarkerFileName, installationMarkerFileName] {
+            let url = applicationSupportDirectory.appendingPathComponent(name)
+            if FileManager.default.fileExists(atPath: url.path) {
+                try FileManager.default.removeItem(at: url)
+            }
         }
     }
 
-    static func markMigrationComplete(
-        applicationSupportDirectory: URL,
-        sourceSHA256: String
-    ) throws {
+    static func markMigrationComplete(applicationSupportDirectory: URL, sourceSHA256: String) throws {
         let legacyURL = legacyStoreURL(applicationSupportDirectory: applicationSupportDirectory)
+        let privateURL = storeURL(applicationSupportDirectory: applicationSupportDirectory)
+        let container = try makePrivateContainer(applicationSupportDirectory: applicationSupportDirectory)
+        let context = ModelContext(container)
+        let receipts = try context.fetch(FetchDescriptor<WatchlistInstallationReceipt>())
+        let identity: UUID
+        if let receipt = receipts.first {
+            guard receipts.count == 1, receipt.schemaMajorVersion == 2 else {
+                throw PersistenceStartupError.installationEvidenceInvalid(privateURL)
+            }
+            identity = receipt.storeIdentity
+        } else {
+            identity = UUID()
+            try writeReceipt(identity: identity, into: container, sourceFingerprint: sourceSHA256)
+        }
+
         let manifest = MigrationManifest(
             manifestVersion: MigrationManifest.currentVersion,
             sourceFileName: legacyURL.lastPathComponent,
@@ -128,20 +221,13 @@ enum WatchlistPersistence {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        let data = try encoder.encode(manifest)
-        let markerURL = applicationSupportDirectory.appendingPathComponent(migrationMarkerFileName)
-        try data.write(to: markerURL, options: .atomic)
+        try encoder.encode(manifest).write(to: applicationSupportDirectory.appendingPathComponent(migrationMarkerFileName), options: .atomic)
+        try writeInstallationMarker(identity: identity, to: applicationSupportDirectory.appendingPathComponent(installationMarkerFileName))
     }
 
-    /// Fingerprints the SQLite store and persistent sidecars. The WAL can contain
-    /// committed records that have not yet been checkpointed into the main file.
     static func sha256(ofStoreAt storeURL: URL) throws -> String {
         let fileManager = FileManager.default
-        let persistentFiles = [
-            storeURL,
-            URL(fileURLWithPath: storeURL.path + "-wal"),
-            URL(fileURLWithPath: storeURL.path + "-journal")
-        ]
+        let persistentFiles = [storeURL, URL(fileURLWithPath: storeURL.path + "-wal"), URL(fileURLWithPath: storeURL.path + "-journal")]
         var hasher = SHA256()
         for fileURL in persistentFiles {
             hasher.update(data: Data((fileURL.lastPathComponent + "\0").utf8))
@@ -161,24 +247,9 @@ enum WatchlistPersistence {
     }
 
     private static func makePrivateContainer(applicationSupportDirectory: URL) throws -> ModelContainer {
-        let schema = Schema([
-            LibraryEntry.self,
-            EpisodeProgress.self,
-            EpisodeWatchEvent.self,
-            MovieWatchEvent.self,
-            ImportedWorkRating.self,
-            PremiereReminder.self,
-            CustomList.self,
-            CustomListItem.self
-        ])
-        let directory = applicationSupportDirectory.appendingPathComponent(
-            storeDirectoryName,
-            isDirectory: true
-        )
-        try FileManager.default.createDirectory(
-            at: directory,
-            withIntermediateDirectories: true
-        )
+        let schema = Schema(versionedSchema: WatchlistSchemaV2.self)
+        let directory = applicationSupportDirectory.appendingPathComponent(storeDirectoryName, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let configuration = ModelConfiguration(
             "WatchlistStore",
             schema: schema,
@@ -186,6 +257,10 @@ enum WatchlistPersistence {
             allowsSave: true,
             cloudKitDatabase: .none
         )
-        return try ModelContainer(for: schema, configurations: [configuration])
+        return try ModelContainer(
+            for: schema,
+            migrationPlan: WatchlistSchemaMigrationPlan.self,
+            configurations: [configuration]
+        )
     }
 }
