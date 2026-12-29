@@ -110,7 +110,7 @@ struct LibraryView: View {
                                 Text("Mina listor")
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
-                                Text("Skapa egna samlingar av filmer och serier")
+                                Text("Create your own collections of movies and series")
                                     .font(.system(size: 10))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             }
@@ -160,7 +160,7 @@ struct LibraryView: View {
                             displayedLimit = min(displayedLimit + 90, visibleEntries.count)
                         } label: {
                             HStack(spacing: 8) {
-                                Text("Visa fler")
+                                Text("Show more")
                                 Text("·")
                                 Text("\(visibleEntries.count - displayedEntries.count) kvar")
                                     .foregroundStyle(WatchlistColor.mutedText)
@@ -219,13 +219,13 @@ struct LibraryView: View {
             // the next bounded batch instead of silently stopping after 24.
             hasAttemptedArtworkRepair = false
         }
-        .alert("Omslag kunde inte hämtas", isPresented: Binding(
+        .alert("Artwork couldn't be loaded", isPresented: Binding(
             get: { artworkRepairMessage != nil },
             set: { if !$0 { artworkRepairMessage = nil } }
         )) {
             Button("OK", role: .cancel) { artworkRepairMessage = nil }
         } message: {
-            Text(artworkRepairMessage ?? "Ett oväntat fel uppstod.")
+            Text(artworkRepairMessage ?? "An unexpected error occurred.")
         }
     }
 
@@ -289,15 +289,15 @@ struct LibraryView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 7) {
-                Text("DIN SAMLING")
+                Text("YOUR COLLECTION")
                     .font(.system(size: 9, weight: .bold))
                     .tracking(2)
                     .foregroundStyle(WatchlistColor.accent)
-                Text("Mitt bibliotek")
+                Text("My library")
                     .font(.system(size: 31, weight: .bold, design: .serif))
                     .tracking(-0.8)
                     .foregroundStyle(WatchlistColor.primaryText)
-                Text("\(entries.count) titlar i din samling")
+                Text("\(entries.count) titles in your collection")
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(WatchlistColor.secondaryText)
             }
@@ -324,7 +324,7 @@ struct LibraryView: View {
             HStack(spacing: 9) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(WatchlistColor.accent)
-                TextField("Sök i ditt bibliotek", text: $searchText)
+                TextField("Search your library", text: $searchText)
                     .font(.system(size: 12))
                     .foregroundStyle(WatchlistColor.primaryText)
                     .autocorrectionDisabled()
@@ -335,7 +335,7 @@ struct LibraryView: View {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(WatchlistColor.mutedText)
                     }
-                    .accessibilityLabel("Rensa sökning")
+                    .accessibilityLabel("Clear search")
                 }
             }
             .padding(.horizontal, 13)
@@ -351,7 +351,7 @@ struct LibraryView: View {
                         .foregroundStyle(usesPosterGrid ? WatchlistColor.accent : WatchlistColor.secondaryText)
                         .frame(width: 36, height: 44)
                 }
-                .accessibilityLabel("Visa affischrutnät")
+                .accessibilityLabel("Show poster grid")
                 .accessibilityValue(usesPosterGrid ? "Vald" : "Inte vald")
                 Button {
                     withAnimation(.snappy(duration: 0.2)) { usesPosterGrid = false }
@@ -360,7 +360,7 @@ struct LibraryView: View {
                         .foregroundStyle(!usesPosterGrid ? WatchlistColor.accent : WatchlistColor.secondaryText)
                         .frame(width: 32, height: 44)
                 }
-                .accessibilityLabel("Visa listvy")
+                .accessibilityLabel("Show list view")
                 .accessibilityValue(!usesPosterGrid ? "Vald" : "Inte vald")
             }
             .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 12))
@@ -375,12 +375,12 @@ struct LibraryView: View {
                 Button {
                     sortOrder = .title
                 } label: {
-                    Label("Titel A–Ö", systemImage: sortOrder == .title ? "checkmark" : "textformat")
+                    Label("Title A–Z", systemImage: sortOrder == .title ? "checkmark" : "textformat")
                 }
                 Button {
                     sortOrder = .highestRated
                 } label: {
-                    Label("Högst betyg", systemImage: sortOrder == .highestRated ? "checkmark" : "star")
+                    Label("Highest rated", systemImage: sortOrder == .highestRated ? "checkmark" : "star")
                 }
             } label: {
                 Image(systemName: "arrow.up.arrow.down")
@@ -399,7 +399,7 @@ struct LibraryView: View {
         HStack(alignment: .center, spacing: 0) {
             statistic(value: watched, label: "SEDDA")
             statDivider
-            statistic(value: watching, label: "PÅGÅR")
+            statistic(value: watching, label: "IN PROGRESS")
             statDivider
             statistic(value: favorites, label: "FAVORITER")
         }
@@ -431,7 +431,7 @@ struct LibraryView: View {
     private func mediaKindFilters(resultCount: Int) -> some View {
         HStack(spacing: 8) {
             kindChip("Allt", kind: .all)
-            kindChip("Filmer", kind: .movies)
+            kindChip("Movies", kind: .movies)
             kindChip("Serier", kind: .series)
             Spacer(minLength: 0)
             Text("\(resultCount) TITLAR")
@@ -498,10 +498,10 @@ struct LibraryView: View {
             Image(systemName: "line.3.horizontal.decrease.circle")
                 .font(.system(size: 35, weight: .light))
                 .foregroundStyle(WatchlistColor.accent)
-            Text("Inga titlar hittades")
+            Text("No titles found")
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(WatchlistColor.primaryText)
-            Text("Prova att ändra sökning eller filter. Dina sparade titlar finns kvar i biblioteket.")
+            Text("Try changing your search or filters. Your saved titles are still in your library.")
                 .font(.system(size: 12))
                 .foregroundStyle(WatchlistColor.secondaryText)
                 .multilineTextAlignment(.center)
@@ -512,7 +512,7 @@ struct LibraryView: View {
                 favoritesOnly = false
                 selectedKind = .all
             } label: {
-                Text("Rensa sökning och filter")
+                Text("Clear search och filter")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(WatchlistColor.accent)
                     .padding(.top, 4)
@@ -527,16 +527,16 @@ struct LibraryView: View {
     private var emptyState: some View {
         let searching = !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let title = searching
-            ? "Inga matchningar"
+            ? "No matches"
             : selectedStatus == nil && !favoritesOnly
-                ? "Ditt bibliotek börjar här"
-                : favoritesOnly ? "Inga favoriter ännu" : "Inga titlar i den här kategorin"
+                ? "Your library starts here"
+                : favoritesOnly ? "No favorites yet" : "No titles in this category"
         let message = searching
-            ? "Vi hittar ingen titel eller anteckning som matchar ”\(searchText)”. Prova ett annat sökord."
+            ? "No title or note matches ”\(searchText)”. Try another search term."
             : selectedStatus == nil && !favoritesOnly
-                ? "Sök efter filmer och serier och lägg till dem i din personliga samling."
-                : favoritesOnly ? "Tryck på hjärtat på en titel för att spara den som favorit."
-                : "När du ändrar status på en titel visas den här."
+                ? "Search for movies and series and add them to your personal collection."
+                : favoritesOnly ? "Tap the heart on a title to save it as a favorite."
+                : "Titles whose status you change will appear here."
 
         return VStack(spacing: 12) {
             Image(systemName: searching ? "magnifyingglass" : "books.vertical")
@@ -551,7 +551,7 @@ struct LibraryView: View {
                 .multilineTextAlignment(.center)
                 .lineSpacing(3)
             if searching {
-                Button("Rensa sökning") { searchText = "" }
+                Button("Clear search") { searchText = "" }
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(WatchlistColor.accent)
                     .padding(.top, 4)
@@ -576,7 +576,7 @@ private struct LibraryRow: View {
                     .foregroundStyle(WatchlistColor.primaryText)
                     .lineLimit(2)
                 HStack(spacing: 6) {
-                    Text(entry.mediaKind == "movie" ? "FILM" : "SERIE")
+                    Text(entry.mediaKind == "movie" ? "FILM" : "SERIES")
                     if let year = entry.releaseDate?.prefix(4), !year.isEmpty {
                         Text("·")
                         Text(String(year))
@@ -589,7 +589,7 @@ private struct LibraryRow: View {
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(WatchlistColor.accent)
                 if watchedEpisodeCount > 0 {
-                    Label(entry.episodeTotalCount.map { "\(watchedEpisodeCount)/\($0) avsnitt" } ?? "\(watchedEpisodeCount) sedda", systemImage: "checkmark.circle")
+                    Label(entry.episodeTotalCount.map { "\(watchedEpisodeCount)/\($0) episodes" } ?? "\(watchedEpisodeCount) sedda", systemImage: "checkmark.circle")
                         .font(.system(size: 9, weight: .medium))
                         .foregroundStyle(WatchlistColor.secondaryText)
                 }
@@ -659,7 +659,7 @@ private struct LibraryRow: View {
                 .foregroundStyle(WatchlistColor.mutedText)
             }
             .frame(width: 57, height: 82)
-            .accessibilityLabel("Affischen kunde inte laddas")
+            .accessibilityLabel("Poster couldn't be loaded")
     }
 }
 
@@ -719,7 +719,7 @@ private struct LibraryPosterTile: View {
                     .font(.system(size: 9, weight: .medium))
                     .foregroundStyle(WatchlistColor.secondaryText)
                 if watchedEpisodeCount > 0 {
-                    Text(entry.episodeTotalCount.map { "\(watchedEpisodeCount)/\($0) avsnitt" } ?? "\(watchedEpisodeCount) sedda")
+                    Text(entry.episodeTotalCount.map { "\(watchedEpisodeCount)/\($0) episodes" } ?? "\(watchedEpisodeCount) sedda")
                         .font(.system(size: 8, weight: .medium))
                         .foregroundStyle(WatchlistColor.mutedText)
                 }
@@ -744,11 +744,11 @@ private struct LibraryPosterTile: View {
                     entry.dateUpdated = previousUpdatedAt
                 }
             } label: {
-                Label(entry.isFavorite ? "Ta bort favorit" : "Lägg till i favoriter",
+                Label(entry.isFavorite ? "Remove favorite" : "Add to favorites",
                       systemImage: entry.isFavorite ? "heart.slash" : "heart")
             }
 
-            Menu("Ändra status") {
+            Menu("Change status") {
                 ForEach(LibraryStatus.allCases) { status in
                     Button {
                         let previousStatus = entry.statusRawValue
@@ -767,15 +767,15 @@ private struct LibraryPosterTile: View {
             Button(role: .destructive) {
                 pendingRemoval = true
             } label: {
-                Label("Ta bort från biblioteket", systemImage: "trash")
+                Label("Remove from library", systemImage: "trash")
             }
         }
         .confirmationDialog(
-            "Ta bort titel från biblioteket?",
+            "Remove title from library?",
             isPresented: $pendingRemoval,
             titleVisibility: .visible
         ) {
-            Button("Ta bort", role: .destructive) {
+            Button("Remove", role: .destructive) {
                 modelContext.delete(entry)
                 saveChanges {
                     modelContext.insert(entry)
@@ -783,15 +783,15 @@ private struct LibraryPosterTile: View {
             }
             Button("Avbryt", role: .cancel) {}
         } message: {
-            Text("Titeln tas bort från ditt bibliotek. Registrerad visningshistorik påverkas inte.")
+            Text("The title will be removed from your library. Recorded viewing history won't be affected.")
         }
-        .alert("Kunde inte spara ändringen", isPresented: Binding(
+        .alert("Couldn't save the change", isPresented: Binding(
             get: { actionError != nil },
             set: { if !$0 { actionError = nil } }
         )) {
             Button("OK", role: .cancel) { actionError = nil }
         } message: {
-            Text(actionError ?? "Ett oväntat fel uppstod.")
+            Text(actionError ?? "An unexpected error occurred.")
         }
     }
 
@@ -829,7 +829,7 @@ private struct LibraryPosterTile: View {
                 }
                 .foregroundStyle(WatchlistColor.mutedText)
             }
-            .accessibilityLabel("Affischen kunde inte laddas")
+            .accessibilityLabel("Poster couldn't be loaded")
     }
 }
 
