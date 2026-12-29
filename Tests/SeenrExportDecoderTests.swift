@@ -817,7 +817,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         expectedPersistedBeforeRetry: Int
     ) async throws {
         let shows = (1...recordCount).map { id in
-            #"{"tmdb_id":\(id),"title":"Imported title \(id)","status":"watching"}"#
+            #"{"tmdb_id":\#(id),"title":"Imported title \#(id)","status":"watching"}"#
         }.joined(separator: ",")
         let json = """
         {
