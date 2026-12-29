@@ -68,7 +68,7 @@ struct WatchStatsView: View {
     private var topMovies: [(id: Int, title: String, count: Int)] {
         let grouped = Dictionary(grouping: yearMovieEvents, by: \.tmdbID)
         return grouped.map { id, values in
-            (id: id, title: values.first?.title ?? "Film", count: values.count)
+            (id: id, title: values.first?.title ?? "Movie", count: values.count)
         }.sorted {
             if $0.count != $1.count { return $0.count > $1.count }
             return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
