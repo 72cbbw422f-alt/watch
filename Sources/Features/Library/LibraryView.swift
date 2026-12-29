@@ -432,11 +432,11 @@ struct LibraryView: View {
 
     private func mediaKindFilters(resultCount: Int) -> some View {
         HStack(spacing: 8) {
-            kindChip("Allt", kind: .all)
+            kindChip("All", kind: .all)
             kindChip("Movies", kind: .movies)
             kindChip("TV Shows", kind: .series)
             Spacer(minLength: 0)
-            Text("\(resultCount) TITLAR")
+            Text("\(resultCount) TITLES")
                 .font(.system(size: 8, weight: .bold))
                 .tracking(0.9)
                 .foregroundStyle(WatchlistColor.mutedText)
