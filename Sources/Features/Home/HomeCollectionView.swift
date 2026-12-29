@@ -18,7 +18,7 @@ enum HomeCollection: String, Identifiable {
     var subtitle: String {
         switch self {
         case .trending: "Det som engagerar just nu"
-        case .popular: "Publikfavoriter bland film och serier"
+        case .popular: "Popular movies and TV shows chosen by viewers"
         case .hiddenGems: "High ratings and fewer votes — worth discovering"
         }
     }
