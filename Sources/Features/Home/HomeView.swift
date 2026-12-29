@@ -485,7 +485,7 @@ struct HomeView: View {
 
     private func continueWatching(entries: [LibraryEntry]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionHeading("Continue watching", eyebrow: "YOUR JOURNEY", trailing: "\(entries.count) PÅGÅR")
+            sectionHeading("Continue watching", eyebrow: "YOUR JOURNEY", trailing: "\(entries.count) IN PROGRESS")
             if entries.isEmpty {
                 HStack(spacing: 12) {
                     Image(systemName: "play.circle")
@@ -549,7 +549,7 @@ struct HomeView: View {
         posterCarousel(
             title: "Hidden gems",
             eyebrow: "HIGHLY RATED · WORTH DISCOVERING",
-            trailing: "Upptäck",
+            trailing: "Discover",
             items: items,
             collection: .hiddenGems
         )
@@ -860,7 +860,7 @@ struct HomeView: View {
                         .frame(width: 38, height: 38)
                         .background(WatchlistColor.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 12))
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Your list väntar på innehåll")
+                        Text("Your list is waiting for titles")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
                         Text("Save movies and series you want to watch later and they'll appear here.")
