@@ -176,7 +176,7 @@ struct EpisodeHistoryView: View {
             Button("Remove visning", role: .destructive) {
                 deletePendingViewing()
             }
-            Button("Avbryt", role: .cancel) {
+            Button("Cancel", role: .cancel) {
                 pendingDeletion = nil
             }
         } message: {
@@ -193,7 +193,7 @@ struct EpisodeHistoryView: View {
             Button("Clear rewatches", role: .destructive) {
                 clearAdditionalViewings()
             }
-            Button("Avbryt", role: .cancel) {
+            Button("Cancel", role: .cancel) {
                 pendingRewatchCleanup = nil
             }
         } message: {
