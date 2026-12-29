@@ -123,7 +123,7 @@ struct MediaDetailView: View {
                                 RoundedRectangle(cornerRadius: 2)
                                     .fill(WatchlistColor.accent)
                                     .frame(width: 3, height: 17)
-                                sectionLabel("OM TITELN")
+                                sectionLabel("ABOUT THIS TITLE")
                             }
                             Text(item.overview)
                                 .font(.system(size: 14, weight: .regular))
@@ -850,7 +850,7 @@ struct MediaDetailView: View {
         Group {
             if isLoadingCredits && productionCrew.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
-                    sectionLabel("BAKOM KAMERAN")
+                    sectionLabel("CREW")
                     ProgressView()
                         .tint(WatchlistColor.accent)
                         .frame(maxWidth: .infinity)
@@ -860,7 +860,7 @@ struct MediaDetailView: View {
             } else if !productionCrew.isEmpty {
                 VStack(alignment: .leading, spacing: 13) {
                     HStack {
-                        sectionLabel("BAKOM KAMERAN")
+                        sectionLabel("CREW")
                         Spacer()
                         Text("\(productionCrew.count) personer")
                             .font(.system(size: 10, weight: .medium))
@@ -877,7 +877,7 @@ struct MediaDetailView: View {
                 .padding(.horizontal, 20)
             } else if let creditsError {
                 VStack(alignment: .leading, spacing: 8) {
-                    sectionLabel("BAKOM KAMERAN")
+                    sectionLabel("CREW")
                     Text(creditsError)
                         .font(.system(size: 11))
                         .foregroundStyle(WatchlistColor.secondaryText)
@@ -890,7 +890,7 @@ struct MediaDetailView: View {
                 .padding(.horizontal, 20)
             } else if hasLoadedCredits {
                 VStack(alignment: .leading, spacing: 8) {
-                    sectionLabel("BAKOM KAMERAN")
+                    sectionLabel("CREW")
                     Text("No production information is available for this title.")
                         .font(.system(size: 11))
                         .foregroundStyle(WatchlistColor.secondaryText)
@@ -1050,7 +1050,7 @@ struct MediaDetailView: View {
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(WatchlistColor.accent)
                     Spacer()
-                    Text("I MITT BIBLIOTEK")
+                    Text("IN MY LIBRARY")
                         .font(.system(size: 8, weight: .heavy))
                         .tracking(1.3)
                         .foregroundStyle(WatchlistColor.mutedText)
@@ -1139,14 +1139,14 @@ struct MediaDetailView: View {
         }
         .padding(.horizontal, 20)
         .confirmationDialog(
-            "Remove from Libraryet?",
+            "Remove this title from your library?",
             isPresented: Binding(
                 get: { pendingLibraryRemoval != nil },
                 set: { if !$0 { pendingLibraryRemoval = nil } }
             ),
             titleVisibility: .visible
         ) {
-            Button("Ta bort titel", role: .destructive) {
+            Button("Remove Title", role: .destructive) {
                 guard let entry = pendingLibraryRemoval else { return }
                 pendingLibraryRemoval = nil
                 removeFromLibrary(entry)
@@ -1242,7 +1242,7 @@ struct MediaDetailView: View {
                     Button {
                         registerMovieViewing()
                     } label: {
-                        Label(viewingCount == 0 ? "Registrera" : "Omtittning", systemImage: "checkmark")
+                        Label(viewingCount == 0 ? "Log Viewing" : "Rewatch", systemImage: "checkmark")
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(WatchlistColor.background)
                             .padding(.horizontal, 13)
