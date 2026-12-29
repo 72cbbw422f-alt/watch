@@ -47,7 +47,7 @@ struct PersistenceDiagnosticsView: View {
                     Button(action: runCheck) {
                         HStack {
                             if isChecking { ProgressView().tint(WatchlistColor.background) }
-                            Label(isChecking ? "Kontrollerar…" : "Kontrollera lagringen",
+                            Label(isChecking ? "Checking…" : "Check storage",
                                   systemImage: "waveform.path.ecg")
                         }
                         .font(.system(size: 13, weight: .bold))
@@ -60,7 +60,7 @@ struct PersistenceDiagnosticsView: View {
                     .disabled(isChecking)
 
                     if let checkedAt {
-                        Text("Senast kontrollerad: " + checkedAt.formatted(date: .abbreviated, time: .standard))
+                        Text("Last checked: " + checkedAt.formatted(date: .abbreviated, time: .standard))
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }
@@ -138,7 +138,7 @@ struct PersistenceDiagnosticsView: View {
                         Button(action: prepareDatabaseSnapshot) {
                             HStack {
                                 if isPreparingSnapshot { ProgressView().tint(WatchlistColor.background) }
-                                Label(isPreparingSnapshot ? "Skapar skrivskyddad kopia…" : "Export database copy for diagnostics",
+                                Label(isPreparingSnapshot ? "Creating read-only copy…" : "Export database copy for diagnostics",
                                       systemImage: "externaldrive.badge.arrow.up")
                             }
                             .font(.system(size: 12, weight: .semibold))
@@ -187,7 +187,7 @@ struct PersistenceDiagnosticsView: View {
     private func prepareDatabaseSnapshot() {
         guard !isPreparingSnapshot,
               let storeURL = modelContext.container.configurations.first?.url.standardizedFileURL else {
-            snapshotStatus = "Hittade ingen aktiv databas att kopiera."
+            snapshotStatus = "No active database was found to copy."
             return
         }
         isPreparingSnapshot = true
@@ -214,8 +214,8 @@ struct PersistenceDiagnosticsView: View {
         Task { @MainActor in
             var rows: [DiagnosticRow] = []
             rows.append(check("Bibliotek · LibraryEntry") { try context.fetchCount(FetchDescriptor<LibraryEntry>()) })
-            rows.append(check("Avsnittsprogress · EpisodeProgress") { try context.fetchCount(FetchDescriptor<EpisodeProgress>()) })
-            rows.append(check("Avsnittshistorik · EpisodeWatchEvent") { try context.fetchCount(FetchDescriptor<EpisodeWatchEvent>()) })
+            rows.append(check("Episode progress · EpisodeProgress") { try context.fetchCount(FetchDescriptor<EpisodeProgress>()) })
+            rows.append(check("Episode history · EpisodeWatchEvent") { try context.fetchCount(FetchDescriptor<EpisodeWatchEvent>()) })
             rows.append(check("Filmhistorik · MovieWatchEvent") { try context.fetchCount(FetchDescriptor<MovieWatchEvent>()) })
             rows.append(check("Imported ratings · ImportedWorkRating") { try context.fetchCount(FetchDescriptor<ImportedWorkRating>()) })
             rows.append(check("Egna listor · CustomList") { try context.fetchCount(FetchDescriptor<CustomList>()) })
@@ -297,7 +297,7 @@ struct PersistenceDiagnosticsView: View {
         let finishResult = sqlite3_backup_finish(backup)
         guard stepResult == SQLITE_DONE, finishResult == SQLITE_OK else {
             throw NSError(domain: "WatchlistDiagnostics", code: Int(finishResult),
-                          userInfo: [NSLocalizedDescriptionKey: "SQLite-kopieringen misslyckades (steg \(stepResult), avslut \(finishResult))."])
+                          userInfo: [NSLocalizedDescriptionKey: "SQLite copy failed (step \(stepResult), avslut \(finishResult))."])
         }
         return try Data(contentsOf: destinationURL, options: [.mappedIfSafe])
     }
