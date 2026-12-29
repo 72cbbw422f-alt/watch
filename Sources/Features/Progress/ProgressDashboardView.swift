@@ -115,6 +115,8 @@ struct ProgressDashboardView: View {
                         .padding(.horizontal, 20)
                     }
                 }
+                .frame(maxWidth: 980, alignment: .leading)
+                .frame(maxWidth: .infinity)
                 .padding(.top, 22)
                 .padding(.bottom, 40)
             }
