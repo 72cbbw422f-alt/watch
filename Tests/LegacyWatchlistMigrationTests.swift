@@ -123,8 +123,15 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
     }
 
     private func createIncompleteDestination(in supportDirectory: URL) throws {
+        let legacyURL = WatchlistPersistence.legacyStoreURL(applicationSupportDirectory: supportDirectory)
+        let fingerprint = try WatchlistPersistence.sha256(ofStoreAt: legacyURL)
+        try WatchlistPersistence.prepareMigrationAttempt(
+            applicationSupportDirectory: supportDirectory,
+            sourceSHA256: fingerprint
+        )
         let container = try WatchlistPersistence.makeMigrationDestinationContainer(
-            applicationSupportDirectory: supportDirectory
+            applicationSupportDirectory: supportDirectory,
+            sourceSHA256: fingerprint
         )
         let context = ModelContext(container)
         context.insert(LibraryEntry(item: mediaItem(id: 42, title: "Incomplete stale destination")))
