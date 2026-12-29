@@ -408,7 +408,7 @@ enum WatchlistBackupService {
         let importedWorkRatings = try readCollection("Imported ratings (ImportedWorkRating)") {
             try context.fetch(FetchDescriptor<ImportedWorkRating>()).map(ImportedWorkRatingRecord.init)
         }
-        let customLists = try readCollection("Egna listor (CustomList)") {
+        let customLists = try readCollection("Custom lists (CustomList)") {
             try context.fetch(FetchDescriptor<CustomList>()).map(CustomListRecord.init)
         }
         let customListItems = try readCollection("List items (CustomListItem)") {
