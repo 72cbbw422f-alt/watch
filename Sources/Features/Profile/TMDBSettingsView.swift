@@ -32,7 +32,7 @@ struct TMDBSettingsView: View {
                             .font(.system(size: 19))
                             .foregroundStyle(isConfigured ? WatchlistColor.accent : WatchlistColor.secondaryText)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(isVerified ? "TMDB connection verified" : (isConfigured ? "Token finns sparad – ej verifierad" : "Not connected yet"))
+                            Text(isVerified ? "TMDB connection verified" : (isConfigured ? "Token saved — not verified" : "Not connected yet"))
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(WatchlistColor.primaryText)
                             Text(isVerified ? "TMDB has approved the token on this device." : (isConfigured ? "A token is stored in Keychain, but the connection hasn't been tested yet." : "Add a read-access API token to enable the catalog."))
@@ -48,7 +48,7 @@ struct TMDBSettingsView: View {
                         Button(action: verifySavedToken) {
                             HStack(spacing: 8) {
                                 if isCheckingToken { ProgressView().tint(WatchlistColor.accent) }
-                                Text(isCheckingToken ? "Kontrollerar sparad token…" : "Testa sparad anslutning")
+                                Text(isCheckingToken ? "Checking saved token…" : "Test saved connection")
                             }
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(WatchlistColor.accent)
@@ -84,7 +84,7 @@ struct TMDBSettingsView: View {
                             if isCheckingToken {
                                 ProgressView().tint(WatchlistColor.background)
                             }
-                            Text(isCheckingToken ? "Kontrollerar token…" : "Spara och anslut")
+                            Text(isCheckingToken ? "Checking token…" : "Save and connect")
                         }
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(WatchlistColor.background)
@@ -176,7 +176,7 @@ struct TMDBSettingsView: View {
                 feedbackIsError = false
             } catch {
                 isVerified = false
-                feedback = "TMDB-anslutningen misslyckades: " + error.localizedDescription
+                feedback = "TMDB connection failed: " + error.localizedDescription
                 feedbackIsError = true
             }
             isCheckingToken = false
