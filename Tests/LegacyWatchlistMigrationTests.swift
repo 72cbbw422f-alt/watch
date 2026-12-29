@@ -329,7 +329,9 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: markerURL.path))
 
         let data = try Data(contentsOf: markerURL)
-        let manifest = try JSONDecoder().decode(InstallationMarkerFixture.self, from: data)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let manifest = try decoder.decode(InstallationMarkerFixture.self, from: data)
         let context = ModelContext(container)
         let receipts = try context.fetch(FetchDescriptor<WatchlistInstallationReceipt>())
         XCTAssertEqual(receipts.count, 1)
