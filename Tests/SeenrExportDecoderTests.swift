@@ -848,11 +848,12 @@ final class SeenrExportDecoderTests: XCTestCase {
         )
         let importContext = ModelContext(container)
 
-        var importTask: Task<SeenrImportPreview, Error>!
-        importTask = Task { @MainActor in
+        let importTask = Task { @MainActor in
             try await SeenrImportService.merge(payload, into: importContext) { processed, _, _ in
                 if processed == cancellationAtProgress {
-                    importTask.cancel()
+                    withUnsafeCurrentTask { task in
+                        task?.cancel()
+                    }
                 }
             }
         }
