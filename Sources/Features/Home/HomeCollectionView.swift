@@ -10,16 +10,16 @@ enum HomeCollection: String, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .trending: "Trendande"
-        case .popular: "Populärt"
-        case .hiddenGems: "Dolda pärlor"
+        case .trending: "Trending"
+        case .popular: "Popular"
+        case .hiddenGems: "Hidden gems"
         }
     }
     var subtitle: String {
         switch self {
         case .trending: "Det som engagerar just nu"
         case .popular: "Publikfavoriter bland film och serier"
-        case .hiddenGems: "Höga betyg och färre röster – värda att upptäcka"
+        case .hiddenGems: "High ratings and fewer votes — worth discovering"
         }
     }
 }
@@ -28,14 +28,14 @@ struct HomeCollectionView: View {
     let collection: HomeCollection
     @Environment(\.dismiss) private var dismiss
     @State private var items: [MediaItem] = []
-    @State private var selectedKind = "Alla"
+    @State private var selectedKind = "All"
     @State private var isLoading = false
     @State private var errorMessage: String?
 
     private var visibleItems: [MediaItem] {
         switch selectedKind {
-        case "Filmer": items.filter { $0.kind == .movie }
-        case "Serier": items.filter { $0.kind == .television }
+        case "Movies": items.filter { $0.kind == .movie }
+        case "TV Shows": items.filter { $0.kind == .television }
         default: items
         }
     }
@@ -52,14 +52,14 @@ struct HomeCollectionView: View {
                         ProgressView().tint(WatchlistColor.accent)
                             .frame(maxWidth: .infinity).padding(.top, 70)
                     } else if let errorMessage, items.isEmpty {
-                        ContentUnavailableView("Kunde inte hämta titlar",
+                        ContentUnavailableView("Couldn't load titles",
                             systemImage: "wifi.exclamationmark", description: Text(errorMessage))
-                        Button("Försök igen") { Task { await load() } }
+                        Button("Try again") { Task { await load() } }
                             .tint(WatchlistColor.accent).frame(maxWidth: .infinity)
                     } else if visibleItems.isEmpty {
-                        ContentUnavailableView("Inga titlar här ännu",
+                        ContentUnavailableView("No titles here yet",
                             systemImage: "film.stack",
-                            description: Text("Prova att byta filter eller försök igen senare."))
+                            description: Text("Try changing the filter or try again later."))
                     } else {
                         LazyVGrid(columns: columns, alignment: .leading, spacing: 20) {
                             ForEach(Array(visibleItems.enumerated()), id: \.element.stableID) { index, item in
@@ -84,7 +84,7 @@ struct HomeCollectionView: View {
         VStack(alignment: .leading, spacing: 7) {
             HStack {
                 Button { dismiss() } label: {
-                    Label("Tillbaka", systemImage: "chevron.left")
+                    Label("Back", systemImage: "chevron.left")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(WatchlistColor.accent)
                 }
@@ -106,7 +106,7 @@ struct HomeCollectionView: View {
 
     private var filter: some View {
         HStack(spacing: 8) {
-            ForEach(["Alla", "Filmer", "Serier"], id: \.self) { value in
+            ForEach(["All", "Movies", "TV Shows"], id: \.self) { value in
                 Button { selectedKind = value } label: {
                     Text(value)
                         .font(.system(size: 11, weight: .semibold))
@@ -124,7 +124,7 @@ struct HomeCollectionView: View {
     @MainActor
     private func load() async {
         guard TMDBConfiguration.isConfigured else {
-            errorMessage = "TMDB är inte konfigurerat."
+            errorMessage = "TMDB is not configured."
             return
         }
         isLoading = true
