@@ -781,7 +781,7 @@ private struct LibraryPosterTile: View {
                     modelContext.insert(entry)
                 }
             }
-            Button("Avbryt", role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
         } message: {
             Text("The title will be removed from your library. Recorded viewing history won't be affected.")
         }
