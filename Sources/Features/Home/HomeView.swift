@@ -245,7 +245,7 @@ struct HomeView: View {
                         .foregroundStyle(WatchlistColor.secondaryText)
                         .lineSpacing(4)
                     Button(action: onExplore) {
-                        Label("Utforska biblioteket", systemImage: "arrow.right")
+                        Label("Explore the library", systemImage: "arrow.right")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(WatchlistColor.accent)
                     }
