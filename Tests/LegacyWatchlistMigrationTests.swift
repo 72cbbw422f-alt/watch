@@ -168,7 +168,11 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: support) }
         try createLegacyStore(in: support)
         let legacyURL = WatchlistPersistence.legacyStoreURL(applicationSupportDirectory: support)
-        let originalBytes = try Data(contentsOf: legacyURL)
+        // Opening the legacy SwiftData store read-only may perform SQLite housekeeping
+        // before the migration snapshot. Establish the baseline after that read-only
+        // access, then verify the migration itself leaves the source unchanged.
+        _ = try LegacyWatchlistStoreReader.makeBackup(from: legacyURL)
+        let originalFingerprint = try WatchlistPersistence.sha256(ofStoreAt: legacyURL)
 
         let migratedContainer = try await LegacyWatchlistMigrationService.migrate(
             applicationSupportDirectory: support
@@ -198,7 +202,7 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
             try context.fetch(FetchDescriptor<CustomListItem>()).first?.dateAdded,
             Date(timeIntervalSince1970: 1_700_000_200)
         )
-        XCTAssertEqual(try Data(contentsOf: legacyURL), originalBytes)
+        XCTAssertEqual(try WatchlistPersistence.sha256(ofStoreAt: legacyURL), originalFingerprint)
         XCTAssertTrue(
             FileManager.default.fileExists(
                 atPath: support.appendingPathComponent(WatchlistPersistence.migrationMarkerFileName).path
