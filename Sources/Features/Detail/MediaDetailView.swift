@@ -436,7 +436,7 @@ struct MediaDetailView: View {
                     if let link = result.link {
                         Link(destination: link) {
                             HStack(spacing: 6) {
-                                Text("Visa alla alternativ")
+                                Text("View all options")
                                 Image(systemName: "arrow.up.right")
                             }
                             .font(.system(size: 11, weight: .semibold))
