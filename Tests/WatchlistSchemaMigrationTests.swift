@@ -11,45 +11,46 @@ final class WatchlistSchemaMigrationTests: XCTestCase {
         return directory.appendingPathComponent("V1.store")
     }
 
+    private func seedV1Store(at storeURL: URL) throws {
+            let v1Schema = Schema(versionedSchema: WatchlistSchemaV1.self)
+            let v1Configuration = ModelConfiguration(
+                "WatchlistV1Fixture",
+                schema: v1Schema,
+                url: storeURL,
+                allowsSave: true,
+                cloudKitDatabase: .none
+            )
+            let v1Container = try ModelContainer(for: v1Schema, configurations: [v1Configuration])
+            let v1Context = ModelContext(v1Container)
+    
+            let item = MediaItem(
+                id: 501,
+                kind: .movie,
+                title: "Migration fixture",
+                overview: "Must survive V1 to V2",
+                releaseDate: "2025-01-02"
+            )
+            let entry = LibraryEntry(item: item, status: .watched)
+            entry.personalNotes = "Preserve this note"
+            entry.personalRating = 9
+            v1Context.insert(entry)
+    
+            let list = CustomList(
+                id: "fixture-list",
+                name: "Fixture list",
+                createdAt: Date(timeIntervalSince1970: 1_700_000_000),
+                updatedAt: Date(timeIntervalSince1970: 1_700_000_100)
+            )
+            v1Context.insert(list)
+            v1Context.insert(CustomListItem(listID: list.id, item: item))
+            try v1Context.save()
+    }
+
     func testV1StoreMigratesToV2AndReceiptPersistsAcrossContainers() throws {
         let storeURL = try makeStoreURL()
         defer { try? FileManager.default.removeItem(at: storeURL.deletingLastPathComponent()) }
 
-        let v1Schema = Schema(versionedSchema: WatchlistSchemaV1.self)
-        let v1Configuration = ModelConfiguration(
-            "WatchlistV1Fixture",
-            schema: v1Schema,
-            url: storeURL,
-            allowsSave: true,
-            cloudKitDatabase: .none
-        )
-        let v1Container = try ModelContainer(for: v1Schema, configurations: [v1Configuration])
-        let v1Context = ModelContext(v1Container)
-
-        let item = MediaItem(
-            id: 501,
-            kind: .movie,
-            title: "Migration fixture",
-            overview: "Must survive V1 to V2",
-            releaseDate: "2025-01-02"
-        )
-        let entry = LibraryEntry(item: item, status: .watched)
-        entry.personalNotes = "Preserve this note"
-        entry.personalRating = 9
-        v1Context.insert(entry)
-
-        let list = CustomList(
-            id: "fixture-list",
-            name: "Fixture list",
-            createdAt: Date(timeIntervalSince1970: 1_700_000_000),
-            updatedAt: Date(timeIntervalSince1970: 1_700_000_100)
-        )
-        v1Context.insert(list)
-        v1Context.insert(CustomListItem(listID: list.id, item: item))
-        try v1Context.save()
-
-        // Release the V1 container before opening the same on-disk store with V2.
-        v1Container.mainContext.rollback()
+        try seedV1Store(at: storeURL)
 
         let v2Schema = Schema(versionedSchema: WatchlistSchemaV2.self)
         let v2Configuration = ModelConfiguration(
