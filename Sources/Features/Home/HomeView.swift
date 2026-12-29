@@ -7,7 +7,7 @@ struct HomeView: View {
     let onExplore: () -> Void
     let onCalendar: () -> Void
 
-    @State private var selectedFilter = "Alla"
+    @State private var selectedFilter = "All"
     @State private var selectedCollection: HomeCollection?
     @State private var trendingItems: [MediaItem] = []
     @State private var popularItems: [MediaItem] = []
@@ -74,12 +74,12 @@ struct HomeView: View {
     private var visibleTrendingItems: [MediaItem] {
         switch selectedFilter {
         case "Movies": trendingItems.filter { $0.kind == .movie }
-        case "Serier": trendingItems.filter { $0.kind == .television }
+        case "TV Shows": trendingItems.filter { $0.kind == .television }
         default: trendingItems
         }
     }
 
-    private let filters = ["Alla", "Movies", "Serier"]
+    private let filters = ["All", "Movies", "TV Shows"]
 
     private func makeHomeShelves(savedIDs: Set<String>) -> (tonight: [MediaItem], mix: [MediaItem], hiddenGems: [MediaItem]) {
         let recommendationIDs = Set(personalRecommendations.map(\.stableID))
@@ -697,7 +697,7 @@ struct HomeView: View {
         let entriesByStableID = libraryEntriesByStableID
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .bottom) {
-                sectionHeading("Trendande", eyebrow: "TRENDAR GLOBALT", trailing: "This week")
+                sectionHeading("Trending", eyebrow: "TRENDAR GLOBALT", trailing: "This week")
                 Button("View all") { selectedCollection = .trending }
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(WatchlistColor.accent)
