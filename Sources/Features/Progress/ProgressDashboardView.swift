@@ -195,7 +195,7 @@ struct ProgressDashboardView: View {
 
     private func listControls(count: Int) -> some View {
         HStack {
-            Text("\(count) SERIER")
+            Text("\(count) SERIES")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1)
                 .foregroundStyle(WatchlistColor.mutedText)
