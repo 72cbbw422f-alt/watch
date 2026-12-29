@@ -211,7 +211,7 @@ struct BackupSettingsView: View {
                     Button {
                         startMetadataHydration()
                     } label: {
-                        Label(isHydratingMetadata ? "Kompletterar biblioteket…" : "Komplettera omslag och metadata",
+                        Label(isHydratingMetadata ? "Enriching your library…" : "Enrich artwork and metadata",
                               systemImage: "photo.on.rectangle.angled")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
