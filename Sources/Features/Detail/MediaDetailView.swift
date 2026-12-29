@@ -637,7 +637,7 @@ struct MediaDetailView: View {
     private var tmdbReviewsSection: some View {
         if isLoadingReviews && tmdbReviews.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                sectionLabel("REVIEWS FRÅN TMDB")
+                sectionLabel("TMDB REVIEWS")
                 ProgressView()
                     .tint(WatchlistColor.accent)
                     .frame(maxWidth: .infinity)
@@ -647,7 +647,7 @@ struct MediaDetailView: View {
         } else if hasLoadedReviews || reviewsError != nil {
             VStack(alignment: .leading, spacing: 13) {
                 HStack {
-                    sectionLabel("REVIEWS FRÅN TMDB")
+                    sectionLabel("TMDB REVIEWS")
                     Spacer()
                     Text("\(tmdbReviews.count) loaded")
                         .font(.system(size: 10, weight: .medium))
@@ -796,7 +796,7 @@ struct MediaDetailView: View {
             reviewPage = page.page
             totalReviewPages = page.totalPages
         } catch {
-            reviewsError = "Fler recensioner kunde inte hämtas. Try Again."
+            reviewsError = "Couldn't load more reviews. Try again."
         }
     }
 
@@ -1459,7 +1459,7 @@ struct MediaDetailView: View {
                         .foregroundStyle(WatchlistColor.accent)
                     sectionLabel("UP NEXT")
                     Spacer()
-                    Text("NÄSTA EPISODES")
+                    Text("NEXT EPISODE")
                         .font(.system(size: 8, weight: .bold))
                         .tracking(1.1)
                         .foregroundStyle(WatchlistColor.mutedText)
@@ -1520,7 +1520,7 @@ struct MediaDetailView: View {
         Group {
             if item.kind == .television && !ratings.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
-                    sectionLabel("IMPORTEDERA SÄSONGS- OCH EPISODESSBETYG")
+                    sectionLabel("IMPORTED SEASON AND EPISODE RATINGS")
                     ForEach(ratings, id: \.stableID) { rating in
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(alignment: .firstTextBaseline) {
@@ -1560,7 +1560,7 @@ struct MediaDetailView: View {
     private func televisionSeasonsSection(watchedEpisodeIDs: Set<String>, watchedCountsBySeason: [Int: Int]) -> some View {
         if item.kind == .television {
             VStack(alignment: .leading, spacing: 13) {
-                sectionLabel("SÄSONGER OCH EPISODES")
+                sectionLabel("SEASONS AND EPISODES")
 
                 if !televisionSeasons.isEmpty {
                     seriesProgressSummary(watchedCount: watchedEpisodeIDs.count)
@@ -1856,7 +1856,7 @@ struct MediaDetailView: View {
                 try modelContext.save()
                 persistenceError = saveError
             } catch {
-                persistenceError = "Seasonens status kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
+                persistenceError = "The season status couldn't be restored after a save error: \(error.localizedDescription)"
             }
         }
     }
@@ -1952,7 +1952,7 @@ struct MediaDetailView: View {
     private func loadTelevisionSeasons() async {
         guard item.kind == .television, televisionSeasons.isEmpty, !isLoadingSeasons else { return }
         guard TMDBConfiguration.isConfigured else {
-            seasonError = "Lägg till din TMDB-token för att visa säsonger och episodes."
+            seasonError = "Add your TMDB token to view seasons and episodes."
             return
         }
 
@@ -1989,7 +1989,7 @@ struct MediaDetailView: View {
                         try modelContext.save()
                         persistenceError = saveError
                     } catch {
-                        persistenceError = "Seriens episodessmetadata kunde inte återställas efter ett sparfel: \\(error.localizedDescription)"
+                        persistenceError = "The series episode metadata couldn't be restored after a save error: \\(error.localizedDescription)"
                     }
                 }
             }
@@ -2029,7 +2029,7 @@ struct MediaDetailView: View {
     private var sourceNote: some View {
         HStack(spacing: 7) {
             Image(systemName: "info.circle")
-            Text("Titelinformation och betyg tillhandahålls of TMDB.")
+            Text("Title information and ratings are provided by TMDB.")
         }
         .font(.system(size: 10))
         .foregroundStyle(WatchlistColor.mutedText)
