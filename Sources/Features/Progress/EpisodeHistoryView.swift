@@ -140,7 +140,7 @@ struct EpisodeHistoryView: View {
                                     Button(role: .destructive) {
                                         pendingDeletion = row
                                     } label: {
-                                        Label("Remove visning", systemImage: "trash")
+                                        Label("Remove viewing", systemImage: "trash")
                                     }
                                     let additionalCount = additionalViewingCount(
                                         for: row,
