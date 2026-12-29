@@ -87,9 +87,9 @@ enum WatchlistPersistence {
         let migrationURL = support.appendingPathComponent(migrationMarkerFileName)
         let fileManager = FileManager.default
         let hasPrivateStore = fileManager.fileExists(atPath: privateStoreURL.path)
-        let hasPrivateStoreArtifacts = privateStoreArtifactsExist(at: privateStoreURL)
+        let hasPrivateStoreArtifacts = storeArtifactsExist(at: privateStoreURL)
         let hasInstallationMarker = fileManager.fileExists(atPath: installationURL.path)
-        let hasLegacyStore = fileManager.fileExists(atPath: legacyURL.path)
+        let hasLegacyStore = storeArtifactsExist(at: legacyURL)
 
         if hasLegacyStore {
             guard fileManager.fileExists(atPath: migrationURL.path), hasPrivateStore else {
