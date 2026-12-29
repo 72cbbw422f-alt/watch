@@ -12,7 +12,7 @@ struct BackupSettingsView: View {
     @State private var isMergingImport = false
     @State private var importProgress = 0
     @State private var importProgressTotal = 0
-    @State private var importProgressStage = "Förbereder importen…"
+    @State private var importProgressStage = "Preparing import…"
     @State private var pendingImport: WatchlistBackup?
     @State private var importPreview: WatchlistImportPreview?
     @State private var pendingSeenr: SeenrImportPayload?
@@ -31,14 +31,14 @@ struct BackupSettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("DATA OCH SÄKERHETSKOPIA")
+                        Text("DATA AND BACKUP")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.8)
                             .foregroundStyle(WatchlistColor.accent)
-                        Text("Dina uppgifter. Din kontroll.")
+                        Text("Your data. Your control.")
                             .font(.system(size: 25, weight: .bold, design: .rounded))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text("Säkerhetskopiera och flytta ditt bibliotek utan att förlora din personliga tittarhistorik.")
+                        Text("Back up and move your library without losing your personal viewing history.")
                             .font(.system(size: 13))
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }
@@ -54,7 +54,7 @@ struct BackupSettingsView: View {
                                 Text("Lagringsdiagnostik")
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
-                                Text("Kontrollera poster och aktiv databas – endast läsning")
+                                Text("Inspect records and active database — read-only")
                                     .font(.system(size: 10))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             }
@@ -79,7 +79,7 @@ struct BackupSettingsView: View {
                                 Text("Film- och seriedatabas")
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
-                                Text(TMDBConfiguration.isConfigured ? "TMDB-token finns sparad" : "Anslut TMDB för att aktivera sökningen")
+                                Text(TMDBConfiguration.isConfigured ? "TMDB-token finns sparad" : "Connect TMDB to enable search")
                                     .font(.system(size: 10))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             }
@@ -94,18 +94,18 @@ struct BackupSettingsView: View {
                     .buttonStyle(.plain)
 
                     VStack(alignment: .leading, spacing: 12) {
-                        backupRow("Bibliotek", detail: "Status, favoriter, betyg och anteckningar")
-                        backupRow("Avsnittsprogress", detail: "Vilka avsnitt som är markerade som sedda")
-                        backupRow("Visningshistorik", detail: "Filmvisningar, avsnitt och omtittningar")
-                        backupRow("Importerade betyg", detail: "Seenr-betyg för säsonger och avsnitt")
-                        backupRow("Egna listor", detail: "Listor och deras filmer/serier")
-                        backupRow("Premiärpåminnelser", detail: "Sparade datum och påminnelseinställningar")
+                        backupRow("Bibliotek", detail: "Status, favorites, ratings, and notes")
+                        backupRow("Avsnittsprogress", detail: "Episodes marked as watched")
+                        backupRow("Visningshistorik", detail: "Movie viewings, episodes, and rewatches")
+                        backupRow("Imported ratings", detail: "Seenr ratings for seasons and episodes")
+                        backupRow("Egna listor", detail: "Lists and their movies/series")
+                        backupRow("Release reminders", detail: "Saved dates and reminder settings")
                     }
                     .padding(16)
                     .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 16))
 
                     Button(action: prepareExport) {
-                        Label("Exportera säkerhetskopia", systemImage: "square.and.arrow.up")
+                        Label("Export backup", systemImage: "square.and.arrow.up")
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(WatchlistColor.background)
                             .frame(maxWidth: .infinity)
@@ -147,7 +147,7 @@ struct BackupSettingsView: View {
                                 total: Double(max(importProgressTotal, 1))
                             )
                             .tint(WatchlistColor.accent)
-                            Text("\(importProgress) av \(importProgressTotal) poster och händelser behandlade")
+                            Text("\(importProgress) of \(importProgressTotal) records and events processed")
                                 .font(.system(size: 10, design: .rounded).monospacedDigit())
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         }
@@ -157,7 +157,7 @@ struct BackupSettingsView: View {
                     }
 
                     Button { isImporting = true } label: {
-                        Label("Importera säkerhetskopia", systemImage: "square.and.arrow.down")
+                        Label("Import backup", systemImage: "square.and.arrow.down")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
                             .frame(maxWidth: .infinity)
@@ -209,14 +209,14 @@ struct BackupSettingsView: View {
                     .buttonStyle(.plain)
                     .disabled(isHydratingMetadata || !TMDBConfiguration.isConfigured)
 
-                    Text("Watchlist-säkerhetskopia: JSON · schema v1. Seenr-export: seenr-export/2. Importen visar en sammanfattning innan den genomförs. Befintliga lokala poster skrivs inte över eller tas bort.")
+                    Text("Watchlist backup: JSON · schema v1. Seenr export: seenr-export/2. A summary is shown before import. Existing local records are never overwritten or deleted.")
                         .font(.system(size: 10))
                         .foregroundStyle(WatchlistColor.mutedText)
                 }
                 .padding(20)
             }
         }
-        .navigationTitle("Säkerhetskopia")
+        .navigationTitle("Backup")
         .navigationBarTitleDisplayMode(.inline)
         .fileExporter(
             isPresented: $isExporting,
@@ -225,7 +225,7 @@ struct BackupSettingsView: View {
             defaultFilename: "watchlist-backup"
         ) { result in
             switch result {
-            case .success: exportedSummary = "Säkerhetskopian har exporterats."
+            case .success: exportedSummary = "Backupn har exporterats."
             case .failure(let error): errorMessage = error.localizedDescription
             }
         }
@@ -239,11 +239,11 @@ struct BackupSettingsView: View {
             .ignoresSafeArea()
         }
         .confirmationDialog(
-            "Importera säkerhetskopia?",
+            "Import backup?",
             isPresented: $isConfirmingImport,
             titleVisibility: .visible
         ) {
-            Button(pendingSeenr == nil ? "Slå samman med mitt bibliotek" : "Importera Seenr-data") {
+            Button(pendingSeenr == nil ? "Merge into my library" : "Importera Seenr-data") {
                 if pendingSeenr != nil { performSeenrImport() } else { performImport() }
             }
             Button("Avbryt", role: .cancel) {
@@ -257,13 +257,13 @@ struct BackupSettingsView: View {
                 Text("Nya titlar: \(importPreview.newLibraryItems). Matchande titlar lämnas orörda: \(importPreview.matchingLibraryItems). Lokala titlar som bara finns på den här enheten bevaras: \(importPreview.localOnlyLibraryItems). Nya avsnittstillstånd: \(importPreview.newEpisodeStates). Seriehändelser: \(importPreview.newHistoryEvents). Filmhändelser: \(importPreview.newMovieHistoryEvents). Importerade säsongs-/avsnittsbetyg: \(importPreview.newImportedWorkRatings). Egna listor: \(importPreview.newCustomLists). Listposter: \(importPreview.newCustomListItems). Påminnelser: \(importPreview.newReminders).")
             }
         }
-        .alert("Säkerhetskopiering", isPresented: Binding(
+        .alert("Backup", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
         )) {
             Button("OK", role: .cancel) { errorMessage = nil }
         } message: {
-            Text(errorMessage ?? "Ett oväntat fel uppstod.")
+            Text(errorMessage ?? "An unexpected error occurred.")
         }
     }
 
@@ -346,7 +346,7 @@ struct BackupSettingsView: View {
             let summary = try await WatchlistImportService.merge(pendingImport, into: modelContext)
             self.pendingImport = nil
             importPreview = nil
-            importedSummary = "Import klar. \(summary.newLibraryItems) nya titlar och \(summary.newHistoryEvents + summary.newMovieHistoryEvents) historikhändelser har lagts till. Befintliga poster behölls."
+            importedSummary = "Import complete. Added \(summary.newLibraryItems) new titles and \(summary.newHistoryEvents + summary.newMovieHistoryEvents) history events. Existing records were preserved."
                 restoreImportedNotifications(withIDs: reminderIDs)
             } catch { errorMessage = error.localizedDescription }
         }
@@ -358,7 +358,7 @@ struct BackupSettingsView: View {
         isMergingImport = true
         importProgress = 0
         importProgressTotal = 0
-        importProgressStage = "Förbereder importen…"
+        importProgressStage = "Preparing import…"
         Task { @MainActor in
             defer { isMergingImport = false }
             do {
@@ -373,12 +373,12 @@ struct BackupSettingsView: View {
                 if !summary.warnings.isEmpty {
                     importedSummary? += " Varningar: " + summary.warnings.joined(separator: " ")
                 }
-                metadataHydrationStatus = "Importen är klar. Kompletterar omslag och metadata i bakgrunden…"
+                metadataHydrationStatus = "Import complete. Filling in artwork and metadata in the background…"
                 startMetadataHydration()
             } catch is CancellationError {
-                errorMessage = "Importen avbröts. Redan sparade delar finns kvar; du kan köra samma export igen utan att skapa dubbletter."
+                errorMessage = "Import was interrupted. Already saved items remain; you can run the same export again without creating duplicates."
             } catch {
-                errorMessage = "Importen avbröts efter ett sparfel: \\(error.localizedDescription). Redan sparade delar finns kvar; samma export kan köras igen."
+                errorMessage = "Import was interrupted after a save error: \\(error.localizedDescription). Already saved items remain; you can run the same export again."
             }
         }
     }
@@ -386,11 +386,11 @@ struct BackupSettingsView: View {
     private func startMetadataHydration() {
         guard !isHydratingMetadata else { return }
         guard TMDBConfiguration.isConfigured else {
-            metadataHydrationStatus = "Anslut TMDB för att hämta omslag och metadata."
+            metadataHydrationStatus = "Connect TMDB to fetch artwork and metadata."
             return
         }
         isHydratingMetadata = true
-        metadataHydrationStatus = "Förbereder biblioteket…"
+        metadataHydrationStatus = "Preparing library…"
         Task { @MainActor in
             defer { isHydratingMetadata = false }
             do {
@@ -398,18 +398,18 @@ struct BackupSettingsView: View {
                     in: modelContext,
                     maximumEntries: 40
                 ) { completed, total, failed in
-                    metadataHydrationStatus = "Hämtar omslag: \(completed) av \(total). Misslyckade uppslag: \(failed)."
+                    metadataHydrationStatus = "Fetching artwork: \(completed) of \(total). Failed lookups: \(failed)."
                 }
                 if !result.deferredStableIDs.isEmpty {
                     let existingIDs = Set(deferredArtworkRepairIDs.split(separator: "\n").map(String.init))
                     deferredArtworkRepairIDs = existingIDs.union(result.deferredStableIDs).sorted().joined(separator: "\n")
                 }
-                let failureDetail = result.firstFailure.map { " Första felet från TMDB: \($0)" } ?? ""
+                let failureDetail = result.firstFailure.map { " First TMDB error: \($0)" } ?? ""
                 metadataHydrationStatus = result.total == 0
                     ? "Alla titlar har redan giltiga omslag."
-                    : "Första omgången klar: \(result.updated) av \(result.total) titlar uppdaterade. Resterande titlar hämtas stegvis när biblioteket reparerar saknade omslag. Misslyckade uppslag: \(result.failed).\(failureDetail)"
+                    : "First pass complete: updated \(result.updated) of \(result.total) titles. Remaining titles will be fetched gradually as the library repairs missing artwork. Failed lookups: \(result.failed).\(failureDetail)"
             } catch {
-                metadataHydrationStatus = "Kunde inte komplettera metadata: \(error.localizedDescription)"
+                metadataHydrationStatus = "Couldn't complete metadata: \(error.localizedDescription)"
             }
         }
     }
@@ -440,14 +440,14 @@ struct BackupSettingsView: View {
                     notificationSummary.append("\(scheduledCount) notiser schemalagda")
                 }
                 if unavailableCount > 0 {
-                    notificationSummary.append("\(unavailableCount) påminnelser sparade utan aktiv notis. Kontrollera notisbehörighet och premiärdatum.")
+                    notificationSummary.append("\(unavailableCount) reminders were saved without an active notification. Check notification permissions and release dates.")
                 }
                 if !notificationSummary.isEmpty {
                     importedSummary = (importedSummary ?? "Import klar.") + " " + notificationSummary.joined(separator: ". ") + "."
                 }
             }
         } catch {
-            errorMessage = "Importen sparades, men påminnelserna kunde inte läsas in."
+            errorMessage = "The import was saved, but reminders couldn't be loaded."
         }
     }
 }
