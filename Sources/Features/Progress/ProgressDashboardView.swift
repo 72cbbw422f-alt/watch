@@ -137,7 +137,7 @@ struct ProgressDashboardView: View {
                 .tracking(-0.8)
                 .foregroundStyle(WatchlistColor.primaryText)
             HStack {
-                Text("\(seriesCount) serier i biblioteket")
+                Text("\(seriesCount) TV shows in library")
                     .font(.system(size: 12))
                     .foregroundStyle(WatchlistColor.secondaryText)
                 Spacer()
@@ -168,7 +168,7 @@ struct ProgressDashboardView: View {
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 34)
             metric(value: watchedEpisodes, label: "WATCHED EPISODES")
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 34)
-            metric(value: planned, label: "PLANERADE")
+            metric(value: planned, label: "PLANNED")
         }
         .padding(.vertical, 15)
         .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 15))
