@@ -370,7 +370,7 @@ struct LibraryView: View {
                 Button {
                     sortOrder = .recentlyAdded
                 } label: {
-                    Label("Senast tillagda", systemImage: sortOrder == .recentlyAdded ? "checkmark" : "clock")
+                    Label("Recently added", systemImage: sortOrder == .recentlyAdded ? "checkmark" : "clock")
                 }
                 Button {
                     sortOrder = .title
@@ -390,7 +390,7 @@ struct LibraryView: View {
                     .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 12))
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(WatchlistColor.hairline, lineWidth: 1))
             }
-            .accessibilityLabel("Sortera bibliotek")
+            .accessibilityLabel("Sort library")
         }
         .padding(.horizontal, 18)
     }
