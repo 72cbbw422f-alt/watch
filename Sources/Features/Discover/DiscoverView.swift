@@ -92,7 +92,7 @@ struct DiscoverView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 7) {
-                Text("DIN NÄSTA FAVORIT")
+                Text("YOUR NEXT FAVORITE")
                     .font(.system(size: 9, weight: .bold, design: .rounded))
                     .tracking(2.1)
                     .foregroundStyle(WatchlistColor.accent)
@@ -162,7 +162,7 @@ struct DiscoverView: View {
             Button {
                 Task { await search() }
             } label: {
-                Label("Sök", systemImage: "arrow.right")
+                Label("Search", systemImage: "arrow.right")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(WatchlistColor.background)
                     .padding(.horizontal, 16)
