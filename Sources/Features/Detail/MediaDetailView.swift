@@ -165,7 +165,8 @@ struct MediaDetailView: View {
                         .id("detail-similar")
                     sourceNote
                         }
-                        .frame(width: geometry.size.width, alignment: .leading)
+                        .frame(maxWidth: 980, alignment: .leading)
+                        .frame(maxWidth: .infinity)
                         .padding(.bottom, 120)
                     }
                     .frame(width: geometry.size.width, height: geometry.size.height)
