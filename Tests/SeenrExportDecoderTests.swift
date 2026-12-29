@@ -811,6 +811,15 @@ final class SeenrExportDecoderTests: XCTestCase {
     }
 
     @MainActor
+    func testSeenrCancellationDuringFinalProgressCallbackRollsBackLastPendingInsert() async throws {
+        try await assertSeenrCancellationRollsBackAndCanRetry(
+            recordCount: 10,
+            cancellationAtProgress: 10,
+            expectedPersistedBeforeRetry: 0
+        )
+    }
+
+    @MainActor
     private func assertSeenrCancellationRollsBackAndCanRetry(
         recordCount: Int,
         cancellationAtProgress: Int,
