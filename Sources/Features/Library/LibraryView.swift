@@ -175,6 +175,8 @@ struct LibraryView: View {
                         .padding(.horizontal, 18)
                     }
                 }
+                .frame(maxWidth: 1040, alignment: .leading)
+                .frame(maxWidth: .infinity)
                 .padding(.top, 22)
                 .padding(.bottom, 42)
             }
