@@ -1362,12 +1362,12 @@ struct MediaDetailView: View {
 
     private var addToCustomListSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionLabel("EGNA SAMLINGAR")
+            sectionLabel("CUSTOM LISTS")
             if customLists.isEmpty {
                 NavigationLink {
                     CustomListsView()
                 } label: {
-                    Label("Skapa en lista", systemImage: "plus")
+                    Label("Create a list", systemImage: "plus")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(WatchlistColor.accent)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1384,7 +1384,7 @@ struct MediaDetailView: View {
                             add(item, to: list)
                         } label: {
                             Label(
-                                isSaved ? "\(list.name) · Tillagd" : list.name,
+                                isSaved ? "\(list.name) · Added" : list.name,
                                 systemImage: isSaved ? "checkmark" : "rectangle.stack"
                             )
                         }
