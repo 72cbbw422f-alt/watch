@@ -43,6 +43,37 @@ final class WatchlistSchemaMigrationTests: XCTestCase {
             )
             v1Context.insert(list)
             v1Context.insert(CustomListItem(listID: list.id, item: item))
+
+            let episode = TVEpisode(
+                id: 50101, name: "Pilot", overview: "Fixture episode",
+                episodeNumber: 1, seasonNumber: 1, airDate: "2025-01-03",
+                runtime: 45, stillPath: nil, voteAverage: 8
+            )
+            let progress = EpisodeProgress(seriesID: 501, episode: episode, isWatched: true)
+            progress.watchedAt = Date(timeIntervalSince1970: 1_700_000_200)
+            v1Context.insert(progress)
+            v1Context.insert(EpisodeWatchEvent(
+                seriesID: 501, episode: episode,
+                watchedAt: Date(timeIntervalSince1970: 1_700_000_300),
+                source: "fixture"
+            ))
+            v1Context.insert(MovieWatchEvent(
+                tmdbID: 501, title: item.title, posterPath: nil,
+                watchedAt: Date(timeIntervalSince1970: 1_700_000_400),
+                source: "fixture"
+            ))
+            v1Context.insert(ImportedWorkRating(
+                stableID: "episode-501-s1-e1", kind: "episode", tmdbID: 50101,
+                seriesID: 501, seasonNumber: 1, episodeNumber: 1,
+                title: "Pilot", score: 9, review: "Fixture review",
+                isSpoiler: false, createdAt: Date(timeIntervalSince1970: 1_700_000_500)
+            ))
+            v1Context.insert(PremiereReminder(
+                stableID: item.stableID, tmdbID: item.id, mediaKind: item.kind.rawValue,
+                title: item.title, premiereDate: Date(timeIntervalSince1970: 1_800_000_000),
+                leadDays: 7, notificationID: "premiere-\\(item.stableID)",
+                dateCreated: Date(timeIntervalSince1970: 1_700_000_600)
+            ))
             try v1Context.save()
     }
 
@@ -76,6 +107,11 @@ final class WatchlistSchemaMigrationTests: XCTestCase {
         XCTAssertEqual(migratedEntries.first?.status, .watched)
         XCTAssertEqual(try v2Context.fetch(FetchDescriptor<CustomList>()).count, 1)
         XCTAssertEqual(try v2Context.fetch(FetchDescriptor<CustomListItem>()).count, 1)
+        XCTAssertEqual(try v2Context.fetch(FetchDescriptor<EpisodeProgress>()).count, 1)
+        XCTAssertEqual(try v2Context.fetch(FetchDescriptor<EpisodeWatchEvent>()).count, 1)
+        XCTAssertEqual(try v2Context.fetch(FetchDescriptor<MovieWatchEvent>()).count, 1)
+        XCTAssertEqual(try v2Context.fetch(FetchDescriptor<ImportedWorkRating>()).count, 1)
+        XCTAssertEqual(try v2Context.fetch(FetchDescriptor<PremiereReminder>()).count, 1)
 
         let identity = UUID()
         let receipt = WatchlistInstallationReceipt(
