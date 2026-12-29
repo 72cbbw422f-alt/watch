@@ -151,6 +151,65 @@ final class WatchlistSchemaMigrationTests: XCTestCase {
         return try context.fetch(FetchDescriptor<WatchlistInstallationReceipt>()).first
     }
 
+    func testExistingUnversionedPrivateStoreCanOpenWithV2MigrationPlan() throws {
+        let storeURL = try makeStoreURL()
+        defer { try? FileManager.default.removeItem(at: storeURL.deletingLastPathComponent()) }
+
+        // This matches the explicit private-store schema used by the current production
+        // persistence code before VersionedSchema is introduced.
+        let legacySchema = Schema([
+            LibraryEntry.self,
+            EpisodeProgress.self,
+            EpisodeWatchEvent.self,
+            MovieWatchEvent.self,
+            ImportedWorkRating.self,
+            PremiereReminder.self,
+            CustomList.self,
+            CustomListItem.self
+        ])
+        let legacyConfiguration = ModelConfiguration(
+            "ExistingUnversionedPrivateStore",
+            schema: legacySchema,
+            url: storeURL,
+            allowsSave: true,
+            cloudKitDatabase: .none
+        )
+        do {
+            let legacyContainer = try ModelContainer(
+                for: legacySchema,
+                configurations: [legacyConfiguration]
+            )
+            let context = ModelContext(legacyContainer)
+            context.insert(LibraryEntry(item: MediaItem(
+                id: 777,
+                kind: .movie,
+                title: "Existing private store",
+                overview: "Must remain readable",
+                releaseDate: "2024-07-01"
+            ), status: .watched))
+            try context.save()
+        }
+
+        let versionedSchema = Schema(versionedSchema: WatchlistSchemaV2.self)
+        let versionedConfiguration = ModelConfiguration(
+            "ExistingUnversionedPrivateStore",
+            schema: versionedSchema,
+            url: storeURL,
+            allowsSave: true,
+            cloudKitDatabase: .none
+        )
+        let container = try ModelContainer(
+            for: versionedSchema,
+            migrationPlan: WatchlistSchemaMigrationPlan.self,
+            configurations: [versionedConfiguration]
+        )
+        let context = ModelContext(container)
+        let entries = try context.fetch(FetchDescriptor<LibraryEntry>())
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(entries.first?.stableID, "movie-777")
+        XCTAssertEqual(entries.first?.title, "Existing private store")
+    }
+
     func testV1StoreMigratesToV2AndReceiptPersistsAcrossContainers() throws {
         let storeURL = try makeStoreURL()
         defer { try? FileManager.default.removeItem(at: storeURL.deletingLastPathComponent()) }
