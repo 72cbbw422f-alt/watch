@@ -32,7 +32,7 @@ struct PersistenceDiagnosticsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("READ-ONLY DIAGNOSTIK")
+                        Text("READ-ONLY DIAGNOSTICS")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.6)
                             .foregroundStyle(WatchlistColor.accent)
@@ -94,7 +94,7 @@ struct PersistenceDiagnosticsView: View {
                     .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("AKTIV LAGRING")
+                        Text("ACTIVE STORAGE")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.4)
                             .foregroundStyle(WatchlistColor.accent)
@@ -110,7 +110,7 @@ struct PersistenceDiagnosticsView: View {
                                     .textSelection(.enabled)
                             }
                         }
-                        Text("Appversion: \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "unknown"))")
+                        Text("App version: \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "unknown"))")
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.secondaryText)
                         Divider().overlay(WatchlistColor.hairline)
@@ -218,7 +218,7 @@ struct PersistenceDiagnosticsView: View {
             rows.append(check("Episode history · EpisodeWatchEvent") { try context.fetchCount(FetchDescriptor<EpisodeWatchEvent>()) })
             rows.append(check("Movie history · MovieWatchEvent") { try context.fetchCount(FetchDescriptor<MovieWatchEvent>()) })
             rows.append(check("Imported ratings · ImportedWorkRating") { try context.fetchCount(FetchDescriptor<ImportedWorkRating>()) })
-            rows.append(check("Egna listor · CustomList") { try context.fetchCount(FetchDescriptor<CustomList>()) })
+            rows.append(check("Custom lists · CustomList") { try context.fetchCount(FetchDescriptor<CustomList>()) })
             rows.append(check("List items · CustomListItem") { try context.fetchCount(FetchDescriptor<CustomListItem>()) })
             rows.append(check("Release reminders · PremiereReminder") { try context.fetchCount(FetchDescriptor<PremiereReminder>()) })
             results = rows
@@ -322,7 +322,7 @@ struct PersistenceDiagnosticsView: View {
         }
         defer { sqlite3_finalize(statement) }
 
-        var output = ["SQLite-tabeller:"]
+        var output = ["SQLite tables:"]
         while sqlite3_step(statement) == SQLITE_ROW {
             guard let namePointer = sqlite3_column_text(statement, 0) else { continue }
             let tableName = String(cString: namePointer)
@@ -345,7 +345,7 @@ struct PersistenceDiagnosticsView: View {
         if output.count == 1 { output.append("No tables found") }
 
         // Read-only SQLite page statistics can reveal free space left by deleted rows.
-        output.append("SQLite-sidstatistik:")
+        output.append("SQLite statistics:")
         for pragma in ["page_count", "page_size", "freelist_count", "journal_mode"] {
             if let value = readSingleValue(database, sql: "PRAGMA \(pragma)") {
                 output.append("\(pragma): \(value)")
@@ -398,7 +398,7 @@ struct PersistenceDiagnosticsView: View {
             return DiagnosticRow(
                 name: name,
                 count: nil,
-                error: "\(nsError.localizedDescription) [\(nsError.domain), kod \(nsError.code)]"
+                error: "\(nsError.localizedDescription) [\(nsError.domain), code \(nsError.code)]"
             )
         }
     }
