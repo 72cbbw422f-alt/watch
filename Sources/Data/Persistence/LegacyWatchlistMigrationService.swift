@@ -18,11 +18,17 @@ enum LegacyWatchlistMigrationService {
         let legacyURL = WatchlistPersistence.legacyStoreURL(
             applicationSupportDirectory: applicationSupportDirectory
         )
+        // Bind the exported snapshot to one stable source state. If the read-only
+        // SwiftData open/read causes a WAL checkpoint, or another writer changes the
+        // legacy database while the snapshot is being created, fail closed rather than
+        // attaching a post-read fingerprint to potentially older backup contents.
+        let sourceFingerprintBeforeRead = try WatchlistPersistence.sha256(ofStoreAt: legacyURL)
         let backup = try LegacyWatchlistStoreReader.makeBackup(from: legacyURL)
         try backup.validate()
-        // Fingerprint after the read-only reader has closed its SQLite connection,
-        // so any harmless WAL checkpoint performed while reading is already complete.
         let sourceFingerprint = try WatchlistPersistence.sha256(ofStoreAt: legacyURL)
+        guard sourceFingerprint == sourceFingerprintBeforeRead else {
+            throw MigrationError.verificationFailed("legacy source changed while creating the backup snapshot")
+        }
 
         // Claim the destination before touching it. A pre-existing private store without
         // a matching in-progress record may contain newer user data and must never be erased.
