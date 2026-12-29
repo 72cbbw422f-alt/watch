@@ -73,7 +73,7 @@ enum WatchlistPersistence {
         applicationSupportDirectory.appendingPathComponent(legacyDefaultStoreFileName)
     }
 
-    private static func privateStoreArtifactsExist(at storeURL: URL) -> Bool {
+    private static func storeArtifactsExist(at storeURL: URL) -> Bool {
         ["", "-wal", "-shm", "-journal"].contains { suffix in
             FileManager.default.fileExists(atPath: storeURL.path + suffix)
         }
@@ -201,7 +201,7 @@ enum WatchlistPersistence {
     static func prepareMigrationAttempt(applicationSupportDirectory: URL, sourceSHA256: String) throws {
         let privateURL = storeURL(applicationSupportDirectory: applicationSupportDirectory)
         let attemptURL = applicationSupportDirectory.appendingPathComponent(migrationAttemptMarkerFileName)
-        let hasPrivateStore = privateStoreArtifactsExist(at: privateURL)
+        let hasPrivateStore = storeArtifactsExist(at: privateURL)
 
         if hasPrivateStore {
             guard FileManager.default.fileExists(atPath: attemptURL.path) else {
