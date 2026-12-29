@@ -9,12 +9,21 @@ enum WatchlistPersistence {
     static let legacyDefaultStoreFileName = "default.store"
     static let migrationMarkerFileName = ".watchlist-migration-complete"
     static let installationMarkerFileName = ".watchlist-installation"
+    static let migrationAttemptMarkerFileName = ".watchlist-migration-in-progress"
 
     private struct MigrationManifest: Codable {
         let manifestVersion: Int
         let sourceFileName: String
         let sourceSHA256: String
         let completedAt: Date
+        static let currentVersion = 1
+    }
+
+    private struct MigrationAttemptManifest: Codable {
+        let manifestVersion: Int
+        let sourceFileName: String
+        let sourceSHA256: String
+        let startedAt: Date
         static let currentVersion = 1
     }
 
@@ -32,6 +41,7 @@ enum WatchlistPersistence {
         case installationEvidenceMissing(URL)
         case installationEvidenceInvalid(URL)
         case databaseMissing(URL)
+        case existingDestinationRequiresRecovery(URL)
 
         var errorDescription: String? {
             switch self {
@@ -173,8 +183,50 @@ enum WatchlistPersistence {
         try encoder.encode(manifest).write(to: markerURL, options: .atomic)
     }
 
-    /// Rebuilds only an unverified destination. The legacy source is never deleted or written.
-    static func makeMigrationDestinationContainer(applicationSupportDirectory: URL) throws -> ModelContainer {
+    /// Records explicit ownership of a destination before creating or replacing it.
+    /// An existing private store without this attempt record is never treated as disposable.
+    static func prepareMigrationAttempt(applicationSupportDirectory: URL, sourceSHA256: String) throws {
+        let privateURL = storeURL(applicationSupportDirectory: applicationSupportDirectory)
+        let attemptURL = applicationSupportDirectory.appendingPathComponent(migrationAttemptMarkerFileName)
+        let hasPrivateStore = FileManager.default.fileExists(atPath: privateURL.path)
+
+        if hasPrivateStore {
+            guard FileManager.default.fileExists(atPath: attemptURL.path) else {
+                throw PersistenceStartupError.existingDestinationRequiresRecovery(privateURL)
+            }
+            do {
+                let data = try Data(contentsOf: attemptURL)
+                let decoder = JSONDecoder()
+                decoder.dateDecodingStrategy = .iso8601
+                let attempt = try decoder.decode(MigrationAttemptManifest.self, from: data)
+                guard attempt.manifestVersion == MigrationAttemptManifest.currentVersion,
+                      attempt.sourceFileName == legacyDefaultStoreFileName,
+                      attempt.sourceSHA256 == sourceSHA256 else {
+                    throw PersistenceStartupError.existingDestinationRequiresRecovery(privateURL)
+                }
+            } catch let error as PersistenceStartupError {
+                throw error
+            } catch {
+                throw PersistenceStartupError.existingDestinationRequiresRecovery(privateURL)
+            }
+            return
+        }
+
+        let attempt = MigrationAttemptManifest(
+            manifestVersion: MigrationAttemptManifest.currentVersion,
+            sourceFileName: legacyDefaultStoreFileName,
+            sourceSHA256: sourceSHA256,
+            startedAt: .now
+        )
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(attempt).write(to: attemptURL, options: .atomic)
+    }
+
+    /// Rebuilds only a destination explicitly claimed by a matching migration attempt.
+    static func makeMigrationDestinationContainer(applicationSupportDirectory: URL, sourceSHA256: String) throws -> ModelContainer {
+        try prepareMigrationAttempt(applicationSupportDirectory: applicationSupportDirectory, sourceSHA256: sourceSHA256)
         let directory = applicationSupportDirectory.appendingPathComponent(storeDirectoryName, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         for fileName in [storeFileName, storeFileName + "-wal", storeFileName + "-shm", storeFileName + "-journal"] {
@@ -184,15 +236,6 @@ enum WatchlistPersistence {
             }
         }
         return try makePrivateContainer(applicationSupportDirectory: applicationSupportDirectory)
-    }
-
-    static func invalidateMigrationManifest(applicationSupportDirectory: URL) throws {
-        for name in [migrationMarkerFileName, installationMarkerFileName] {
-            let url = applicationSupportDirectory.appendingPathComponent(name)
-            if FileManager.default.fileExists(atPath: url.path) {
-                try FileManager.default.removeItem(at: url)
-            }
-        }
     }
 
     static func markMigrationComplete(applicationSupportDirectory: URL, sourceSHA256: String) throws {
@@ -223,6 +266,10 @@ enum WatchlistPersistence {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         try encoder.encode(manifest).write(to: applicationSupportDirectory.appendingPathComponent(migrationMarkerFileName), options: .atomic)
         try writeInstallationMarker(identity: identity, to: applicationSupportDirectory.appendingPathComponent(installationMarkerFileName))
+        let attemptURL = applicationSupportDirectory.appendingPathComponent(migrationAttemptMarkerFileName)
+        if FileManager.default.fileExists(atPath: attemptURL.path) {
+            try FileManager.default.removeItem(at: attemptURL)
+        }
     }
 
     static func sha256(ofStoreAt storeURL: URL) throws -> String {
