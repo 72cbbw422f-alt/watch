@@ -26,7 +26,7 @@ struct WatchlistApp: App {
         } catch {
             initialContainer = nil
             initialError = error.localizedDescription
-            migrationRequired = error is WatchlistPersistence.PersistenceStartupError
+            migrationRequired = WatchlistPersistence.requiresLegacyMigration(for: error)
         }
     }
 
