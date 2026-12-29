@@ -247,7 +247,7 @@ struct WatchStatsView: View {
 
     private var topSeriessSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("MEST SERIEVISNINGAR")
+            Text("MOST TV EPISODES WATCHED")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.4)
                 .foregroundStyle(WatchlistColor.secondaryText)
