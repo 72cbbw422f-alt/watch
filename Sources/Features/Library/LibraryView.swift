@@ -134,7 +134,7 @@ struct LibraryView: View {
                             noResultsState
                         }
                     } else if usesPosterGrid {
-                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], alignment: .leading, spacing: 18) {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), spacing: 12)], alignment: .leading, spacing: 18) {
                             ForEach(displayedEntries) { entry in
                                 NavigationLink(value: entry.mediaItem) {
                                     LibraryPosterTile(entry: entry, watchedEpisodeCount: watchedCounts[entry.tmdbID, default: 0])
