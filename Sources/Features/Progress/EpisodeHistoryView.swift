@@ -61,7 +61,7 @@ struct EpisodeHistoryView: View {
                 id: "movie-\(event.id.uuidString)",
                 date: event.watchedAt,
                 title: event.title,
-                detail: "Film",
+                detail: "Movie",
                 symbol: "film",
                 source: event.sourceRawValue,
                 episodeEvent: nil,
@@ -84,7 +84,7 @@ struct EpisodeHistoryView: View {
 
     private func sectionTitle(for date: Date) -> String {
         let calendar = Calendar.current
-        if calendar.isDateInToday(date) { return "IDAG" }
+        if calendar.isDateInToday(date) { return "TODAY" }
         if calendar.isDateInYesterday(date) { return "YESTERDAY" }
         return date.formatted(.dateTime.weekday(.wide).day().month(.wide).year()).uppercased()
     }
@@ -123,7 +123,7 @@ struct EpisodeHistoryView: View {
                                             .foregroundStyle(WatchlistColor.mutedText)
                                     }
                                     Spacer()
-                                    Text(row.source == "manual" ? "MANUELL" : row.source.uppercased())
+                                    Text(row.source == "manual" ? "MANUAL" : row.source.uppercased())
                                         .font(.system(size: 8, weight: .bold))
                                         .foregroundStyle(WatchlistColor.accent)
                                 }
@@ -163,10 +163,10 @@ struct EpisodeHistoryView: View {
                 .listStyle(.plain)
             }
         }
-        .navigationTitle("Visningshistorik")
+        .navigationTitle("Viewing History")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog(
-            "Remove visningstillfället?",
+            "Remove this viewing?",
             isPresented: Binding(
                 get: { pendingDeletion != nil },
                 set: { if !$0 { pendingDeletion = nil } }
