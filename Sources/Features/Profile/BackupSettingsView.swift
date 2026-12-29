@@ -52,7 +52,7 @@ struct BackupSettingsView: View {
                                 .font(.system(size: 18))
                                 .foregroundStyle(WatchlistColor.accent)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Lagringsdiagnostik")
+                                Text("Storage diagnostics")
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
                                 Text("Inspect records and active database — read-only")
