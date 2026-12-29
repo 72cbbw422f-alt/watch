@@ -98,7 +98,7 @@ struct BackupSettingsView: View {
                         backupRow("Episode progress", detail: "Episodes marked as watched")
                         backupRow("Viewing history", detail: "Movie viewings, episodes, and rewatches")
                         backupRow("Imported ratings", detail: "Seenr ratings for seasons and episodes")
-                        backupRow("Egna listor", detail: "Lists and their movies/series")
+                        backupRow("Custom lists", detail: "Lists and their movies/series")
                         backupRow("Release reminders", detail: "Saved dates and reminder settings")
                     }
                     .padding(16)
@@ -118,10 +118,10 @@ struct BackupSettingsView: View {
                         HStack(spacing: 10) {
                             ProgressView().tint(WatchlistColor.accent)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("Analyserar exporten")
+                                Text("Analyzing export")
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
-                                Text("Stora Seenr-filer kan ta en liten stund.")
+                                Text("Large Seenr exports may take a little while.")
                                     .font(.system(size: 10))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             }
@@ -254,7 +254,7 @@ struct BackupSettingsView: View {
             if let seenrPreview {
                 Text("Seenr-export · \(pendingSeenr?.totalTitles ?? 0) titles. New titles: \(seenrPreview.newTitles). Existing titles left unchanged: \(seenrPreview.matchingTitles). New episode states: \(seenrPreview.newEpisodeStates). Episode history events: \(seenrPreview.newEpisodeHistory). Season and episode ratings: \(seenrPreview.newImportedRatings). Movie viewing events: \(seenrPreview.newMovieHistory). Skipped titles: \(seenrPreview.skippedTitles). \(seenrPreview.warnings.isEmpty ? "" : "Warnings: " + seenrPreview.warnings.prefix(3).joined(separator: " "))")
             } else if let importPreview {
-                Text("Nya titlar: \(importPreview.newLibraryItems). Matching titles left unchanged: \(importPreview.matchingLibraryItems). Local-only titles on this device are preserved: \(importPreview.localOnlyLibraryItems). New episode states: \(importPreview.newEpisodeStates). Series history events: \(importPreview.newHistoryEvents). Movie history events: \(importPreview.newMovieHistoryEvents). Imported season/episode ratings: \(importPreview.newImportedWorkRatings). Custom lists: \(importPreview.newCustomLists). List entries: \(importPreview.newCustomListItems). Reminders: \(importPreview.newReminders).")
+                Text("New titles: \(importPreview.newLibraryItems). Matching titles left unchanged: \(importPreview.matchingLibraryItems). Local-only titles on this device are preserved: \(importPreview.localOnlyLibraryItems). New episode states: \(importPreview.newEpisodeStates). Series history events: \(importPreview.newHistoryEvents). Movie history events: \(importPreview.newMovieHistoryEvents). Imported season/episode ratings: \(importPreview.newImportedWorkRatings). Custom lists: \(importPreview.newCustomLists). List entries: \(importPreview.newCustomListItems). Reminders: \(importPreview.newReminders).")
             }
         }
         .alert("Backup", isPresented: Binding(
