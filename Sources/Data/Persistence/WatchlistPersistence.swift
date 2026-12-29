@@ -35,6 +35,14 @@ enum WatchlistPersistence {
         static let currentVersion = 1
     }
 
+    static func requiresLegacyMigration(for error: Error) -> Bool {
+        guard let startupError = error as? PersistenceStartupError else { return false }
+        if case .legacyStoreRequiresMigration = startupError {
+            return true
+        }
+        return false
+    }
+
     enum PersistenceStartupError: LocalizedError {
         case legacyStoreRequiresMigration(URL)
         case migrationManifestInvalid(URL)
