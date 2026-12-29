@@ -106,6 +106,8 @@ struct WatchStatsView: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                .frame(maxWidth: 980, alignment: .leading)
+                .frame(maxWidth: .infinity)
                 .padding(20)
                 .padding(.bottom, 36)
             }
