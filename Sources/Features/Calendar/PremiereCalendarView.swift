@@ -26,7 +26,7 @@ struct PremiereCalendarView: View {
         case month = "Month"
     }
 
-    private let weekdaySymbols = ["M", "T", "O", "T", "F", "L", "S"]
+    private let weekdaySymbols = ["M", "T", "W", "T", "F", "S", "S"]
 
     private var monthDays: [Date?] {
         let calendar = Calendar.current
@@ -159,6 +159,8 @@ struct PremiereCalendarView: View {
         }
         .padding(.horizontal, 16)
         .padding(.top, 4)
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity)
     }
 
     private func shiftDisplayedMonth(by offset: Int) {
@@ -213,6 +215,8 @@ struct PremiereCalendarView: View {
         }
         .scrollContentBackground(.hidden)
         .listStyle(.insetGrouped)
+        .frame(maxWidth: 760)
+        .frame(maxWidth: .infinity)
     }
 
     private func eventRow(_ event: PremiereEvent) -> some View {
