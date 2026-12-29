@@ -276,7 +276,7 @@ struct MediaDetailView: View {
                         .shadow(color: .black.opacity(0.5), radius: 22, y: 10)
 
                     VStack(alignment: .leading, spacing: 9) {
-                        Text(item.kind == .movie ? "FILM" : "TV-TV SERIES")
+                        Text(item.kind == .movie ? "FILM" : "TV SERIES")
                             .font(.system(size: 9, weight: .heavy))
                             .tracking(2.4)
                             .foregroundStyle(WatchlistColor.accent)
