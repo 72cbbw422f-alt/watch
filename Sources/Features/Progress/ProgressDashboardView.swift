@@ -354,7 +354,7 @@ private struct ProgressSeriesRow: View {
                         Text("Next: \(nextCode)").foregroundStyle(WatchlistColor.primaryText)
                         if let date = entry.nextEpisodeAirDate, !date.isEmpty {
                             Text("· \(date)").foregroundStyle(WatchlistColor.mutedText)
-                            Text(date <= Self.todayISODate ? "DATUM PASSERAT" : "UP NEXT")
+                            Text(date <= Self.todayISODate ? "DATE PASSED" : "UP NEXT")
                                 .foregroundStyle(date <= Self.todayISODate ? WatchlistColor.accent : WatchlistColor.mutedText)
                         }
                     }
