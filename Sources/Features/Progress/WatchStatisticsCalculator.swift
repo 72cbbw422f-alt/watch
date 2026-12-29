@@ -26,7 +26,12 @@ enum WatchStatisticsCalculator {
         calendar: Calendar
     ) -> [Int] {
         var counts = Array(repeating: 0, count: 12)
-        for date in episodeDates + movieDates {
+        for date in episodeDates {
+            let month = calendar.component(.month, from: date)
+            guard (1...12).contains(month) else { continue }
+            counts[month - 1] += 1
+        }
+        for date in movieDates {
             let month = calendar.component(.month, from: date)
             guard (1...12).contains(month) else { continue }
             counts[month - 1] += 1
