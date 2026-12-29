@@ -296,6 +296,39 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
         XCTAssertEqual(preservedEntries.first?.title, "Original library title")
     }
 
+    func testRetryRejectsStaleAttemptMarkerWhenLegacySourceChanges() async throws {
+        let support = try makeSupportDirectory()
+        defer { try? FileManager.default.removeItem(at: support) }
+        try createLegacyStore(in: support)
+        try createIncompleteDestination(in: support)
+        try updateLegacyStoreTitle(in: support, title: "Changed after interrupted migration")
+
+        do {
+            _ = try await LegacyWatchlistMigrationService.migrate(applicationSupportDirectory: support)
+            XCTFail("A stale migration-attempt marker must not authorize rebuilding from a changed source.")
+        } catch {
+            guard case WatchlistPersistence.PersistenceStartupError.existingDestinationRequiresRecovery = error else {
+                return XCTFail("Expected existingDestinationRequiresRecovery, received \\(error)")
+            }
+        }
+
+        let privateURL = WatchlistPersistence.storeURL(applicationSupportDirectory: support)
+        let configuration = ModelConfiguration(
+            schema: Schema(versionedSchema: WatchlistSchemaV2.self),
+            url: privateURL,
+            allowsSave: true,
+            cloudKitDatabase: .none
+        )
+        let preservedContainer = try ModelContainer(
+            for: Schema(versionedSchema: WatchlistSchemaV2.self),
+            migrationPlan: WatchlistSchemaMigrationPlan.self,
+            configurations: [configuration]
+        )
+        let context = ModelContext(preservedContainer)
+        let entries = try context.fetch(FetchDescriptor<LibraryEntry>())
+        XCTAssertEqual(entries.first?.title, "Incomplete stale destination")
+    }
+
     func testStartupDoesNotTreatLegacyWALOnlyAsFreshInstall() throws {
         let support = try makeSupportDirectory()
         defer { try? FileManager.default.removeItem(at: support) }
