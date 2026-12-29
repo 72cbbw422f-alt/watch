@@ -267,6 +267,51 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
         XCTAssertNoThrow(try WatchlistPersistence.makeContainer(applicationSupportDirectory: support))
     }
 
+    func testFreshInstallWritesMatchingInstallationMarkerAndSwiftDataReceipt() throws {
+        let support = try makeSupportDirectory()
+        defer { try? FileManager.default.removeItem(at: support) }
+
+        let container = try WatchlistPersistence.makeContainer(applicationSupportDirectory: support)
+        let markerURL = support.appendingPathComponent(WatchlistPersistence.installationMarkerFileName)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: markerURL.path))
+
+        let data = try Data(contentsOf: markerURL)
+        let manifest = try JSONDecoder().decode(InstallationMarkerFixture.self, from: data)
+        let context = ModelContext(container)
+        let receipts = try context.fetch(FetchDescriptor<WatchlistInstallationReceipt>())
+        XCTAssertEqual(receipts.count, 1)
+        XCTAssertEqual(receipts.first?.storeIdentity, manifest.storeIdentity)
+        XCTAssertEqual(receipts.first?.schemaMajorVersion, 2)
+    }
+
+    func testStartupBlocksWhenInstallationMarkerExistsButPrivateDatabaseIsMissing() throws {
+        let support = try makeSupportDirectory()
+        defer { try? FileManager.default.removeItem(at: support) }
+
+        _ = try WatchlistPersistence.makeContainer(applicationSupportDirectory: support)
+        let storeURL = WatchlistPersistence.storeURL(applicationSupportDirectory: support)
+        let markerURL = support.appendingPathComponent(WatchlistPersistence.installationMarkerFileName)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: markerURL.path))
+
+        for suffix in ["", "-wal", "-shm", "-journal"] {
+            let fileURL = URL(fileURLWithPath: storeURL.path + suffix)
+            if FileManager.default.fileExists(atPath: fileURL.path) {
+                try FileManager.default.removeItem(at: fileURL)
+            }
+        }
+
+        XCTAssertThrowsError(try WatchlistPersistence.makeContainer(applicationSupportDirectory: support)) { error in
+            guard case WatchlistPersistence.PersistenceStartupError.databaseMissing = error else {
+                return XCTFail("Expected databaseMissing, received \(error)")
+            }
+        }
+    }
+
+    private struct InstallationMarkerFixture: Decodable {
+        let storeIdentity: UUID
+        let schemaMajorVersion: Int
+    }
+
     func testFreshInstallCreatesOnlyThePrivateWatchlistStore() throws {
         let support = try makeSupportDirectory()
         defer { try? FileManager.default.removeItem(at: support) }
