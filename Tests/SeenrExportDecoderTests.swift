@@ -792,4 +792,80 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertTrue(payload.warnings.contains { $0.contains("episode_watches") && $0.contains("objektformat") })
     }
 
+    @MainActor
+    func testSeenrCancellationBeforeFirstCheckpointRollsBackPendingInsertsAndRetryIsSafe() async throws {
+        try await assertSeenrCancellationRollsBackAndCanRetry(
+            recordCount: 40,
+            cancellationAtProgress: 25,
+            expectedPersistedBeforeRetry: 0
+        )
+    }
+
+    @MainActor
+    func testSeenrCancellationAfterCheckpointKeepsCommittedBatchAndRollsBackPendingBatch() async throws {
+        try await assertSeenrCancellationRollsBackAndCanRetry(
+            recordCount: 300,
+            cancellationAtProgress: 275,
+            expectedPersistedBeforeRetry: 250
+        )
+    }
+
+    @MainActor
+    private func assertSeenrCancellationRollsBackAndCanRetry(
+        recordCount: Int,
+        cancellationAtProgress: Int,
+        expectedPersistedBeforeRetry: Int
+    ) async throws {
+        let shows = (1...recordCount).map { id in
+            #"{"tmdb_id":\(id),"title":"Imported title \(id)","status":"watching"}"#
+        }.joined(separator: ",")
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [\(shows)],
+          "movies": [],
+          "episode_watches": [],
+          "viewings": [],
+          "ratings": []
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self,
+            MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self,
+            CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let importContext = ModelContext(container)
+
+        var importTask: Task<SeenrImportPreview, Error>!
+        importTask = Task { @MainActor in
+            try await SeenrImportService.merge(payload, into: importContext) { processed, _, _ in
+                if processed == cancellationAtProgress {
+                    importTask.cancel()
+                }
+            }
+        }
+
+        do {
+            _ = try await importTask.value
+            XCTFail("The Seenr import should throw CancellationError.")
+        } catch is CancellationError {
+            // Expected: the import task was cancelled from its progress callback.
+        }
+
+        // Verify persistence from an independent context, not the import actor's context.
+        let verificationContext = ModelContext(container)
+        let persistedBeforeRetry = try verificationContext.fetch(FetchDescriptor<LibraryEntry>())
+        XCTAssertEqual(persistedBeforeRetry.count, expectedPersistedBeforeRetry)
+
+        _ = try await SeenrImportService.merge(payload, into: importContext)
+
+        let retryVerificationContext = ModelContext(container)
+        let persistedAfterRetry = try retryVerificationContext.fetch(FetchDescriptor<LibraryEntry>())
+        XCTAssertEqual(persistedAfterRetry.count, recordCount)
+        XCTAssertEqual(Set(persistedAfterRetry.map(\.stableID)).count, recordCount)
+    }
+
 }
