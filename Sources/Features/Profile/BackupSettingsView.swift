@@ -76,10 +76,10 @@ struct BackupSettingsView: View {
                                 .font(.system(size: 18))
                                 .foregroundStyle(WatchlistColor.accent)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text("Film- och seriedatabas")
+                                Text("Movie and TV database")
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
-                                Text(TMDBConfiguration.isConfigured ? "TMDB-token finns sparad" : "Connect TMDB to enable search")
+                                Text(TMDBConfiguration.isConfigured ? "TMDB token saved" : "Connect TMDB to enable search")
                                     .font(.system(size: 10))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                             }
@@ -94,8 +94,8 @@ struct BackupSettingsView: View {
                     .buttonStyle(.plain)
 
                     VStack(alignment: .leading, spacing: 12) {
-                        backupRow("Bibliotek", detail: "Status, favorites, ratings, and notes")
-                        backupRow("Avsnittsprogress", detail: "Episodes marked as watched")
+                        backupRow("Library", detail: "Status, favorites, ratings, and notes")
+                        backupRow("Episode progress", detail: "Episodes marked as watched")
                         backupRow("Visningshistorik", detail: "Movie viewings, episodes, and rewatches")
                         backupRow("Imported ratings", detail: "Seenr ratings for seasons and episodes")
                         backupRow("Egna listor", detail: "Lists and their movies/series")
@@ -225,7 +225,7 @@ struct BackupSettingsView: View {
             defaultFilename: "watchlist-backup"
         ) { result in
             switch result {
-            case .success: exportedSummary = "Backupn har exporterats."
+            case .success: exportedSummary = "Backup exported."
             case .failure(let error): errorMessage = error.localizedDescription
             }
         }
@@ -243,18 +243,18 @@ struct BackupSettingsView: View {
             isPresented: $isConfirmingImport,
             titleVisibility: .visible
         ) {
-            Button(pendingSeenr == nil ? "Merge into my library" : "Importera Seenr-data") {
+            Button(pendingSeenr == nil ? "Merge into my library" : "Import Seenr data") {
                 if pendingSeenr != nil { performSeenrImport() } else { performImport() }
             }
-            Button("Avbryt", role: .cancel) {
+            Button("Cancel", role: .cancel) {
                 pendingImport = nil; importPreview = nil
                 pendingSeenr = nil; seenrPreview = nil
             }
         } message: {
             if let seenrPreview {
-                Text("Seenr-export · \(pendingSeenr?.totalTitles ?? 0) titlar. Nya titlar: \(seenrPreview.newTitles). Befintliga titlar lämnas orörda: \(seenrPreview.matchingTitles). Nya avsnittsstatusar: \(seenrPreview.newEpisodeStates). Avsnittshändelser: \(seenrPreview.newEpisodeHistory). Säsongs- och avsnittsbetyg: \(seenrPreview.newImportedRatings). Filmvisningar: \(seenrPreview.newMovieHistory). Överhoppade titlar: \(seenrPreview.skippedTitles). \(seenrPreview.warnings.isEmpty ? "" : "Varningar: " + seenrPreview.warnings.prefix(3).joined(separator: " "))")
+                Text("Seenr-export · \(pendingSeenr?.totalTitles ?? 0) titles. New titles: \(seenrPreview.newTitles). Existing titles left unchanged: \(seenrPreview.matchingTitles). New episode states: \(seenrPreview.newEpisodeStates). Episode history events: \(seenrPreview.newEpisodeHistory). Season and episode ratings: \(seenrPreview.newImportedRatings). Movie viewing events: \(seenrPreview.newMovieHistory). Skipped titles: \(seenrPreview.skippedTitles). \(seenrPreview.warnings.isEmpty ? "" : "Warnings: " + seenrPreview.warnings.prefix(3).joined(separator: " "))")
             } else if let importPreview {
-                Text("Nya titlar: \(importPreview.newLibraryItems). Matchande titlar lämnas orörda: \(importPreview.matchingLibraryItems). Lokala titlar som bara finns på den här enheten bevaras: \(importPreview.localOnlyLibraryItems). Nya avsnittstillstånd: \(importPreview.newEpisodeStates). Seriehändelser: \(importPreview.newHistoryEvents). Filmhändelser: \(importPreview.newMovieHistoryEvents). Importerade säsongs-/avsnittsbetyg: \(importPreview.newImportedWorkRatings). Egna listor: \(importPreview.newCustomLists). Listposter: \(importPreview.newCustomListItems). Påminnelser: \(importPreview.newReminders).")
+                Text("Nya titlar: \(importPreview.newLibraryItems). Matching titles left unchanged: \(importPreview.matchingLibraryItems). Local-only titles on this device are preserved: \(importPreview.localOnlyLibraryItems). New episode states: \(importPreview.newEpisodeStates). Series history events: \(importPreview.newHistoryEvents). Movie history events: \(importPreview.newMovieHistoryEvents). Imported season/episode ratings: \(importPreview.newImportedWorkRatings). Custom lists: \(importPreview.newCustomLists). List entries: \(importPreview.newCustomListItems). Reminders: \(importPreview.newReminders).")
             }
         }
         .alert("Backup", isPresented: Binding(
@@ -369,9 +369,9 @@ struct BackupSettingsView: View {
                 }
                 pendingSeenr = nil
                 seenrPreview = nil
-                importedSummary = "Seenr-import klar. \\(summary.newTitles) nya titlar, \\(summary.newEpisodeStates) avsnittsstatusar och \\(summary.newEpisodeHistory + summary.newMovieHistory) visningshändelser och \\(summary.newImportedRatings) säsongs-/avsnittsbetyg har lagts till. Befintliga poster behölls."
+                importedSummary = "Seenr import complete. \\(summary.newTitles) new titles, \\(summary.newEpisodeStates) episode states and \\(summary.newEpisodeHistory + summary.newMovieHistory) viewing events and \\(summary.newImportedRatings) season/episode ratings added. Existing records were preserved."
                 if !summary.warnings.isEmpty {
-                    importedSummary? += " Varningar: " + summary.warnings.joined(separator: " ")
+                    importedSummary? += " Warnings: " + summary.warnings.joined(separator: " ")
                 }
                 metadataHydrationStatus = "Import complete. Filling in artwork and metadata in the background…"
                 startMetadataHydration()
@@ -406,7 +406,7 @@ struct BackupSettingsView: View {
                 }
                 let failureDetail = result.firstFailure.map { " First TMDB error: \($0)" } ?? ""
                 metadataHydrationStatus = result.total == 0
-                    ? "Alla titlar har redan giltiga omslag."
+                    ? "All titles already have valid artwork."
                     : "First pass complete: updated \(result.updated) of \(result.total) titles. Remaining titles will be fetched gradually as the library repairs missing artwork. Failed lookups: \(result.failed).\(failureDetail)"
             } catch {
                 metadataHydrationStatus = "Couldn't complete metadata: \(error.localizedDescription)"
@@ -443,7 +443,7 @@ struct BackupSettingsView: View {
                     notificationSummary.append("\(unavailableCount) reminders were saved without an active notification. Check notification permissions and release dates.")
                 }
                 if !notificationSummary.isEmpty {
-                    importedSummary = (importedSummary ?? "Import klar.") + " " + notificationSummary.joined(separator: ". ") + "."
+                    importedSummary = (importedSummary ?? "Import complete.") + " " + notificationSummary.joined(separator: ". ") + "."
                 }
             }
         } catch {
