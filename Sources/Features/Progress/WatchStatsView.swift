@@ -155,7 +155,7 @@ struct WatchStatsView: View {
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 36)
             metric(value: uniqueMovies, label: "UNIQUE MOVIES")
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 36)
-            metric(value: rewatchEvents, label: "OMTITTNINGAR")
+            metric(value: rewatchEvents, label: "REWATCHES")
         }
         .padding(.vertical, 16)
         .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 15))
@@ -181,7 +181,7 @@ struct WatchStatsView: View {
             insight(
                 title: "MOST ACTIVE MONTH",
                 value: mostActiveMonth ?? "—",
-                detail: mostActiveMonth == nil ? "No data yet" : "\(monthlyCounts.max() ?? 0) visningar"
+                detail: mostActiveMonth == nil ? "No data yet" : "\(monthlyCounts.max() ?? 0) viewings"
             )
             insight(
                 title: "AVERAGE / ACTIVE MONTH",
@@ -267,7 +267,7 @@ struct WatchStatsView: View {
                                 .foregroundStyle(WatchlistColor.primaryText)
                                 .lineLimit(1)
                             Spacer()
-                            Text("\(series.count) visningar")
+                            Text("\(series.count) viewings")
                                 .font(.system(size: 10))
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         }
