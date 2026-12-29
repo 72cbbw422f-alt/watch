@@ -402,7 +402,7 @@ enum WatchlistBackupService {
         let episodeHistory = try readCollection("Episode history (EpisodeWatchEvent)") {
             try context.fetch(FetchDescriptor<EpisodeWatchEvent>()).map(EpisodeHistoryRecord.init)
         }
-        let movieHistory = try readCollection("Filmhistorik (MovieWatchEvent)") {
+        let movieHistory = try readCollection("Movie history (MovieWatchEvent)") {
             try context.fetch(FetchDescriptor<MovieWatchEvent>()).map(MovieHistoryRecord.init)
         }
         let importedWorkRatings = try readCollection("Imported ratings (ImportedWorkRating)") {
@@ -411,7 +411,7 @@ enum WatchlistBackupService {
         let customLists = try readCollection("Egna listor (CustomList)") {
             try context.fetch(FetchDescriptor<CustomList>()).map(CustomListRecord.init)
         }
-        let customListItems = try readCollection("Listinnehåll (CustomListItem)") {
+        let customListItems = try readCollection("List items (CustomListItem)") {
             try context.fetch(FetchDescriptor<CustomListItem>()).map(CustomListItemRecord.init)
         }
         let premiereReminders = try readCollection("Premiere reminders (PremiereReminder)") {
