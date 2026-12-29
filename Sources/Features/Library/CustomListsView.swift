@@ -107,7 +107,7 @@ struct CustomListsView: View {
                         Button("Cancel") { showingCreate = false }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Skapa") { createList() }
+                        Button("Create") { createList() }
                             .disabled(newListName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
