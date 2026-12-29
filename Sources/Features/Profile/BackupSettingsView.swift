@@ -191,7 +191,7 @@ struct BackupSettingsView: View {
                     if isHydratingMetadata || metadataHydrationStatus != nil {
                         VStack(alignment: .leading, spacing: 7) {
                             HStack {
-                                Text("Omslag och metadata")
+                                Text("Artwork and metadata")
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
                                 Spacer()
