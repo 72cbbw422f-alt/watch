@@ -75,11 +75,11 @@ enum LibraryStatus: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .wantToWatch: "Vill se"
-        case .monitoring: "Bevakar"
-        case .watching: "Tittar på"
-        case .watched: "Sedd"
-        case .dropped: "Avbruten"
+        case .wantToWatch: "Want to watch"
+        case .monitoring: "Monitoring"
+        case .watching: "Watching"
+        case .watched: "Watched"
+        case .dropped: "Dropped"
         }
     }
 
