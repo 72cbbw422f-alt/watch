@@ -156,7 +156,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         let context = ModelContext(container)
 
         let preview = try await SeenrImportService.preview(payload, in: context)
-        XCTAssertTrue(preview.warnings.contains { $0.contains("antal visningar") })
+        XCTAssertTrue(preview.warnings.contains { $0.contains("more plays than saved viewing dates") })
         XCTAssertEqual(preview.newTitles, 2)
         XCTAssertEqual(preview.newEpisodeStates, 1)
         XCTAssertEqual(preview.newEpisodeHistory, 3)
@@ -685,7 +685,7 @@ final class SeenrExportDecoderTests: XCTestCase {
 
         XCTAssertEqual(preview.newTitles, 1)
         XCTAssertEqual(entries.first?.status, .dropped)
-        XCTAssertEqual(entries.first?.status.title, "Avbruten")
+        XCTAssertEqual(entries.first?.status.title, "Dropped")
     }
 
     func testEpisodeViewingWithoutTitleUsesEpisodeCode() throws {
