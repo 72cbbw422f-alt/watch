@@ -173,7 +173,7 @@ struct EpisodeHistoryView: View {
             ),
             titleVisibility: .visible
         ) {
-            Button("Remove visning", role: .destructive) {
+            Button("Remove viewing", role: .destructive) {
                 deletePendingViewing()
             }
             Button("Cancel", role: .cancel) {
