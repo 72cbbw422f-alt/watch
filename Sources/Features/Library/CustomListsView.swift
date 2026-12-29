@@ -24,7 +24,7 @@ struct CustomListsView: View {
                                 .font(.system(size: 9, weight: .bold))
                                 .tracking(1.8)
                                 .foregroundStyle(WatchlistColor.accent)
-                            Text("Mina listor")
+                            Text("My lists")
                                 .font(.system(size: 28, weight: .bold, design: .rounded))
                                 .foregroundStyle(WatchlistColor.primaryText)
                         }
@@ -303,7 +303,7 @@ private struct CustomListDetailView: View {
                                             Text(entry.title)
                                                 .font(.system(size: 13, weight: .semibold))
                                                 .foregroundStyle(WatchlistColor.primaryText)
-                                            Text(entry.mediaKind == "movie" ? "FILM" : "SERIES")
+                                            Text(entry.mediaKind == "movie" ? "MOVIE" : "SERIES")
                                                 .font(.system(size: 8, weight: .bold))
                                                 .tracking(1)
                                                 .foregroundStyle(WatchlistColor.mutedText)
