@@ -20,7 +20,7 @@ final class PremiereReminderTests: XCTestCase {
         XCTAssertEqual(reminder.stableID, "movie-550")
         XCTAssertEqual(reminder.notificationID, "premiere-movie-550")
         XCTAssertEqual(reminder.leadDays, 1)
-        XCTAssertEqual(reminder.leadDescription, "Dagen före")
+        XCTAssertEqual(reminder.leadDescription, "One day before")
         XCTAssertEqual(reminder.premiereDate, premiereDate)
     }
 
@@ -43,6 +43,6 @@ final class PremiereReminderTests: XCTestCase {
         let saved = try context.fetch(FetchDescriptor<PremiereReminder>())
         XCTAssertEqual(saved.count, 1)
         XCTAssertEqual(saved.first?.stableID, "movie-550")
-        XCTAssertEqual(saved.first?.leadDescription, "En vecka före")
+        XCTAssertEqual(saved.first?.leadDescription, "One week before")
     }
 }
