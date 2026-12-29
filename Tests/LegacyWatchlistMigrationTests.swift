@@ -215,6 +215,11 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
                 atPath: support.appendingPathComponent(WatchlistPersistence.migrationMarkerFileName).path
             )
         )
+        XCTAssertFalse(
+            FileManager.default.fileExists(
+                atPath: support.appendingPathComponent(WatchlistPersistence.migrationAttemptMarkerFileName).path
+            )
+        )
         XCTAssertEqual(
             WatchlistPersistence.storeURL(applicationSupportDirectory: support).lastPathComponent,
             "Watchlist.store"
@@ -289,6 +294,30 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
         let preservedContext = ModelContext(preservedContainer)
         let preservedEntries = try preservedContext.fetch(FetchDescriptor<LibraryEntry>())
         XCTAssertEqual(preservedEntries.first?.title, "Original library title")
+    }
+
+    func testMigrationRefusesToDeleteOrphanedPrivateStoreSidecars() async throws {
+        let support = try makeSupportDirectory()
+        defer { try? FileManager.default.removeItem(at: support) }
+        try createLegacyStore(in: support)
+
+        let privateURL = WatchlistPersistence.storeURL(applicationSupportDirectory: support)
+        let directory = privateURL.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let walURL = URL(fileURLWithPath: privateURL.path + "-wal")
+        let walContents = Data("newer-uncheckpointed-user-data".utf8)
+        try walContents.write(to: walURL)
+
+        do {
+            _ = try await LegacyWatchlistMigrationService.migrate(applicationSupportDirectory: support)
+            XCTFail("Migration must not delete an orphaned private WAL file.")
+        } catch {
+            guard case WatchlistPersistence.PersistenceStartupError.existingDestinationRequiresRecovery = error else {
+                return XCTFail("Expected existingDestinationRequiresRecovery, received \\(error)")
+            }
+        }
+
+        XCTAssertEqual(try Data(contentsOf: walURL), walContents)
     }
 
     func testFreshInstallWritesMatchingInstallationMarkerAndSwiftDataReceipt() throws {
