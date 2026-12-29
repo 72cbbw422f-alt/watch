@@ -1210,7 +1210,7 @@ struct MediaDetailView: View {
             let viewingCount = viewingEvents.count
 
             VStack(alignment: .leading, spacing: 10) {
-                sectionLabel("TITTARHISTORIK")
+                sectionLabel("VIEWING HISTORY")
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(viewingCount == 0 ? "Have you watched this movie?" : "Watched \(viewingCount) times")
@@ -1222,7 +1222,7 @@ struct MediaDetailView: View {
                                     HStack(spacing: 5) {
                                         Image(systemName: index == 0 ? "clock.fill" : "arrow.uturn.backward")
                                             .font(.system(size: 8, weight: .semibold))
-                                        Text(index == 0 ? "Senast" : "Tidigare")
+                                        Text(index == 0 ? "Latest" : "Earlier")
                                             .font(.system(size: 9, weight: .medium))
                                         Text(event.watchedAt.formatted(.dateTime.locale(Locale(identifier: "en_US")).day().month(.abbreviated).year()))
                                             .font(.system(size: 9, weight: .medium))
