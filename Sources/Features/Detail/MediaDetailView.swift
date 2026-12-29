@@ -1151,7 +1151,7 @@ struct MediaDetailView: View {
                 pendingLibraryRemoval = nil
                 removeFromLibrary(entry)
             }
-            Button("Avbryt", role: .cancel) {
+            Button("Cancel", role: .cancel) {
                 pendingLibraryRemoval = nil
             }
         } message: {
