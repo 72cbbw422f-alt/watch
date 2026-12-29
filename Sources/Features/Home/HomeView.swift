@@ -131,7 +131,8 @@ struct HomeView: View {
                         premieres
                         comingSoon(entries: librarySnapshot.savedForLater)
                     }
-                    .frame(width: geometry.size.width, alignment: .leading)
+                    .frame(maxWidth: 980, alignment: .leading)
+                    .frame(maxWidth: .infinity)
                     .padding(.top, 16)
                     .padding(.bottom, 40)
                 }
