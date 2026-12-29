@@ -260,11 +260,28 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
             )
         )
 
-        let recoveredContainer = try await LegacyWatchlistMigrationService.migrate(applicationSupportDirectory: support)
-        let recoveredContext = ModelContext(recoveredContainer)
-        let recoveredEntries = try recoveredContext.fetch(FetchDescriptor<LibraryEntry>())
-        XCTAssertEqual(recoveredEntries.first?.title, "Changed after migration")
-        XCTAssertNoThrow(try WatchlistPersistence.makeContainer(applicationSupportDirectory: support))
+        // The private destination may contain newer user edits. Without an explicit
+        // in-progress marker from the migration attempt, automatic recovery must refuse
+        // to erase or replace it, even when the legacy source has changed.
+        do {
+            _ = try await LegacyWatchlistMigrationService.migrate(applicationSupportDirectory: support)
+            XCTFail("Migration must not overwrite an existing private destination.")
+        } catch {
+            guard case WatchlistPersistence.PersistenceStartupError.existingDestinationRequiresRecovery = error else {
+                return XCTFail("Expected existingDestinationRequiresRecovery, received \\(error)")
+            }
+        }
+        let privateURL = WatchlistPersistence.storeURL(applicationSupportDirectory: support)
+        let privateConfiguration = ModelConfiguration(
+            schema: schema(),
+            url: privateURL,
+            allowsSave: true,
+            cloudKitDatabase: .none
+        )
+        let preservedContainer = try ModelContainer(for: schema(), configurations: [privateConfiguration])
+        let preservedContext = ModelContext(preservedContainer)
+        let preservedEntries = try preservedContext.fetch(FetchDescriptor<LibraryEntry>())
+        XCTAssertEqual(preservedEntries.first?.title, "Original library title")
     }
 
     func testFreshInstallWritesMatchingInstallationMarkerAndSwiftDataReceipt() throws {
