@@ -107,7 +107,7 @@ struct LibraryView: View {
                                 .font(.system(size: 17, weight: .medium))
                                 .foregroundStyle(WatchlistColor.accent)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("Mina listor")
+                                Text("My lists")
                                     .font(.system(size: 13, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
                                 Text("Create your own collections of movies and series")
@@ -162,7 +162,7 @@ struct LibraryView: View {
                             HStack(spacing: 8) {
                                 Text("Show more")
                                 Text("·")
-                                Text("\(visibleEntries.count - displayedEntries.count) kvar")
+                                Text("\(visibleEntries.count - displayedEntries.count) remaining")
                                     .foregroundStyle(WatchlistColor.mutedText)
                             }
                             .font(.system(size: 12, weight: .semibold))
@@ -352,7 +352,7 @@ struct LibraryView: View {
                         .frame(width: 36, height: 44)
                 }
                 .accessibilityLabel("Show poster grid")
-                .accessibilityValue(usesPosterGrid ? "Vald" : "Inte vald")
+                .accessibilityValue(usesPosterGrid ? "Selected" : "Not selected")
                 Button {
                     withAnimation(.snappy(duration: 0.2)) { usesPosterGrid = false }
                 } label: {
@@ -361,7 +361,7 @@ struct LibraryView: View {
                         .frame(width: 32, height: 44)
                 }
                 .accessibilityLabel("Show list view")
-                .accessibilityValue(!usesPosterGrid ? "Vald" : "Inte vald")
+                .accessibilityValue(!usesPosterGrid ? "Selected" : "Not selected")
             }
             .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(WatchlistColor.hairline, lineWidth: 1))
@@ -397,7 +397,7 @@ struct LibraryView: View {
 
     private func collectionStats(watched: Int, watching: Int, favorites: Int) -> some View {
         HStack(alignment: .center, spacing: 0) {
-            statistic(value: watched, label: "SEDDA")
+            statistic(value: watched, label: "WATCHED")
             statDivider
             statistic(value: watching, label: "IN PROGRESS")
             statDivider
@@ -470,7 +470,7 @@ struct LibraryView: View {
                         favoritesOnly = false
                     }
                 }
-                filterChip("Favoriter", isSelected: favoritesOnly) {
+                filterChip("Favorites", isSelected: favoritesOnly) {
                     favoritesOnly.toggle()
                     if favoritesOnly { selectedStatus = nil }
                 }
