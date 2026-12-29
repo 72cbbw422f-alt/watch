@@ -110,7 +110,7 @@ struct PersistenceDiagnosticsView: View {
                                     .textSelection(.enabled)
                             }
                         }
-                        Text("Appversion: \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "okänd") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "okänd"))")
+                        Text("Appversion: \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "unknown"))")
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.secondaryText)
                         Divider().overlay(WatchlistColor.hairline)
@@ -213,10 +213,10 @@ struct PersistenceDiagnosticsView: View {
         let context = modelContext
         Task { @MainActor in
             var rows: [DiagnosticRow] = []
-            rows.append(check("Bibliotek · LibraryEntry") { try context.fetchCount(FetchDescriptor<LibraryEntry>()) })
+            rows.append(check("Library · LibraryEntry") { try context.fetchCount(FetchDescriptor<LibraryEntry>()) })
             rows.append(check("Episode progress · EpisodeProgress") { try context.fetchCount(FetchDescriptor<EpisodeProgress>()) })
             rows.append(check("Episode history · EpisodeWatchEvent") { try context.fetchCount(FetchDescriptor<EpisodeWatchEvent>()) })
-            rows.append(check("Filmhistorik · MovieWatchEvent") { try context.fetchCount(FetchDescriptor<MovieWatchEvent>()) })
+            rows.append(check("Movie history · MovieWatchEvent") { try context.fetchCount(FetchDescriptor<MovieWatchEvent>()) })
             rows.append(check("Imported ratings · ImportedWorkRating") { try context.fetchCount(FetchDescriptor<ImportedWorkRating>()) })
             rows.append(check("Egna listor · CustomList") { try context.fetchCount(FetchDescriptor<CustomList>()) })
             rows.append(check("List items · CustomListItem") { try context.fetchCount(FetchDescriptor<CustomListItem>()) })
@@ -297,7 +297,7 @@ struct PersistenceDiagnosticsView: View {
         let finishResult = sqlite3_backup_finish(backup)
         guard stepResult == SQLITE_DONE, finishResult == SQLITE_OK else {
             throw NSError(domain: "WatchlistDiagnostics", code: Int(finishResult),
-                          userInfo: [NSLocalizedDescriptionKey: "SQLite copy failed (step \(stepResult), avslut \(finishResult))."])
+                          userInfo: [NSLocalizedDescriptionKey: "SQLite copy failed (step \(stepResult), finish \(finishResult))."])
         }
         return try Data(contentsOf: destinationURL, options: [.mappedIfSafe])
     }
@@ -364,7 +364,7 @@ struct PersistenceDiagnosticsView: View {
            let primaryStatement {
             let columnCount = Int(sqlite3_column_count(primaryStatement))
             let columnNames = (0..<columnCount).map { String(cString: sqlite3_column_name(primaryStatement, Int32($0))) }
-            output.append("Kolumner: " + columnNames.joined(separator: ", "))
+            output.append("Columns: " + columnNames.joined(separator: ", "))
             while sqlite3_step(primaryStatement) == SQLITE_ROW {
                 let values = (0..<columnCount).map { index -> String in
                     guard let value = sqlite3_column_text(primaryStatement, Int32(index)) else { return "NULL" }
