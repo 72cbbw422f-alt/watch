@@ -393,19 +393,19 @@ enum WatchlistBackupService {
         // Read each collection independently so a store failure identifies the
         // exact entity that could not be fetched. This is read-only and never
         // changes or repairs the persistent store.
-        let library = try readCollection("Bibliotek (LibraryEntry)") {
+        let library = try readCollection("Library (LibraryEntry)") {
             try context.fetch(FetchDescriptor<LibraryEntry>()).map(LibraryRecord.init)
         }
-        let episodeProgress = try readCollection("Avsnittsprogress (EpisodeProgress)") {
+        let episodeProgress = try readCollection("Episode progress (EpisodeProgress)") {
             try context.fetch(FetchDescriptor<EpisodeProgress>()).map(EpisodeProgressRecord.init)
         }
-        let episodeHistory = try readCollection("Avsnittshistorik (EpisodeWatchEvent)") {
+        let episodeHistory = try readCollection("Episode history (EpisodeWatchEvent)") {
             try context.fetch(FetchDescriptor<EpisodeWatchEvent>()).map(EpisodeHistoryRecord.init)
         }
         let movieHistory = try readCollection("Filmhistorik (MovieWatchEvent)") {
             try context.fetch(FetchDescriptor<MovieWatchEvent>()).map(MovieHistoryRecord.init)
         }
-        let importedWorkRatings = try readCollection("Importerade betyg (ImportedWorkRating)") {
+        let importedWorkRatings = try readCollection("Imported ratings (ImportedWorkRating)") {
             try context.fetch(FetchDescriptor<ImportedWorkRating>()).map(ImportedWorkRatingRecord.init)
         }
         let customLists = try readCollection("Egna listor (CustomList)") {
@@ -414,7 +414,7 @@ enum WatchlistBackupService {
         let customListItems = try readCollection("Listinnehåll (CustomListItem)") {
             try context.fetch(FetchDescriptor<CustomListItem>()).map(CustomListItemRecord.init)
         }
-        let premiereReminders = try readCollection("Premiärpåminnelser (PremiereReminder)") {
+        let premiereReminders = try readCollection("Premiere reminders (PremiereReminder)") {
             try context.fetch(FetchDescriptor<PremiereReminder>()).map(PremiereReminderRecord.init)
         }
 
