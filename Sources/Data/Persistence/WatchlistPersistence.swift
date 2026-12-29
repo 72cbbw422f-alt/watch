@@ -86,7 +86,8 @@ enum WatchlistPersistence {
         let installationURL = support.appendingPathComponent(installationMarkerFileName)
         let migrationURL = support.appendingPathComponent(migrationMarkerFileName)
         let fileManager = FileManager.default
-        let hasPrivateStore = privateStoreArtifactsExist(at: privateStoreURL)
+        let hasPrivateStore = fileManager.fileExists(atPath: privateStoreURL.path)
+        let hasPrivateStoreArtifacts = privateStoreArtifactsExist(at: privateStoreURL)
         let hasInstallationMarker = fileManager.fileExists(atPath: installationURL.path)
         let hasLegacyStore = fileManager.fileExists(atPath: legacyURL.path)
 
@@ -113,6 +114,10 @@ enum WatchlistPersistence {
 
         if hasInstallationMarker && !hasPrivateStore {
             throw PersistenceStartupError.databaseMissing(privateStoreURL)
+        }
+
+        if hasPrivateStoreArtifacts && !hasPrivateStore {
+            throw PersistenceStartupError.existingDestinationRequiresRecovery(privateStoreURL)
         }
 
         if hasPrivateStore {
