@@ -296,6 +296,28 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
         XCTAssertEqual(preservedEntries.first?.title, "Original library title")
     }
 
+    func testStartupDoesNotTreatLegacyWALOnlyAsFreshInstall() throws {
+        let support = try makeSupportDirectory()
+        defer { try? FileManager.default.removeItem(at: support) }
+
+        let legacyURL = WatchlistPersistence.legacyStoreURL(applicationSupportDirectory: support)
+        let walURL = URL(fileURLWithPath: legacyURL.path + "-wal")
+        let walContents = Data("legacy-uncheckpointed-user-data".utf8)
+        try walContents.write(to: walURL)
+
+        XCTAssertThrowsError(try WatchlistPersistence.makeContainer(applicationSupportDirectory: support)) { error in
+            guard case WatchlistPersistence.PersistenceStartupError.legacyStoreRequiresMigration = error else {
+                return XCTFail("Expected legacyStoreRequiresMigration, received \\(error)")
+            }
+        }
+        XCTAssertEqual(try Data(contentsOf: walURL), walContents)
+        XCTAssertFalse(
+            FileManager.default.fileExists(
+                atPath: WatchlistPersistence.storeURL(applicationSupportDirectory: support).path
+            )
+        )
+    }
+
     func testMigrationRefusesToDeleteOrphanedPrivateStoreSidecars() async throws {
         let support = try makeSupportDirectory()
         defer { try? FileManager.default.removeItem(at: support) }
