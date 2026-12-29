@@ -81,7 +81,7 @@ enum SeenrExportError: LocalizedError {
         switch self {
         case .invalidJSON: "The file is not valid JSON."
         case .unsupportedFormat(let value): "The Seenr format is not supported: \(value)."
-        case .invalidRoot: "Exportfilen saknar ett giltigt Seenr-bibliotek."
+        case .invalidRoot: "The export file does not contain a valid Seenr library."
         }
     }
 }
