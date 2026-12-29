@@ -116,8 +116,8 @@ enum SeenrExportDecoder {
             return objects
         }
 
-        let showRecords = records("shows", missingWarning: "Exporten saknar serien-listan.")
-        let movieRecords = records("movies", missingWarning: "Exporten saknar film-listan.")
+        let showRecords = records("shows", missingWarning: "The export is missing shows; TV show records cannot be imported.")
+        let movieRecords = records("movies", missingWarning: "The export is missing movies; movie records cannot be imported.")
         let episodeRecords = records("episode_watches", missingWarning: "The export is missing episode_watches; episode progress cannot be restored.")
         let viewingRecords = records("viewings", missingWarning: "The export is missing viewings; separate viewing history cannot be restored.")
         let ratingRecords = records("ratings", missingWarning: "The export is missing ratings; season and episode ratings cannot be restored.")
