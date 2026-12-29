@@ -80,7 +80,7 @@ struct EpisodeHistoryView: View {
         return grouped.keys.sorted(by: >).map { day in
             ViewingHistorySection(
                 date: day,
-                rows: (grouped[day] ?? []).sorted { $0.date > $1.date }
+                rows: grouped[day] ?? []
             )
         }
     }
