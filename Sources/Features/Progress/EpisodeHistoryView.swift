@@ -44,11 +44,14 @@ struct EpisodeHistoryView: View {
     }
 
     private var historyRows: [ViewingHistoryRow] {
+        // Resolve the series-name lookup once. Accessing the computed property
+        // inside the map rebuilt the full dictionary for every history event.
+        let namesBySeriesID = seriesNames
         let episodeRows = events.map { event in
             ViewingHistoryRow(
                 id: "episode-\(event.id.uuidString)",
                 date: event.watchedAt,
-                title: seriesNames[event.seriesID] ?? "Series",
+                title: namesBySeriesID[event.seriesID] ?? "Series",
                 detail: "S\(String(format: "%02d", event.seasonNumber))E\(String(format: "%02d", event.episodeNumber)) · \(event.episodeTitle)",
                 symbol: "tv",
                 source: event.sourceRawValue,
