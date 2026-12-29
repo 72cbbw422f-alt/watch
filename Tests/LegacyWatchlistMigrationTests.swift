@@ -155,6 +155,35 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
         try context.save()
     }
 
+    func testOnlyLegacyStoreErrorRequiresMigrationRecoveryActions() throws {
+        let support = try makeSupportDirectory()
+        defer { try? FileManager.default.removeItem(at: support) }
+        let legacyURL = WatchlistPersistence.legacyStoreURL(applicationSupportDirectory: support)
+        let privateURL = WatchlistPersistence.storeURL(applicationSupportDirectory: support)
+
+        XCTAssertTrue(WatchlistPersistence.requiresLegacyMigration(
+            for: WatchlistPersistence.PersistenceStartupError.legacyStoreRequiresMigration(legacyURL)
+        ))
+        XCTAssertFalse(WatchlistPersistence.requiresLegacyMigration(
+            for: WatchlistPersistence.PersistenceStartupError.migrationManifestInvalid(legacyURL)
+        ))
+        XCTAssertFalse(WatchlistPersistence.requiresLegacyMigration(
+            for: WatchlistPersistence.PersistenceStartupError.installationEvidenceMissing(privateURL)
+        ))
+        XCTAssertFalse(WatchlistPersistence.requiresLegacyMigration(
+            for: WatchlistPersistence.PersistenceStartupError.installationEvidenceInvalid(privateURL)
+        ))
+        XCTAssertFalse(WatchlistPersistence.requiresLegacyMigration(
+            for: WatchlistPersistence.PersistenceStartupError.databaseMissing(privateURL)
+        ))
+        XCTAssertFalse(WatchlistPersistence.requiresLegacyMigration(
+            for: WatchlistPersistence.PersistenceStartupError.existingDestinationRequiresRecovery(privateURL)
+        ))
+        XCTAssertFalse(WatchlistPersistence.requiresLegacyMigration(
+            for: NSError(domain: "WatchlistTest", code: 1)
+        ))
+    }
+
     func testStartupBlocksInsteadOfOpeningAnEmptyPrivateStoreWhenLegacyStoreExists() throws {
         let support = try makeSupportDirectory()
         defer { try? FileManager.default.removeItem(at: support) }
