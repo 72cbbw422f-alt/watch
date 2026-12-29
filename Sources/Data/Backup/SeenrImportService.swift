@@ -197,7 +197,12 @@ actor SeenrImportDatabase {
             if pendingSaves >= 250 { try await checkpoint() }
         }
 
+        // Cancellation can arrive while the final progress callback is on the
+        // main actor. Check once more before the last save so the pending batch
+        // is rolled back instead of being committed after the user cancels.
+        try Task.checkCancellation()
         if pendingSaves > 0 { try await checkpoint() }
+        try Task.checkCancellation()
         await progress(totalWork, totalWork, "Import complete")
         return summary
     }
