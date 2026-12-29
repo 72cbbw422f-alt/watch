@@ -24,16 +24,17 @@ enum LegacyWatchlistMigrationService {
         // so any harmless WAL checkpoint performed while reading is already complete.
         let sourceFingerprint = try WatchlistPersistence.sha256(ofStoreAt: legacyURL)
 
-        // Invalidate any previous completion manifest before touching the destination.
-        // If any later step fails, startup remains blocked until a fresh verification succeeds.
-        try WatchlistPersistence.invalidateMigrationManifest(
-            applicationSupportDirectory: applicationSupportDirectory
+        // Claim the destination before touching it. A pre-existing private store without
+        // a matching in-progress record may contain newer user data and must never be erased.
+        try WatchlistPersistence.prepareMigrationAttempt(
+            applicationSupportDirectory: applicationSupportDirectory,
+            sourceSHA256: sourceFingerprint
         )
 
-        // The destination is not yet trusted. Recreate it from the verified source snapshot
-        // on every retry, so a partially completed earlier attempt cannot leave stale rows.
+        // A retry may rebuild only a destination created by this matching migration attempt.
         let destination = try WatchlistPersistence.makeMigrationDestinationContainer(
-            applicationSupportDirectory: applicationSupportDirectory
+            applicationSupportDirectory: applicationSupportDirectory,
+            sourceSHA256: sourceFingerprint
         )
         let importContext = ModelContext(destination)
         _ = try await WatchlistImportService.merge(backup, into: importContext)
