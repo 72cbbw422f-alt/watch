@@ -119,7 +119,7 @@ struct ProgressDashboardView: View {
                 .padding(.bottom, 40)
             }
         }
-        .searchable(text: $searchText, prompt: "Sök bland dina serier")
+        .searchable(text: $searchText, prompt: "Search your series")
         .navigationDestination(for: MediaItem.self) { item in
             MediaDetailView(item: item)
         }
@@ -128,7 +128,7 @@ struct ProgressDashboardView: View {
 
     private func header(seriesCount: Int) -> some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text("DIN TITTNING")
+            Text("YOUR WATCHING")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(2)
                 .foregroundStyle(WatchlistColor.accent)
@@ -145,14 +145,14 @@ struct ProgressDashboardView: View {
                     NavigationLink {
                         WatchStatsView()
                     } label: {
-                        Label("Årsöversikt", systemImage: "chart.bar.xaxis")
+                        Label("Year in review", systemImage: "chart.bar.xaxis")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(WatchlistColor.accent)
                     }
                     NavigationLink {
                         EpisodeHistoryView()
                     } label: {
-                        Label("Historik", systemImage: "clock.arrow.circlepath")
+                        Label("History", systemImage: "clock.arrow.circlepath")
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundStyle(WatchlistColor.accent)
                     }
@@ -164,9 +164,9 @@ struct ProgressDashboardView: View {
 
     private func summary(watching: Int, watchedEpisodes: Int, planned: Int) -> some View {
         HStack(spacing: 0) {
-            metric(value: watching, label: "PÅGÅR")
+            metric(value: watching, label: "IN PROGRESS")
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 34)
-            metric(value: watchedEpisodes, label: "SEDDA AVSNITT")
+            metric(value: watchedEpisodes, label: "WATCHED EPISODES")
             Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 34)
             metric(value: planned, label: "PLANERADE")
         }
@@ -207,10 +207,10 @@ struct ProgressDashboardView: View {
                 Button {
                     sortByTitle = true
                 } label: {
-                    Label("Titel A–Ö", systemImage: sortByTitle ? "checkmark" : "textformat")
+                    Label("Title A–Z", systemImage: sortByTitle ? "checkmark" : "textformat")
                 }
             } label: {
-                Label(sortByTitle ? "Titel A–Ö" : "Senast uppdaterade", systemImage: "arrow.up.arrow.down")
+                Label(sortByTitle ? "Title A–Z" : "Senast uppdaterade", systemImage: "arrow.up.arrow.down")
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(WatchlistColor.accent)
             }
@@ -257,10 +257,10 @@ struct ProgressDashboardView: View {
             Image(systemName: "play.rectangle")
                 .font(.system(size: 32, weight: .light))
                 .foregroundStyle(WatchlistColor.accent)
-            Text("Inga serier här ännu")
+            Text("No series here yet")
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(WatchlistColor.primaryText)
-            Text("Serier du lägger till i biblioteket visas här med sin avsnittsprogress.")
+            Text("Series you add to your library will appear here with their episode progress.")
                 .font(.system(size: 12))
                 .foregroundStyle(WatchlistColor.secondaryText)
                 .multilineTextAlignment(.center)
@@ -276,7 +276,7 @@ private enum ProgressFilter: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .watching: "Pågår"
+        case .watching: "In progress"
         case .planned: "Planerade"
         case .watched: "Sedda"
         }
@@ -326,12 +326,12 @@ private struct ProgressSeriesRow: View {
                     ProgressView(value: fraction)
                         .tint(WatchlistColor.accent)
                         .background(WatchlistColor.surfaceElevated)
-                    Text("\(watchedCount) av \(total) avsnitt · \(Int(fraction * 100)) %")
+                    Text("\(watchedCount) of \(total) episodes · \(Int(fraction * 100))%")
                         .font(.system(size: 10, weight: .medium, design: .rounded))
                         .foregroundStyle(WatchlistColor.secondaryText)
                 } else if watchedCount > 0 {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("\(watchedCount) sedda avsnitt")
+                        Text("\(watchedCount) watched episodes")
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(WatchlistColor.secondaryText)
                         if let latestWatchedEpisode {
@@ -349,10 +349,10 @@ private struct ProgressSeriesRow: View {
                 if let nextCode = entry.nextEpisodeCode {
                     HStack(spacing: 5) {
                         Image(systemName: "play.fill").foregroundStyle(WatchlistColor.accent)
-                        Text("Nästa: \(nextCode)").foregroundStyle(WatchlistColor.primaryText)
+                        Text("Next: \(nextCode)").foregroundStyle(WatchlistColor.primaryText)
                         if let date = entry.nextEpisodeAirDate, !date.isEmpty {
                             Text("· \(date)").foregroundStyle(WatchlistColor.mutedText)
-                            Text(date <= Self.todayISODate ? "DATUM PASSERAT" : "VÄNTAR")
+                            Text(date <= Self.todayISODate ? "DATUM PASSERAT" : "UP NEXT")
                                 .foregroundStyle(date <= Self.todayISODate ? WatchlistColor.accent : WatchlistColor.mutedText)
                         }
                     }
