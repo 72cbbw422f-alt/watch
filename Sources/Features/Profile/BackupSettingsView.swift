@@ -10,6 +10,7 @@ struct BackupSettingsView: View {
     @State private var isImporting = false
     @State private var isAnalyzingImport = false
     @State private var isMergingImport = false
+    @State private var seenrImportTask: Task<Void, Never>?
     @State private var importProgress = 0
     @State private var importProgressTotal = 0
     @State private var importProgressStage = "Preparing import…"
@@ -150,6 +151,18 @@ struct BackupSettingsView: View {
                             Text("\(importProgress) of \(importProgressTotal) records and events processed")
                                 .font(.system(size: 10, design: .rounded).monospacedDigit())
                                 .foregroundStyle(WatchlistColor.secondaryText)
+
+                            if pendingSeenr != nil, seenrImportTask != nil {
+                                Button(role: .destructive) {
+                                    seenrImportTask?.cancel()
+                                } label: {
+                                    Label("Cancel import", systemImage: "xmark.circle")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(WatchlistColor.secondaryText)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityHint("Stops importing new records. Items already saved remain in your library.")
+                            }
                         }
                         .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -359,8 +372,11 @@ struct BackupSettingsView: View {
         importProgress = 0
         importProgressTotal = 0
         importProgressStage = "Preparing import…"
-        Task { @MainActor in
-            defer { isMergingImport = false }
+        seenrImportTask = Task { @MainActor in
+            defer {
+                isMergingImport = false
+                seenrImportTask = nil
+            }
             do {
                 let summary = try await SeenrImportService.merge(payload, into: modelContext) { completed, total, stage in
                     importProgress = completed
