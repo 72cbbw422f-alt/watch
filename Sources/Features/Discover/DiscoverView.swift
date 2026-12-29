@@ -452,7 +452,7 @@ private struct MediaSearchRow: View {
             .overlay {
                 VStack(spacing: 4) {
                     Image(systemName: "photo.badge.exclamationmark")
-                    Text("Omslag saknas")
+                    Text("Artwork unavailable")
                         .font(.system(size: 7, weight: .medium))
                 }
                 .foregroundStyle(WatchlistColor.mutedText)
@@ -558,7 +558,7 @@ private struct DiscoverPosterTile: View {
                 VStack(spacing: 6) {
                     Image(systemName: "photo.badge.exclamationmark")
                         .font(.system(size: 20, weight: .light))
-                    Text("Omslag saknas")
+                    Text("Artwork unavailable")
                         .font(.system(size: 8, weight: .medium))
                 }
                 .foregroundStyle(WatchlistColor.mutedText)
