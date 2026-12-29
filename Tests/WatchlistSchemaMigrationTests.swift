@@ -142,6 +142,11 @@ final class WatchlistSchemaMigrationTests: XCTestCase {
             migrationSourceFingerprint: "fixture-source-fingerprint"
         ))
         try context.save()
+
+        // Ordinary library writes must not invalidate or replace the store receipt.
+        let entry = try XCTUnwrap(context.fetch(FetchDescriptor<LibraryEntry>()).first)
+        entry.personalNotes = "Updated after migration"
+        try context.save()
         return identity
     }
 
@@ -221,5 +226,10 @@ final class WatchlistSchemaMigrationTests: XCTestCase {
         XCTAssertEqual(receipt?.storeIdentity, identity)
         XCTAssertEqual(receipt?.schemaMajorVersion, 2)
         XCTAssertEqual(receipt?.migrationSourceFingerprint, "fixture-source-fingerprint")
+
+        let container = try makeV2Container(at: storeURL)
+        let context = ModelContext(container)
+        let entry = try XCTUnwrap(context.fetch(FetchDescriptor<LibraryEntry>()).first)
+        XCTAssertEqual(entry.personalNotes, "Updated after migration")
     }
 }
