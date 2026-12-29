@@ -383,8 +383,8 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     sectionHeading(
                         "Up Next",
-                        eyebrow: "NEXT EPISODES IN YOUR SERIESS",
-                        trailing: "\(entries.count) SERIESR"
+                        eyebrow: "NEXT EPISODES IN YOUR SERIES",
+                        trailing: "\(entries.count) SERIES"
                     )
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 12) {
@@ -741,7 +741,7 @@ struct HomeView: View {
     private var popularSection: some View {
         posterCarousel(
             title: "Popular",
-            eyebrow: "POPULAR MOVIES AND SERIESS",
+            eyebrow: "POPULAR MOVIES AND SERIES",
             trailing: "Most popular",
             items: popularItems,
             collection: .popular
