@@ -20,7 +20,7 @@ struct CustomListsView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     HStack(alignment: .lastTextBaseline) {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("DIN KURERING")
+                            Text("YOUR COLLECTIONS")
                                 .font(.system(size: 9, weight: .bold))
                                 .tracking(1.8)
                                 .foregroundStyle(WatchlistColor.accent)
@@ -39,7 +39,7 @@ struct CustomListsView: View {
                                 .background(WatchlistColor.accent, in: Circle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Skapa ny lista")
+                        .accessibilityLabel("Create new list")
                     }
                     .padding(.horizontal, 20)
 
@@ -48,10 +48,10 @@ struct CustomListsView: View {
                             Image(systemName: "rectangle.stack")
                                 .font(.system(size: 34, weight: .light))
                                 .foregroundStyle(WatchlistColor.accent)
-                            Text("Skapa din första lista")
+                            Text("Create your first list")
                                 .font(.system(size: 16, weight: .semibold))
                                 .foregroundStyle(WatchlistColor.primaryText)
-                            Text("Samla filmer och serier efter tema, humör eller vem du vill se dem med.")
+                            Text("Group movies and series by theme, mood, or who you want to watch them with.")
                                 .font(.system(size: 12))
                                 .foregroundStyle(WatchlistColor.secondaryText)
                                 .multilineTextAlignment(.center)
@@ -72,7 +72,7 @@ struct CustomListsView: View {
                                     Button(role: .destructive) {
                                         delete(list)
                                     } label: {
-                                        Label("Ta bort lista", systemImage: "trash")
+                                        Label("Delete list", systemImage: "trash")
                                     }
                                 }
                             }
@@ -94,13 +94,13 @@ struct CustomListsView: View {
                         Text("Vad ska listan heta?")
                             .font(.system(size: 20, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        TextField("Exempelvis Kvällens thrillers", text: $newListName)
+                        TextField("For example, Tonight's thrillers", text: $newListName)
                             .textFieldStyle(.roundedBorder)
                         Spacer()
                     }
                     .padding(22)
                 }
-                .navigationTitle("Ny lista")
+                .navigationTitle("New list")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -114,13 +114,13 @@ struct CustomListsView: View {
             }
             .presentationDetents([.medium])
         }
-        .alert("Kunde inte spara", isPresented: Binding(
+        .alert("Couldn't save", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
         )) {
             Button("OK", role: .cancel) { errorMessage = nil }
         } message: {
-            Text(errorMessage ?? "Ett oväntat fel uppstod.")
+            Text(errorMessage ?? "An unexpected error occurred.")
         }
     }
 
@@ -237,7 +237,7 @@ struct CustomListsView: View {
                 try modelContext.save()
                 errorMessage = saveError
             } catch {
-                errorMessage = "Listan kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
+                errorMessage = "The list couldn't be restored after a save error: \(error.localizedDescription)"
             }
         }
     }
@@ -282,14 +282,14 @@ private struct CustomListDetailView: View {
                         Text(list.name)
                             .font(.system(size: 27, weight: .bold, design: .rounded))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text("\(entries.count) filmer och serier")
+                        Text("\(entries.count) movies and series")
                             .font(.system(size: 11))
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }
                     .padding(.horizontal, 20)
 
                     if entries.isEmpty {
-                        Text("Listan är tom. Lägg till titlar från deras detaljsidor.")
+                        Text("This list is empty. Add titles from their detail pages.")
                             .font(.system(size: 12))
                             .foregroundStyle(WatchlistColor.secondaryText)
                             .padding(22)
@@ -303,7 +303,7 @@ private struct CustomListDetailView: View {
                                             Text(entry.title)
                                                 .font(.system(size: 13, weight: .semibold))
                                                 .foregroundStyle(WatchlistColor.primaryText)
-                                            Text(entry.mediaKind == "movie" ? "FILM" : "SERIE")
+                                            Text(entry.mediaKind == "movie" ? "FILM" : "SERIES")
                                                 .font(.system(size: 8, weight: .bold))
                                                 .tracking(1)
                                                 .foregroundStyle(WatchlistColor.mutedText)
@@ -321,7 +321,7 @@ private struct CustomListDetailView: View {
                                     Button(role: .destructive) {
                                         removeEntry(entry)
                                     } label: {
-                                        Label("Ta bort från listan", systemImage: "minus.circle")
+                                        Label("Remove from list", systemImage: "minus.circle")
                                     }
                                 }
                             }
@@ -377,13 +377,13 @@ private struct CustomListDetailView: View {
         .navigationDestination(for: MediaItem.self) { item in
             MediaDetailView(item: item)
         }
-        .alert("Kunde inte spara", isPresented: Binding(
+        .alert("Couldn't save", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
         )) {
             Button("OK", role: .cancel) { errorMessage = nil }
         } message: {
-            Text(errorMessage ?? "Ett oväntat fel uppstod.")
+            Text(errorMessage ?? "An unexpected error occurred.")
         }
     }
 
@@ -442,7 +442,7 @@ private struct CustomListDetailView: View {
             do {
                 try modelContext.save()
             } catch {
-                errorMessage = "Titeln kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
+                errorMessage = "The title couldn't be restored after a save error: \(error.localizedDescription)"
                 return
             }
             errorMessage = error.localizedDescription
@@ -464,7 +464,7 @@ private struct CustomListDetailView: View {
             do {
                 try modelContext.save()
             } catch {
-                errorMessage = "Listans namn kunde inte återställas: \(error.localizedDescription)"
+                errorMessage = "The list name couldn't be restored: \(error.localizedDescription)"
                 return
             }
             errorMessage = error.localizedDescription
