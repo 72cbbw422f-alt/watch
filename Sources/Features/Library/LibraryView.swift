@@ -514,7 +514,7 @@ struct LibraryView: View {
                 favoritesOnly = false
                 selectedKind = .all
             } label: {
-                Text("Clear search och filter")
+                Text("Clear search and filters")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(WatchlistColor.accent)
                     .padding(.top, 4)
@@ -601,7 +601,7 @@ private struct LibraryRow: View {
                             .foregroundStyle(WatchlistColor.accent)
                     }
                     if !entry.personalNotes.isEmpty {
-                        Label("Anteckning", systemImage: "note.text")
+                        Label("Note", systemImage: "note.text")
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }
                 }
@@ -655,7 +655,7 @@ private struct LibraryRow: View {
                 VStack(spacing: 4) {
                     Image(systemName: "exclamationmark.triangle")
                         .font(.system(size: 13, weight: .medium))
-                    Text("Bildfel")
+                    Text("Image error")
                         .font(.system(size: 7, weight: .medium))
                 }
                 .foregroundStyle(WatchlistColor.mutedText)
@@ -826,7 +826,7 @@ private struct LibraryPosterTile: View {
                 VStack(spacing: 6) {
                     Image(systemName: "exclamationmark.triangle")
                         .font(.system(size: 19, weight: .medium))
-                    Text("Bildfel")
+                    Text("Image error")
                         .font(.system(size: 9, weight: .medium))
                 }
                 .foregroundStyle(WatchlistColor.mutedText)
