@@ -55,6 +55,8 @@ enum WatchlistPersistence {
                 return "The installation marker and database receipt do not agree at \(url.path). Startup is blocked to protect your library."
             case .databaseMissing(let url):
                 return "The installation marker exists, but the Watchlist database is missing at \(url.path). Startup is blocked; a new empty library will not be created."
+            case .existingDestinationRequiresRecovery(let url):
+                return "An existing private Watchlist database was found at \(url.path), but no verified in-progress migration record proves it is a disposable partial destination. It has been preserved. Recovery is required before migration can continue."
             }
         }
     }
