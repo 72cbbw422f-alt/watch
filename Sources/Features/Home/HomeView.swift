@@ -851,7 +851,7 @@ struct HomeView: View {
 
     private func comingSoon(entries: [LibraryEntry]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionHeading("Your list", eyebrow: "SAVED FOR LATER", trailing: "\(entries.count) SPARADE")
+            sectionHeading("Your list", eyebrow: "SAVED FOR LATER", trailing: "\(entries.count) SAVED")
             if entries.isEmpty {
                 HStack(spacing: 12) {
                     Image(systemName: "bookmark")
@@ -969,7 +969,7 @@ private struct ContinueWatchingCard: View {
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(WatchlistColor.primaryText)
                     .lineLimit(2)
-                Text(entry.mediaKind == "movie" ? "FILM" : "SERIES")
+                Text(entry.mediaKind == "movie" ? "MOVIE" : "SERIES")
                     .font(.system(size: 9, weight: .bold))
                     .tracking(1.1)
                     .foregroundStyle(WatchlistColor.mutedText)
