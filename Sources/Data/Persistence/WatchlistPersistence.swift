@@ -294,7 +294,9 @@ enum WatchlistPersistence {
         let receipts = try context.fetch(FetchDescriptor<WatchlistInstallationReceipt>())
         let identity: UUID
         if let receipt = receipts.first {
-            guard receipts.count == 1, receipt.schemaMajorVersion == 2 else {
+            guard receipts.count == 1,
+                  receipt.key == "watchlist-private-store",
+                  receipt.schemaMajorVersion == 2 else {
                 throw PersistenceStartupError.installationEvidenceInvalid(privateURL)
             }
             identity = receipt.storeIdentity
