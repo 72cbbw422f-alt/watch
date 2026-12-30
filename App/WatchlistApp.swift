@@ -86,6 +86,7 @@ private struct PersistenceRecoveryView: View {
     @State private var backupDocument = WatchlistBackupDocument(data: Data())
     @State private var isExporting = false
     @State private var isMigrating = false
+    @State private var isCreatingBackup = false
     @State private var statusMessage: String?
 
     private var applicationSupportDirectory: URL? {
@@ -123,7 +124,7 @@ private struct PersistenceRecoveryView: View {
                         }
                         .buttonStyle(.bordered)
                         .tint(.orange)
-                        .disabled(isMigrating)
+                        .disabled(isMigrating || isCreatingBackup)
 
                         Button(action: migrateLegacyStore) {
                             HStack {
@@ -175,13 +176,20 @@ private struct PersistenceRecoveryView: View {
             return
         }
 
-        do {
-            let legacyURL = WatchlistPersistence.legacyStoreURL(applicationSupportDirectory: directory)
-            let backup = try LegacyWatchlistStoreReader.makeBackup(from: legacyURL)
-            backupDocument = WatchlistBackupDocument(data: try WatchlistBackupService.encode(backup))
-            isExporting = true
-        } catch {
-            statusMessage = "The backup could not be created: \(error.localizedDescription)"
+        isCreatingBackup = true
+        statusMessage = nil
+        Task {
+            do {
+                let legacyURL = WatchlistPersistence.legacyStoreURL(applicationSupportDirectory: directory)
+                let backup = try await LegacyWatchlistStoreReader.makeBackupOffMainActor(from: legacyURL)
+                let data = try WatchlistBackupService.encode(backup)
+                backupDocument = WatchlistBackupDocument(data: data)
+                isCreatingBackup = false
+                isExporting = true
+            } catch {
+                isCreatingBackup = false
+                statusMessage = "The backup could not be created: \(error.localizedDescription)"
+            }
         }
     }
 
