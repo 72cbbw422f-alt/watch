@@ -208,6 +208,9 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
         // before the migration snapshot. Establish the baseline after that read-only
         // access, then verify the migration itself leaves the source unchanged.
         _ = try LegacyWatchlistStoreReader.makeBackup(from: legacyURL)
+        let actorSnapshot = try await LegacyWatchlistStoreReader.makeBackupOffMainActor(from: legacyURL)
+        XCTAssertEqual(actorSnapshot.library.map(\.stableID), ["movie-42"])
+        XCTAssertEqual(actorSnapshot.episodeProgress.count, 1)
         let originalFingerprint = try WatchlistPersistence.sha256(ofStoreAt: legacyURL)
 
         let migratedContainer = try await LegacyWatchlistMigrationService.migrate(
