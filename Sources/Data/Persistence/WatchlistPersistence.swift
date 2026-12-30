@@ -285,8 +285,17 @@ enum WatchlistPersistence {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try encoder.encode(manifest).write(to: applicationSupportDirectory.appendingPathComponent(migrationMarkerFileName), options: .atomic)
-        try writeInstallationMarker(identity: identity, to: applicationSupportDirectory.appendingPathComponent(installationMarkerFileName))
+        // Write installation evidence first. The migration-complete marker is the
+        // commit point: if the app stops before it is written, startup must offer
+        // migration recovery rather than treating the private store as complete.
+        try writeInstallationMarker(
+            identity: identity,
+            to: applicationSupportDirectory.appendingPathComponent(installationMarkerFileName)
+        )
+        try encoder.encode(manifest).write(
+            to: applicationSupportDirectory.appendingPathComponent(migrationMarkerFileName),
+            options: .atomic
+        )
         let attemptURL = applicationSupportDirectory.appendingPathComponent(migrationAttemptMarkerFileName)
         if FileManager.default.fileExists(atPath: attemptURL.path) {
             try FileManager.default.removeItem(at: attemptURL)
