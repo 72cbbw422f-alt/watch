@@ -112,8 +112,8 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertTrue(result.episodes.isEmpty)
         XCTAssertTrue(result.ratings.isEmpty)
         XCTAssertTrue(result.warnings.contains { $0.contains("movie or TV show records") })
-        XCTAssertTrue(result.warnings.contains { $0.contains("avsnittsposter") })
-        XCTAssertTrue(result.warnings.contains { $0.contains("betygsposter") })
+        XCTAssertTrue(result.warnings.contains { $0.contains("episode records could not be read") })
+        XCTAssertTrue(result.warnings.contains { $0.contains("rating records could not be read") })
     }
 
     @MainActor
@@ -787,9 +787,9 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertTrue(payload.shows.isEmpty)
         XCTAssertTrue(payload.movies.isEmpty)
         XCTAssertTrue(payload.episodes.isEmpty)
-        XCTAssertTrue(payload.warnings.contains { $0.contains("shows") && $0.contains("felaktigt formaterad") })
-        XCTAssertTrue(payload.warnings.contains { $0.contains("movies") && $0.contains("felaktigt formaterad") })
-        XCTAssertTrue(payload.warnings.contains { $0.contains("episode_watches") && $0.contains("objektformat") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("shows") && $0.contains("malformed") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("movies") && $0.contains("malformed") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("episode_watches") && $0.contains("malformed") })
     }
 
     @MainActor
