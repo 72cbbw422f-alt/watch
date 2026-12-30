@@ -129,13 +129,19 @@ enum WatchlistPersistence {
         }
 
         if hasPrivateStore {
-            guard hasInstallationMarker else {
-                // A database without its independent installation marker is not assumed
-                // to be a fresh install. Require recovery rather than silently trusting it.
-                throw PersistenceStartupError.installationEvidenceMissing(privateStoreURL)
-            }
             let container = try makePrivateContainer(applicationSupportDirectory: support)
-            try validateInstallationEvidence(in: container, markerURL: installationURL, storeURL: privateStoreURL)
+            if hasInstallationMarker {
+                try validateInstallationEvidence(in: container, markerURL: installationURL, storeURL: privateStoreURL)
+            } else {
+                // A crash can occur after the durable in-store receipt is saved but
+                // before its matching filesystem marker is written. Reconstruct only
+                // from exactly one valid V2 receipt; never bless an unverified store.
+                try recoverInstallationMarkerIfPossible(
+                    in: container,
+                    markerURL: installationURL,
+                    storeURL: privateStoreURL
+                )
+            }
             return container
         }
 
@@ -149,6 +155,27 @@ enum WatchlistPersistence {
         try writeReceipt(identity: identity, into: container)
         try writeInstallationMarker(identity: identity, to: installationURL)
         return container
+    }
+
+    private static func recoverInstallationMarkerIfPossible(
+        in container: ModelContainer,
+        markerURL: URL,
+        storeURL: URL
+    ) throws {
+        do {
+            let context = ModelContext(container)
+            let receipts = try context.fetch(FetchDescriptor<WatchlistInstallationReceipt>())
+            guard receipts.count == 1,
+                  receipts[0].key == "watchlist-private-store",
+                  receipts[0].schemaMajorVersion == 2 else {
+                throw PersistenceStartupError.installationEvidenceMissing(storeURL)
+            }
+            try writeInstallationMarker(identity: receipts[0].storeIdentity, to: markerURL)
+        } catch let error as PersistenceStartupError {
+            throw error
+        } catch {
+            throw PersistenceStartupError.installationEvidenceInvalid(storeURL)
+        }
     }
 
     private static func validateInstallationEvidence(in container: ModelContainer, markerURL: URL, storeURL: URL) throws {
