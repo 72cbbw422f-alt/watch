@@ -144,7 +144,7 @@ private struct PersistenceRecoveryView: View {
                         }
                         .buttonStyle(.borderedProminent)
                         .tint(.orange)
-                        .disabled(isMigrating)
+                        .disabled(isMigrating || isCreatingBackup)
                     } else {
                         Button("Try opening the database again", action: retryOpening)
                             .buttonStyle(.borderedProminent)
