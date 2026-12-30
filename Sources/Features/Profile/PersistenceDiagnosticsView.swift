@@ -260,7 +260,7 @@ struct PersistenceDiagnosticsView: View {
     }
     /// Creates a consistent SQLite snapshot through the backup API.
     /// The source database is opened read-only; only a temporary destination is written.
-    private static func makeReadOnlySnapshot(at sourceURL: URL) throws -> Data {
+    nonisolated private static func makeReadOnlySnapshot(at sourceURL: URL) throws -> Data {
         var source: OpaquePointer?
         let sourceFlags = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX
         let sourceResult = sqlite3_open_v2(sourceURL.path, &source, sourceFlags, nil)
