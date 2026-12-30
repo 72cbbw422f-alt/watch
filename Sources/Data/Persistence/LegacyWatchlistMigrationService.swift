@@ -23,19 +23,21 @@ enum LegacyWatchlistMigrationService {
         // legacy database while the snapshot is being created, fail closed rather than
         // attaching a post-read fingerprint to potentially older backup contents.
         let sourceFingerprintBeforeRead = try WatchlistPersistence.sha256(ofStoreAt: legacyURL)
+
+        // Reject an unclaimed existing destination before opening the legacy store.
+        // A read-only SwiftData open can still alter SQLite sidecar state, so the
+        // destination ownership check must happen before attempting the snapshot.
+        try WatchlistPersistence.prepareMigrationAttempt(
+            applicationSupportDirectory: applicationSupportDirectory,
+            sourceSHA256: sourceFingerprintBeforeRead
+        )
+
         let backup = try await LegacyWatchlistStoreReader.makeBackupOffMainActor(from: legacyURL)
         try backup.validate()
         let sourceFingerprint = try WatchlistPersistence.sha256(ofStoreAt: legacyURL)
         guard sourceFingerprint == sourceFingerprintBeforeRead else {
             throw MigrationError.verificationFailed("legacy source changed while creating the backup snapshot")
         }
-
-        // Claim the destination before touching it. A pre-existing private store without
-        // a matching in-progress record may contain newer user data and must never be erased.
-        try WatchlistPersistence.prepareMigrationAttempt(
-            applicationSupportDirectory: applicationSupportDirectory,
-            sourceSHA256: sourceFingerprint
-        )
 
         // A retry may rebuild only a destination created by this matching migration attempt.
         let destination = try WatchlistPersistence.makeMigrationDestinationContainer(
