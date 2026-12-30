@@ -356,13 +356,18 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
             }
         }
         let privateURL = WatchlistPersistence.storeURL(applicationSupportDirectory: support)
+        let privateSchema = Schema(versionedSchema: WatchlistSchemaV2.self)
         let privateConfiguration = ModelConfiguration(
-            schema: schema(),
+            schema: privateSchema,
             url: privateURL,
             allowsSave: true,
             cloudKitDatabase: .none
         )
-        let preservedContainer = try ModelContainer(for: schema(), configurations: [privateConfiguration])
+        let preservedContainer = try ModelContainer(
+            for: privateSchema,
+            migrationPlan: WatchlistSchemaMigrationPlan.self,
+            configurations: [privateConfiguration]
+        )
         let preservedContext = ModelContext(preservedContainer)
         let preservedEntries = try preservedContext.fetch(FetchDescriptor<LibraryEntry>())
         XCTAssertEqual(preservedEntries.first?.title, "Original library title")
