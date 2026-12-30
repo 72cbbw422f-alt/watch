@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-struct WatchlistBackup: Codable {
+struct WatchlistBackup: Codable, Sendable {
     static let currentSchemaVersion = 1
 
     let schemaVersion: Int
@@ -138,7 +138,7 @@ struct WatchlistBackup: Codable {
     }
 }
 
-struct LibraryRecord: Codable {
+struct LibraryRecord: Codable, Sendable {
     let stableID: String
     let tmdbID: Int
     let mediaKind: String
@@ -182,7 +182,7 @@ struct LibraryRecord: Codable {
     }
 }
 
-struct EpisodeProgressRecord: Codable {
+struct EpisodeProgressRecord: Codable, Sendable {
     let stableID: String
     let seriesID: Int
     let seasonNumber: Int
@@ -208,7 +208,7 @@ struct EpisodeProgressRecord: Codable {
     }
 }
 
-struct EpisodeHistoryRecord: Codable {
+struct EpisodeHistoryRecord: Codable, Sendable {
     let id: UUID
     let seriesID: Int
     let episodeID: Int
@@ -230,7 +230,7 @@ struct EpisodeHistoryRecord: Codable {
     }
 }
 
-struct MovieHistoryRecord: Codable {
+struct MovieHistoryRecord: Codable, Sendable {
     let id: UUID
     let tmdbID: Int
     let title: String
@@ -248,7 +248,7 @@ struct MovieHistoryRecord: Codable {
     }
 }
 
-struct ImportedWorkRatingRecord: Codable {
+struct ImportedWorkRatingRecord: Codable, Sendable {
     let stableID: String
     let kind: String
     let tmdbID: Int
@@ -276,7 +276,7 @@ struct ImportedWorkRatingRecord: Codable {
     }
 }
 
-struct CustomListRecord: Codable {
+struct CustomListRecord: Codable, Sendable {
     let id: String
     let name: String
     let createdAt: Date
@@ -290,7 +290,7 @@ struct CustomListRecord: Codable {
     }
 }
 
-struct CustomListItemRecord: Codable {
+struct CustomListItemRecord: Codable, Sendable {
     let stableID: String
     let listID: String
     let mediaStableID: String
@@ -320,7 +320,7 @@ struct CustomListItemRecord: Codable {
     }
 }
 
-struct PremiereReminderRecord: Codable {
+struct PremiereReminderRecord: Codable, Sendable {
     let stableID: String
     let tmdbID: Int
     let mediaKind: String
