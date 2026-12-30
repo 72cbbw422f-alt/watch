@@ -326,6 +326,12 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: support) }
         try createLegacyStore(in: support)
 
+        // Stabilize SQLite sidecar state before the migration test. Opening a
+        // SwiftData store read-only can perform housekeeping; this test targets
+        // startup validation of a completed manifest, not snapshot creation.
+        let legacyURL = WatchlistPersistence.legacyStoreURL(applicationSupportDirectory: support)
+        _ = try LegacyWatchlistStoreReader.makeBackup(from: legacyURL)
+
         _ = try await LegacyWatchlistMigrationService.migrate(applicationSupportDirectory: support)
         try updateLegacyStoreTitle(in: support, title: "Changed after migration")
 
