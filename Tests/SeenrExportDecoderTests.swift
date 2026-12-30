@@ -789,7 +789,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertTrue(payload.episodes.isEmpty)
         XCTAssertTrue(payload.warnings.contains { $0.contains("shows") && $0.contains("malformed") })
         XCTAssertTrue(payload.warnings.contains { $0.contains("movies") && $0.contains("malformed") })
-        XCTAssertTrue(payload.warnings.contains { $0.contains("episode_watches") && $0.contains("malformed") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("episode_watches") && $0.contains("were not objects") })
     }
 
     @MainActor
