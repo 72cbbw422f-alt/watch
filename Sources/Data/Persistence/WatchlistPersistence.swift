@@ -353,9 +353,13 @@ enum WatchlistPersistence {
     }
 
     private static func makePrivateContainer(applicationSupportDirectory: URL) throws -> ModelContainer {
+        print("[WatchlistPersistenceDiagnostic] V2 schema construction: begin")
         let schema = Schema(versionedSchema: WatchlistSchemaV2.self)
+        print("[WatchlistPersistenceDiagnostic] V2 schema construction: complete")
+
         let directory = applicationSupportDirectory.appendingPathComponent(storeDirectoryName, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        print("[WatchlistPersistenceDiagnostic] ModelConfiguration construction: begin")
         let configuration = ModelConfiguration(
             "WatchlistStore",
             schema: schema,
@@ -363,10 +367,14 @@ enum WatchlistPersistence {
             allowsSave: true,
             cloudKitDatabase: .none
         )
-        return try ModelContainer(
+        print("[WatchlistPersistenceDiagnostic] ModelConfiguration construction: complete")
+        print("[WatchlistPersistenceDiagnostic] ModelContainer initialization with migration plan: begin")
+        let container = try ModelContainer(
             for: schema,
             migrationPlan: WatchlistSchemaMigrationPlan.self,
             configurations: [configuration]
         )
+        print("[WatchlistPersistenceDiagnostic] ModelContainer initialization with migration plan: complete")
+        return container
     }
 }
