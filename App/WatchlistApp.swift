@@ -119,8 +119,15 @@ private struct PersistenceRecoveryView: View {
                             .multilineTextAlignment(.center)
 
                         Button(action: exportLegacyBackup) {
-                            Label("Export a backup first", systemImage: "square.and.arrow.up")
-                                .frame(maxWidth: .infinity)
+                            HStack {
+                                if isCreatingBackup {
+                                    ProgressView().tint(.orange)
+                                } else {
+                                    Image(systemName: "square.and.arrow.up")
+                                }
+                                Text(isCreatingBackup ? "Preparing backup…" : "Export a backup first")
+                            }
+                            .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.bordered)
                         .tint(.orange)
