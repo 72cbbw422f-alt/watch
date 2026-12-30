@@ -435,6 +435,12 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
         let walContents = Data("newer-uncheckpointed-user-data".utf8)
         try walContents.write(to: walURL)
 
+        // Stabilize the legacy store before asserting the destination-sidecar guard.
+        // Opening a SwiftData store read-only can perform SQLite housekeeping; that
+        // source-side behavior must not mask the private destination safety check.
+        let legacyURL = WatchlistPersistence.legacyStoreURL(applicationSupportDirectory: support)
+        _ = try LegacyWatchlistStoreReader.makeBackup(from: legacyURL)
+
         do {
             _ = try await LegacyWatchlistMigrationService.migrate(applicationSupportDirectory: support)
             XCTFail("Migration must not delete an orphaned private WAL file.")
