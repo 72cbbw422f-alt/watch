@@ -269,10 +269,17 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
         try FileManager.default.removeItem(at: migrationMarker)
         let legacyURL = WatchlistPersistence.legacyStoreURL(applicationSupportDirectory: support)
         let fingerprint = try WatchlistPersistence.sha256(ofStoreAt: legacyURL)
-        try WatchlistPersistence.prepareMigrationAttempt(
-            applicationSupportDirectory: support,
-            sourceSHA256: fingerprint
-        )
+        // Recreate the durable in-progress record that would still exist if the
+        // process stopped before markMigrationComplete removed it.
+        let attemptMarker = support.appendingPathComponent(WatchlistPersistence.migrationAttemptMarkerFileName)
+        let attempt = [
+            "manifestVersion": 1,
+            "sourceFileName": legacyURL.lastPathComponent,
+            "sourceSHA256": fingerprint,
+            "startedAt": "2026-12-30T00:00:00Z"
+        ] as [String : Any]
+        let attemptData = try JSONSerialization.data(withJSONObject: attempt, options: [.prettyPrinted, .sortedKeys])
+        try attemptData.write(to: attemptMarker, options: .atomic)
 
         XCTAssertThrowsError(try WatchlistPersistence.makeContainer(applicationSupportDirectory: support)) { error in
             guard case WatchlistPersistence.PersistenceStartupError.legacyStoreRequiresMigration = error else {
