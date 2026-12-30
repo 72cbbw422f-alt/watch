@@ -584,4 +584,37 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
     }
 
 
+    func testMigrationCompletionRejectsReceiptWithUnexpectedKeyBeforeWritingMarkers() throws {
+        let support = try makeSupportDirectory()
+        defer { try? FileManager.default.removeItem(at: support) }
+
+        let container = try WatchlistPersistence.makeContainer(applicationSupportDirectory: support)
+        let context = ModelContext(container)
+        let receipts = try context.fetch(FetchDescriptor<WatchlistInstallationReceipt>())
+        let receipt = try XCTUnwrap(receipts.first)
+        receipt.key = "unexpected-store-key"
+        try context.save()
+
+        let installationMarker = support.appendingPathComponent(WatchlistPersistence.installationMarkerFileName)
+        try FileManager.default.removeItem(at: installationMarker)
+
+        XCTAssertThrowsError(
+            try WatchlistPersistence.markMigrationComplete(
+                applicationSupportDirectory: support,
+                sourceSHA256: String(repeating: "a", count: 64)
+            )
+        ) { error in
+            guard case WatchlistPersistence.PersistenceStartupError.installationEvidenceInvalid = error else {
+                return XCTFail("Expected installationEvidenceInvalid, received \\(error)")
+            }
+        }
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: installationMarker.path))
+        XCTAssertFalse(
+            FileManager.default.fileExists(
+                atPath: support.appendingPathComponent(WatchlistPersistence.migrationMarkerFileName).path
+            )
+        )
+    }
+
 }
