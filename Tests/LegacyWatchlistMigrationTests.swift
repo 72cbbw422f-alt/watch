@@ -572,7 +572,7 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
 
         XCTAssertThrowsError(try WatchlistPersistence.makeContainer(applicationSupportDirectory: support)) { error in
             guard case WatchlistPersistence.PersistenceStartupError.installationEvidenceMissing = error else {
-                return XCTFail("Expected installationEvidenceMissing, received \\(error)")
+                return XCTFail("Expected installationEvidenceMissing, received \(error)")
             }
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: markerURL.path))
@@ -605,7 +605,7 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
             )
         ) { error in
             guard case WatchlistPersistence.PersistenceStartupError.installationEvidenceInvalid = error else {
-                return XCTFail("Expected installationEvidenceInvalid, received \\(error)")
+                return XCTFail("Expected installationEvidenceInvalid, received \(error)")
             }
         }
 
