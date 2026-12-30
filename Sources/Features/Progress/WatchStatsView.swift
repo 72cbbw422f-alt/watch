@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-private struct WatchSeriessStat: Identifiable {
+private struct WatchSeriesStat: Identifiable {
     let id: Int
     let title: String
     let count: Int
@@ -54,11 +54,11 @@ struct WatchStatsView: View {
         )
     }
 
-    private var topSeriess: [WatchSeriessStat] {
+    private var topSeries: [WatchSeriesStat] {
         let names = Dictionary(entries.filter { $0.mediaKind == "tv" || $0.mediaKind == "television" }.map { ($0.tmdbID, $0.title) }, uniquingKeysWith: { first, _ in first })
         let grouped = Dictionary(grouping: yearEvents, by: \.seriesID)
         return grouped.map { id, values in
-            WatchSeriessStat(id: id, title: names[id] ?? "Series", count: values.count)
+            WatchSeriesStat(id: id, title: names[id] ?? "Series", count: values.count)
         }.sorted {
             if $0.count != $1.count { return $0.count > $1.count }
             return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
@@ -98,7 +98,7 @@ struct WatchStatsView: View {
                         metrics
                         viewingInsights
                         monthlySection
-                        topSeriessSection
+                        topSeriesSection
                         topMoviesSection
                         Text("Statistics are based on recorded movie viewings and episode events. Each rewatch counts as a separate viewing. Older progress markers without a history event aren't counted.")
                             .font(.system(size: 10))
@@ -245,8 +245,8 @@ struct WatchStatsView: View {
         }
     }
 
-    private var topSeriessSection: some View {
-        let seriesStats = topSeriess
+    private var topSeriesSection: some View {
+        let seriesStats = topSeries
 
         return VStack(alignment: .leading, spacing: 12) {
             Text("MOST TV EPISODES WATCHED")
