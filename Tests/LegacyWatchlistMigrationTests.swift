@@ -286,7 +286,7 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
 
         XCTAssertThrowsError(try WatchlistPersistence.makeContainer(applicationSupportDirectory: support)) { error in
             guard case WatchlistPersistence.PersistenceStartupError.legacyStoreRequiresMigration = error else {
-                return XCTFail("Expected migration recovery after an interrupted completion, received \\(error)")
+                return XCTFail("Expected migration recovery after an interrupted completion, received \(error)")
             }
             XCTAssertTrue(WatchlistPersistence.requiresLegacyMigration(for: error))
         }
@@ -352,7 +352,7 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
             XCTFail("Migration must not overwrite an existing private destination.")
         } catch {
             guard case WatchlistPersistence.PersistenceStartupError.existingDestinationRequiresRecovery = error else {
-                return XCTFail("Expected existingDestinationRequiresRecovery, received \\(error)")
+                return XCTFail("Expected existingDestinationRequiresRecovery, received \(error)")
             }
         }
         let privateURL = WatchlistPersistence.storeURL(applicationSupportDirectory: support)
@@ -380,7 +380,7 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
             XCTFail("A stale migration-attempt marker must not authorize rebuilding from a changed source.")
         } catch {
             guard case WatchlistPersistence.PersistenceStartupError.existingDestinationRequiresRecovery = error else {
-                return XCTFail("Expected existingDestinationRequiresRecovery, received \\(error)")
+                return XCTFail("Expected existingDestinationRequiresRecovery, received \(error)")
             }
         }
 
@@ -412,7 +412,7 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
 
         XCTAssertThrowsError(try WatchlistPersistence.makeContainer(applicationSupportDirectory: support)) { error in
             guard case WatchlistPersistence.PersistenceStartupError.legacyStoreRequiresMigration = error else {
-                return XCTFail("Expected legacyStoreRequiresMigration, received \\(error)")
+                return XCTFail("Expected legacyStoreRequiresMigration, received \(error)")
             }
         }
         XCTAssertEqual(try Data(contentsOf: walURL), walContents)
@@ -446,7 +446,7 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
             XCTFail("Migration must not delete an orphaned private WAL file.")
         } catch {
             guard case WatchlistPersistence.PersistenceStartupError.existingDestinationRequiresRecovery = error else {
-                return XCTFail("Expected existingDestinationRequiresRecovery, received \\(error)")
+                return XCTFail("Expected existingDestinationRequiresRecovery, received \(error)")
             }
         }
 
