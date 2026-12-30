@@ -522,4 +522,35 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
             )
         )
     }
+
+    func testStartupReconstructsMissingInstallationMarkerFromVerifiedReceipt() throws {
+        let support = try makeSupportDirectory()
+        defer { try? FileManager.default.removeItem(at: support) }
+
+        let initialContainer = try WatchlistPersistence.makeContainer(applicationSupportDirectory: support)
+        let initialContext = ModelContext(initialContainer)
+        let initialReceipts = try initialContext.fetch(FetchDescriptor<WatchlistInstallationReceipt>())
+        let identity = try XCTUnwrap(initialReceipts.first?.storeIdentity)
+        XCTAssertEqual(initialReceipts.count, 1)
+
+        let markerURL = support.appendingPathComponent(WatchlistPersistence.installationMarkerFileName)
+        try FileManager.default.removeItem(at: markerURL)
+
+        // Simulates termination after the in-store receipt was committed but before
+        // the independent installation marker could be written.
+        let recoveredContainer = try WatchlistPersistence.makeContainer(applicationSupportDirectory: support)
+        let recoveredContext = ModelContext(recoveredContainer)
+        let recoveredReceipts = try recoveredContext.fetch(FetchDescriptor<WatchlistInstallationReceipt>())
+        XCTAssertEqual(recoveredReceipts.count, 1)
+        XCTAssertEqual(recoveredReceipts.first?.storeIdentity, identity)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: markerURL.path))
+
+        let data = try Data(contentsOf: markerURL)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let manifest = try decoder.decode(InstallationMarkerFixture.self, from: data)
+        XCTAssertEqual(manifest.storeIdentity, identity)
+        XCTAssertEqual(manifest.schemaMajorVersion, 2)
+    }
+
 }
