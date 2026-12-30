@@ -256,6 +256,39 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
         XCTAssertNoThrow(try WatchlistPersistence.makeContainer(applicationSupportDirectory: support))
     }
 
+    func testInterruptedCompletionCanResumeMigrationWhenFinalMarkerWasNotWritten() async throws {
+        let support = try makeSupportDirectory()
+        defer { try? FileManager.default.removeItem(at: support) }
+        try createLegacyStore(in: support)
+
+        _ = try await LegacyWatchlistMigrationService.migrate(applicationSupportDirectory: support)
+
+        // Simulate termination after installation evidence was written but before
+        // the final migration-complete marker was committed.
+        let migrationMarker = support.appendingPathComponent(WatchlistPersistence.migrationMarkerFileName)
+        try FileManager.default.removeItem(at: migrationMarker)
+        let legacyURL = WatchlistPersistence.legacyStoreURL(applicationSupportDirectory: support)
+        let fingerprint = try WatchlistPersistence.sha256(ofStoreAt: legacyURL)
+        try WatchlistPersistence.prepareMigrationAttempt(
+            applicationSupportDirectory: support,
+            sourceSHA256: fingerprint
+        )
+
+        XCTAssertThrowsError(try WatchlistPersistence.makeContainer(applicationSupportDirectory: support)) { error in
+            guard case WatchlistPersistence.PersistenceStartupError.legacyStoreRequiresMigration = error else {
+                return XCTFail("Expected migration recovery after an interrupted completion, received \\(error)")
+            }
+            XCTAssertTrue(WatchlistPersistence.requiresLegacyMigration(for: error))
+        }
+
+        let resumed = try await LegacyWatchlistMigrationService.migrate(applicationSupportDirectory: support)
+        let context = ModelContext(resumed)
+        let entries = try context.fetch(FetchDescriptor<LibraryEntry>())
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(entries.first?.title, "Original library title")
+        XCTAssertNoThrow(try WatchlistPersistence.makeContainer(applicationSupportDirectory: support))
+    }
+
     func testRetryRebuildsAnIncompleteDestinationFromTheUntouchedLegacySource() async throws {
         let support = try makeSupportDirectory()
         defer { try? FileManager.default.removeItem(at: support) }
