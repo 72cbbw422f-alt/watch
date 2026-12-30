@@ -23,7 +23,7 @@ enum LegacyWatchlistMigrationService {
         // legacy database while the snapshot is being created, fail closed rather than
         // attaching a post-read fingerprint to potentially older backup contents.
         let sourceFingerprintBeforeRead = try WatchlistPersistence.sha256(ofStoreAt: legacyURL)
-        let backup = try LegacyWatchlistStoreReader.makeBackup(from: legacyURL)
+        let backup = try await LegacyWatchlistStoreReader.makeBackupOffMainActor(from: legacyURL)
         try backup.validate()
         let sourceFingerprint = try WatchlistPersistence.sha256(ofStoreAt: legacyURL)
         guard sourceFingerprint == sourceFingerprintBeforeRead else {
