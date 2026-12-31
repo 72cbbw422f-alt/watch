@@ -362,7 +362,7 @@ struct PersistenceDiagnosticsView: View {
         let sourceFlags = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX
         let sourceResult = sqlite3_open_v2(sourceURL.path, &source, sourceFlags, nil)
         guard sourceResult == SQLITE_OK, let source else {
-            let message = source.map { String(cString: sqlite3_errmsg($0)) } ??"Could not open source database"
+            let message = source.map { String(cString: sqlite3_errmsg($0)) } ?? "Could not open source database"
             if let source { sqlite3_close(source) }
             throw NSError(domain: "WatchlistDiagnostics", code: Int(sourceResult),
                           userInfo: [NSLocalizedDescriptionKey: message])
