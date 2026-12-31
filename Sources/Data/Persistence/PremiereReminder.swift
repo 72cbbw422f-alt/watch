@@ -45,9 +45,9 @@ final class PremiereReminder {
 
     var leadDescription: String {
         switch leadDays {
-        case 7: "En vecka före"
-        case 1: "Dagen före"
-        default: "Samma dag"
+        case 7: "One week before"
+        case 1: "One day before"
+        default: "Same day"
         }
     }
 }

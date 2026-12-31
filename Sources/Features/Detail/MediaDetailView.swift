@@ -123,7 +123,7 @@ struct MediaDetailView: View {
                                 RoundedRectangle(cornerRadius: 2)
                                     .fill(WatchlistColor.accent)
                                     .frame(width: 3, height: 17)
-                                sectionLabel("OM TITELN")
+                                sectionLabel("ABOUT THIS TITLE")
                             }
                             Text(item.overview)
                                 .font(.system(size: 14, weight: .regular))
@@ -165,7 +165,8 @@ struct MediaDetailView: View {
                         .id("detail-similar")
                     sourceNote
                         }
-                        .frame(width: geometry.size.width, alignment: .leading)
+                        .frame(maxWidth: 980, alignment: .leading)
+                        .frame(maxWidth: .infinity)
                         .padding(.bottom, 120)
                     }
                     .frame(width: geometry.size.width, height: geometry.size.height)
@@ -185,25 +186,25 @@ struct MediaDetailView: View {
             // only when the cast section approaches the viewport.
             await refreshSavedMetadata()
         }
-        .alert("Kunde inte spara ändringen", isPresented: Binding(
+        .alert("Couldn't save changes", isPresented: Binding(
             get: { persistenceError != nil },
             set: { if !$0 { persistenceError = nil } }
         )) {
             Button("OK", role: .cancel) { persistenceError = nil }
         } message: {
-            Text(persistenceError ?? "Ett oväntat fel uppstod.")
+            Text(persistenceError ?? "An unexpected error occurred.")
         }
     }
 
     private func detailSectionNavigation(action: @escaping (String) -> Void) -> some View {
         let sections: [(String, String, String)] = [
-            ("ÖVERSIKT", "detail-overview", "info.circle"),
+            ("OVERVIEW", "detail-overview", "info.circle"),
             ("TRAILER", "detail-trailers", "play.rectangle"),
-            ("RECENSIONER", "detail-reviews", "text.quote"),
-            ("ROLLISTA", "detail-cast", "person.2"),
-            ("PRODUKTION", "detail-crew", "clapperboard")
-        ] + (item.kind == .television ? [("AVSNITT", "detail-episodes", "list.bullet")] : [])
-          + [("LIKNANDE", "detail-similar", "sparkles")]
+            ("REVIEWS", "detail-reviews", "text.quote"),
+            ("CAST", "detail-cast", "person.2"),
+            ("PRODUCTION", "detail-crew", "clapperboard")
+        ] + (item.kind == .television ? [("EPISODES", "detail-episodes", "list.bullet")] : [])
+          + [("SIMILAR", "detail-similar", "sparkles")]
 
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 9) {
@@ -227,7 +228,7 @@ struct MediaDetailView: View {
             .padding(.horizontal, 20)
         }
         .padding(.top, -12)
-        .accessibilityLabel("Navigera på detaljsidan")
+        .accessibilityLabel("Navigate detail page")
     }
 
     private var artworkHeader: some View {
@@ -276,7 +277,7 @@ struct MediaDetailView: View {
                         .shadow(color: .black.opacity(0.5), radius: 22, y: 10)
 
                     VStack(alignment: .leading, spacing: 9) {
-                        Text(item.kind == .movie ? "FILM" : "TV-SERIE")
+                        Text(item.kind == .movie ? "FILM" : "TV SERIES")
                             .font(.system(size: 9, weight: .heavy))
                             .tracking(2.4)
                             .foregroundStyle(WatchlistColor.accent)
@@ -308,9 +309,9 @@ struct MediaDetailView: View {
                     if let year = item.releaseDate?.prefix(4), !year.isEmpty {
                         heroMetadataChip(String(year))
                     }
-                    heroMetadataChip(item.kind == .movie ? "LÅNGFILM" : "SERIE")
+                    heroMetadataChip(item.kind == .movie ? "FEATURE FILM" : "TV SERIES")
                     if item.voteAverage > 0 {
-                        heroMetadataChip("BETYG \(String(format: "%.1f", item.voteAverage))")
+                        heroMetadataChip("RATING \(String(format: "%.1f", item.voteAverage))")
                     }
                 }
             }
@@ -364,7 +365,7 @@ struct MediaDetailView: View {
                 VStack(spacing: 5) {
                     Image(systemName: "photo.badge.exclamationmark")
                         .font(.system(size: 19, weight: .light))
-                    Text("Bilden kunde inte laddas")
+                    Text("Couldn't load image")
                         .font(.system(size: 8, weight: .medium))
                         .multilineTextAlignment(.center)
                 }
@@ -410,7 +411,7 @@ struct MediaDetailView: View {
     private var watchProvidersSection: some View {
         if isLoadingWatchProviders && watchProviderResult == nil {
             VStack(alignment: .leading, spacing: 12) {
-                sectionLabel("VAR DU KAN STREAMA")
+                sectionLabel("WHERE TO STREAM")
                 ProgressView().tint(WatchlistColor.accent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
@@ -419,9 +420,9 @@ struct MediaDetailView: View {
         } else if hasLoadedWatchProviders || watchProvidersError != nil {
             VStack(alignment: .leading, spacing: 13) {
                 HStack {
-                    sectionLabel("VAR DU KAN STREAMA")
+                    sectionLabel("WHERE TO STREAM")
                     Spacer()
-                    Text("SVERIGE")
+                    Text("SWEDEN")
                         .font(.system(size: 9, weight: .bold))
                         .tracking(1.2)
                         .foregroundStyle(WatchlistColor.mutedText)
@@ -432,11 +433,11 @@ struct MediaDetailView: View {
                     providerGroup(title: "GRATIS", providers: result.free ?? [], link: result.link)
                     providerGroup(title: "MED REKLAM", providers: result.ads ?? [], link: result.link)
                     providerGroup(title: "HYR", providers: result.rent ?? [], link: result.link)
-                    providerGroup(title: "KÖP", providers: result.buy ?? [], link: result.link)
+                    providerGroup(title: "BUY", providers: result.buy ?? [], link: result.link)
                     if let link = result.link {
                         Link(destination: link) {
                             HStack(spacing: 6) {
-                                Text("Visa alla alternativ")
+                                Text("View all options")
                                 Image(systemName: "arrow.up.right")
                             }
                             .font(.system(size: 11, weight: .semibold))
@@ -444,7 +445,7 @@ struct MediaDetailView: View {
                         }
                     }
                 } else if watchProvidersError == nil {
-                    Text("Vi hittar inga aktuella streamingalternativ i Sverige för den här titeln.")
+                    Text("No current streaming options are available in Sweden for this title.")
                         .font(.system(size: 12))
                         .foregroundStyle(WatchlistColor.secondaryText)
                         .padding(14)
@@ -456,13 +457,13 @@ struct MediaDetailView: View {
                     Text(watchProvidersError)
                         .font(.system(size: 11))
                         .foregroundStyle(WatchlistColor.secondaryText)
-                    Button("Försök igen") {
+                    Button("Try Again") {
                         Task { await loadWatchProviders() }
                     }
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(WatchlistColor.accent)
                 }
-                Text("Tillgänglighet kan ändras. Uppgifterna kommer från TMDB.")
+                Text("Availability may change. Information provided by TMDB.")
                     .font(.system(size: 9))
                     .foregroundStyle(WatchlistColor.mutedText)
             }
@@ -530,7 +531,7 @@ struct MediaDetailView: View {
     private func loadWatchProviders() async {
         guard !isLoadingWatchProviders, !hasLoadedWatchProviders else { return }
         guard TMDBConfiguration.isConfigured else {
-            watchProvidersError = "Lägg till din TMDB-token för att visa streamingtjänster."
+            watchProvidersError = "Add your TMDB token to view streaming services."
             return
         }
         isLoadingWatchProviders = true
@@ -540,7 +541,7 @@ struct MediaDetailView: View {
             watchProviderResult = try await TMDBConfiguration.makeClient().watchProviders(for: item)
             hasLoadedWatchProviders = true
         } catch {
-            watchProvidersError = "Streaminginformationen kunde inte hämtas just nu."
+            watchProvidersError = "Couldn't load streaming information right now."
         }
     }
 
@@ -548,7 +549,7 @@ struct MediaDetailView: View {
     private var trailersSection: some View {
         if isLoadingVideos && tmdbVideos.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                sectionLabel("TRAILERS & VIDEOKLIPP")
+                sectionLabel("TRAILERS & VIDEOS")
                 ProgressView().tint(WatchlistColor.accent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 18)
@@ -556,9 +557,9 @@ struct MediaDetailView: View {
             .padding(.horizontal, 20)
         } else if hasLoadedVideos || videosError != nil {
             VStack(alignment: .leading, spacing: 13) {
-                sectionLabel("TRAILERS & VIDEOKLIPP")
+                sectionLabel("TRAILERS & VIDEOS")
                 if tmdbVideos.isEmpty && videosError == nil {
-                    Text("Ingen trailer finns tillgänglig för den här titeln ännu.")
+                    Text("No trailer is available for this title yet.")
                         .font(.system(size: 12))
                         .foregroundStyle(WatchlistColor.secondaryText)
                         .padding(14)
@@ -604,7 +605,7 @@ struct MediaDetailView: View {
                     Text(videosError)
                         .font(.system(size: 11))
                         .foregroundStyle(WatchlistColor.secondaryText)
-                    Button("Försök igen") {
+                    Button("Try Again") {
                         Task { await loadVideos() }
                     }
                     .font(.system(size: 12, weight: .semibold))
@@ -619,7 +620,7 @@ struct MediaDetailView: View {
     private func loadVideos() async {
         guard !isLoadingVideos, !hasLoadedVideos else { return }
         guard TMDBConfiguration.isConfigured else {
-            videosError = "Lägg till din TMDB-token för att visa trailers."
+            videosError = "Add your TMDB token to view trailers."
             return
         }
         isLoadingVideos = true
@@ -629,7 +630,7 @@ struct MediaDetailView: View {
             tmdbVideos = try await TMDBConfiguration.makeClient().videos(for: item)
             hasLoadedVideos = true
         } catch {
-            videosError = "Videoklippen kunde inte hämtas just nu."
+            videosError = "Couldn't load videos right now."
         }
     }
 
@@ -637,7 +638,7 @@ struct MediaDetailView: View {
     private var tmdbReviewsSection: some View {
         if isLoadingReviews && tmdbReviews.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                sectionLabel("RECENSIONER FRÅN TMDB")
+                sectionLabel("TMDB REVIEWS")
                 ProgressView()
                     .tint(WatchlistColor.accent)
                     .frame(maxWidth: .infinity)
@@ -647,15 +648,15 @@ struct MediaDetailView: View {
         } else if hasLoadedReviews || reviewsError != nil {
             VStack(alignment: .leading, spacing: 13) {
                 HStack {
-                    sectionLabel("RECENSIONER FRÅN TMDB")
+                    sectionLabel("TMDB REVIEWS")
                     Spacer()
-                    Text("\(tmdbReviews.count) hämtade")
+                    Text("\(tmdbReviews.count) loaded")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(WatchlistColor.mutedText)
                 }
 
                 if tmdbReviews.isEmpty && reviewsError == nil {
-                    Text("Det finns inga publicerade recensioner för den här titeln ännu.")
+                    Text("No published reviews are available for this title yet.")
                         .font(.system(size: 12))
                         .foregroundStyle(WatchlistColor.secondaryText)
                         .padding(14)
@@ -678,7 +679,7 @@ struct MediaDetailView: View {
                     Text(reviewsError)
                         .font(.system(size: 11))
                         .foregroundStyle(WatchlistColor.secondaryText)
-                    Button("Försök igen") {
+                    Button("Try Again") {
                         Task { await loadReviews() }
                     }
                     .font(.system(size: 12, weight: .semibold))
@@ -691,7 +692,7 @@ struct MediaDetailView: View {
                             if isLoadingReviews {
                                 ProgressView().tint(WatchlistColor.accent)
                             }
-                            Text("Visa fler recensioner")
+                            Text("Show more reviews")
                                 .font(.system(size: 12, weight: .semibold))
                         }
                         .foregroundStyle(WatchlistColor.accent)
@@ -712,7 +713,7 @@ struct MediaDetailView: View {
         return VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(review.author.isEmpty ? "TMDB-användare" : review.author)
+                    Text(review.author.isEmpty ? "TMDB user" : review.author)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(WatchlistColor.primaryText)
                     Text(String(review.createdAt.prefix(10)))
@@ -735,7 +736,7 @@ struct MediaDetailView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack {
-                Button(isExpanded ? "Visa mindre" : "Läs hela recensionen") {
+                Button(isExpanded ? "Show less" : "Read full review") {
                     if isExpanded {
                         expandedReviewIDs.remove(review.id)
                     } else {
@@ -768,7 +769,7 @@ struct MediaDetailView: View {
     private func loadReviews() async {
         guard !isLoadingReviews, !hasLoadedReviews else { return }
         guard TMDBConfiguration.isConfigured else {
-            reviewsError = "Lägg till din TMDB-token för att läsa recensioner."
+            reviewsError = "Add your TMDB token to read reviews."
             return
         }
         isLoadingReviews = true
@@ -781,7 +782,7 @@ struct MediaDetailView: View {
             reviewPage = page.page
             totalReviewPages = page.totalPages
         } catch {
-            reviewsError = "Recensionerna kunde inte hämtas just nu."
+            reviewsError = "Couldn't load reviews right now."
         }
     }
 
@@ -796,7 +797,7 @@ struct MediaDetailView: View {
             reviewPage = page.page
             totalReviewPages = page.totalPages
         } catch {
-            reviewsError = "Fler recensioner kunde inte hämtas. Försök igen."
+            reviewsError = "Couldn't load more reviews. Try again."
         }
     }
 
@@ -805,7 +806,7 @@ struct MediaDetailView: View {
         if isLoadingCredits || !castMembers.isEmpty || creditsError != nil {
             VStack(alignment: .leading, spacing: 13) {
                 HStack {
-                    sectionLabel("ROLLISTA")
+                    sectionLabel("CAST")
                     Spacer()
                     if !castMembers.isEmpty {
                         Text("\(castMembers.count) personer")
@@ -830,13 +831,13 @@ struct MediaDetailView: View {
                     Text(creditsError)
                         .font(.system(size: 11))
                         .foregroundStyle(WatchlistColor.secondaryText)
-                    Button("Försök igen") {
+                    Button("Try Again") {
                         Task { await loadCredits() }
                     }
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(WatchlistColor.accent)
                 } else {
-                    Text("Ingen rollista finns tillgänglig för den här titeln.")
+                    Text("No cast information is available for this title.")
                         .font(.system(size: 11))
                         .foregroundStyle(WatchlistColor.secondaryText)
                 }
@@ -850,7 +851,7 @@ struct MediaDetailView: View {
         Group {
             if isLoadingCredits && productionCrew.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
-                    sectionLabel("BAKOM KAMERAN")
+                    sectionLabel("CREW")
                     ProgressView()
                         .tint(WatchlistColor.accent)
                         .frame(maxWidth: .infinity)
@@ -860,7 +861,7 @@ struct MediaDetailView: View {
             } else if !productionCrew.isEmpty {
                 VStack(alignment: .leading, spacing: 13) {
                     HStack {
-                        sectionLabel("BAKOM KAMERAN")
+                        sectionLabel("CREW")
                         Spacer()
                         Text("\(productionCrew.count) personer")
                             .font(.system(size: 10, weight: .medium))
@@ -877,11 +878,11 @@ struct MediaDetailView: View {
                 .padding(.horizontal, 20)
             } else if let creditsError {
                 VStack(alignment: .leading, spacing: 8) {
-                    sectionLabel("BAKOM KAMERAN")
+                    sectionLabel("CREW")
                     Text(creditsError)
                         .font(.system(size: 11))
                         .foregroundStyle(WatchlistColor.secondaryText)
-                    Button("Försök igen") {
+                    Button("Try Again") {
                         Task { await loadCredits() }
                     }
                     .font(.system(size: 12, weight: .semibold))
@@ -890,8 +891,8 @@ struct MediaDetailView: View {
                 .padding(.horizontal, 20)
             } else if hasLoadedCredits {
                 VStack(alignment: .leading, spacing: 8) {
-                    sectionLabel("BAKOM KAMERAN")
-                    Text("Ingen produktionsinformation finns tillgänglig för den här titeln.")
+                    sectionLabel("CREW")
+                    Text("No production information is available for this title.")
                         .font(.system(size: 11))
                         .foregroundStyle(WatchlistColor.secondaryText)
                 }
@@ -939,7 +940,7 @@ struct MediaDetailView: View {
         .accessibilityElement(children: .combine)
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Visa personens profil och filmografi")
+        .accessibilityHint("View this person's profile and filmography")
     }
 
     private var castPortraitPlaceholder: some View {
@@ -979,7 +980,7 @@ struct MediaDetailView: View {
                 .prefix(16).map { $0 }
             hasLoadedCredits = true
         } catch {
-            creditsError = "Rollistan kunde inte hämtas just nu."
+            creditsError = "Couldn't load cast information right now."
         }
     }
 
@@ -987,7 +988,7 @@ struct MediaDetailView: View {
     private var similarTitlesSection: some View {
         if isLoadingSimilar || !similarItems.isEmpty {
             VStack(alignment: .leading, spacing: 13) {
-                sectionLabel("DU KANSKE OCKSÅ GILLAR")
+                sectionLabel("YOU MAY ALSO LIKE")
                 if isLoadingSimilar && similarItems.isEmpty {
                     ProgressView()
                         .tint(WatchlistColor.accent)
@@ -1050,7 +1051,7 @@ struct MediaDetailView: View {
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(WatchlistColor.accent)
                     Spacer()
-                    Text("I MITT BIBLIOTEK")
+                    Text("IN MY LIBRARY")
                         .font(.system(size: 8, weight: .heavy))
                         .tracking(1.3)
                         .foregroundStyle(WatchlistColor.mutedText)
@@ -1071,7 +1072,7 @@ struct MediaDetailView: View {
                                         try modelContext.save()
                                         persistenceError = saveError
                                     } catch {
-                                        persistenceError = "Biblioteksstatusen kunde inte återställas: \\(error.localizedDescription)"
+                                        persistenceError = "Library status couldn't be restored: \\(error.localizedDescription)"
                                     }
                                 }
                             } label: {
@@ -1081,7 +1082,7 @@ struct MediaDetailView: View {
                         Button(role: .destructive) {
                             pendingLibraryRemoval = entry
                         } label: {
-                            Label("Ta bort från bibliotek", systemImage: "trash")
+                            Label("Remove from Library", systemImage: "trash")
                         }
                     } label: {
                         Image(systemName: "ellipsis.circle.fill")
@@ -1114,7 +1115,7 @@ struct MediaDetailView: View {
                     HStack(spacing: 10) {
                         Image(systemName: "plus")
                             .font(.system(size: 14, weight: .heavy))
-                        Text("LÄGG TILL I MIN LISTA")
+                        Text("ADD TO MY LIST")
                             .font(.system(size: 11, weight: .heavy))
                             .tracking(1.1)
                         Spacer()
@@ -1139,23 +1140,23 @@ struct MediaDetailView: View {
         }
         .padding(.horizontal, 20)
         .confirmationDialog(
-            "Ta bort från biblioteket?",
+            "Remove this title from your library?",
             isPresented: Binding(
                 get: { pendingLibraryRemoval != nil },
                 set: { if !$0 { pendingLibraryRemoval = nil } }
             ),
             titleVisibility: .visible
         ) {
-            Button("Ta bort titel", role: .destructive) {
+            Button("Remove Title", role: .destructive) {
                 guard let entry = pendingLibraryRemoval else { return }
                 pendingLibraryRemoval = nil
                 removeFromLibrary(entry)
             }
-            Button("Avbryt", role: .cancel) {
+            Button("Cancel", role: .cancel) {
                 pendingLibraryRemoval = nil
             }
         } message: {
-            Text("Titeln tas bort från ditt bibliotek. Registrerade visningstillfällen och avsnittsprogress påverkas inte.")
+            Text("This title will be removed from your library. Recorded viewing events and episode progress won't be affected.")
         }
     }
 
@@ -1178,7 +1179,7 @@ struct MediaDetailView: View {
                 try modelContext.save()
                 persistenceError = saveError
             } catch {
-                persistenceError = "Biblioteksposten kunde inte återställas: \\(error.localizedDescription)"
+                persistenceError = "The library entry couldn't be restored: \\(error.localizedDescription)"
             }
         }
     }
@@ -1195,7 +1196,7 @@ struct MediaDetailView: View {
                 try modelContext.save()
                 persistenceError = saveError
             } catch {
-                persistenceError = "Biblioteksposten kunde inte återställas efter sparfelet: \\(error.localizedDescription)"
+                persistenceError = "The library entry couldn't be restored after the save failed: \\(error.localizedDescription)"
             }
         }
     }
@@ -1209,10 +1210,10 @@ struct MediaDetailView: View {
             let viewingCount = viewingEvents.count
 
             VStack(alignment: .leading, spacing: 10) {
-                sectionLabel("TITTARHISTORIK")
+                sectionLabel("VIEWING HISTORY")
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(viewingCount == 0 ? "Har du sett filmen?" : "Sedd \(viewingCount) gånger")
+                        Text(viewingCount == 0 ? "Have you watched this movie?" : "Watched \(viewingCount) times")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
                         if !viewingEvents.isEmpty {
@@ -1221,20 +1222,20 @@ struct MediaDetailView: View {
                                     HStack(spacing: 5) {
                                         Image(systemName: index == 0 ? "clock.fill" : "arrow.uturn.backward")
                                             .font(.system(size: 8, weight: .semibold))
-                                        Text(index == 0 ? "Senast" : "Tidigare")
+                                        Text(index == 0 ? "Latest" : "Earlier")
                                             .font(.system(size: 9, weight: .medium))
-                                        Text(event.watchedAt.formatted(.dateTime.locale(Locale(identifier: "sv_SE")).day().month(.abbreviated).year()))
+                                        Text(event.watchedAt.formatted(.dateTime.locale(Locale(identifier: "en_US")).day().month(.abbreviated).year()))
                                             .font(.system(size: 9, weight: .medium))
                                     }
                                     .foregroundStyle(index == 0 ? WatchlistColor.accent : WatchlistColor.mutedText)
                                 }
                             }
                         } else {
-                            Text("Ingen visning registrerad ännu.")
+                            Text("No viewing recorded yet.")
                                 .font(.system(size: 10))
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         }
-                        Text("Varje registrering sparas separat, även omtittningar.")
+                        Text("Each viewing is recorded separately, including rewatches.")
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }
@@ -1242,7 +1243,7 @@ struct MediaDetailView: View {
                     Button {
                         registerMovieViewing()
                     } label: {
-                        Label(viewingCount == 0 ? "Registrera" : "Omtittning", systemImage: "checkmark")
+                        Label(viewingCount == 0 ? "Log Viewing" : "Rewatch", systemImage: "checkmark")
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(WatchlistColor.background)
                             .padding(.horizontal, 13)
@@ -1301,7 +1302,7 @@ struct MediaDetailView: View {
                 try modelContext.save()
                 persistenceError = saveError
             } catch {
-                persistenceError = "Visningen kunde inte sparas och ändringen kunde inte återställas: \(error.localizedDescription)"
+                persistenceError = "The viewing couldn't be saved and the change couldn't be rolled back: \(error.localizedDescription)"
             }
         }
     }
@@ -1341,12 +1342,12 @@ struct MediaDetailView: View {
                     try modelContext.save()
                     persistenceError = saveError
                 } catch {
-                    persistenceError = "Favoritmarkeringen kunde inte återställas: \(error.localizedDescription)"
+                    persistenceError = "The favorite status couldn't be restored: \(error.localizedDescription)"
                 }
             }
         } label: {
             Label(
-                isFavorite ? "Ta bort från favoriter" : "Lägg till i favoriter",
+                isFavorite ? "Remove from Favorites" : "Add to Favorites",
                 systemImage: isFavorite ? "heart.fill" : "heart"
             )
             .font(.system(size: 12, weight: .semibold))
@@ -1361,12 +1362,12 @@ struct MediaDetailView: View {
 
     private var addToCustomListSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionLabel("EGNA SAMLINGAR")
+            sectionLabel("CUSTOM LISTS")
             if customLists.isEmpty {
                 NavigationLink {
                     CustomListsView()
                 } label: {
-                    Label("Skapa en lista", systemImage: "plus")
+                    Label("Create a list", systemImage: "plus")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(WatchlistColor.accent)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1383,14 +1384,14 @@ struct MediaDetailView: View {
                             add(item, to: list)
                         } label: {
                             Label(
-                                isSaved ? "\(list.name) · Tillagd" : list.name,
+                                isSaved ? "\(list.name) · Added" : list.name,
                                 systemImage: isSaved ? "checkmark" : "rectangle.stack"
                             )
                         }
                         .disabled(isSaved)
                     }
                 } label: {
-                    Label("Lägg till i en lista", systemImage: "plus")
+                    Label("Add to a List", systemImage: "plus")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(WatchlistColor.primaryText)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1422,7 +1423,7 @@ struct MediaDetailView: View {
                 try modelContext.save()
                 persistenceError = saveError
             } catch {
-                persistenceError = "Titeln kunde inte läggas till i samlingen efter ett sparfel: \(error.localizedDescription)"
+                persistenceError = "The title couldn't be added to the collection after a save error: \(error.localizedDescription)"
             }
         }
     }
@@ -1459,7 +1460,7 @@ struct MediaDetailView: View {
                         .foregroundStyle(WatchlistColor.accent)
                     sectionLabel("UP NEXT")
                     Spacer()
-                    Text("NÄSTA AVSNITT")
+                    Text("NEXT EPISODE")
                         .font(.system(size: 8, weight: .bold))
                         .tracking(1.1)
                         .foregroundStyle(WatchlistColor.mutedText)
@@ -1483,7 +1484,7 @@ struct MediaDetailView: View {
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(WatchlistColor.primaryText)
                             .lineLimit(2)
-                        Text("Släpps " + nextDate.formatted(.dateTime.locale(Locale(identifier: "sv_SE")).weekday(.wide).day().month(.wide)).capitalized)
+                        Text("Airs " + nextDate.formatted(.dateTime.locale(Locale(identifier: "en_US")).weekday(.wide).day().month(.wide)).capitalized)
                             .font(.system(size: 11, weight: .medium))
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }
@@ -1493,7 +1494,7 @@ struct MediaDetailView: View {
                 .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(WatchlistColor.hairline, lineWidth: 1))
 
-                Text("Du har markerat det senast släppta avsnittet som sett.")
+                Text("You've marked the most recently released episode as watched.")
                     .font(.system(size: 10))
                     .foregroundStyle(WatchlistColor.mutedText)
             }
@@ -1520,12 +1521,12 @@ struct MediaDetailView: View {
         Group {
             if item.kind == .television && !ratings.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
-                    sectionLabel("IMPORTEDERA SÄSONGS- OCH AVSNITTSBETYG")
+                    sectionLabel("IMPORTED SEASON AND EPISODE RATINGS")
                     ForEach(ratings, id: \.stableID) { rating in
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(alignment: .firstTextBaseline) {
                                 Text(rating.kind == "season"
-                                     ? "Säsong \(rating.seasonNumber ?? 0)"
+                                     ? "Season \(rating.seasonNumber ?? 0)"
                                      : "S\(String(format: "%02d", rating.seasonNumber ?? 0))E\(String(format: "%02d", rating.episodeNumber ?? 0)) · \(rating.title)")
                                     .font(.system(size: 12, weight: .semibold))
                                     .foregroundStyle(WatchlistColor.primaryText)
@@ -1541,7 +1542,7 @@ struct MediaDetailView: View {
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             if rating.isSpoiler {
-                                Label("Innehåller spoilers", systemImage: "eye.slash")
+                                Label("Contains spoilers", systemImage: "eye.slash")
                                     .font(.system(size: 9, weight: .medium))
                                     .foregroundStyle(WatchlistColor.mutedText)
                             }
@@ -1560,14 +1561,14 @@ struct MediaDetailView: View {
     private func televisionSeasonsSection(watchedEpisodeIDs: Set<String>, watchedCountsBySeason: [Int: Int]) -> some View {
         if item.kind == .television {
             VStack(alignment: .leading, spacing: 13) {
-                sectionLabel("SÄSONGER OCH AVSNITT")
+                sectionLabel("SEASONS AND EPISODES")
 
                 if !televisionSeasons.isEmpty {
                     seriesProgressSummary(watchedCount: watchedEpisodeIDs.count)
                 }
 
                 if isLoadingSeasons && televisionSeasons.isEmpty {
-                    ProgressView("Hämtar säsonger…")
+                    ProgressView("Loading seasons…")
                         .tint(WatchlistColor.accent)
                         .font(.system(size: 12))
                 } else if let seasonError {
@@ -1575,7 +1576,7 @@ struct MediaDetailView: View {
                         .font(.system(size: 12))
                         .foregroundStyle(WatchlistColor.secondaryText)
                 } else if televisionSeasons.isEmpty {
-                    Text("Ingen säsongsinformation finns tillgänglig.")
+                    Text("No season information is available.")
                         .font(.system(size: 12))
                         .foregroundStyle(WatchlistColor.secondaryText)
                 } else {
@@ -1599,7 +1600,7 @@ struct MediaDetailView: View {
 
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text("\(watchedEpisodes) av \(totalEpisodes) avsnitt sedda")
+                Text("\(watchedEpisodes) of \(totalEpisodes) episodes watched")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(WatchlistColor.primaryText)
                 Spacer()
@@ -1651,7 +1652,7 @@ struct MediaDetailView: View {
             if expandedSeason == season.seasonNumber {
                 if let episodes = episodesBySeason[season.seasonNumber] {
                     HStack(spacing: 10) {
-                        Text("\(watchedCount) av \(episodes.count) sedda")
+                        Text("\(watchedCount) of \(episodes.count) watched")
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(WatchlistColor.secondaryText)
                         Spacer()
@@ -1659,15 +1660,15 @@ struct MediaDetailView: View {
                             Button {
                                 setSeasonWatched(episodes, watched: true)
                             } label: {
-                                Label("Markera hela säsongen som sedd", systemImage: "checkmark.circle")
+                                Label("Mark entire season as watched", systemImage: "checkmark.circle")
                             }
                             Button(role: .destructive) {
                                 setSeasonWatched(episodes, watched: false)
                             } label: {
-                                Label("Återställ säsongen", systemImage: "arrow.counterclockwise")
+                                Label("Reset season", systemImage: "arrow.counterclockwise")
                             }
                         } label: {
-                            Label("Säsong", systemImage: "ellipsis.circle")
+                            Label("Season", systemImage: "ellipsis.circle")
                                 .font(.system(size: 10, weight: .semibold))
                                 .foregroundStyle(WatchlistColor.accent)
                         }
@@ -1686,13 +1687,13 @@ struct MediaDetailView: View {
                     }
                     .padding(.bottom, 10)
                 } else if loadingSeasonNumber == season.seasonNumber {
-                    ProgressView("Hämtar avsnitt…")
+                    ProgressView("Loading episodes…")
                         .tint(WatchlistColor.accent)
                         .font(.system(size: 11))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 16)
                 } else if let error = seasonEpisodeErrors[season.seasonNumber] {
-                    Text("Kunde inte hämta avsnitten. Tryck på säsongen för att försöka igen.\n\(error)")
+                    Text("Couldn't load episodes. Tap the season to try again.\n\(error)")
                         .font(.system(size: 10))
                         .foregroundStyle(WatchlistColor.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1759,7 +1760,7 @@ struct MediaDetailView: View {
                 Text(episode.displayCode)
                     .font(.system(size: 9, weight: .bold, design: .monospaced))
                     .foregroundStyle(WatchlistColor.accent)
-                Text(episode.name.isEmpty ? "Avsnitt \(episode.episodeNumber)" : episode.name)
+                Text(episode.name.isEmpty ? "Episode \(episode.episodeNumber)" : episode.name)
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(WatchlistColor.primaryText)
                 HStack(spacing: 8) {
@@ -1791,13 +1792,13 @@ struct MediaDetailView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(isWatched ? "Markera som ej sedd" : "Markera som sedd")
+            .accessibilityLabel(isWatched ? "Mark as unwatched" : "Mark as watched")
             .contextMenu {
                 if isWatched {
                     Button {
                         registerEpisodeRewatch(episode)
                     } label: {
-                        Label("Registrera omtittning", systemImage: "arrow.clockwise")
+                        Label("Record rewatch", systemImage: "arrow.clockwise")
                     }
                 }
             }
@@ -1856,7 +1857,7 @@ struct MediaDetailView: View {
                 try modelContext.save()
                 persistenceError = saveError
             } catch {
-                persistenceError = "Säsongens status kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
+                persistenceError = "The season status couldn't be restored after a save error: \(error.localizedDescription)"
             }
         }
     }
@@ -1875,15 +1876,15 @@ struct MediaDetailView: View {
                 try modelContext.save()
                 persistenceError = saveError
             } catch {
-                persistenceError = "Omtittningen kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
+                persistenceError = "The rewatch couldn't be restored after a save error: \(error.localizedDescription)"
             }
         }
     }
 
     private func seasonProgressLabel(for season: TVSeason, watchedCount: Int) -> String {
         watchedCount == 0
-            ? "\(season.episodeCount) avsnitt"
-            : "\(season.episodeCount) avsnitt · \(watchedCount) sedda"
+            ? "\(season.episodeCount) episodes"
+            : "\(season.episodeCount) episodes · \(watchedCount) watched"
     }
 
     private func isEpisodeWatched(_ episode: TVEpisode) -> Bool {
@@ -1952,7 +1953,7 @@ struct MediaDetailView: View {
     private func loadTelevisionSeasons() async {
         guard item.kind == .television, televisionSeasons.isEmpty, !isLoadingSeasons else { return }
         guard TMDBConfiguration.isConfigured else {
-            seasonError = "Lägg till din TMDB-token för att visa säsonger och avsnitt."
+            seasonError = "Add your TMDB token to view seasons and episodes."
             return
         }
 
@@ -1989,7 +1990,7 @@ struct MediaDetailView: View {
                         try modelContext.save()
                         persistenceError = saveError
                     } catch {
-                        persistenceError = "Seriens avsnittsmetadata kunde inte återställas efter ett sparfel: \\(error.localizedDescription)"
+                        persistenceError = "The series episode metadata couldn't be restored after a save error: \\(error.localizedDescription)"
                     }
                 }
             }
@@ -2029,7 +2030,7 @@ struct MediaDetailView: View {
     private var sourceNote: some View {
         HStack(spacing: 7) {
             Image(systemName: "info.circle")
-            Text("Titelinformation och betyg tillhandahålls av TMDB.")
+            Text("Title information and ratings are provided by TMDB.")
         }
         .font(.system(size: 10))
         .foregroundStyle(WatchlistColor.mutedText)
@@ -2068,7 +2069,7 @@ struct MediaDetailView: View {
                 try modelContext.save()
                 persistenceError = saveError
             } catch {
-                persistenceError = "Betyget kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
+                persistenceError = "The rating couldn't be restored after a save error: \(error.localizedDescription)"
             }
         }
     }
@@ -2099,7 +2100,7 @@ struct MediaDetailView: View {
                 try modelContext.save()
                 persistenceError = saveError
             } catch {
-                persistenceError = "Anteckningen kunde inte återställas efter ett sparfel: \(error.localizedDescription)"
+                persistenceError = "The note couldn't be restored after a save error: \(error.localizedDescription)"
             }
         }
     }
@@ -2161,7 +2162,7 @@ private struct SimilarTitleTile: View {
                 VStack(spacing: 5) {
                     Image(systemName: "photo.badge.exclamationmark")
                         .font(.system(size: 19, weight: .light))
-                    Text("Bilden kunde inte laddas")
+                    Text("Couldn't load image")
                         .font(.system(size: 8, weight: .medium))
                         .multilineTextAlignment(.center)
                 }

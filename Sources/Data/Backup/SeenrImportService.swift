@@ -90,7 +90,15 @@ actor SeenrImportDatabase {
         let totalWork = titleRecords.count + episodeCandidates.count + episodeEvents.count + movieEvents.count + ratings.count
         var processedWork = 0
         var pendingSaves = 0
-        var currentStage = "Förbereder importen…"
+        // This actor owns a dedicated context for this import. If cancellation
+        // interrupts a batch, discard only its uncommitted inserts; checkpointed
+        // batches have already been saved and remain available for an idempotent retry.
+        defer {
+            if Task.isCancelled && pendingSaves > 0 {
+                modelContext.rollback()
+            }
+        }
+        var currentStage = "Preparing import…"
 
         func advanceProgress() async {
             processedWork += 1
@@ -105,7 +113,7 @@ actor SeenrImportDatabase {
             await Task.yield()
         }
 
-        currentStage = "Importerar filmer och serier"
+        currentStage = "Importing movies and series"
         await progress(0, totalWork, currentStage)
         for record in titleRecords {
             try Task.checkCancellation()
@@ -127,7 +135,7 @@ actor SeenrImportDatabase {
             if pendingSaves >= 250 { try await checkpoint() }
         }
 
-        currentStage = "Importerar avsnittsprogress"
+        currentStage = "Importing episode progress"
         await progress(processedWork, totalWork, currentStage)
         for record in episodeCandidates {
             try Task.checkCancellation()
@@ -144,7 +152,7 @@ actor SeenrImportDatabase {
             if pendingSaves >= 250 { try await checkpoint() }
         }
 
-        currentStage = "Importerar avsnittshistorik"
+        currentStage = "Importing episode history"
         await progress(processedWork, totalWork, currentStage)
         for record in episodeEvents {
             try Task.checkCancellation()
@@ -159,7 +167,7 @@ actor SeenrImportDatabase {
             if pendingSaves >= 250 { try await checkpoint() }
         }
 
-        currentStage = "Importerar filmhistorik"
+        currentStage = "Importing movie history"
         await progress(processedWork, totalWork, currentStage)
         for record in movieEvents {
             try Task.checkCancellation()
@@ -173,7 +181,7 @@ actor SeenrImportDatabase {
             if pendingSaves >= 250 { try await checkpoint() }
         }
 
-        currentStage = "Importerar betyg"
+        currentStage = "Importing ratings"
         await progress(processedWork, totalWork, currentStage)
         for rating in ratings {
             try Task.checkCancellation()
@@ -189,8 +197,13 @@ actor SeenrImportDatabase {
             if pendingSaves >= 250 { try await checkpoint() }
         }
 
+        // Cancellation can arrive while the final progress callback is on the
+        // main actor. Check once more before the last save so the pending batch
+        // is rolled back instead of being committed after the user cancels.
+        try Task.checkCancellation()
         if pendingSaves > 0 { try await checkpoint() }
-        await progress(totalWork, totalWork, "Importen är klar")
+        try Task.checkCancellation()
+        await progress(totalWork, totalWork, "Import complete")
         return summary
     }
 
@@ -632,7 +645,7 @@ actor SeenrImportDatabase {
 
     private static func unknownStatusWarnings(_ payload: SeenrImportPayload) -> [String] {
         let unknown = Set((payload.shows + payload.movies).map(\.status).filter { Self.mappedStatus($0) == nil })
-        return unknown.sorted().map { "Statusen '\($0)' känns inte igen och titlar med den statusen hoppas över." }
+        return unknown.sorted().map { "The status '\($0)' is not recognized. Titles with this status will be skipped." }
     }
 
     private static func incompleteWatchHistoryWarnings(_ payload: SeenrImportPayload) -> [String] {
@@ -663,7 +676,7 @@ actor SeenrImportDatabase {
         }.count
 
         guard moviesWithMissingDates > 0 || episodesWithMissingDates > 0 else { return [] }
-        return ["Seenr anger antal visningar som överstiger antalet sparade datum för \(moviesWithMissingDates) filmer och \(episodesWithMissingDates) avsnitt. Extra visningar utan datum kan inte återskapas som separata historikhändelser."]
+        return ["Seenr reports more plays than saved viewing dates for \(moviesWithMissingDates) movies and \(episodesWithMissingDates) episodes. Additional plays without dates cannot be restored as separate viewing history events."]
     }
 
     /// Stable UUID derived from the source event identity so importing the same export twice is safe.

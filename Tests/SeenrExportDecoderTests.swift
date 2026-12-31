@@ -111,9 +111,9 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertTrue(result.shows.isEmpty)
         XCTAssertTrue(result.episodes.isEmpty)
         XCTAssertTrue(result.ratings.isEmpty)
-        XCTAssertTrue(result.warnings.contains { $0.contains("film- eller serieposter") })
-        XCTAssertTrue(result.warnings.contains { $0.contains("avsnittsposter") })
-        XCTAssertTrue(result.warnings.contains { $0.contains("betygsposter") })
+        XCTAssertTrue(result.warnings.contains { $0.contains("movie or TV show records") })
+        XCTAssertTrue(result.warnings.contains { $0.contains("episode records could not be read") })
+        XCTAssertTrue(result.warnings.contains { $0.contains("rating records could not be read") })
     }
 
     @MainActor
@@ -156,7 +156,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         let context = ModelContext(container)
 
         let preview = try await SeenrImportService.preview(payload, in: context)
-        XCTAssertTrue(preview.warnings.contains { $0.contains("antal visningar") })
+        XCTAssertTrue(preview.warnings.contains { $0.contains("more plays than saved viewing dates") })
         XCTAssertEqual(preview.newTitles, 2)
         XCTAssertEqual(preview.newEpisodeStates, 1)
         XCTAssertEqual(preview.newEpisodeHistory, 3)
@@ -544,10 +544,10 @@ final class SeenrExportDecoderTests: XCTestCase {
         """
         let payload = try SeenrExportDecoder.decode(Data(json.utf8))
 
-        XCTAssertTrue(payload.warnings.contains { $0.contains("saknade serie-, säsongs- eller avsnitts-ID") })
-        XCTAssertTrue(payload.warnings.contains { $0.contains("okänd verkstyp") })
-        XCTAssertTrue(payload.warnings.contains { $0.contains("verkstyp som Watchlist inte stöder") })
-        XCTAssertTrue(payload.warnings.contains { $0.contains("utanför intervallet 0–10") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("were missing a series, season, or episode ID") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("unknown media type") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("media type that Watchlist does not support") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("outside the 0–10 range") })
     }
 
 
@@ -636,7 +636,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         """
         let payload = try SeenrExportDecoder.decode(Data(json.utf8))
         XCTAssertTrue(payload.warnings.contains {
-            $0.contains("säsongs- eller avsnittsbetyg saknade giltigt serie-, säsongs- eller avsnitts-ID")
+            $0.contains("season or episode ratings were missing a valid series, season, or episode ID")
         })
 
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
@@ -685,7 +685,7 @@ final class SeenrExportDecoderTests: XCTestCase {
 
         XCTAssertEqual(preview.newTitles, 1)
         XCTAssertEqual(entries.first?.status, .dropped)
-        XCTAssertEqual(entries.first?.status.title, "Avbruten")
+        XCTAssertEqual(entries.first?.status.title, "Dropped")
     }
 
     func testEpisodeViewingWithoutTitleUsesEpisodeCode() throws {
@@ -745,7 +745,7 @@ final class SeenrExportDecoderTests: XCTestCase {
 
         XCTAssertEqual(payload.episodes.count, 1)
         XCTAssertEqual(payload.episodes.first?.title, "S9E1")
-        XCTAssertFalse(payload.warnings.contains { $0.contains("avsnittsposter kunde inte läsas") })
+        XCTAssertFalse(payload.warnings.contains { $0.contains("episode records could not be read") })
     }
 
     func testCompletelyEmptyExportProducesClearWarning() throws {
@@ -767,7 +767,7 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertTrue(payload.viewings.isEmpty)
         XCTAssertTrue(payload.ratings.isEmpty)
         XCTAssertTrue(payload.warnings.contains {
-            $0.contains("inga importerbara filmer, serier, avsnitt")
+            $0.contains("no importable movies, TV shows, episodes")
         })
     }
 
@@ -787,9 +787,95 @@ final class SeenrExportDecoderTests: XCTestCase {
         XCTAssertTrue(payload.shows.isEmpty)
         XCTAssertTrue(payload.movies.isEmpty)
         XCTAssertTrue(payload.episodes.isEmpty)
-        XCTAssertTrue(payload.warnings.contains { $0.contains("shows") && $0.contains("felaktigt formaterad") })
-        XCTAssertTrue(payload.warnings.contains { $0.contains("movies") && $0.contains("felaktigt formaterad") })
-        XCTAssertTrue(payload.warnings.contains { $0.contains("episode_watches") && $0.contains("objektformat") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("shows") && $0.contains("malformed") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("movies") && $0.contains("malformed") })
+        XCTAssertTrue(payload.warnings.contains { $0.contains("episode_watches") && $0.contains("were not objects") })
+    }
+
+    @MainActor
+    func testSeenrCancellationBeforeFirstCheckpointRollsBackPendingInsertsAndRetryIsSafe() async throws {
+        try await assertSeenrCancellationRollsBackAndCanRetry(
+            recordCount: 40,
+            cancellationAtProgress: 25,
+            expectedPersistedBeforeRetry: 0
+        )
+    }
+
+    @MainActor
+    func testSeenrCancellationAfterCheckpointKeepsCommittedBatchAndRollsBackPendingBatch() async throws {
+        try await assertSeenrCancellationRollsBackAndCanRetry(
+            recordCount: 300,
+            cancellationAtProgress: 275,
+            expectedPersistedBeforeRetry: 250
+        )
+    }
+
+    @MainActor
+    func testSeenrCancellationDuringFinalProgressCallbackRollsBackLastPendingInsert() async throws {
+        try await assertSeenrCancellationRollsBackAndCanRetry(
+            recordCount: 10,
+            cancellationAtProgress: 10,
+            expectedPersistedBeforeRetry: 0
+        )
+    }
+
+    @MainActor
+    private func assertSeenrCancellationRollsBackAndCanRetry(
+        recordCount: Int,
+        cancellationAtProgress: Int,
+        expectedPersistedBeforeRetry: Int
+    ) async throws {
+        let shows = (1...recordCount).map { id in
+            #"{"tmdb_id":\#(id),"title":"Imported title \#(id)","status":"watching"}"#
+        }.joined(separator: ",")
+        let json = """
+        {
+          "format": "seenr-export/2",
+          "shows": [\(shows)],
+          "movies": [],
+          "episode_watches": [],
+          "viewings": [],
+          "ratings": []
+        }
+        """
+        let payload = try SeenrExportDecoder.decode(Data(json.utf8))
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self,
+            MovieWatchEvent.self, ImportedWorkRating.self, CustomList.self,
+            CustomListItem.self, PremiereReminder.self,
+            configurations: configuration
+        )
+        let importContext = ModelContext(container)
+
+        let importTask = Task { @MainActor in
+            try await SeenrImportService.merge(payload, into: importContext) { processed, _, _ in
+                if processed == cancellationAtProgress {
+                    withUnsafeCurrentTask { task in
+                        task?.cancel()
+                    }
+                }
+            }
+        }
+
+        do {
+            _ = try await importTask.value
+            XCTFail("The Seenr import should throw CancellationError.")
+        } catch is CancellationError {
+            // Expected: the import task was cancelled from its progress callback.
+        }
+
+        // Verify persistence from an independent context, not the import actor's context.
+        let verificationContext = ModelContext(container)
+        let persistedBeforeRetry = try verificationContext.fetch(FetchDescriptor<LibraryEntry>())
+        XCTAssertEqual(persistedBeforeRetry.count, expectedPersistedBeforeRetry)
+
+        _ = try await SeenrImportService.merge(payload, into: importContext)
+
+        let retryVerificationContext = ModelContext(container)
+        let persistedAfterRetry = try retryVerificationContext.fetch(FetchDescriptor<LibraryEntry>())
+        XCTAssertEqual(persistedAfterRetry.count, recordCount)
+        XCTAssertEqual(Set(persistedAfterRetry.map(\.stableID)).count, recordCount)
     }
 
 }

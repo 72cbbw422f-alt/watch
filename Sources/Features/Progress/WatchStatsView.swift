@@ -58,7 +58,7 @@ struct WatchStatsView: View {
         let names = Dictionary(entries.filter { $0.mediaKind == "tv" || $0.mediaKind == "television" }.map { ($0.tmdbID, $0.title) }, uniquingKeysWith: { first, _ in first })
         let grouped = Dictionary(grouping: yearEvents, by: \.seriesID)
         return grouped.map { id, values in
-            WatchSeriesStat(id: id, title: names[id] ?? "Serie", count: values.count)
+            WatchSeriesStat(id: id, title: names[id] ?? "Series", count: values.count)
         }.sorted {
             if $0.count != $1.count { return $0.count > $1.count }
             return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
@@ -68,7 +68,7 @@ struct WatchStatsView: View {
     private var topMovies: [(id: Int, title: String, count: Int)] {
         let grouped = Dictionary(grouping: yearMovieEvents, by: \.tmdbID)
         return grouped.map { id, values in
-            (id: id, title: values.first?.title ?? "Film", count: values.count)
+            (id: id, title: values.first?.title ?? "Movie", count: values.count)
         }.sorted {
             if $0.count != $1.count { return $0.count > $1.count }
             return $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending
@@ -100,17 +100,19 @@ struct WatchStatsView: View {
                         monthlySection
                         topSeriesSection
                         topMoviesSection
-                        Text("Statistiken bygger på registrerade filmvisningar och avsnittshändelser. Varje omtittning räknas som ett eget tillfälle. Äldre progressmarkeringar utan historikhändelse räknas inte.")
+                        Text("Statistics are based on recorded movie viewings and episode events. Each rewatch counts as a separate viewing. Older progress markers without a history event aren't counted.")
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.mutedText)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
+                .frame(maxWidth: 980, alignment: .leading)
+                .frame(maxWidth: .infinity)
                 .padding(20)
                 .padding(.bottom, 36)
             }
         }
-        .navigationTitle("Årsöversikt")
+        .navigationTitle("Year in review")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             if !years.contains(selectedYear), let latest = years.first { selectedYear = latest }
@@ -119,12 +121,12 @@ struct WatchStatsView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("DIN TITTARHISTORIK")
+            Text("YOUR VIEWING HISTORY")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.8)
                 .foregroundStyle(WatchlistColor.accent)
             HStack(alignment: .center) {
-                Text("Årsöversikt")
+                Text("Year in review")
                     .font(.system(size: 27, weight: .bold, design: .rounded))
                     .foregroundStyle(WatchlistColor.primaryText)
                 Spacer()
@@ -148,15 +150,13 @@ struct WatchStatsView: View {
     }
 
     private var metrics: some View {
-        HStack(spacing: 0) {
-            metric(value: yearEvents.count + yearMovieEvents.count, label: "TILLFÄLLEN")
-            Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 36)
-            metric(value: uniqueEpisodes, label: "UNIKA AVSNITT")
-            Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 36)
-            metric(value: uniqueMovies, label: "UNIKA FILMER")
-            Rectangle().fill(WatchlistColor.hairline).frame(width: 1, height: 36)
-            metric(value: rewatchEvents, label: "OMTITTNINGAR")
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 125), spacing: 10)], spacing: 14) {
+            metric(value: yearEvents.count + yearMovieEvents.count, label: "VIEWINGS")
+            metric(value: uniqueEpisodes, label: "UNIQUE EPISODES")
+            metric(value: uniqueMovies, label: "UNIQUE MOVIES")
+            metric(value: rewatchEvents, label: "REWATCHES")
         }
+        .padding(.horizontal, 12)
         .padding(.vertical, 16)
         .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 15))
     }
@@ -179,14 +179,14 @@ struct WatchStatsView: View {
     private var viewingInsights: some View {
         HStack(spacing: 10) {
             insight(
-                title: "AKTIVAST MÅNAD",
+                title: "MOST ACTIVE MONTH",
                 value: mostActiveMonth ?? "—",
-                detail: mostActiveMonth == nil ? "Ingen data ännu" : "\(monthlyCounts.max() ?? 0) visningar"
+                detail: mostActiveMonth == nil ? "No data yet" : "\(monthlyCounts.max() ?? 0) viewings"
             )
             insight(
-                title: "SNITT / AKTIV MÅNAD",
+                title: "AVERAGE / ACTIVE MONTH",
                 value: String(format: "%.1f", averagePerActiveMonth),
-                detail: "Filmvisningar + avsnitt"
+                detail: "Movie viewings + episodes"
             )
         }
     }
@@ -214,7 +214,7 @@ struct WatchStatsView: View {
 
     private var monthlySection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("MÅNAD FÖR MÅNAD")
+            Text("MONTH BY MONTH")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.4)
                 .foregroundStyle(WatchlistColor.secondaryText)
@@ -246,20 +246,22 @@ struct WatchStatsView: View {
     }
 
     private var topSeriesSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("MEST SERIEVISNINGAR")
+        let seriesStats = topSeries
+
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("MOST TV EPISODES WATCHED")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.4)
                 .foregroundStyle(WatchlistColor.secondaryText)
-            if topSeries.isEmpty {
-                Text("Inga registrerade serievisningar under året.")
+            if seriesStats.isEmpty {
+                Text("No series viewings recorded this year.")
                     .font(.system(size: 11))
                     .foregroundStyle(WatchlistColor.mutedText)
             } else {
                 VStack(spacing: 0) {
-                    ForEach(topSeries) { series in
+                    ForEach(seriesStats) { series in
                         HStack(spacing: 12) {
-                            Text(String(format: "%02d", (topSeries.firstIndex(where: { $0.id == series.id }) ?? 0) + 1))
+                            Text(String(format: "%02d", (seriesStats.firstIndex(where: { $0.id == series.id }) ?? 0) + 1))
                                 .font(.system(size: 10, weight: .bold, design: .rounded))
                                 .foregroundStyle(WatchlistColor.accent)
                             Text(series.title)
@@ -267,12 +269,12 @@ struct WatchStatsView: View {
                                 .foregroundStyle(WatchlistColor.primaryText)
                                 .lineLimit(1)
                             Spacer()
-                            Text("\(series.count) visningar")
+                            Text("\(series.count) viewings")
                                 .font(.system(size: 10))
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         }
                         .padding(.vertical, 12)
-                        if series.id != topSeries.last?.id {
+                        if series.id != seriesStats.last?.id {
                             Rectangle().fill(WatchlistColor.hairline).frame(height: 1)
                         }
                     }
@@ -284,18 +286,20 @@ struct WatchStatsView: View {
     }
 
     private var topMoviesSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("MEST SEDDA FILMER")
+        let movieStats = topMovies
+
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("MOST WATCHED MOVIES")
                 .font(.system(size: 9, weight: .bold))
                 .tracking(1.4)
                 .foregroundStyle(WatchlistColor.secondaryText)
-            if topMovies.isEmpty {
-                Text("Inga registrerade filmvisningar under året.")
+            if movieStats.isEmpty {
+                Text("No movie viewings recorded this year.")
                     .font(.system(size: 11))
                     .foregroundStyle(WatchlistColor.mutedText)
             } else {
                 VStack(spacing: 0) {
-                    ForEach(Array(topMovies.enumerated()), id: \.element.id) { index, movie in
+                    ForEach(Array(movieStats.enumerated()), id: \.element.id) { index, movie in
                         HStack(spacing: 12) {
                             Text(String(format: "%02d", index + 1))
                                 .font(.system(size: 10, weight: .bold, design: .rounded))
@@ -305,12 +309,12 @@ struct WatchStatsView: View {
                                 .foregroundStyle(WatchlistColor.primaryText)
                                 .lineLimit(1)
                             Spacer()
-                            Text("\(movie.count) gånger")
+                            Text("\(movie.count) times")
                                 .font(.system(size: 10))
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         }
                         .padding(.vertical, 12)
-                        if movie.id != topMovies.last?.id {
+                        if movie.id != movieStats.last?.id {
                             Rectangle().fill(WatchlistColor.hairline).frame(height: 1)
                         }
                     }
@@ -326,10 +330,10 @@ struct WatchStatsView: View {
             Image(systemName: "chart.bar.xaxis")
                 .font(.system(size: 32, weight: .light))
                 .foregroundStyle(WatchlistColor.accent)
-            Text("Ingen statistik ännu")
+            Text("No statistics yet")
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(WatchlistColor.primaryText)
-            Text("När du registrerar filmvisningar och tittade avsnitt byggs din årsöversikt upp här.")
+            Text("As you record movie viewings and watched episodes, your yearly overview will take shape here.")
                 .font(.system(size: 12))
                 .foregroundStyle(WatchlistColor.secondaryText)
                 .multilineTextAlignment(.center)

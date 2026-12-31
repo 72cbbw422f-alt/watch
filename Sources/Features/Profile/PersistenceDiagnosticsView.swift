@@ -32,14 +32,14 @@ struct PersistenceDiagnosticsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("READ-ONLY DIAGNOSTIK")
+                        Text("READ-ONLY DIAGNOSTICS")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.6)
                             .foregroundStyle(WatchlistColor.accent)
-                        Text("Lagringskontroll")
+                        Text("Storage check")
                             .font(.system(size: 24, weight: .bold, design: .rounded))
                             .foregroundStyle(WatchlistColor.primaryText)
-                        Text("Kontrollen läser endast antal poster i den aktiva SwiftData-lagringen. Inga poster ändras eller tas bort.")
+                        Text("This check only reads record counts from the active SwiftData store. No records are changed or deleted.")
                             .font(.system(size: 12))
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }
@@ -47,7 +47,7 @@ struct PersistenceDiagnosticsView: View {
                     Button(action: runCheck) {
                         HStack {
                             if isChecking { ProgressView().tint(WatchlistColor.background) }
-                            Label(isChecking ? "Kontrollerar…" : "Kontrollera lagringen",
+                            Label(isChecking ? "Checking…" : "Check storage",
                                   systemImage: "waveform.path.ecg")
                         }
                         .font(.system(size: 13, weight: .bold))
@@ -60,7 +60,7 @@ struct PersistenceDiagnosticsView: View {
                     .disabled(isChecking)
 
                     if let checkedAt {
-                        Text("Senast kontrollerad: " + checkedAt.formatted(date: .abbreviated, time: .standard))
+                        Text("Last checked: " + checkedAt.formatted(date: .abbreviated, time: .standard))
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.secondaryText)
                     }
@@ -80,7 +80,7 @@ struct PersistenceDiagnosticsView: View {
                                     }
                                 }
                                 Spacer(minLength: 8)
-                                Text(row.count.map(String.init) ?? "FEL")
+                                Text(row.count.map(String.init) ?? "ERROR")
                                     .font(.system(size: 13, weight: .bold, design: .rounded).monospacedDigit())
                                     .foregroundStyle(row.error == nil ? WatchlistColor.accent : .red)
                             }
@@ -94,27 +94,27 @@ struct PersistenceDiagnosticsView: View {
                     .background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("AKTIV LAGRING")
+                        Text("ACTIVE STORAGE")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.4)
                             .foregroundStyle(WatchlistColor.accent)
                         if storeLocations.isEmpty {
-                            Text("Tryck på Kontrollera lagringen för att läsa lagringsinformationen.")
+                            Text("Tap Check storage to inspect storage information.")
                                 .font(.system(size: 10))
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         } else {
                             ForEach(Array(storeLocations.enumerated()), id: \.offset) { index, location in
-                                Text("Lagring \(index + 1): " + location)
+                                Text("Storage \(index + 1): " + location)
                                     .font(.system(size: 10, design: .monospaced))
                                     .foregroundStyle(WatchlistColor.secondaryText)
                                     .textSelection(.enabled)
                             }
                         }
-                        Text("Appversion: \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "okänd") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "okänd"))")
+                        Text("App version: \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "unknown") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "unknown"))")
                             .font(.system(size: 10))
                             .foregroundStyle(WatchlistColor.secondaryText)
                         Divider().overlay(WatchlistColor.hairline)
-                        Text("FILER I LAGRINGSOMRÅDENA")
+                        Text("FILES IN STORAGE LOCATIONS")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.4)
                             .foregroundStyle(WatchlistColor.accent)
@@ -125,7 +125,7 @@ struct PersistenceDiagnosticsView: View {
                                 .textSelection(.enabled)
                         }
                         Divider().overlay(WatchlistColor.hairline)
-                        Text("RÅDATA I SQLITE (ENDAST LÄSNING)")
+                        Text("RAW SQLITE DATA (READ-ONLY)")
                             .font(.system(size: 9, weight: .bold))
                             .tracking(1.4)
                             .foregroundStyle(WatchlistColor.accent)
@@ -138,7 +138,7 @@ struct PersistenceDiagnosticsView: View {
                         Button(action: prepareDatabaseSnapshot) {
                             HStack {
                                 if isPreparingSnapshot { ProgressView().tint(WatchlistColor.background) }
-                                Label(isPreparingSnapshot ? "Skapar skrivskyddad kopia…" : "Exportera databaskopia för felsökning",
+                                Label(isPreparingSnapshot ? "Creating read-only copy…" : "Export database copy for diagnostics",
                                       systemImage: "externaldrive.badge.arrow.up")
                             }
                             .font(.system(size: 12, weight: .semibold))
@@ -155,7 +155,7 @@ struct PersistenceDiagnosticsView: View {
                                 .foregroundStyle(WatchlistColor.secondaryText)
                                 .textSelection(.enabled)
                         }
-                        Text("Exporten skapar en separat, skrivskyddad SQLite-kopia av den aktiva databasen. Originaldatabasen ändras inte.")
+                        Text("The export creates a separate, read-only SQLite copy of the active database. The original database is not changed.")
                             .font(.system(size: 9))
                             .foregroundStyle(WatchlistColor.mutedText)
                     }
@@ -166,7 +166,7 @@ struct PersistenceDiagnosticsView: View {
                 .padding(20)
             }
         }
-        .navigationTitle("Lagringsdiagnostik")
+        .navigationTitle("Storage diagnostics")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: runCheck)
         .fileExporter(
@@ -177,9 +177,9 @@ struct PersistenceDiagnosticsView: View {
         ) { result in
             switch result {
             case .success:
-                snapshotStatus = "Databaskopian har exporterats. Skicka filen hit för vidare analys."
+                snapshotStatus = "Database copy exported. Send the file here for further analysis."
             case .failure(let error):
-                snapshotStatus = "Kunde inte exportera databaskopian: \(error.localizedDescription)"
+                snapshotStatus = "Couldn't export database copy: \(error.localizedDescription)"
             }
         }
     }
@@ -187,11 +187,11 @@ struct PersistenceDiagnosticsView: View {
     private func prepareDatabaseSnapshot() {
         guard !isPreparingSnapshot,
               let storeURL = modelContext.container.configurations.first?.url.standardizedFileURL else {
-            snapshotStatus = "Hittade ingen aktiv databas att kopiera."
+            snapshotStatus = "No active database was found to copy."
             return
         }
         isPreparingSnapshot = true
-        snapshotStatus = "Skapar en konsekvent SQLite-kopia. Originalet lämnas orört…"
+        snapshotStatus = "Creating a consistent SQLite copy. The original remains untouched…"
         Task {
             do {
                 let data = try await Task.detached(priority: .userInitiated) {
@@ -199,9 +199,9 @@ struct PersistenceDiagnosticsView: View {
                 }.value
                 snapshotDocument = PersistenceSnapshotDocument(data: data)
                 isExportingSnapshot = true
-                snapshotStatus = "Kopian är klar (\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))). Välj var den ska sparas."
+                snapshotStatus = "Copy ready (\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))). Choose where to save it."
             } catch {
-                snapshotStatus = "Kunde inte skapa databaskopian: \(error.localizedDescription)"
+                snapshotStatus = "Couldn't create database copy: \(error.localizedDescription)"
             }
             isPreparingSnapshot = false
         }
@@ -213,14 +213,14 @@ struct PersistenceDiagnosticsView: View {
         let context = modelContext
         Task { @MainActor in
             var rows: [DiagnosticRow] = []
-            rows.append(check("Bibliotek · LibraryEntry") { try context.fetchCount(FetchDescriptor<LibraryEntry>()) })
-            rows.append(check("Avsnittsprogress · EpisodeProgress") { try context.fetchCount(FetchDescriptor<EpisodeProgress>()) })
-            rows.append(check("Avsnittshistorik · EpisodeWatchEvent") { try context.fetchCount(FetchDescriptor<EpisodeWatchEvent>()) })
-            rows.append(check("Filmhistorik · MovieWatchEvent") { try context.fetchCount(FetchDescriptor<MovieWatchEvent>()) })
-            rows.append(check("Importerade betyg · ImportedWorkRating") { try context.fetchCount(FetchDescriptor<ImportedWorkRating>()) })
-            rows.append(check("Egna listor · CustomList") { try context.fetchCount(FetchDescriptor<CustomList>()) })
-            rows.append(check("Listinnehåll · CustomListItem") { try context.fetchCount(FetchDescriptor<CustomListItem>()) })
-            rows.append(check("Premiärpåminnelser · PremiereReminder") { try context.fetchCount(FetchDescriptor<PremiereReminder>()) })
+            rows.append(check("Library · LibraryEntry") { try context.fetchCount(FetchDescriptor<LibraryEntry>()) })
+            rows.append(check("Episode progress · EpisodeProgress") { try context.fetchCount(FetchDescriptor<EpisodeProgress>()) })
+            rows.append(check("Episode history · EpisodeWatchEvent") { try context.fetchCount(FetchDescriptor<EpisodeWatchEvent>()) })
+            rows.append(check("Movie history · MovieWatchEvent") { try context.fetchCount(FetchDescriptor<MovieWatchEvent>()) })
+            rows.append(check("Imported ratings · ImportedWorkRating") { try context.fetchCount(FetchDescriptor<ImportedWorkRating>()) })
+            rows.append(check("Custom lists · CustomList") { try context.fetchCount(FetchDescriptor<CustomList>()) })
+            rows.append(check("List items · CustomListItem") { try context.fetchCount(FetchDescriptor<CustomListItem>()) })
+            rows.append(check("Release reminders · PremiereReminder") { try context.fetchCount(FetchDescriptor<PremiereReminder>()) })
             results = rows
             let storeURLs = context.container.configurations.map { $0.url.standardizedFileURL }
             storeLocations = storeURLs.map(\.path)
@@ -241,31 +241,31 @@ struct PersistenceDiagnosticsView: View {
         for directory in directories.sorted(by: { $0.path < $1.path }) {
             output.append("Mapp: " + directory.path)
             guard let urls = try? manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey], options: [.skipsHiddenFiles]) else {
-                output.append("  Kunde inte läsa mappinnehållet")
+                output.append("  Couldn't read folder contents")
                 continue
             }
             let candidates = urls.filter { url in
                 let name = url.lastPathComponent.lowercased()
                 return name.contains("default.store") || name.hasSuffix(".sqlite") || name.hasSuffix(".sqlite-wal") || name.hasSuffix(".sqlite-shm") || name.contains("swiftdata") || name.contains("watchlist")
             }
-            if candidates.isEmpty { output.append("  Inga tydliga SwiftData-/SQLite-filer hittades") }
+            if candidates.isEmpty { output.append("  No recognizable SwiftData/SQLite files found") }
             for url in candidates.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
                 let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
-                let size = values?.fileSize.map { String($0) + " byte" } ?? "storlek okänd"
-                let modified = values?.contentModificationDate?.formatted(date: .numeric, time: .standard) ?? "datum okänt"
-                output.append("  \(url.lastPathComponent) · \(size) · ändrad \(modified)")
+                let size = values?.fileSize.map { String($0) + " byte" } ?? "unknown size"
+                let modified = values?.contentModificationDate?.formatted(date: .numeric, time: .standard) ?? "unknown date"
+                output.append("  \(url.lastPathComponent) · \(size) · modified \(modified)")
             }
         }
         return output
     }
     /// Creates a consistent SQLite snapshot through the backup API.
     /// The source database is opened read-only; only a temporary destination is written.
-    private static func makeReadOnlySnapshot(at sourceURL: URL) throws -> Data {
+    nonisolated private static func makeReadOnlySnapshot(at sourceURL: URL) throws -> Data {
         var source: OpaquePointer?
         let sourceFlags = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX
         let sourceResult = sqlite3_open_v2(sourceURL.path, &source, sourceFlags, nil)
         guard sourceResult == SQLITE_OK, let source else {
-            let message = source.map { String(cString: sqlite3_errmsg($0)) } ?? "Kunde inte öppna källdatabasen"
+            let message = source.map { String(cString: sqlite3_errmsg($0)) } ?? "Couldn't open source database"
             if let source { sqlite3_close(source) }
             throw NSError(domain: "WatchlistDiagnostics", code: Int(sourceResult),
                           userInfo: [NSLocalizedDescriptionKey: message])
@@ -282,7 +282,7 @@ struct PersistenceDiagnosticsView: View {
             SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX, nil
         )
         guard destinationResult == SQLITE_OK, let destination else {
-            let message = destination.map { String(cString: sqlite3_errmsg($0)) } ?? "Kunde inte skapa måldatabasen"
+            let message = destination.map { String(cString: sqlite3_errmsg($0)) } ?? "Couldn't create destination database"
             if let destination { sqlite3_close(destination) }
             throw NSError(domain: "WatchlistDiagnostics", code: Int(destinationResult),
                           userInfo: [NSLocalizedDescriptionKey: message])
@@ -297,7 +297,7 @@ struct PersistenceDiagnosticsView: View {
         let finishResult = sqlite3_backup_finish(backup)
         guard stepResult == SQLITE_DONE, finishResult == SQLITE_OK else {
             throw NSError(domain: "WatchlistDiagnostics", code: Int(finishResult),
-                          userInfo: [NSLocalizedDescriptionKey: "SQLite-kopieringen misslyckades (steg \(stepResult), avslut \(finishResult))."])
+                          userInfo: [NSLocalizedDescriptionKey: "SQLite copy failed (step \(stepResult), finish \(finishResult))."])
         }
         return try Data(contentsOf: destinationURL, options: [.mappedIfSafe])
     }
@@ -309,20 +309,20 @@ struct PersistenceDiagnosticsView: View {
         let flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX
         let openResult = sqlite3_open_v2(url.path, &database, flags, nil)
         guard openResult == SQLITE_OK, let database else {
-            let message = database.map { String(cString: sqlite3_errmsg($0)) } ?? "Kunde inte öppna filen"
+            let message = database.map { String(cString: sqlite3_errmsg($0)) } ?? "Couldn't open file"
             if let database { sqlite3_close(database) }
-            return ["SQLite kunde inte öppnas: \(message) (kod \(openResult))"]
+            return ["SQLite couldn't be opened: \(message) (code \(openResult))"]
         }
         defer { sqlite3_close(database) }
 
         var statement: OpaquePointer?
         let schemaSQL = "SELECT name FROM sqlite_master WHERE type='table' ORDER BY name"
         guard sqlite3_prepare_v2(database, schemaSQL, -1, &statement, nil) == SQLITE_OK, let statement else {
-            return ["Kunde inte läsa SQLite-tabellerna: \(String(cString: sqlite3_errmsg(database)))"]
+            return ["Couldn't read SQLite tables: \(String(cString: sqlite3_errmsg(database)))"]
         }
         defer { sqlite3_finalize(statement) }
 
-        var output = ["SQLite-tabeller:"]
+        var output = ["SQLite tables:"]
         while sqlite3_step(statement) == SQLITE_ROW {
             guard let namePointer = sqlite3_column_text(statement, 0) else { continue }
             let tableName = String(cString: namePointer)
@@ -335,22 +335,22 @@ struct PersistenceDiagnosticsView: View {
                 if stepResult == SQLITE_ROW {
                     output.append("\(tableName): \(sqlite3_column_int64(countStatement, 0))")
                 } else {
-                    output.append("\(tableName): kunde inte räkna rader (kod \(stepResult))")
+                    output.append("\(tableName): couldn't count rows (code \(stepResult))")
                 }
                 sqlite3_finalize(countStatement)
             } else {
-                output.append("\(tableName): kunde inte läsa (kod \(prepareResult))")
+                output.append("\(tableName): couldn't read (code \(prepareResult))")
             }
         }
-        if output.count == 1 { output.append("Inga tabeller hittades") }
+        if output.count == 1 { output.append("No tables found") }
 
         // Read-only SQLite page statistics can reveal free space left by deleted rows.
-        output.append("SQLite-sidstatistik:")
+        output.append("SQLite statistics:")
         for pragma in ["page_count", "page_size", "freelist_count", "journal_mode"] {
             if let value = readSingleValue(database, sql: "PRAGMA \(pragma)") {
                 output.append("\(pragma): \(value)")
             } else {
-                output.append("\(pragma): kunde inte läsas")
+                output.append("\(pragma): couldn't be read")
             }
         }
         if let integrity = readSingleValue(database, sql: "PRAGMA integrity_check") {
@@ -364,7 +364,7 @@ struct PersistenceDiagnosticsView: View {
            let primaryStatement {
             let columnCount = Int(sqlite3_column_count(primaryStatement))
             let columnNames = (0..<columnCount).map { String(cString: sqlite3_column_name(primaryStatement, Int32($0))) }
-            output.append("Kolumner: " + columnNames.joined(separator: ", "))
+            output.append("Columns: " + columnNames.joined(separator: ", "))
             while sqlite3_step(primaryStatement) == SQLITE_ROW {
                 let values = (0..<columnCount).map { index -> String in
                     guard let value = sqlite3_column_text(primaryStatement, Int32(index)) else { return "NULL" }
@@ -375,7 +375,7 @@ struct PersistenceDiagnosticsView: View {
             sqlite3_finalize(primaryStatement)
         } else {
             if let primaryStatement { sqlite3_finalize(primaryStatement) }
-            output.append("Kunde inte läsa Z_PRIMARYKEY")
+            output.append("Couldn't read Z_PRIMARYKEY")
         }
         return output
     }
@@ -398,7 +398,7 @@ struct PersistenceDiagnosticsView: View {
             return DiagnosticRow(
                 name: name,
                 count: nil,
-                error: "\(nsError.localizedDescription) [\(nsError.domain), kod \(nsError.code)]"
+                error: "\(nsError.localizedDescription) [\(nsError.domain), code \(nsError.code)]"
             )
         }
     }

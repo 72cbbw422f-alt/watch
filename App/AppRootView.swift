@@ -10,7 +10,7 @@ struct AppRootView: View {
             }
             .tag(0)
             .tabItem {
-                Label("Hem", systemImage: "house.fill")
+                Label("Home", systemImage: "house.fill")
             }
 
             NavigationStack {
@@ -18,7 +18,7 @@ struct AppRootView: View {
             }
             .tag(1)
             .tabItem {
-                Label("Upptäck", systemImage: "sparkle.magnifyingglass")
+                Label("Discover", systemImage: "sparkle.magnifyingglass")
             }
 
             NavigationStack {
@@ -34,7 +34,7 @@ struct AppRootView: View {
             }
             .tag(3)
             .tabItem {
-                Label("Bibliotek", systemImage: "books.vertical.fill")
+                Label("Library", systemImage: "books.vertical.fill")
             }
 
             NavigationStack {
@@ -42,7 +42,7 @@ struct AppRootView: View {
             }
             .tag(4)
             .tabItem {
-                Label("Premiärer", systemImage: "calendar.badge.clock")
+                Label("Premieres", systemImage: "calendar.badge.clock")
             }
 
             NavigationStack {
@@ -50,7 +50,7 @@ struct AppRootView: View {
             }
             .tag(5)
             .tabItem {
-                Label("Profil", systemImage: "person.crop.circle")
+                Label("More", systemImage: "person.crop.circle")
             }
         }
         .tint(WatchlistColor.accent)
