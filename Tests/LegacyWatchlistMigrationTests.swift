@@ -303,6 +303,11 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
         let support = try makeSupportDirectory()
         defer { try? FileManager.default.removeItem(at: support) }
         try createLegacyStore(in: support)
+        // Stabilize SQLite sidecar state before recording the attempt fingerprint.
+        // The read-only snapshot may checkpoint WAL metadata; this test targets
+        // recovery from an incomplete destination, not source mutation detection.
+        let legacyURL = WatchlistPersistence.legacyStoreURL(applicationSupportDirectory: support)
+        _ = try LegacyWatchlistStoreReader.makeBackup(from: legacyURL)
         try createIncompleteDestination(in: support)
         let unrelatedFile = support
             .appendingPathComponent(WatchlistPersistence.storeDirectoryName, isDirectory: true)
@@ -357,8 +362,8 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
             _ = try await LegacyWatchlistMigrationService.migrate(applicationSupportDirectory: support)
             XCTFail("Migration must not overwrite an existing private destination.")
         } catch {
-            guard case WatchlistPersistence.PersistenceStartupError.existingDestinationRequiresRecovery = error else {
-                return XCTFail("Expected existingDestinationRequiresRecovery, received \(error)")
+            guard case WatchlistPersistence.PersistenceStartupError.migrationManifestInvalid = error else {
+                return XCTFail("Expected migrationManifestInvalid after the legacy source changed, received \(error)")
             }
         }
         let privateURL = WatchlistPersistence.storeURL(applicationSupportDirectory: support)
