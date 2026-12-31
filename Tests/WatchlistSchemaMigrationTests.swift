@@ -310,6 +310,7 @@ final class WatchlistSchemaMigrationTests: XCTestCase {
         let support = FileManager.default.temporaryDirectory
             .appendingPathComponent("WatchlistLegacyMarker-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: support) }
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
 
         let legacyURL = WatchlistPersistence.legacyStoreURL(applicationSupportDirectory: support)
         let legacySchema = Schema([
