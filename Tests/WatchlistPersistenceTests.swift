@@ -1,5 +1,6 @@
 import XCTest
 import SwiftData
+import CryptoKit
 @testable import WATCHLIST
 
 @MainActor
@@ -135,7 +136,10 @@ final class WatchlistPersistenceTests: XCTestCase {
             XCTAssertEqual(detectedURL.standardizedFileURL, legacyURL.standardizedFileURL)
         }
 
-        try WatchlistPersistence.markMigrationComplete(applicationSupportDirectory: directory)
+        try WatchlistPersistence.markMigrationComplete(
+            applicationSupportDirectory: directory,
+            sourceSHA256: SHA256.hash(data: try Data(contentsOf: legacyURL)).map { String(format: "%02x", $0) }.joined()
+        )
         XCTAssertNoThrow(try WatchlistPersistence.makeContainer(applicationSupportDirectory: directory))
         XCTAssertTrue(FileManager.default.fileExists(atPath: legacyURL.path), "Legacydatabasen ska lämnas orörd.")
     }
@@ -420,7 +424,8 @@ final class WatchlistPersistenceTests: XCTestCase {
         // and persisted one valid record, but did not write the completion marker.
         do {
         let interruptedContainer = try WatchlistPersistence.makeMigrationDestinationContainer(
-            applicationSupportDirectory: directory
+            applicationSupportDirectory: directory,
+            sourceSHA256: SHA256.hash(data: try Data(contentsOf: legacyURL)).map { String(format: "%02x", $0) }.joined()
         )
         let interruptedContext = ModelContext(interruptedContainer)
         let partialItem = MediaItem(
