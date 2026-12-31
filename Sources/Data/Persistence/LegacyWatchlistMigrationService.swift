@@ -15,6 +15,18 @@ enum LegacyWatchlistMigrationService {
     }
 
     static func migrate(applicationSupportDirectory: URL) async throws -> ModelContainer {
+        // Migration is idempotent after its verified completion manifest has been
+        // committed. Re-entering recovery must validate and reopen the completed
+        // private store, not demand the now-removed in-progress attempt marker.
+        let completedMigrationURL = applicationSupportDirectory.appendingPathComponent(
+            WatchlistPersistence.migrationMarkerFileName
+        )
+        if FileManager.default.fileExists(atPath: completedMigrationURL.path) {
+            return try WatchlistPersistence.makeContainer(
+                applicationSupportDirectory: applicationSupportDirectory
+            )
+        }
+
         let legacyURL = WatchlistPersistence.legacyStoreURL(
             applicationSupportDirectory: applicationSupportDirectory
         )
