@@ -560,7 +560,7 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
     }
 
 
-    func testStartupDoesNotReconstructMarkerWhenPrivateStoreReceiptIsMissing() throws {
+    func testStartupRejectsInstallationMarkerWhenPrivateStoreReceiptIsMissing() throws {
         let support = try makeSupportDirectory()
         defer { try? FileManager.default.removeItem(at: support) }
 
@@ -574,21 +574,20 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
         try context.save()
 
         let markerURL = support.appendingPathComponent(WatchlistPersistence.installationMarkerFileName)
-        try FileManager.default.removeItem(at: markerURL)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: markerURL.path))
 
         XCTAssertThrowsError(try WatchlistPersistence.makeContainer(applicationSupportDirectory: support)) { error in
-            guard case WatchlistPersistence.PersistenceStartupError.installationEvidenceMissing = error else {
-                return XCTFail("Expected installationEvidenceMissing, received \(error)")
+            guard case WatchlistPersistence.PersistenceStartupError.installationEvidenceInvalid = error else {
+                return XCTFail("Expected installationEvidenceInvalid, received \\(error)")
             }
         }
-        XCTAssertFalse(FileManager.default.fileExists(atPath: markerURL.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: markerURL.path))
         XCTAssertTrue(
             FileManager.default.fileExists(
                 atPath: WatchlistPersistence.storeURL(applicationSupportDirectory: support).path
             )
         )
     }
-
 
     func testMigrationCompletionRejectsReceiptWithUnexpectedKeyBeforeWritingMarkers() throws {
         let support = try makeSupportDirectory()
