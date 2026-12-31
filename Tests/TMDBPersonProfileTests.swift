@@ -95,7 +95,7 @@ final class TMDBPersonProfileTests: XCTestCase {
 
         let response = try JSONDecoder().decode(TMDBPersonCombinedCredits.self, from: data)
 
-        XCTAssertEqual(response.cast.first?.displayTitle, "Okänd titel")
+        XCTAssertEqual(response.cast.first?.displayTitle, "Unknown title")
         XCTAssertNil(response.cast.first?.displayYear)
         XCTAssertNil(response.cast.first?.posterURL)
     }
