@@ -306,4 +306,92 @@ final class WatchlistSchemaMigrationTests: XCTestCase {
         ))
     }
 
+    func testPreviouslyVerifiedLegacyMarkerUpgradesWithoutReplacingPrivateStore() throws {
+        let support = FileManager.default.temporaryDirectory
+            .appendingPathComponent("WatchlistLegacyMarker-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: support) }
+
+        let legacyURL = WatchlistPersistence.legacyStoreURL(applicationSupportDirectory: support)
+        let legacySchema = Schema([
+            LibraryEntry.self,
+            EpisodeProgress.self,
+            EpisodeWatchEvent.self,
+            MovieWatchEvent.self,
+            ImportedWorkRating.self,
+            PremiereReminder.self,
+            CustomList.self,
+            CustomListItem.self
+        ])
+        let legacyConfiguration = ModelConfiguration(
+            schema: legacySchema,
+            url: legacyURL,
+            allowsSave: true,
+            cloudKitDatabase: .none
+        )
+        let legacyContainer = try ModelContainer(for: legacySchema, configurations: [legacyConfiguration])
+        let legacyContext = ModelContext(legacyContainer)
+        legacyContext.insert(LibraryEntry(item: MediaItem(
+            id: 881,
+            kind: .movie,
+            title: "Verified legacy record",
+            overview: "Source remains untouched",
+            releaseDate: "2025-03-06"
+        ), status: .watched))
+        try legacyContext.save()
+
+        let privateDirectory = support.appendingPathComponent(
+            WatchlistPersistence.storeDirectoryName,
+            isDirectory: true
+        )
+        try FileManager.default.createDirectory(at: privateDirectory, withIntermediateDirectories: true)
+        let privateURL = WatchlistPersistence.storeURL(applicationSupportDirectory: support)
+        let privateSchema = Schema([
+            LibraryEntry.self,
+            EpisodeProgress.self,
+            CachedNextEpisode.self,
+            EpisodeWatchEvent.self,
+            MovieWatchEvent.self,
+            ImportedWorkRating.self,
+            PremiereReminder.self,
+            CustomList.self,
+            CustomListItem.self
+        ])
+        let privateConfiguration = ModelConfiguration(
+            schema: privateSchema,
+            url: privateURL,
+            allowsSave: true,
+            cloudKitDatabase: .none
+        )
+        let privateContainer = try ModelContainer(for: privateSchema, configurations: [privateConfiguration])
+        let privateContext = ModelContext(privateContainer)
+        privateContext.insert(LibraryEntry(item: MediaItem(
+            id: 881,
+            kind: .movie,
+            title: "Verified legacy record",
+            overview: "Source remains untouched",
+            releaseDate: "2025-03-06"
+        ), status: .watched))
+        try privateContext.save()
+
+        try Data("Watchlist legacy migration verified".utf8).write(
+            to: support.appendingPathComponent(WatchlistPersistence.migrationMarkerFileName),
+            options: .atomic
+        )
+
+        let upgraded = try WatchlistPersistence.makeContainer(applicationSupportDirectory: support)
+        let context = ModelContext(upgraded)
+        let entries = try context.fetch(FetchDescriptor<LibraryEntry>())
+        let receipts = try context.fetch(FetchDescriptor<WatchlistInstallationReceipt>())
+        let marker = try String(
+            contentsOf: support.appendingPathComponent(WatchlistPersistence.migrationMarkerFileName),
+            encoding: .utf8
+        )
+
+        XCTAssertEqual(entries.count, 1)
+        XCTAssertEqual(entries.first?.title, "Verified legacy record")
+        XCTAssertEqual(receipts.count, 1)
+        XCTAssertNotEqual(marker, "Watchlist legacy migration verified")
+        XCTAssertTrue(marker.contains("sourceSHA256"))
+    }
+
 }
