@@ -109,7 +109,7 @@ enum WatchlistPersistence {
            String(data: oldMarkerData, encoding: .utf8) == "Watchlist legacy migration verified" {
             try markMigrationComplete(
                 applicationSupportDirectory: support,
-                sourceSHA256: sha256(ofStoreAt: legacyURL)
+                sourceSHA256: try sha256(ofStoreAt: legacyURL)
             )
         }
 
