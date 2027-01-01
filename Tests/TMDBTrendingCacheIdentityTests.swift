@@ -57,6 +57,28 @@ final class TMDBTrendingCacheTests: XCTestCase {
         configuration.protocolClasses = [TrendingStubURLProtocol.self]
         return TMDBClient(accessToken: token, session: URLSession(configuration: configuration))
     }
+
+    func testCacheRestoresPersistedResponseInNewInstance() async throws {
+        TrendingStubURLProtocol.reset()
+        let suiteName = "TMDBTrendingCacheTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer {
+            defaults.removePersistentDomain(forName: suiteName)
+            TrendingStubURLProtocol.reset()
+        }
+
+        let firstCache = TMDBTrendingCache(defaults: defaults)
+        let firstResult = try await firstCache.load(using: makeClient(token: "persistent-token"))
+
+        // A new actor has no in-memory entries; it must restore the response
+        // from the persistent store without issuing another network request.
+        let restoredCache = TMDBTrendingCache(defaults: defaults)
+        let restoredResult = try await restoredCache.load(using: makeClient(token: "persistent-token"))
+
+        XCTAssertEqual(firstResult.count, restoredResult.count)
+        XCTAssertEqual(TrendingStubURLProtocol.requestCount, 1)
+        XCTAssertEqual(TrendingStubURLProtocol.authorizationHeaders, ["Bearer persistent-token"])
+    }
 }
 
 private final class TrendingStubURLProtocol: URLProtocol {
