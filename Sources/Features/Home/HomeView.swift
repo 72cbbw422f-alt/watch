@@ -1775,6 +1775,8 @@ struct HomeView: View {
               force || (!isLoadingRecentlyAvailable && recentlyAvailable.isEmpty) else { return }
         let requestID = UUID()
         recentlyAvailableRequestID = requestID
+        homeRecentlyAvailableProviders = [:]
+        isLoadingRecentlyAvailableProviders = false
         isLoadingRecentlyAvailable = true
         defer {
             if recentlyAvailableRequestID == requestID {
@@ -1820,6 +1822,7 @@ struct HomeView: View {
     ) async {
         guard !releases.isEmpty else {
             homeRecentlyAvailableProviders = [:]
+            isLoadingRecentlyAvailableProviders = false
             return
         }
         isLoadingRecentlyAvailableProviders = true
