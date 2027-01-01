@@ -452,10 +452,33 @@ enum WatchlistNotificationService {
             }
         }
 
+        // One-shot alerts must not be re-created after delivery. A transient
+        // metadata failure can trigger a 30-minute retry, so pending requests
+        // alone are insufficient once iOS has already delivered an alert.
+        let deliveredIDs = Set(
+            (await center.deliveredNotifications()).map { $0.request.identifier }
+        )
+        let sentImmediateKey = "watchlist.notifications.sentImmediateIDs"
+        var sentImmediateIDs = Set(
+            UserDefaults.standard.stringArray(forKey: sentImmediateKey) ?? []
+        )
+        sentImmediateIDs.formUnion(deliveredIDs)
+        let alreadySentIDs = Set(
+            requests.filter { $0.trigger is UNTimeIntervalNotificationTrigger }
+                .map(\.identifier)
+        ).intersection(sentImmediateIDs)
+        let filteredRequests = requests.filter {
+            !($0.trigger is UNTimeIntervalNotificationTrigger &&
+              sentImmediateIDs.contains($0.identifier))
+        }
+        if !alreadySentIDs.isEmpty {
+            WatchlistPerformanceLog.mark("notification_sync.duplicate_immediate_suppressed count=\(alreadySentIDs.count)")
+        }
+
         // Keep the nearest known events within the remaining iOS capacity.
         // Manual premiere reminders are not ours to remove, so reserve their
         // existing slots before replacing the app-managed schedule.
-        let orderedRequests: [UNNotificationRequest] = requests.sorted {
+        let orderedRequests: [UNNotificationRequest] = filteredRequests.sorted {
             (lhs: UNNotificationRequest, rhs: UNNotificationRequest) -> Bool in
             scheduledDate(for: lhs.trigger) < scheduledDate(for: rhs.trigger)
         }
@@ -526,6 +549,14 @@ enum WatchlistNotificationService {
             throw schedulingError
         }
 
+        sentImmediateIDs.formUnion(
+            limitedRequests
+                .filter { $0.trigger is UNTimeIntervalNotificationTrigger }
+                .map(\.identifier)
+        )
+        // Bound the persisted de-duplication history while retaining recent IDs.
+        let recentSentIDs = Array(sentImmediateIDs).sorted().suffix(500)
+        UserDefaults.standard.set(Array(recentSentIDs), forKey: sentImmediateKey)
         for (key, providerIDs) in streamingBaselineSnapshotsToCommit {
             UserDefaults.standard.set(providerIDs, forKey: key)
         }
