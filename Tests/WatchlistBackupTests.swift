@@ -190,7 +190,7 @@ final class WatchlistBackupTests: XCTestCase {
         )
         let context = ModelContext(container)
         let item = MediaItem(
-            id: 1396, kind: .tv, title: "Breaking Bad", overview: "",
+            id: 1396, kind: .television, title: "Breaking Bad", overview: "",
             posterPath: nil, backdropPath: nil, releaseDate: nil, voteAverage: 9
         )
         let entry = LibraryEntry(item: item, status: .watching)
