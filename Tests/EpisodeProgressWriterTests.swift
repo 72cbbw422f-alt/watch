@@ -198,7 +198,8 @@ func testCaughtUpCheckUsesPersistedAiredEpisodesAndIgnoresFutureEpisodes() async
         let caughtUpBeforeSecond = try await writer.hasWatchedAllAiredEpisodes(
             seriesID: 1396,
             episodes: [first, second, future],
-            todayISODate: "2026-12-26"
+            todayISODate: "2026-12-26",
+            including: EpisodeProgress.makeStableID(seriesID: 1396, seasonNumber: first.seasonNumber, episodeNumber: first.episodeNumber)
         )
         XCTAssertFalse(caughtUpBeforeSecond)
 
@@ -206,7 +207,8 @@ func testCaughtUpCheckUsesPersistedAiredEpisodesAndIgnoresFutureEpisodes() async
         let caughtUpAfterSecond = try await writer.hasWatchedAllAiredEpisodes(
             seriesID: 1396,
             episodes: [first, second, future],
-            todayISODate: "2026-12-26"
+            todayISODate: "2026-12-26",
+            including: EpisodeProgress.makeStableID(seriesID: 1396, seasonNumber: second.seasonNumber, episodeNumber: second.episodeNumber)
         )
         XCTAssertTrue(caughtUpAfterSecond)
     }
