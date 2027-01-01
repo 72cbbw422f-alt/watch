@@ -270,11 +270,16 @@ struct HomeView: View {
                 // batches during the first few seconds after launch.
                 try await Task.sleep(nanoseconds: 5_000_000_000)
                 try Task.checkCancellation()
-                // These catalogues are independent. Start them together so a
-                // slow "New to watch" response cannot hold back Coming Soon.
-                async let recentlyAvailableTask: Void = loadRecentlyAvailable()
-                async let upcomingReleasesTask: Void = loadUpcomingReleases()
-                _ = await (recentlyAvailableTask, upcomingReleasesTask)
+                // Keep the first background burst bounded. Each catalogue
+                // fans out into several TMDB requests of its own; launching both
+                // together creates a six-request burst while poster decoding is
+                // still warming up. Load the more immediately useful regional
+                // shelf first, then give the UI a short breathing window.
+                await loadRecentlyAvailable()
+                try Task.checkCancellation()
+                try await Task.sleep(nanoseconds: 2_000_000_000)
+                try Task.checkCancellation()
+                await loadUpcomingReleases()
                 // Defer secondary catalogue artwork until the primary screen
                 // and the first tab transitions have had time to settle.
                 try await Task.sleep(nanoseconds: 10_000_000_000)
