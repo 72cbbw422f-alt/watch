@@ -344,10 +344,13 @@ enum WatchlistNotificationService {
                       ) else { continue }
                 requests.append(request)
             } else {
-                // Refresh the next announced episode while the app is active so
-                // newly published episode and season dates can be scheduled.
+                // Only fetch TV metadata when a corresponding notification type
+                // is enabled. Otherwise a library sync should not spend network
+                // time refreshing data that cannot produce a notification.
+                let needsEpisodeMetadata = WatchlistNotificationPreferences.episodes
+                let needsSeasonMetadata = WatchlistNotificationPreferences.seasons
                 var upcomingSeason: TVSeason?
-                if let tmdbClient {
+                if (needsEpisodeMetadata || needsSeasonMetadata), let tmdbClient {
                     do {
                         let detailsStart = ProcessInfo.processInfo.systemUptime
                         let details = try await tmdbClient.televisionDetails(id: entry.tmdbID)
