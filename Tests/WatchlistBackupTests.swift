@@ -178,6 +178,53 @@ final class WatchlistBackupTests: XCTestCase {
         XCTAssertEqual(savedReminders.map(\.stableID), ["movie-13"])
     }
 
+
+    @MainActor
+    func testRestoredEpisodeProgressWithoutDerivedCacheRequestsProgressHydration() async throws {
+        let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+        let container = try ModelContainer(
+            for: LibraryEntry.self, EpisodeProgress.self, EpisodeWatchEvent.self, MovieWatchEvent.self,
+            ImportedWorkRating.self, CustomList.self, CustomListItem.self, PremiereReminder.self,
+            CachedNextEpisode.self,
+            configurations: configuration
+        )
+        let context = ModelContext(container)
+        let item = MediaItem(
+            id: 1396, kind: .tv, title: "Breaking Bad", overview: "",
+            posterPath: nil, backdropPath: nil, releaseDate: nil, voteAverage: 9
+        )
+        let entry = LibraryEntry(item: item, status: .watching)
+        let episode = TVEpisode(
+            id: 101, name: "Pilot", overview: "", episodeNumber: 1,
+            seasonNumber: 1, airDate: "2026-01-10", runtime: nil,
+            stillPath: nil, voteAverage: 8
+        )
+        let progress = EpisodeProgress(seriesID: 1396, episode: episode, isWatched: true)
+        let backup = WatchlistBackup(
+            library: [LibraryRecord(entry)],
+            episodeProgress: [EpisodeProgressRecord(progress)],
+            episodeHistory: [], customLists: [], customListItems: [],
+            premiereReminders: []
+        )
+
+        _ = try await WatchlistImportService.merge(backup, into: context)
+
+        XCTAssertEqual(try context.fetch(FetchDescriptor<EpisodeProgress>()).count, 1)
+        XCTAssertTrue(try context.fetch(FetchDescriptor<CachedNextEpisode>()).isEmpty)
+        XCTAssertTrue(
+            ProgressQueueRefreshSelection.needsRefresh(
+                refreshRemote: true,
+                alreadyRefreshed: false,
+                cachedEpisodeCount: 0,
+                newestFetch: nil,
+                now: Date(timeIntervalSince1970: 1_800_000_000),
+                cacheLifetime: 12 * 60 * 60,
+                missingCacheOnly: true
+            )
+        )
+    }
+
+
     func testOlderSchemaV1BackupWithoutMovieHistoryStillDecodes() throws {
         let json = """
         {
