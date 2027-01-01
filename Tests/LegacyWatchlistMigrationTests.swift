@@ -627,4 +627,34 @@ final class LegacyWatchlistMigrationTests: XCTestCase {
         )
     }
 
+
+    func testCompletedMigrationCanBeReopenedRepeatedlyWithoutDuplicatingRecords() async throws {
+        let support = try makeSupportDirectory()
+        defer { try? FileManager.default.removeItem(at: support) }
+        try createLegacyStore(in: support)
+
+        let legacyURL = WatchlistPersistence.legacyStoreURL(applicationSupportDirectory: support)
+        _ = try LegacyWatchlistStoreReader.makeBackup(from: legacyURL)
+
+        let firstContainer = try await LegacyWatchlistMigrationService.migrate(
+            applicationSupportDirectory: support
+        )
+        let firstContext = ModelContext(firstContainer)
+        let firstLibraryCount = try firstContext.fetch(FetchDescriptor<LibraryEntry>()).count
+        let firstEpisodeHistoryCount = try firstContext.fetch(FetchDescriptor<EpisodeWatchEvent>()).count
+        let firstMovieHistoryCount = try firstContext.fetch(FetchDescriptor<MovieWatchEvent>()).count
+        let sourceFingerprint = try WatchlistPersistence.sha256(ofStoreAt: legacyURL)
+
+        let secondContainer = try await LegacyWatchlistMigrationService.migrate(
+            applicationSupportDirectory: support
+        )
+        let secondContext = ModelContext(secondContainer)
+
+        XCTAssertEqual(try secondContext.fetch(FetchDescriptor<LibraryEntry>()).count, firstLibraryCount)
+        XCTAssertEqual(try secondContext.fetch(FetchDescriptor<EpisodeWatchEvent>()).count, firstEpisodeHistoryCount)
+        XCTAssertEqual(try secondContext.fetch(FetchDescriptor<MovieWatchEvent>()).count, firstMovieHistoryCount)
+        XCTAssertEqual(try WatchlistPersistence.sha256(ofStoreAt: legacyURL), sourceFingerprint)
+        XCTAssertNoThrow(try WatchlistPersistence.makeContainer(applicationSupportDirectory: support))
+    }
+
 }
