@@ -19,6 +19,11 @@ on:
 permissions:
   contents: read
 
+# Match the existing iOS CI version identity; do not generate a new version.
+env:
+  APP_VERSION: "1.0.0"
+  BUILD_NUMBER: "2191"
+
 concurrency:
   group: watchlist-test-ipa
   cancel-in-progress: false
@@ -63,6 +68,8 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build/DerivedData \
+            MARKETING_VERSION="$APP_VERSION" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             CODE_SIGNING_ALLOWED=NO \
             build
 
@@ -71,8 +78,10 @@ jobs:
         run: |
           set -euo pipefail
           APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/WATCHLIST.app"
-          IPA_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Info.plist")
-          IPA_BUILD_NUMBER=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_PATH/Info.plist")
+          IPA_VERSION="$APP_VERSION"
+          IPA_BUILD_NUMBER="$BUILD_NUMBER"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP_PATH/Info.plist" | grep -Fx "$IPA_VERSION"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP_PATH/Info.plist" | grep -Fx "$IPA_BUILD_NUMBER"
           echo "IPA_VERSION=$IPA_VERSION" >> "$GITHUB_ENV"
           echo "IPA_BUILD_NUMBER=$IPA_BUILD_NUMBER" >> "$GITHUB_ENV"
           echo "Preserving project version $IPA_VERSION ($IPA_BUILD_NUMBER)"
