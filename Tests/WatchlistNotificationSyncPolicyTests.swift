@@ -4,6 +4,28 @@ import XCTest
 final class WatchlistNotificationSyncPolicyTests: XCTestCase {
     private let referenceDate = Date(timeIntervalSince1970: 1_800_000_000)
 
+    func testImmediateNotificationPolicySuppressesPreviouslySentIDs() {
+        let candidates: Set<String> = ["streaming-a", "season-b", "episode-c"]
+        let sent: Set<String> = ["streaming-a", "episode-c"]
+
+        XCTAssertEqual(
+            WatchlistImmediateNotificationPolicy.alreadySentIDs(
+                candidateIDs: candidates,
+                sentIDs: sent
+            ),
+            ["streaming-a", "episode-c"]
+        )
+    }
+
+    func testImmediateNotificationPolicyKeepsNewIDsEligible() {
+        XCTAssertTrue(
+            WatchlistImmediateNotificationPolicy.alreadySentIDs(
+                candidateIDs: ["streaming-new", "season-new"],
+                sentIDs: ["streaming-old"]
+            ).isEmpty
+        )
+    }
+
     func testMissingPreviousSyncAllowsInitialSynchronization() {
         XCTAssertTrue(
             WatchlistNotificationSyncPolicy.shouldSynchronize(
