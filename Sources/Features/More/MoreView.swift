@@ -15,7 +15,7 @@ struct MoreView: View {
                             .font(.system(size: 9, weight: .bold))
                             .tracking(2.2)
                             .foregroundStyle(WatchlistColor.accent)
-                        Text("More")
+                        Text("Settings")
                             .font(.system(size: 32, weight: .semibold, design: .rounded))
                             .foregroundStyle(WatchlistColor.primaryText)
                         Text("Your settings, reminders and tools, all in one place.")
