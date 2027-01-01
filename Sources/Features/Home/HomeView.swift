@@ -16,6 +16,7 @@ struct HomeView: View {
     @State private var upcomingReleasesRequestID = UUID()
     @State private var recentlyAvailable: [HomeUpcomingRelease] = []
     @State private var isLoadingRecentlyAvailable = false
+    @State private var recentlyAvailableLoadHadFailures = false
     @State private var recentlyAvailableRequestID = UUID()
     @State private var homeRecentlyAvailableProviders: [String: [TMDBWatchProvider]] = [:]
     @State private var homeRecentlyAvailableProviderFailures: Set<String> = []
@@ -1264,7 +1265,9 @@ struct HomeView: View {
             if isLoadingRecentlyAvailable && recentlyAvailable.isEmpty {
                 ProgressView().tint(WatchlistColor.accent).padding(.horizontal, 20)
             } else if visibleRecentlyAvailable.isEmpty {
-                Text("New theatrical and streaming releases appear here when available in your region.")
+                Text(recentlyAvailableLoadHadFailures
+                     ? "New releases could not be loaded right now. Pull to refresh and try again."
+                     : "New theatrical and streaming releases appear here when available in your region.")
                     .font(.system(size: 11))
                     .foregroundStyle(WatchlistColor.secondaryText)
                     .padding(.horizontal, 20)
@@ -1784,6 +1787,7 @@ struct HomeView: View {
         homeRecentlyAvailableProviders = [:]
         homeRecentlyAvailableProviderFailures = []
         isLoadingRecentlyAvailableProviders = false
+        recentlyAvailableLoadHadFailures = false
         isLoadingRecentlyAvailable = true
         defer {
             if recentlyAvailableRequestID == requestID {
@@ -1791,11 +1795,19 @@ struct HomeView: View {
             }
         }
         let client = TMDBConfiguration.makeClient()
-        async let cinema = try? client.nowPlayingMovies()
-        async let streamingMovies = try? client.newlyStreamingMovies()
-        async let streamingSeries = try? client.newlyStreamingTelevision()
-        let (cinemaItems, movieItems, seriesItems) = await (cinema, streamingMovies, streamingSeries)
+        async let cinema = Result { try await client.nowPlayingMovies() }
+        async let streamingMovies = Result { try await client.newlyStreamingMovies() }
+        async let streamingSeries = Result { try await client.newlyStreamingTelevision() }
+        let (cinemaResult, movieResult, seriesResult) = await (cinema, streamingMovies, streamingSeries)
         guard !Task.isCancelled, recentlyAvailableRequestID == requestID else { return }
+
+        // Preserve any successful catalogue responses, but don't present three
+        // failed requests as a legitimate empty regional catalogue.
+        let results = [cinemaResult, movieResult, seriesResult]
+        recentlyAvailableLoadHadFailures = results.contains { if case .failure = $0 { return true }; return false }
+        let cinemaItems = try? cinemaResult.get()
+        let movieItems = try? movieResult.get()
+        let seriesItems = try? seriesResult.get()
         var merged: [HomeUpcomingRelease] = []
         var seen = Set<String>()
         func append(_ items: [MediaItem]?, label: String) {
