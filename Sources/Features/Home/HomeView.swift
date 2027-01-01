@@ -17,6 +17,8 @@ struct HomeView: View {
     @State private var recentlyAvailable: [HomeUpcomingRelease] = []
     @State private var isLoadingRecentlyAvailable = false
     @State private var recentlyAvailableRequestID = UUID()
+    @State private var homeRecentlyAvailableProviders: [String: [TMDBWatchProvider]] = [:]
+    @State private var isLoadingRecentlyAvailableProviders = false
     @AppStorage("watchlist.streaming.region") private var selectedStreamingRegion = "SE"
     @State private var internationalStreaming: [HomeUpcomingRelease] = []
     @State private var internationalStreamingProviders: [String: [TMDBWatchProvider]] = [:]
@@ -265,10 +267,11 @@ struct HomeView: View {
                 // batches during the first few seconds after launch.
                 try await Task.sleep(nanoseconds: 5_000_000_000)
                 try Task.checkCancellation()
-                await loadRecentlyAvailable()
-                try await Task.sleep(nanoseconds: 5_000_000_000)
-                try Task.checkCancellation()
-                await loadUpcomingReleases()
+                // These catalogues are independent. Start them together so a
+                // slow "New to watch" response cannot hold back Coming Soon.
+                async let recentlyAvailableTask: Void = loadRecentlyAvailable()
+                async let upcomingReleasesTask: Void = loadUpcomingReleases()
+                _ = await (recentlyAvailableTask, upcomingReleasesTask)
                 // Defer secondary catalogue artwork until the primary screen
                 // and the first tab transitions have had time to settle.
                 try await Task.sleep(nanoseconds: 10_000_000_000)
@@ -1286,7 +1289,7 @@ struct HomeView: View {
                                         .font(.system(size: 9, weight: .bold))
                                         .foregroundStyle(WatchlistColor.accent)
                                         .lineLimit(1)
-                                    let providers = (internationalStreamingProviders[release.id] ?? [])
+                                    let providers = (homeRecentlyAvailableProviders[release.id] ?? [])
                                         .filter { HomeStreamingService.match($0.providerName) != nil }
                                         .sorted {
                                             (HomeStreamingService.match($0.providerName)?.rawValue ?? Int.max) <
@@ -1314,8 +1317,13 @@ struct HomeView: View {
                                                 }
                                             }
                                         }
-                                    } else {
+                                    } else if isLoadingRecentlyAvailableProviders {
                                         Text("Loading providers…")
+                                            .font(.system(size: 8, weight: .medium))
+                                            .foregroundStyle(WatchlistColor.mutedText)
+                                            .lineLimit(1)
+                                    } else {
+                                        Text("Availability not listed")
                                             .font(.system(size: 8, weight: .medium))
                                             .foregroundStyle(WatchlistColor.mutedText)
                                             .lineLimit(1)
@@ -1797,9 +1805,58 @@ struct HomeView: View {
         append(cinemaItems, label: "NEW IN THEATRES")
         append(movieItems, label: "NEW ON STREAMING")
         append(seriesItems, label: "NEW SERIES")
-        recentlyAvailable = merged
+        let sorted = merged
             .filter { !$0.sortDate.isEmpty }
             .sorted { $0.sortDate > $1.sortDate }
+        recentlyAvailable = sorted
+        await loadHomeRecentlyAvailableProviders(for: Array(sorted.prefix(16)), client: client, requestID: requestID)
+    }
+
+    @MainActor
+    private func loadHomeRecentlyAvailableProviders(
+        for releases: [HomeUpcomingRelease],
+        client: TMDBClient,
+        requestID: UUID
+    ) async {
+        guard !releases.isEmpty else {
+            homeRecentlyAvailableProviders = [:]
+            return
+        }
+        isLoadingRecentlyAvailableProviders = true
+        defer {
+            if recentlyAvailableRequestID == requestID {
+                isLoadingRecentlyAvailableProviders = false
+            }
+        }
+
+        // Keep Home's provider state independent from the full Streaming page.
+        // Small batches limit TMDB request bursts while still hydrating visible cards.
+        var resolved: [String: [TMDBWatchProvider]] = [:]
+        for batchStart in stride(from: 0, to: releases.count, by: 4) {
+            guard !Task.isCancelled, recentlyAvailableRequestID == requestID else { return }
+            let batchEnd = min(batchStart + 4, releases.count)
+            let batch = Array(releases[batchStart..<batchEnd])
+            let results = await withTaskGroup(of: (String, [TMDBWatchProvider]).self) { group in
+                for release in batch {
+                    group.addTask {
+                        do {
+                            let result = try await client.watchProviders(for: release.item, country: "SE")
+                            return (release.id, result?.flatrate ?? [])
+                        } catch {
+                            return (release.id, [])
+                        }
+                    }
+                }
+                var values: [(String, [TMDBWatchProvider])] = []
+                for await value in group { values.append(value) }
+                return values
+            }
+            guard !Task.isCancelled, recentlyAvailableRequestID == requestID else { return }
+            for (stableID, providers) in results {
+                resolved[stableID] = providers
+            }
+            homeRecentlyAvailableProviders = resolved
+        }
     }
 
     private var upcomingReleaseSection: some View {
