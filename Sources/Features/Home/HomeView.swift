@@ -1779,6 +1779,17 @@ struct HomeView: View {
     }
 
     @MainActor
+    private func captureRecentlyAvailableResult(
+        _ operation: @Sendable () async throws -> [MediaItem]
+    ) async -> Result<[MediaItem], Error> {
+        do {
+            return .success(try await operation())
+        } catch {
+            return .failure(error)
+        }
+    }
+
+    @MainActor
     private func loadRecentlyAvailable(force: Bool = false) async {
         guard TMDBConfiguration.isConfigured,
               force || (!isLoadingRecentlyAvailable && recentlyAvailable.isEmpty) else { return }
@@ -1795,9 +1806,9 @@ struct HomeView: View {
             }
         }
         let client = TMDBConfiguration.makeClient()
-        async let cinema = Result { try await client.nowPlayingMovies() }
-        async let streamingMovies = Result { try await client.newlyStreamingMovies() }
-        async let streamingSeries = Result { try await client.newlyStreamingTelevision() }
+        async let cinema = captureRecentlyAvailableResult { try await client.nowPlayingMovies() }
+        async let streamingMovies = captureRecentlyAvailableResult { try await client.newlyStreamingMovies() }
+        async let streamingSeries = captureRecentlyAvailableResult { try await client.newlyStreamingTelevision() }
         let (cinemaResult, movieResult, seriesResult) = await (cinema, streamingMovies, streamingSeries)
         guard !Task.isCancelled, recentlyAvailableRequestID == requestID else { return }
 
