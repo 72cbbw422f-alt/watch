@@ -18,6 +18,7 @@ struct HomeView: View {
     @State private var isLoadingRecentlyAvailable = false
     @State private var recentlyAvailableRequestID = UUID()
     @State private var homeRecentlyAvailableProviders: [String: [TMDBWatchProvider]] = [:]
+    @State private var homeRecentlyAvailableProviderFailures: Set<String> = []
     @State private var isLoadingRecentlyAvailableProviders = false
     @AppStorage("watchlist.streaming.region") private var selectedStreamingRegion = "SE"
     @State private var internationalStreaming: [HomeUpcomingRelease] = []
@@ -1317,7 +1318,12 @@ struct HomeView: View {
                                                 }
                                             }
                                         }
-                                    } else if isLoadingRecentlyAvailableProviders {
+                                    } else if homeRecentlyAvailableProviderFailures.contains(release.id) {
+                                        Text("Availability temporarily unavailable")
+                                            .font(.system(size: 8, weight: .medium))
+                                            .foregroundStyle(WatchlistColor.mutedText)
+                                            .lineLimit(1)
+                                    } else if isLoadingRecentlyAvailableProviders && homeRecentlyAvailableProviders[release.id] == nil {
                                         Text("Loading providers…")
                                             .font(.system(size: 8, weight: .medium))
                                             .foregroundStyle(WatchlistColor.mutedText)
@@ -1776,6 +1782,7 @@ struct HomeView: View {
         let requestID = UUID()
         recentlyAvailableRequestID = requestID
         homeRecentlyAvailableProviders = [:]
+        homeRecentlyAvailableProviderFailures = []
         isLoadingRecentlyAvailableProviders = false
         isLoadingRecentlyAvailable = true
         defer {
@@ -1839,24 +1846,31 @@ struct HomeView: View {
             guard !Task.isCancelled, recentlyAvailableRequestID == requestID else { return }
             let batchEnd = min(batchStart + 4, releases.count)
             let batch = Array(releases[batchStart..<batchEnd])
-            let results = await withTaskGroup(of: (String, [TMDBWatchProvider]).self) { group in
+            let results = await withTaskGroup(of: (String, [TMDBWatchProvider], Bool).self) { group in
                 for release in batch {
                     group.addTask {
                         do {
                             let result = try await client.watchProviders(for: release.item, country: "SE")
-                            return (release.id, result?.flatrate ?? [])
+                            return (release.id, result?.flatrate ?? [], false)
+                        } catch is CancellationError {
+                            return (release.id, [], true)
                         } catch {
-                            return (release.id, [])
+                            return (release.id, [], true)
                         }
                     }
                 }
-                var values: [(String, [TMDBWatchProvider])] = []
+                var values: [(String, [TMDBWatchProvider], Bool)] = []
                 for await value in group { values.append(value) }
                 return values
             }
             guard !Task.isCancelled, recentlyAvailableRequestID == requestID else { return }
-            for (stableID, providers) in results {
+            for (stableID, providers, failed) in results {
                 resolved[stableID] = providers
+                if failed {
+                    homeRecentlyAvailableProviderFailures.insert(stableID)
+                } else {
+                    homeRecentlyAvailableProviderFailures.remove(stableID)
+                }
             }
             homeRecentlyAvailableProviders = resolved
         }
