@@ -41,11 +41,13 @@ struct DiscoverView: View {
             ScrollView(showsIndicators: false) {
                 LazyVStack(alignment: .leading, spacing: 25) {
                     header
+                    // Keep the media scope immediately below the title so Movies
+                    // and TV Shows are always available without scrolling past results.
+                    mediaPicker
                     searchField
                     if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         liveSearchSuggestions
                     }
-                    mediaPicker
 
                     if let errorMessage {
                         ContentUnavailableView(
