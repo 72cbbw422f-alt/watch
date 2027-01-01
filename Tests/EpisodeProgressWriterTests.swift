@@ -211,6 +211,15 @@ func testCaughtUpCheckUsesPersistedAiredEpisodesAndIgnoresFutureEpisodes() async
             including: EpisodeProgress.makeStableID(seriesID: 1396, seasonNumber: second.seasonNumber, episodeNumber: second.episodeNumber)
         )
         XCTAssertTrue(caughtUpAfterSecond)
+
+        // Bulk season completion has already persisted every changed episode,
+        // so the return-watch check must also work without an optimistic ID.
+        let caughtUpFromPersistedState = try await writer.hasWatchedAllAiredEpisodes(
+            seriesID: 1396,
+            episodes: [first, second, future],
+            todayISODate: "2026-12-26"
+        )
+        XCTAssertTrue(caughtUpFromPersistedState)
     }
 
 }
