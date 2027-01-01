@@ -113,7 +113,7 @@ struct AppRootView: View {
             .toolbarColorScheme(.dark, for: .navigationBar)
             .tag(5)
             .tabItem {
-                Label("More", systemImage: "ellipsis")
+                Label("Settings", systemImage: "gearshape")
             }
         }
         .environment(\.locale, Locale(identifier: "en_001"))
