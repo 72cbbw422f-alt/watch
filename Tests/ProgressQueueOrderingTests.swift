@@ -66,4 +66,37 @@ final class ProgressQueueOrderingTests: XCTestCase {
             )
         )
     }
+
+    func testMissingCacheOnlyRefreshHydratesSeriesWithoutCachedEpisodes() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+        XCTAssertTrue(
+            ProgressQueueRefreshSelection.needsRefresh(
+                refreshRemote: true,
+                alreadyRefreshed: false,
+                cachedEpisodeCount: 0,
+                newestFetch: nil,
+                now: now,
+                cacheLifetime: 12 * 60 * 60,
+                missingCacheOnly: true
+            )
+        )
+    }
+
+    func testMissingCacheOnlyRefreshDoesNotRefreshExistingCache() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+        XCTAssertFalse(
+            ProgressQueueRefreshSelection.needsRefresh(
+                refreshRemote: true,
+                alreadyRefreshed: false,
+                cachedEpisodeCount: 12,
+                newestFetch: now.addingTimeInterval(-86_400),
+                now: now,
+                cacheLifetime: 12 * 60 * 60,
+                missingCacheOnly: true
+            )
+        )
+    }
+
 }

@@ -1,8 +1,6 @@
 import Foundation
 import SwiftData
 
-/// Performs the one-time legacy migration without ever writing to the source store.
-/// The destination can be reused after an interrupted attempt because matching records are reconciled from the source snapshot.
 @MainActor
 enum LegacyWatchlistMigrationService {
     enum MigrationError: LocalizedError {
@@ -11,101 +9,98 @@ enum LegacyWatchlistMigrationService {
         var errorDescription: String? {
             switch self {
             case .verificationFailed(let collection):
-                return "Verification failed for \(collection). The original database has been left untouched and migration has not been marked as complete."
+                return "The migrated \(collection) records did not match the original database. The original database remains untouched and migration has not been marked complete."
             }
         }
     }
 
     static func migrate(applicationSupportDirectory: URL) async throws -> ModelContainer {
-        let legacyURL = applicationSupportDirectory
-            .appendingPathComponent(WatchlistPersistence.legacyDefaultStoreFileName)
-        let backup = try LegacyWatchlistStoreReader.makeBackup(from: legacyURL)
-        try backup.validate()
+        // Migration is idempotent after its verified completion manifest has been
+        // committed. Re-entering recovery must validate and reopen the completed
+        // private store, not demand the now-removed in-progress attempt marker.
+        let completedMigrationURL = applicationSupportDirectory.appendingPathComponent(
+            WatchlistPersistence.migrationMarkerFileName
+        )
+        if FileManager.default.fileExists(atPath: completedMigrationURL.path) {
+            return try WatchlistPersistence.makeContainer(
+                applicationSupportDirectory: applicationSupportDirectory
+            )
+        }
 
-        let destination = try WatchlistPersistence.makeMigrationDestinationContainer(
+        let legacyURL = WatchlistPersistence.legacyStoreURL(
             applicationSupportDirectory: applicationSupportDirectory
+        )
+        // Bind the exported snapshot to one stable source state. If the read-only
+        // SwiftData open/read causes a WAL checkpoint, or another writer changes the
+        // legacy database while the snapshot is being created, fail closed rather than
+        // attaching a post-read fingerprint to potentially older backup contents.
+        let sourceFingerprintBeforeRead = try WatchlistPersistence.sha256(ofStoreAt: legacyURL)
+
+        // Reject an unclaimed existing destination before opening the legacy store.
+        // A read-only SwiftData open can still alter SQLite sidecar state, so the
+        // destination ownership check must happen before attempting the snapshot.
+        try WatchlistPersistence.prepareMigrationAttempt(
+            applicationSupportDirectory: applicationSupportDirectory,
+            sourceSHA256: sourceFingerprintBeforeRead
+        )
+
+        let backup = try await LegacyWatchlistStoreReader.makeBackupOffMainActor(from: legacyURL)
+        try backup.validate()
+        let sourceFingerprint = try WatchlistPersistence.sha256(ofStoreAt: legacyURL)
+        guard sourceFingerprint == sourceFingerprintBeforeRead else {
+            throw MigrationError.verificationFailed("legacy source changed while creating the backup snapshot")
+        }
+
+        // A retry may rebuild only a destination created by this matching migration attempt.
+        let destination = try WatchlistPersistence.makeMigrationDestinationContainer(
+            applicationSupportDirectory: applicationSupportDirectory,
+            sourceSHA256: sourceFingerprint
         )
         let importContext = ModelContext(destination)
+        _ = try await WatchlistImportService.merge(backup, into: importContext)
 
-        // Recovery mode reconciles every matching record from the verified snapshot,
-        // so a retry also repairs rows left incomplete by an interrupted migration.
-        _ = try await WatchlistImportService.merge(
-            backup,
-            into: importContext,
-            replacingExistingLibraryRecords: true
-        )
-
-        // Verify through a fresh context after the import actor has committed.
-        // Compare complete serialized records, not only IDs: an interrupted or
-        // previously corrupted row with a matching ID must never pass verification.
         let verificationContext = ModelContext(destination)
-        try verify(backup, in: verificationContext)
+        let migrated = try WatchlistBackupService.makeBackup(from: verificationContext)
+        try verify(backup, against: migrated)
 
-        // Deliberately the final operation: startup remains blocked until every
-        // imported record has been confirmed in the destination.
+        // Ensure the source did not change between snapshot creation and verification.
+        // The manifest is written only after both record-level and source-fingerprint checks pass.
+        guard try WatchlistPersistence.sha256(ofStoreAt: legacyURL) == sourceFingerprint else {
+            throw MigrationError.verificationFailed("legacy source changed during migration")
+        }
+
+        // This manifest is the final operation. Startup remains blocked until full verification succeeds.
         try WatchlistPersistence.markMigrationComplete(
-            applicationSupportDirectory: applicationSupportDirectory
+            applicationSupportDirectory: applicationSupportDirectory,
+            sourceSHA256: sourceFingerprint
         )
         return destination
     }
 
-    private static func verify(_ backup: WatchlistBackup, in context: ModelContext) throws {
-        let library = try context.fetch(FetchDescriptor<LibraryEntry>())
-            .map(LibraryRecord.init).sorted { $0.stableID < $1.stableID }
-        let progress = try context.fetch(FetchDescriptor<EpisodeProgress>())
-            .map(EpisodeProgressRecord.init).sorted { $0.stableID < $1.stableID }
-        let episodeHistory = try context.fetch(FetchDescriptor<EpisodeWatchEvent>())
-            .map(EpisodeHistoryRecord.init).sorted { $0.id.uuidString < $1.id.uuidString }
-        let movieHistory = try context.fetch(FetchDescriptor<MovieWatchEvent>())
-            .map(MovieHistoryRecord.init).sorted { $0.id.uuidString < $1.id.uuidString }
-        let ratings = try context.fetch(FetchDescriptor<ImportedWorkRating>())
-            .map(ImportedWorkRatingRecord.init).sorted { $0.stableID < $1.stableID }
-        let lists = try context.fetch(FetchDescriptor<CustomList>())
-            .map(CustomListRecord.init).sorted { $0.id < $1.id }
-        let listItems = try context.fetch(FetchDescriptor<CustomListItem>())
-            .map(CustomListItemRecord.init).sorted { $0.stableID < $1.stableID }
-        let reminders = try context.fetch(FetchDescriptor<PremiereReminder>())
-            .map(PremiereReminderRecord.init).sorted { $0.stableID < $1.stableID }
-
-        guard try recordsMatch(
-            backup.library, library, key: \.stableID
-        ) else {
-            throw MigrationError.verificationFailed("biblioteket")
+    private static func verify(_ expected: WatchlistBackup, against actual: WatchlistBackup) throws {
+        guard try recordsMatch(expected.library, actual.library, key: \.stableID) else {
+            throw MigrationError.verificationFailed("library")
         }
-        guard try recordsMatch(
-            backup.episodeProgress, progress, key: \.stableID
-        ) else {
-            throw MigrationError.verificationFailed("avsnittsprogress")
+        guard try recordsMatch(expected.episodeProgress, actual.episodeProgress, key: \.stableID) else {
+            throw MigrationError.verificationFailed("episode progress")
         }
-        guard try recordsMatch(
-            backup.episodeHistory, episodeHistory, key: \.id
-        ) else {
-            throw MigrationError.verificationFailed("avsnittshistoriken")
+        guard try recordsMatch(expected.episodeHistory, actual.episodeHistory, key: \.id) else {
+            throw MigrationError.verificationFailed("episode history")
         }
-        guard try recordsMatch(
-            (backup.movieHistory ?? []), movieHistory, key: \.id
-        ) else {
-            throw MigrationError.verificationFailed("filmhistoriken")
+        guard try recordsMatch(expected.movieHistory ?? [], actual.movieHistory ?? [], key: \.id) else {
+            throw MigrationError.verificationFailed("movie history")
         }
-        guard try recordsMatch(
-            (backup.importedWorkRatings ?? []), ratings, key: \.stableID
-        ) else {
-            throw MigrationError.verificationFailed("importerade betyg")
+        guard try recordsMatch(expected.importedWorkRatings ?? [], actual.importedWorkRatings ?? [], key: \.stableID) else {
+            throw MigrationError.verificationFailed("imported ratings")
         }
-        guard try recordsMatch(
-            backup.customLists, lists, key: \.id
-        ) else {
-            throw MigrationError.verificationFailed("egna listor")
+        guard try recordsMatch(expected.customLists, actual.customLists, key: \.id) else {
+            throw MigrationError.verificationFailed("custom lists")
         }
-        guard try recordsMatch(
-            backup.customListItems, listItems, key: \.stableID
-        ) else {
-            throw MigrationError.verificationFailed("list items")
+        guard try recordsMatch(expected.customListItems, actual.customListItems, key: \.stableID) else {
+            throw MigrationError.verificationFailed("custom list items")
         }
-        guard try recordsMatch(
-            backup.premiereReminders, reminders, key: \.stableID
-        ) else {
-            throw MigrationError.verificationFailed("release reminders")
+        guard try recordsMatch(expected.premiereReminders, actual.premiereReminders, key: \.stableID) else {
+            throw MigrationError.verificationFailed("premiere reminders")
         }
     }
 
@@ -114,12 +109,14 @@ enum LegacyWatchlistMigrationService {
         _ actual: [Record],
         key: (Record) -> Key
     ) throws -> Bool {
-        // A subset match is not enough for a migration gate: extra or duplicate
-        // destination rows must be detected rather than silently accepted.
         guard expected.count == actual.count else { return false }
 
-        let actualByKey = Dictionary(actual.map { (key($0), $0) }, uniquingKeysWith: { first, _ in first })
+        let actualByKey = Dictionary(
+            actual.map { (key($0), $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
         guard actualByKey.count == actual.count else { return false }
+
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .custom { date, encoder in
             var container = encoder.singleValueContainer()
@@ -127,9 +124,9 @@ enum LegacyWatchlistMigrationService {
         }
         encoder.outputFormatting = [.sortedKeys]
 
-        for expectedRecord in expected {
-            guard let actualRecord = actualByKey[key(expectedRecord)],
-                  try encoder.encode(expectedRecord) == encoder.encode(actualRecord) else {
+        for record in expected {
+            guard let migrated = actualByKey[key(record)],
+                  try encoder.encode(record) == encoder.encode(migrated) else {
                 return false
             }
         }

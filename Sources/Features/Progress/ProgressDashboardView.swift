@@ -40,10 +40,12 @@ enum ProgressQueueRefreshSelection {
         cachedEpisodeCount: Int,
         newestFetch: Date?,
         now: Date,
-        cacheLifetime: TimeInterval
+        cacheLifetime: TimeInterval,
+        missingCacheOnly: Bool = false
     ) -> Bool {
         guard refreshRemote, !alreadyRefreshed else { return false }
         guard cachedEpisodeCount > 0 else { return true }
+        guard !missingCacheOnly else { return false }
         guard let newestFetch else { return true }
         return now.timeIntervalSince(newestFetch) >= cacheLifetime
     }
@@ -133,13 +135,12 @@ struct ProgressDashboardView: View {
             guard !Task.isCancelled else { return }
             seriesEntriesSnapshot = snapshot
             movieEntriesSnapshot = movieSnapshot
-            // Build the queue from local cache first, then hydrate only new or stale series.
-            // Without the remote pass, a newly added series has no cached episodes and
-            // remains invisible here even when its library status is Watching.
-            // TEST A: render the queue exclusively from local cache on entry.
-            // Network hydration is reserved for pull-to-refresh to isolate whether
-            // automatic TMDB hydration causes the reported navigation delay.
-            await loadNextEpisodes(refreshRemote: false)
+            // Render persisted cache immediately, then hydrate only series with no
+            // cached episode rows. This repairs backup restores where episode progress
+            // exists but the derived next-episode cache was intentionally not exported.
+            // Existing cached series remain untouched on entry; full stale-cache refresh
+            // is still reserved for an explicit pull-to-refresh.
+            await loadNextEpisodes(refreshRemote: true, missingCacheOnly: true)
             WatchlistPerformanceLog.measure("progress.initial_local_content_ready series=\(snapshot.count) movies=\(movieSnapshot.count) nextEpisodes=\(nextEpisodes.count)", since: start)
         }
     }
@@ -401,7 +402,7 @@ struct ProgressDashboardView: View {
         }.frame(maxWidth: .infinity).padding(28).background(WatchlistColor.surface, in: RoundedRectangle(cornerRadius: 14))
     }
 
-    @MainActor private func loadNextEpisodes(refreshRemote: Bool = true) async {
+    @MainActor private func loadNextEpisodes(refreshRemote: Bool = true, missingCacheOnly: Bool = false) async {
         let cacheBuildStart = ProcessInfo.processInfo.systemUptime
         let requestID = UUID()
         episodeLoadRequestID = requestID
@@ -462,7 +463,8 @@ struct ProgressDashboardView: View {
                 cachedEpisodeCount: cached.count,
                 newestFetch: newestFetch,
                 now: now,
-                cacheLifetime: cacheLifetime
+                cacheLifetime: cacheLifetime,
+                missingCacheOnly: missingCacheOnly
             ) {
                 needsRefresh.append(entry)
             }

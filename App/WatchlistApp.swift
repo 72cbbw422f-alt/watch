@@ -85,10 +85,18 @@ struct WatchlistApp: App {
         PremiereNotificationService.installForegroundPresentation()
         let startupStart = ProcessInfo.processInfo.systemUptime
         WatchlistPerformanceLog.mark("startup.app_init.begin")
-        let imageConfiguration = ImagePipeline.Configuration.withDataCache(
+        var imageConfiguration = ImagePipeline.Configuration.withDataCache(
             name: "watchlist-artwork",
             sizeLimit: 250 * 1024 * 1024
         )
+        // Bound decoded artwork memory independently of the on-disk image cache.
+        let artworkMemoryCache = ImageCache(
+            costLimit: 64 * 1024 * 1024,
+            countLimit: 180
+        )
+        artworkMemoryCache.ttl = 5 * 60
+        imageConfiguration.imageCache = artworkMemoryCache
+        WatchlistPerformanceLog.mark("startup.image_memory_cache.configured costLimitMB=64 countLimit=180 ttlSeconds=300")
         imageConfiguration.dataLoadingQueue.maxConcurrentOperationCount = 2
         imageConfiguration.imageDecodingQueue.maxConcurrentOperationCount = 2
         imageConfiguration.imageProcessingQueue.maxConcurrentOperationCount = 2

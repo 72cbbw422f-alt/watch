@@ -173,7 +173,7 @@ struct BackupSettingsView: View {
                                 total: Double(max(importProgressTotal, 1))
                             )
                             .tint(WatchlistColor.accent)
-                            Text("\(importProgress) of \(importProgressTotal)" records and events processed")
+                            Text("\(importProgress) of \(importProgressTotal) records and events processed")
                                 .font(.system(size: 10, design: .rounded).monospacedDigit())
                                 .foregroundStyle(WatchlistColor.secondaryText)
                         }

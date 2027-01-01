@@ -2586,10 +2586,13 @@ struct MediaDetailView: View {
                 return EpisodeProgress.makeStableID(seriesID: entry.tmdbID, seasonNumber: episode.seasonNumber, episodeNumber: episode.episodeNumber)
             })
             guard !airedKeys.isEmpty else { return }
-            let seriesID = entry.tmdbID
-            let descriptor = FetchDescriptor<EpisodeProgress>(predicate: #Predicate { $0.seriesID == seriesID && $0.isWatched })
-            let watchedKeys = Set(try modelContext.fetch(descriptor).map(\.stableID))
-            guard airedKeys.isSubset(of: watchedKeys) else { return }
+            let writer = EpisodeProgressWriter(modelContainer: modelContext.container)
+            let allAiredWatched = try await writer.hasWatchedAllAiredEpisodes(
+                seriesID: entry.tmdbID,
+                episodes: seasonResponses.flatMap(\.episodes),
+                todayISODate: Self.todayISODate
+            )
+            guard allAiredWatched else { return }
 
             let previousIDs = returnWatchIDsRaw
             let previousStatus = entry.statusRawValue

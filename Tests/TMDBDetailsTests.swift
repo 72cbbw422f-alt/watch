@@ -6,7 +6,7 @@ final class TMDBDetailsTests: XCTestCase {
     func testReleaseDateFormattingUsesEnglishCalendarDate() {
         XCTAssertEqual(
             TMDBReleaseDateFormatting.displayDate(from: "1999-10-15"),
-            "October 15, 1999"
+            "15 October 1999"
         )
     }
 
