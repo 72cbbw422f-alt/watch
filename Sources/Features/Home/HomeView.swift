@@ -190,6 +190,7 @@ struct HomeView: View {
                 ScrollView(.vertical, showsIndicators: false) {
                     LazyVStack(alignment: .leading, spacing: 30) {
                         header
+                        premieres
                         featured
                         continueWatching(entries: librarySnapshot.inProgress)
                         homeUpNext(entries: librarySnapshot.followedSeries)
@@ -1914,22 +1915,6 @@ struct HomeView: View {
                         .foregroundStyle(WatchlistColor.primaryText)
                 }
                 Spacer()
-                Button(action: onCalendar) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "calendar")
-                            .font(.system(size: 13, weight: .bold))
-                        Text("Calendar")
-                            .font(.system(size: 12, weight: .bold))
-                    }
-                    .foregroundStyle(WatchlistColor.accent)
-                    .padding(.horizontal, 13)
-                    .padding(.vertical, 10)
-                    .background(WatchlistColor.accent.opacity(0.12), in: Capsule())
-                    .overlay(Capsule().stroke(WatchlistColor.accent.opacity(0.35), lineWidth: 1))
-                    .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Open release calendar")
             }
             .padding(.horizontal, 20)
 
