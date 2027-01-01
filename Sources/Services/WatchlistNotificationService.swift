@@ -49,6 +49,14 @@ enum WatchlistNotificationCapacity {
     }
 }
 
+enum WatchlistImmediateNotificationPolicy {
+    /// Returns candidate one-shot notification IDs that have already been
+    /// delivered or recorded as sent, so a retry cannot enqueue them again.
+    static func alreadySentIDs(candidateIDs: Set<String>, sentIDs: Set<String>) -> Set<String> {
+        candidateIDs.intersection(sentIDs)
+    }
+}
+
 enum WatchlistNotificationSyncPolicy {
     static let minimumInterval: TimeInterval = 6 * 60 * 60
     static let retryInterval: TimeInterval = 30 * 60
@@ -466,10 +474,14 @@ enum WatchlistNotificationService {
             UserDefaults.standard.stringArray(forKey: sentImmediateKey) ?? []
         )
         sentImmediateIDs.formUnion(deliveredIDs)
-        let alreadySentIDs = Set(
+        let immediateCandidateIDs = Set(
             requests.filter { $0.trigger is UNTimeIntervalNotificationTrigger }
                 .map(\.identifier)
-        ).intersection(sentImmediateIDs)
+        )
+        let alreadySentIDs = WatchlistImmediateNotificationPolicy.alreadySentIDs(
+            candidateIDs: immediateCandidateIDs,
+            sentIDs: sentImmediateIDs
+        )
         let filteredRequests = requests.filter {
             !($0.trigger is UNTimeIntervalNotificationTrigger &&
               sentImmediateIDs.contains($0.identifier))
