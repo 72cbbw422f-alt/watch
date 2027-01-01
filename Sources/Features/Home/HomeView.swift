@@ -1853,7 +1853,9 @@ struct HomeView: View {
                             let result = try await client.watchProviders(for: release.item, country: "SE")
                             return (release.id, result?.flatrate ?? [], false)
                         } catch is CancellationError {
-                            return (release.id, [], true)
+                            // Parent cancellation is checked after the task group;
+                            // cancellation is not a provider lookup failure.
+                            return (release.id, [], false)
                         } catch {
                             return (release.id, [], true)
                         }
