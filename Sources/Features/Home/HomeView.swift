@@ -6,6 +6,7 @@ import Nuke
 struct HomeView: View {
     let onExplore: () -> Void
     let onCalendar: () -> Void
+    let isActive: Bool
 
     @State private var selectedFilter = "All"
     @State private var selectedCollection: HomeCollection?
@@ -261,7 +262,8 @@ struct HomeView: View {
             )
             WatchlistPerformanceLog.measure("home.snapshot_and_shelves.complete", since: snapshotStart)
         }
-        .task {
+        .task(id: isActive) {
+            guard isActive else { return }
             let catalogueStart = ProcessInfo.processInfo.systemUptime
             // Load the primary shelf first. Stagger the secondary catalogue
             // requests so they do not compete with first interaction and artwork.
@@ -293,7 +295,8 @@ struct HomeView: View {
                 // Leaving the home screen cancels its deferred catalogue work.
             }
         }
-        .task(id: recommendationSeedKey) {
+        .task(id: "\(recommendationSeedKey)#active:\(isActive)") {
+            guard isActive else { return }
             do {
                 // Start recommendations after the initial interaction window,
                 // but avoid leaving the section in a skeleton state for too long.
@@ -304,7 +307,8 @@ struct HomeView: View {
                 // Recommendations are secondary to immediate navigation.
             }
         }
-        .task(id: continueWatchingSeedKey) {
+        .task(id: "\(continueWatchingSeedKey)#active:\(isActive)") {
+            guard isActive else { return }
             // Up Next is a secondary shelf below the hero and primary library
             // content. Let the first screen settle before starting its series-
             // by-series TMDB requests and watched-history processing.
