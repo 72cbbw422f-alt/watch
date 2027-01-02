@@ -175,6 +175,43 @@ actor TMDBSeriesDetailsCache {
     }
 }
 
+/// Shares streaming-availability lookups across clients and notification sync passes.
+/// Cache identity includes title type, title ID, region and a one-way token fingerprint.
+actor TMDBWatchProviderCache {
+    static let shared = TMDBWatchProviderCache()
+    private struct Key: Hashable { let mediaPath: String; let mediaID: Int; let country: String; let accessTokenFingerprint: String }
+    private struct CachedValue { let result: TMDBWatchProviderResult; let expiresAt: Date }
+    private var values: [Key: CachedValue] = [:]
+    private var inFlight: [Key: Task<TMDBWatchProviderResult?, Error>] = [:]
+    private let lifetime: TimeInterval = 15 * 60
+    func load(for item: MediaItem, country: String, using client: TMDBClient) async throws -> TMDBWatchProviderResult? {
+        let fingerprint = await client.accessTokenFingerprint()
+        let key = Key(mediaPath: item.kind.tmdbPath, mediaID: item.id, country: country, accessTokenFingerprint: fingerprint)
+        values = values.filter { $0.value.expiresAt > .now }
+        if let cached = values[key] {
+            WatchlistPerformanceLog.mark("tmdb.watch_providers.cache_hit id=\(item.id) region=\(country)")
+            return cached.result
+        }
+        if let request = inFlight[key] {
+            WatchlistPerformanceLog.mark("tmdb.watch_providers.request_joined id=\(item.id) region=\(country)")
+            return try await request.value
+        }
+        let request = Task { try await client.fetchWatchProvidersUncached(for: item, country: country) }
+        inFlight[key] = request
+        do {
+            let result = try await request.value
+            if let result {
+                values[key] = CachedValue(result: result, expiresAt: .now.addingTimeInterval(lifetime))
+                WatchlistPerformanceLog.mark("tmdb.watch_providers.cache_store id=\(item.id) region=\(country)")
+            }
+            inFlight[key] = nil
+            return result
+        } catch {
+            inFlight[key] = nil
+            throw error
+        }
+    }
+}
 protocol MediaSearching: Sendable {
     func searchMovies(query: String) async throws -> [MediaItem]
     func searchTelevision(query: String) async throws -> [MediaItem]
@@ -473,6 +510,10 @@ actor TMDBClient: MediaSearching {
 
 
     func watchProviders(for item: MediaItem, country: String = "SE") async throws -> TMDBWatchProviderResult? {
+        try await TMDBWatchProviderCache.shared.load(for: item, country: country, using: self)
+    }
+
+    fileprivate func fetchWatchProvidersUncached(for item: MediaItem, country: String) async throws -> TMDBWatchProviderResult? {
         let response = try await fetch(
             path: "/\(item.kind.tmdbPath)/\(item.id)/watch/providers",
             as: TMDBWatchProviderResponse.self,
