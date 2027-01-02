@@ -240,7 +240,8 @@ struct HomeView: View {
             NavigationStack { HomeCollectionView(collection: collection) }
                 .preferredColorScheme(.dark)
         }
-        .task(id: homeShelfSeedKey) {
+        .task(id: "\(homeShelfSeedKey)#active:\(isActive)") {
+            guard isActive else { return }
             let snapshotStart = ProcessInfo.processInfo.systemUptime
             // Build the SwiftData snapshot and discovery shelves together so a
             // library change cannot leave shelves using the previous saved-ID set.
