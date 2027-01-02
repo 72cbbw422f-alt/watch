@@ -19,7 +19,8 @@ struct AppRootView: View {
                     if loadedTabs.contains(0) {
                         HomeView(
                             onExplore: { selectedTab = 1 },
-                            onCalendar: { isCalendarPresented = true }
+                            onCalendar: { isCalendarPresented = true },
+                            isActive: selectedTab == 0
                         )
                         .navigationDestination(isPresented: $isCalendarPresented) {
                             PremiereCalendarView()
